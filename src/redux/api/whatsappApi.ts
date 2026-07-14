@@ -88,6 +88,20 @@ export const whatsappApi = baseApi.enhanceEndpoints({ addTagTypes: ["Whatsapp", 
       }),
       invalidatesTags: ["WhatsappStatus", "WhatsappConnections", "Workspace"],
     }),
+    getTokenHealth: builder.query<{ success: boolean; data: { waba_id: string; name: string; workspace_id?: string; is_active: boolean; token_status: "unchecked" | "healthy" | "invalid"; token_last_checked_at?: string; token_error?: string }[] }, void>({
+      query: () => ({
+        url: "/whatsapp/token-health",
+      }),
+      providesTags: ["WhatsappStatus"],
+    }),
+    recheckTokenHealth: builder.mutation<{ success: boolean; message?: string; data?: { waba_id: string; token_status: string; token_error?: string; transient?: boolean }[] }, { waba_id?: string } | void>({
+      query: (body) => ({
+        url: "/whatsapp/token-health/check",
+        method: "POST",
+        body: body || {},
+      }),
+      invalidatesTags: ["WhatsappStatus"],
+    }),
     getMessageLogs: builder.query<{ success: boolean; data: { logs: any[]; pagination: { currentPage: number; totalPages: number; totalItems: number; itemsPerPage: number } } }, { page?: number; limit?: number; search?: string; status?: string; timeFilter?: string; platform?: string; workspaceId?: string } | void>({
       query: (params) => {
         const queryParams = new URLSearchParams();
@@ -119,5 +133,7 @@ export const {
   useDisconnectWhatsAppMutation,
   useSetPrimaryPhoneNumberMutation,
   useRegisterPhoneNumberMutation,
+  useGetTokenHealthQuery,
+  useRecheckTokenHealthMutation,
   useGetMessageLogsQuery
 } = whatsappApi;

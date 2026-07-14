@@ -4,12 +4,12 @@
 import { Badge } from "@/src/elements/ui/badge";
 import { Button } from "@/src/elements/ui/button";
 import { Card, CardContent } from "@/src/elements/ui/card";
-import { useConnectionMutation } from "@/src/redux/api/whatsappApi";
+import { useConnectionMutation, useGetTokenHealthQuery } from "@/src/redux/api/whatsappApi";
 import { useGetWorkspacesQuery } from "@/src/redux/api/workspaceApi";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { setWorkspace } from "@/src/redux/reducers/workspaceSlice";
 import { useEmbeddedSignup } from "@/src/utils/hooks/useEmbeddedSignup";
-import { ExternalLink, Link2, MessageCircle, Plug } from "lucide-react";
+import { AlertTriangle, ExternalLink, Link2, MessageCircle, Plug } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -44,6 +44,13 @@ const ConnectWABA = () => {
   const currentStatus =
     latestWorkspace?.connection_status || selectedWorkspace?.connection_status;
   const currentWabaId = latestWorkspace?.waba_id || selectedWorkspace?.waba_id;
+
+  const { data: tokenHealthData } = useGetTokenHealthQuery();
+  const invalidWaba = tokenHealthData?.data?.find(
+    (w) =>
+      w.token_status === "invalid" &&
+      (!w.workspace_id || w.workspace_id === selectedWorkspace?._id),
+  );
 
   const { setting } = useAppSelector((state: any) => state.setting);
   const connectionMethods = setting?.connection_method || [
@@ -120,6 +127,31 @@ const ConnectWABA = () => {
           </p>
         </div>
       </div>
+
+      {invalidWaba && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/30 dark:border-red-900 animate-in fade-in duration-300">
+          <div className="flex items-start gap-3 flex-1">
+            <AlertTriangle className="text-red-500 shrink-0 mt-0.5" size={22} />
+            <div>
+              <p className="font-bold text-red-700 dark:text-red-400 text-sm">
+                {t("token_expired_title")}
+              </p>
+              <p className="text-xs text-red-600 dark:text-red-300 mt-0.5">
+                {t("token_expired_desc")}
+                {invalidWaba.token_error ? ` (${invalidWaba.token_error})` : ""}
+              </p>
+            </div>
+          </div>
+          <Button
+            onClick={startSignup}
+            disabled={!fbReady || isLoading}
+            className="shrink-0 h-10 px-4 font-semibold bg-red-600 hover:bg-red-700 text-white"
+          >
+            <Link2 className="mr-2" size={16} />
+            {isLoading ? t("connecting") : t("reconnect_whatsapp")}
+          </Button>
+        </div>
+      )}
 
       <div className="space-y-10">
         {/* Connection Forms */}
