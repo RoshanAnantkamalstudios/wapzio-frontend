@@ -7,6 +7,7 @@ export const ROUTES = {
   ForgotPassword: "/auth/forgot_password",
   OTPVerification: "/auth/verify_otp",
   OTPVerificationSignUp: "/auth/verify_signup",
+  BusinessRegistration: "/auth/business_registration",
   ResetPassword: "/auth/reset_password",
   WAChat: "/wa_chat",
   MessageLogs: "/message_logs",

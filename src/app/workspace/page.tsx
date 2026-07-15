@@ -3,6 +3,7 @@
 import React, { useState, useCallback, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useGetWorkspacesQuery, useDeleteWorkspaceMutation } from "@/src/redux/api/workspaceApi";
+import { useGetMyBusinessProfileContextQuery } from "@/src/redux/api/authApi";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { setWorkspace, clearWorkspace } from "@/src/redux/reducers/workspaceSlice";
 import { setLogout } from "@/src/redux/reducers/authSlice";
@@ -40,6 +41,15 @@ export default function WorkspacePage() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const isAgent = user?.role === "agent";
+
+  // User with no workspace + unfinished business profile → force the setup form (covers reopened sessions)
+  const shouldCheckProfile = !isAgent && !isLoading && workspaces.length === 0;
+  const { data: profileCtx } = useGetMyBusinessProfileContextQuery(undefined, { skip: !shouldCheckProfile });
+  useEffect(() => {
+    if (shouldCheckProfile && profileCtx?.success && !profileCtx.completed) {
+      router.replace(ROUTES.BusinessRegistration);
+    }
+  }, [shouldCheckProfile, profileCtx, router]);
 
   const handleSelect = useCallback(
     (workspace: Workspace) => {

@@ -43,6 +43,7 @@ export const authoption: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
         role: { label: "Role", type: "text" },
+        otp: { label: "OTP", type: "text" },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
@@ -59,6 +60,7 @@ export const authoption: NextAuthOptions = {
               identifier: credentials.email,
               password: credentials.password,
               role_id: credentials.role,
+              ...(credentials.otp ? { otp: credentials.otp } : {}),
             }),
           });
 

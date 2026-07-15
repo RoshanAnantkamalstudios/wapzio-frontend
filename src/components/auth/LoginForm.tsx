@@ -3,7 +3,7 @@ import { ROUTES } from "@/src/constants/route";
 import { STORAGE_KEYS } from "@/src/constants/storageKeys";
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
-import { useGetIsDemoModeQuery, useGetRolesQuery } from "@/src/redux/api/authApi";
+import { useGetIsDemoModeQuery, useGetRolesQuery, useInitiateLoginMutation, useResendLoginOtpMutation } from "@/src/redux/api/authApi";
 import { useLazyGetWorkspacesQuery } from "@/src/redux/api/workspaceApi";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { setWorkspace } from "@/src/redux/reducers/workspaceSlice";
@@ -31,6 +31,21 @@ export const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
+
+  // Login email-OTP step (AiSensy-style two-step login)
+  const [step, setStep] = useState<"credentials" | "otp">("credentials");
+  const [otp, setOtp] = useState("");
+  const [otpEmail, setOtpEmail] = useState("");
+  const [demoOtp, setDemoOtp] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [initiateLogin] = useInitiateLoginMutation();
+  const [resendLoginOtp, { isLoading: isResending }] = useResendLoginOtpMutation();
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => setResendCooldown((s) => s - 1), 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
   const { data: demoModeRes } = useGetIsDemoModeQuery();
   const isDemoMode = demoModeRes?.is_demo_mode ?? false;
   const { authRedirectField } = useAppSelector((state) => state.auth);
@@ -92,8 +107,8 @@ export const LoginPage = () => {
     }
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Final step: establish the NextAuth session (backend re-checks password and, when provided, the OTP)
+  const completeLogin = async (otpValue?: string) => {
     setIsLoading(true);
     setError("");
 
@@ -109,6 +124,7 @@ export const LoginPage = () => {
       email,
       password,
       role: selectedRoleId,
+      ...(otpValue ? { otp: otpValue } : {}),
       redirect: false,
     });
 
@@ -135,7 +151,10 @@ export const LoginPage = () => {
       const workspacesRes = await getWorkspaces().unwrap();
       const workspaces = workspacesRes.data || [];
 
-      if (workspaces.length === 1) {
+      if (roleType === "user" && workspaces.length === 0) {
+        // Business profile never completed — force the setup step (form works via session, no token needed)
+        router.push(ROUTES.BusinessRegistration);
+      } else if (workspaces.length === 1) {
         dispatch(setWorkspace(workspaces[0]));
         router.push(`${ROUTES.Dashboard}?login_success=true`);
       } else {
@@ -146,6 +165,77 @@ export const LoginPage = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Step 1: verify password on the backend; it emails an OTP and tells us to show the OTP screen
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError("");
+
+    const selectedRoleId = roleType === "user" ? userRole?._id : agentRole?._id;
+
+    if (!selectedRoleId) {
+      setError("Role information not loaded yet. Please try again.");
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      const res = await initiateLogin({ identifier: email, password, role_id: selectedRoleId }).unwrap();
+
+      if (res.otp_required) {
+        setOtpEmail(res.email || email);
+        setDemoOtp(res.demo_otp || null);
+        setOtp("");
+        setStep("otp");
+        setResendCooldown(60);
+        setIsLoading(false);
+        return;
+      }
+
+      // OTP gate disabled or email delivery unavailable — backend already allowed direct login
+      await completeLogin();
+    } catch (err) {
+      const apiError = err as { data?: { message?: string } };
+      setError(apiError?.data?.message || "Failed to login");
+      setIsLoading(false);
+    }
+  };
+
+  // Step 2: submit the OTP together with the credentials to get the session
+  const handleOtpSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (otp.length !== 6) {
+      setError("Please enter the 6-digit code");
+      return;
+    }
+    await completeLogin(otp);
+  };
+
+  const handleResendOtp = async () => {
+    try {
+      setError("");
+      const res = await resendLoginOtp({ email: otpEmail }).unwrap();
+      setDemoOtp(res.demo_otp || null);
+      setResendCooldown(60);
+    } catch (err) {
+      const apiError = err as { data?: { message?: string } };
+      setError(apiError?.data?.message || "Failed to resend code");
+    }
+  };
+
+  const handleBackToLogin = () => {
+    setStep("credentials");
+    setOtp("");
+    setDemoOtp(null);
+    setError("");
+  };
+
+  const maskEmail = (val: string) => {
+    const [local, domain] = val.split("@");
+    if (!domain) return val;
+    return `${local.slice(0, 2)}***@${domain}`;
   };
 
   const onNavigateToRegister = () => {
@@ -266,6 +356,71 @@ export const LoginPage = () => {
 
               {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm">{error}</div>}
 
+              {step === "otp" ? (
+                <form onSubmit={handleOtpSubmit} className="space-y-5">
+                  <div className="flex flex-col items-center text-center space-y-2 mb-2">
+                    <div className="w-14 h-14 rounded-2xl bg-(--light-primary) dark:bg-(--page-body-bg) flex items-center justify-center">
+                      <ShieldCheck className="w-7 h-7 text-primary" />
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 dark:text-white">{t("verify_your_login", "Verify your login")}</h3>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      {t("login_otp_sent_to", "We sent a 6-digit code to")}{" "}
+                      <span className="font-semibold text-slate-700 dark:text-slate-300">{maskEmail(otpEmail)}</span>
+                    </p>
+                  </div>
+
+                  {demoOtp && (
+                    <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-sm text-center dark:bg-amber-950/30 dark:border-amber-900 dark:text-amber-400">
+                      {t("demo_otp_hint", "Demo mode — your code is")}: <span className="font-bold tracking-widest">{demoOtp}</span>
+                    </div>
+                  )}
+
+                  <div className="space-y-2 flex flex-col">
+                    <Label htmlFor="login-otp" className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                      {t("verification_code", "Verification code")}
+                    </Label>
+                    <Input
+                      id="login-otp"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      placeholder="••••••"
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                      className="h-13 text-center text-2xl tracking-[0.5em] font-bold bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-primary rounded-lg"
+                      autoFocus
+                      required
+                    />
+                  </div>
+
+                  <Button type="submit" className="px-4.5 py-5 h-13 bg-primary hover:to-teal-700 text-white rounded-lg shadow-lg shadow-emerald-500/30 transition-all w-full text-sm font-semibold mb-0!" disabled={isLoading || otp.length !== 6}>
+                    {isLoading ? (
+                      <div className="flex items-center gap-2">
+                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        {t("verifying", "Verifying...")}
+                      </div>
+                    ) : (
+                      t("verify_and_sign_in", "Verify & Sign In")
+                    )}
+                  </Button>
+
+                  <div className="flex items-center justify-between text-sm">
+                    <Button type="button" onClick={handleBackToLogin} className="bg-transparent hover:bg-transparent p-0 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
+                      {t("back_to_login", "Back to login")}
+                    </Button>
+                    {resendCooldown > 0 ? (
+                      <span className="text-slate-400">
+                        {t("resend_code_in", "Resend code in")} {resendCooldown}s
+                      </span>
+                    ) : (
+                      <Button type="button" onClick={handleResendOtp} disabled={isResending} className="bg-transparent hover:bg-transparent p-0 font-semibold text-primary hover:text-emerald-700">
+                        {isResending ? t("sending", "Sending...") : t("resend_code", "Resend code")}
+                      </Button>
+                    )}
+                  </div>
+                </form>
+              ) : (
+                <>
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-3 flex flex-col">
                   <Label className="text-sm font-medium text-slate-700 dark:text-slate-300">{t("select_role", "Choose your workspace")}</Label>
@@ -369,6 +524,8 @@ export const LoginPage = () => {
                     </Button>
                   </div>
                 </div>
+              )}
+                </>
               )}
             </div>
           </div>

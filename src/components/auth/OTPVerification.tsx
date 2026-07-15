@@ -88,7 +88,12 @@ export const OTPVerificationPage = ({ type = "forgot_password" }: OTPVerificatio
             otp: values.otp,
           }).unwrap();
           toast.success(response.message || t("account_verified_success"));
-          router.push(ROUTES.Login);
+          const profileToken = (response as { data?: { profile_token?: string } })?.data?.profile_token;
+          if (profileToken) {
+            router.push(`${ROUTES.BusinessRegistration}?token=${encodeURIComponent(profileToken)}`);
+          } else {
+            router.push(ROUTES.Login);
+          }
         } else {
           const response = await verifyOtp({
             email: identifier,

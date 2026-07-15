@@ -3,6 +3,56 @@ import { baseApi } from "./baseApi";
 
 export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User"] }).injectEndpoints({
   endpoints: (builder) => ({
+    initiateLogin: builder.mutation<
+      { success: boolean; otp_required?: boolean; message?: string; email?: string; demo_otp?: string; token?: string },
+      { identifier: string; password: string; role_id?: string }
+    >({
+      query: (data) => ({
+        url: "/auth/login",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    resendLoginOtp: builder.mutation<{ success: boolean; message: string; demo_otp?: string }, { email: string }>({
+      query: (data) => ({
+        url: "/auth/resend-login-otp",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    getBusinessProfileContext: builder.query<{ success: boolean; email: string; name: string; completed: boolean }, string>({
+      query: (token) => ({
+        url: "/auth/business-profile",
+        method: "GET",
+        params: { token },
+      }),
+    }),
+    getMyBusinessProfileContext: builder.query<{ success: boolean; email: string; name: string; completed: boolean }, void>({
+      query: () => ({
+        url: "/auth/business-profile/me",
+        method: "GET",
+      }),
+    }),
+    saveMyBusinessProfile: builder.mutation<
+      { success: boolean; message: string; already_completed?: boolean; data?: { redirect?: string } },
+      { company_name: string; company_description?: string; country: string; state: string; company_size: string; industry: string; website_url?: string; billing_currency?: string; timezone: string }
+    >({
+      query: (data) => ({
+        url: "/auth/business-profile/me",
+        method: "POST",
+        body: data,
+      }),
+    }),
+    saveBusinessProfile: builder.mutation<
+      { success: boolean; message: string; already_completed?: boolean; data?: { redirect?: string } },
+      { token: string; company_name: string; company_description?: string; country: string; state: string; company_size: string; industry: string; website_url?: string; billing_currency?: string; timezone: string }
+    >({
+      query: (data) => ({
+        url: "/auth/business-profile",
+        method: "POST",
+        body: data,
+      }),
+    }),
     register: builder.mutation<RegisterResponse, RegisterPayload>({
       query: (data) => ({
         url: "/auth/register",
@@ -122,4 +172,4 @@ export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User"] }).injec
   }),
 });
 
-export const { useRegisterMutation, useForgotPasswordMutation, useVerifyOtpMutation, useResetPasswordMutation, useResetPasswordViaTokenMutation, useResendOTPMutation, useUpdateProfileMutation, useChangePasswordMutation, useGetProfileQuery, useGetIsDemoModeQuery, useGetRolesQuery, useGetMyPermissionsQuery, useGetAuthPageSetupQuery, useBackToAdminMutation, useVerifySignUpOTPMutation, useResendSignUpOTPMutation } = authApi;
+export const { useInitiateLoginMutation, useResendLoginOtpMutation, useGetBusinessProfileContextQuery, useSaveBusinessProfileMutation, useGetMyBusinessProfileContextQuery, useSaveMyBusinessProfileMutation, useRegisterMutation, useForgotPasswordMutation, useVerifyOtpMutation, useResetPasswordMutation, useResetPasswordViaTokenMutation, useResendOTPMutation, useUpdateProfileMutation, useChangePasswordMutation, useGetProfileQuery, useGetIsDemoModeQuery, useGetRolesQuery, useGetMyPermissionsQuery, useGetAuthPageSetupQuery, useBackToAdminMutation, useVerifySignUpOTPMutation, useResendSignUpOTPMutation } = authApi;

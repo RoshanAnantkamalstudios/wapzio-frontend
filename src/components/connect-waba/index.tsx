@@ -11,7 +11,7 @@ import { setWorkspace } from "@/src/redux/reducers/workspaceSlice";
 import { useEmbeddedSignup } from "@/src/utils/hooks/useEmbeddedSignup";
 import { AlertTriangle, ExternalLink, Link2, MessageCircle, Plug } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ManualConnectionKeys from "./ManualConnectionKeys";
 import PinVerificationModal from "./PinVerificationModal";
@@ -112,6 +112,19 @@ const ConnectWABA = () => {
 
   const { startSignup, fbReady } = useEmbeddedSignup(handleFinish);
 
+  const manualSectionRef = useRef<HTMLDivElement>(null);
+
+  // Reconnect action adapts to setup: embedded → Meta popup; manual/QR → scroll to credentials form
+  // (a manual customer has no Meta app, so launching FB.login would just error).
+  const handleReconnect = useCallback(() => {
+    if (showEmbedded && fbReady) {
+      startSignup();
+      return;
+    }
+    if (showManual) setActiveTab("manual");
+    manualSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [showEmbedded, fbReady, startSignup, showManual]);
+
   return (
     <div className="p-4 sm:p-8 max-w-350! mx-auto space-y-6 sm:space-y-10 animate-in fade-in duration-500">
       <div className="flex items-center gap-3">
@@ -143,8 +156,8 @@ const ConnectWABA = () => {
             </div>
           </div>
           <Button
-            onClick={startSignup}
-            disabled={!fbReady || isLoading}
+            onClick={handleReconnect}
+            disabled={isLoading}
             className="shrink-0 h-10 px-4 font-semibold bg-red-600 hover:bg-red-700 text-white"
           >
             <Link2 className="mr-2" size={16} />
@@ -236,7 +249,10 @@ const ConnectWABA = () => {
           </div>
 
           {(showManual || showQR) && (
-            <div className="bg-white dark:bg-(--card-color) border border-gray-100 dark:border-(--card-border-color) rounded-lg overflow-hidden shadow-sm">
+            <div
+              ref={manualSectionRef}
+              className="bg-white dark:bg-(--card-color) border border-gray-100 dark:border-(--card-border-color) rounded-lg overflow-hidden shadow-sm"
+            >
               {showManual && showQR && (
                 <div className="flex [@media(max-width:395px)]:flex-col border-b border-gray-100 dark:border-(--card-border-color)">
                   <Button
