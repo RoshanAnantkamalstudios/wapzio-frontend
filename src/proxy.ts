@@ -20,8 +20,11 @@ export async function proxy(req: NextRequest) {
 
   const isAuthPage = pathname.startsWith("/auth");
   const isImpersonate = pathname === "/auth/impersonate";
+  // Business registration must stay reachable while logged in — the post-signup
+  // guards redirect authenticated users here until the profile is completed.
+  const isBusinessRegistration = pathname === ROUTES.BusinessRegistration;
 
-  if (isAuthPage && !isImpersonate && isAuthenticated) {
+  if (isAuthPage && !isImpersonate && !isBusinessRegistration && isAuthenticated) {
     return NextResponse.redirect(
       new URL(getUrlWithBasePath(ROUTES.Dashboard), req.url)
     );

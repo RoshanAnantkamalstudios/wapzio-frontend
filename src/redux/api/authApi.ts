@@ -1,7 +1,7 @@
 import { ChangePasswordPayload, ForgotPasswordRequest, GenericResponse, RegisterPayload, RegisterResponse, ResendOtpRequest, ResetPasswordRequest, UpdateProfilePayload, VerifyOtpRequest, User, GetRolesResponse, PermissionGroup, ResetPasswordViaTokenRequest, AuthPageSetupResponse } from "@/src/types/auth";
 import { baseApi } from "./baseApi";
 
-export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User"] }).injectEndpoints({
+export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User", "BusinessProfile", "Workspace"] }).injectEndpoints({
   endpoints: (builder) => ({
     initiateLogin: builder.mutation<
       { success: boolean; otp_required?: boolean; message?: string; email?: string; demo_otp?: string; token?: string },
@@ -32,6 +32,7 @@ export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User"] }).injec
         url: "/auth/business-profile/me",
         method: "GET",
       }),
+      providesTags: ["BusinessProfile"],
     }),
     saveMyBusinessProfile: builder.mutation<
       { success: boolean; message: string; already_completed?: boolean; data?: { redirect?: string } },
@@ -42,6 +43,8 @@ export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User"] }).injec
         method: "POST",
         body: data,
       }),
+      // Saving creates the first workspace and completes the profile — refresh both caches
+      invalidatesTags: ["BusinessProfile", { type: "Workspace", id: "LIST" }],
     }),
     saveBusinessProfile: builder.mutation<
       { success: boolean; message: string; already_completed?: boolean; data?: { redirect?: string } },
