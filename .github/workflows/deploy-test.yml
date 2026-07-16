@@ -36,7 +36,7 @@ jobs:
         uses: burnett01/rsync-deployments@7.0.2
         with:
           # ships the built .next folder; keeps server-side .env and node_modules
-          switches: -avzr --delete --exclude=node_modules --exclude=.env --exclude=.env.local --exclude=.git
+          switches: -avzr --delete --exclude=node_modules --exclude=.env --exclude=.env.local --exclude=.git --exclude=.user.ini --exclude=.well-known --exclude=.htaccess
           path: ./
           remote_path: /www/wwwroot/app.wapzio.com/
           remote_host: ${{ secrets.SSH_HOST }}
