@@ -55,4 +55,4 @@ jobs:
             source /etc/profile
             cd /www/wwwroot/app.wapzio.com
             npm ci
-            pm2 restart wapzio-test-app || echo "First deploy: start the app once from aaPanel Node.js Project UI (name: wapzio-test-app)"
+            pm2 restart wapzio_test_app || echo "First deploy: start the app once with pm2 (name: wapzio_test_app)"
