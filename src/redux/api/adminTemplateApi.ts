@@ -7,7 +7,6 @@ interface ApiResponse<T> {
   message?: string;
 }
 
-// Rest
 
 export const adminTemplateApi = baseApi.enhanceEndpoints({ addTagTypes: ["AdminTemplate"] }).injectEndpoints({
   endpoints: (builder) => ({
