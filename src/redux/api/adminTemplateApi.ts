@@ -7,6 +7,8 @@ interface ApiResponse<T> {
   message?: string;
 }
 
+// Rest
+
 export const adminTemplateApi = baseApi.enhanceEndpoints({ addTagTypes: ["AdminTemplate"] }).injectEndpoints({
   endpoints: (builder) => ({
     getAdminTemplates: builder.query<ApiResponse<any[]>, { search?: string; sector?: string; template_category?: string; platform?: string } | void>({
