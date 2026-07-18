@@ -5,6 +5,7 @@ export interface Workspace {
   description?: string;
   waba_id: string | null;
   waba_type: string | null;
+  waba_source?: "embedded_signup" | "manual" | "qr_scan" | null;
   connection_status?: string;
   is_active?: boolean;
   created_at?: string;
