@@ -36,6 +36,13 @@ export const widgetApi = baseApi.enhanceEndpoints({ addTagTypes: ["Widgets"] }).
       }),
       invalidatesTags: [{ type: "Widgets", id: "LIST" }],
     }),
+    createPublicWidget: builder.mutation<WidgetResponse, FormData>({
+      query: (body) => ({
+        url: "/widgets/public",
+        method: "POST",
+        body,
+      }),
+    }),
     updateWidget: builder.mutation<WidgetResponse, { id: string; body: FormData }>({
       query: ({ id, body }) => ({
         url: `/widgets/${id}`,
@@ -68,4 +75,4 @@ export const widgetApi = baseApi.enhanceEndpoints({ addTagTypes: ["Widgets"] }).
   }),
 });
 
-export const { useGetAllWidgetsQuery, useGetWidgetByIdQuery, useGetWidgetByPhoneNoIdQuery, useCreateWidgetMutation, useUpdateWidgetMutation, useDeleteWidgetMutation, useBulkDeleteWidgetsMutation } = widgetApi;
+export const { useGetAllWidgetsQuery, useGetWidgetByIdQuery, useGetWidgetByPhoneNoIdQuery, useCreateWidgetMutation, useCreatePublicWidgetMutation, useUpdateWidgetMutation, useDeleteWidgetMutation, useBulkDeleteWidgetsMutation } = widgetApi;

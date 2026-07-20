@@ -39,6 +39,9 @@ export const ROUTES = {
   ToolsWidget: "/toolset/widget",
   ToolsWidgets: "/toolset/widgets",
   ToolsWidgetsConfig: "/toolset/widgets/config",
+  FreeToolsWidget: "/free-tools/whatsapp-button",
+  FreeToolsLinkGenerator: "/free-tools/whatsapp-link-generator",
+  PublicGuides: "/guides",
   Tags: "/badges",
   Media: "/media_library",
   Teams: "/organization_teams",
@@ -93,6 +96,7 @@ export const ROUTES = {
   FacebookLeadMapping: "/lead_generation_forms/:id/mapping",
   ShopifyConnect: "/shopify_connect",
   ShopifyProducts: "/shopify_products",
+  HelpCenter: "/help_center",
 };
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;

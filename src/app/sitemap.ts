@@ -13,6 +13,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/contact',
     '/privacy-policy',
     '/terms',
+    '/free-tools/whatsapp-button',
+    '/free-tools/whatsapp-link-generator',
+    '/guides',
   ].map((route) => ({
     url: `${domain}${route}`,
     lastModified: new Date().toISOString(),

@@ -33,6 +33,13 @@ export const shortLinkApi = baseApi.enhanceEndpoints({ addTagTypes: ["ShortLinks
       }),
       invalidatesTags: [{ type: "ShortLinks", id: "LIST" }],
     }),
+    createPublicShortLink: builder.mutation<ShortLinkResponse, { mobile: string; first_message: string }>({
+      query: (body) => ({
+        url: "/short-links/public",
+        method: "POST",
+        body,
+      }),
+    }),
     updateShortLink: builder.mutation<ShortLinkResponse, { id: string; mobile: string; first_message: string }>({
       query: ({ id, ...body }) => ({
         url: `/short-links/${id}`,
@@ -55,4 +62,4 @@ export const shortLinkApi = baseApi.enhanceEndpoints({ addTagTypes: ["ShortLinks
   }),
 });
 
-export const { useGetShortLinksQuery, useGetShortLinkByIdQuery, useCreateShortLinkMutation, useUpdateShortLinkMutation, useBulkDeleteShortLinksMutation } = shortLinkApi;
+export const { useGetShortLinksQuery, useGetShortLinkByIdQuery, useCreateShortLinkMutation, useCreatePublicShortLinkMutation, useUpdateShortLinkMutation, useBulkDeleteShortLinksMutation } = shortLinkApi;
