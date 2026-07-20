@@ -24,7 +24,9 @@ export const useWabaConnection = () => {
 
   const wabaId = latestWorkspace?.waba_id || selectedWorkspace?.waba_id;
   const wabaType = latestWorkspace?.waba_type || selectedWorkspace?.waba_type;
-  const wabaSource = latestWorkspace?.waba_source || selectedWorkspace?.waba_source;
+  // waba_source semantics: undefined = backend predates the field (can't classify),
+  // null = backend classified it as a legacy/unknown connection. Don't || them together.
+  const wabaSource = latestWorkspace ? latestWorkspace.waba_source : selectedWorkspace?.waba_source;
   const connectionStatus = latestWorkspace?.connection_status || selectedWorkspace?.connection_status;
 
   const isBaileys = wabaType === "baileys";
@@ -33,7 +35,11 @@ export const useWabaConnection = () => {
   const isConnected = isBaileys ? !!wabaId && connectionStatus === "connected" : !!wabaId;
 
   // Only Meta Embedded Signup counts as fully onboarded for the dashboard gate.
-  const isEmbeddedConnected = isConnected && wabaSource === "embedded_signup";
+  // When the backend doesn't send waba_source at all (old API version), degrade to
+  // the pre-gate behavior — any cloud-API connection passes — so a frontend-only
+  // deploy never locks connected users out of their analytics dashboard.
+  const isEmbeddedConnected =
+    isConnected && (wabaSource === "embedded_signup" || (wabaSource === undefined && !isBaileys));
 
   const invalidWaba = tokenHealthData?.data?.find(
     (w) => w.token_status === "invalid" && (!w.workspace_id || w.workspace_id === selectedWorkspace?._id)
