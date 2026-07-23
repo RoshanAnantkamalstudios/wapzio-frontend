@@ -1,6 +1,6 @@
 export interface ShortLinkData {
   _id: string;
-  user_id: string | { _id: string; name: string; email: string };
+  user_id: string | { _id: string; name: string; email: string } | null;
   short_code: string;
   mobile: string;
   first_message: string;
@@ -39,6 +39,7 @@ export interface ShortLinkStepsProps {
 export interface ShortLinkSuccessProps {
   data: ShortLinkData;
   onReset: () => void;
+  showViewAll?: boolean;
 }
 
 export interface ShortLinkFormProps {

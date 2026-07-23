@@ -347,7 +347,7 @@ export const BusinessRegistrationPage = () => {
                   {t("saving", "Saving...")}
                 </div>
               ) : (
-                t("start_free_trial", "Start Your Free Trial")
+                t("complete_sign_up", "Complete Sign Up")
               )}
             </Button>
           </form>

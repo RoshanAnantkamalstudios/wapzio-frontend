@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { toast } from "sonner";
 
-const ShortLinkSuccess: React.FC<ShortLinkSuccessProps> = ({ data, onReset }) => {
+const ShortLinkSuccess: React.FC<ShortLinkSuccessProps> = ({ data, onReset, showViewAll = true }) => {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
 
@@ -89,9 +89,11 @@ const ShortLinkSuccess: React.FC<ShortLinkSuccessProps> = ({ data, onReset }) =>
       </div>
 
       <div className="flex justify-center flex-col sm:flex-row gap-3">
-        <Button variant="ghost" className="h-12 px-8 text-slate-500 bg-gray-100 dark:bg-(--page-body-bg) dark:text-gray-400" onClick={() => router.push(ROUTES.ToolsLinks)}>
-          View All Links
-        </Button>
+        {showViewAll && (
+          <Button variant="ghost" className="h-12 px-8 text-slate-500 bg-gray-100 dark:bg-(--page-body-bg) dark:text-gray-400" onClick={() => router.push(ROUTES.ToolsLinks)}>
+            View All Links
+          </Button>
+        )}
         <Button variant="outline" className="h-12 px-8 gap-2" onClick={onReset}>
           <Plus size={18} />
           Create Another

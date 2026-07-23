@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import React from "react";
 import { FooterProps } from "../../types/landingPage";
 import { useGetPublicPagesQuery } from "@/src/redux/api/pageApi";
+import { useGetPublicGuidesQuery } from "@/src/redux/api/guideApi";
 import { FOOTEROPTIONS } from "@/src/data";
 import { Button } from "@/src/elements/ui/button";
 import { useTranslation } from "react-i18next";
@@ -19,6 +20,8 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
   const router = useRouter();
   const { data: publicPagesData } = useGetPublicPagesQuery();
   const allPublicPages = publicPagesData?.data?.pages || [];
+  const { data: guidesData } = useGetPublicGuidesQuery();
+  const guides = (guidesData?.data || []).slice(0, 4);
 
   const legalSlugs = ["terms-and-conditions", "privacy-policy", "refund-policy"];
   const publicPages = allPublicPages.filter((page) => !legalSlugs.includes(page.slug) && !page.system_reserved);
@@ -67,7 +70,7 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
         {/* Main Footer Content */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-12 border-b border-white/10">
           {/* Brand Column */}
-          <div className={`${publicPages.length > 0 ? "lg:col-span-4" : "lg:col-span-6"} space-y-6`}>
+          <div className="lg:col-span-3 space-y-6">
             <div className="flex items-center gap-3">
               <Images src={logo_dark_url || Logo1} alt={`${app_name || t("app_name")} logo`} className="h-8 object-contain" width={100} height={40} />
             </div>
@@ -97,7 +100,7 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
           </div>
 
           {/* Navigation Links */}
-          <div className={`${publicPages.length > 0 ? "lg:col-span-5 grid-cols-2" : "lg:col-span-3 grid-cols-1"} grid gap-8`}>
+          <div className={`lg:col-span-6 ${publicPages.length > 0 ? "grid-cols-4" : "grid-cols-3"} grid gap-8`}>
             <div>
               <h4 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Sections</h4>
               <div className="space-y-4">
@@ -110,6 +113,38 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
                     {col}
                   </a>
                 ))}
+              </div>
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Resources</h4>
+              <div className="space-y-4">
+                <Link href="/help_center" className="block text-sm text-white/70 hover:text-primary transition-colors">
+                  Help Center
+                </Link>
+                <a onClick={() => scrollToSection("faqs")} className="block text-sm text-white/70 hover:text-primary transition-colors cursor-pointer">
+                  FAQ
+                </a>
+                {guides.map((guide) => (
+                  <Link key={guide._id} href={ROUTES.PublicGuides} className="block text-sm text-white/70 hover:text-primary transition-colors">
+                    {guide.title}
+                  </Link>
+                ))}
+                {guides.length > 0 && (
+                  <Link href={ROUTES.PublicGuides} className="block text-sm text-white/70 hover:text-primary transition-colors font-semibold">
+                    View All Guides
+                  </Link>
+                )}
+              </div>
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">FREE Tools</h4>
+              <div className="space-y-4">
+                <Link href={ROUTES.FreeToolsWidget} className="block text-sm text-white/70 hover:text-primary transition-colors">
+                  WhatsApp Button
+                </Link>
+                <Link href={ROUTES.FreeToolsLinkGenerator} className="block text-sm text-white/70 hover:text-primary transition-colors">
+                  Generate WhatsApp Link
+                </Link>
               </div>
             </div>
             {publicPages.length > 0 && (

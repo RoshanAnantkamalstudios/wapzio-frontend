@@ -35,7 +35,10 @@ export async function proxy(req: NextRequest) {
     pathname.startsWith("/auth") ||
     pathname.startsWith("/page") ||
     pathname.startsWith("/product") ||
-    pathname.startsWith("/channel");
+    pathname.startsWith("/channel") ||
+    pathname.startsWith("/free-tools") ||
+    pathname.startsWith(ROUTES.PublicGuides) ||
+    pathname.startsWith(ROUTES.HelpCenter);
 
   if (!isAuthenticated && !isGuestAllowed) {
     return NextResponse.redirect(

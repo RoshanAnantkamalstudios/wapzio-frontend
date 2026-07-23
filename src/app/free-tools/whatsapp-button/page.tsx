@@ -1,0 +1,48 @@
+"use client";
+
+import ProductLayout from "@/src/components/product/ProductLayout";
+import ChatbotPreview from "@/src/components/widgets/ChatbotPreview";
+import WidgetInfoBox from "@/src/components/widgets/WidgetInfoBox";
+import { DEFAULTS } from "@/src/components/widgets/constants";
+import PublicWidgetWizardForm from "@/src/components/tools/public-widget/PublicWidgetWizardForm";
+import CommonHeader from "@/src/shared/CommonHeader";
+import { WidgetData } from "@/src/types/widget";
+import { useCallback, useState } from "react";
+
+const WhatsAppButtonPage = () => {
+  const [widgetData, setWidgetData] = useState<Partial<WidgetData>>(DEFAULTS);
+  const [bodyBgImagePreview, setBodyBgImagePreview] = useState<string | null>(null);
+
+  const handleChange = useCallback((field: keyof WidgetData, value: unknown) => {
+    setWidgetData((prev) => ({ ...prev, [field]: value }));
+  }, []);
+
+  return (
+    <ProductLayout>
+      <div className="sm:p-8 p-4 space-y-6 max-w-6xl mx-auto">
+        <CommonHeader title="Chatbot Widget Configuration" description="Customize your chatbot widget and generate the embed script for seamless integration" />
+
+        <div className="flex flex-col xl:flex-row gap-6">
+          <div className="flex-1 min-w-0">
+            <PublicWidgetWizardForm
+              data={widgetData}
+              onChange={handleChange}
+              // eslint-disable-next-line @typescript-eslint/no-unused-vars
+              onBodyBgImageChange={(url, _file) => setBodyBgImagePreview(url)}
+            />
+          </div>
+
+          <div className="w-full xl:w-85 xl:flex-none">
+            <div className="hidden xl:flex xl:flex-col xl:items-center xl:sticky xl:top-24 justify-end">
+              <ChatbotPreview data={widgetData} bodyBgImagePreview={bodyBgImagePreview} />
+            </div>
+          </div>
+        </div>
+
+        <WidgetInfoBox />
+      </div>
+    </ProductLayout>
+  );
+};
+
+export default WhatsAppButtonPage;
