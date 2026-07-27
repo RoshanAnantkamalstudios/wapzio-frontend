@@ -118,9 +118,8 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
                 <iframe src={videoUrl} title="WhatsApp Business API tutorial" className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-slate-300 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--dark-sidebar) aspect-video flex flex-col items-center justify-center gap-2 text-slate-400 dark:text-gray-500">
-                <PlayCircle size={36} />
-                <span className="text-xs font-medium">{t("apply_waba_video_soon", "Tutorial video coming soon")}</span>
+              <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-(--card-border-color) aspect-video bg-black flex items-center justify-center">
+                <video src="/wapzio.mp4" controls className="w-full h-full object-cover" />
               </div>
             )}
           </div>
