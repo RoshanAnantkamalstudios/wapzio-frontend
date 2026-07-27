@@ -50,6 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   // 2. CMS pages from backend (pricing, privacy-policy, terms, etc. live here)
+  // 
   let dynamicPages: MetadataRoute.Sitemap = [];
   try {
     const res = await fetch(`${API_URL}/pages/sitemap-list`, {
