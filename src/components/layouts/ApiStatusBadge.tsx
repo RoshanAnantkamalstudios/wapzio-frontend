@@ -73,9 +73,42 @@ const ApiStatusBadge = () => {
         </span>
 
         {status === "pending" && (
-          <Button onClick={() => setModalOpen(true)} className="ml-6 h-10 px-5 text-sm font-bold text-white bg-primary hover:bg-green-700 rounded-lg shadow-md ring-2 ring-offset-2 ring-primary animate-premium-pop">
-            {t("apply_now", "Apply Now")}
-          </Button>
+          <div className="relative inline-block ml-6">
+            <Button
+              onClick={() => setModalOpen(true)}
+              className="relative overflow-hidden h-10 px-6 text-sm font-extrabold tracking-wide text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-lg ring-2 ring-offset-2 ring-emerald-500 apply-now-boomerang-shine"
+            >
+              {/* Shining sweep beam */}
+              <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/60 to-transparent -translate-x-full animate-shimmer-sweep pointer-events-none" />
+              <span className="relative z-10">{t("apply_now", "Apply Now")}</span>
+            </Button>
+            <style>{`
+              .apply-now-boomerang-shine {
+                animation: boomerang-pop 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+              }
+              @keyframes boomerang-pop {
+                0%, 100% {
+                  transform: scale(1) translateY(0);
+                  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.25);
+                }
+                50% {
+                  transform: scale(1.10) translateY(-4px);
+                  box-shadow: 0 16px 30px rgba(16, 185, 129, 0.5), 0 0 20px rgba(16, 185, 129, 0.7);
+                }
+              }
+              .animate-shimmer-sweep {
+                animation: shimmer-sweep 2.4s ease-in-out infinite;
+              }
+              @keyframes shimmer-sweep {
+                0% {
+                  transform: translateX(-150%) skewX(-25deg);
+                }
+                40%, 100% {
+                  transform: translateX(150%) skewX(-25deg);
+                }
+              }
+            `}</style>
+          </div>
         )}
 
         {status === "expired" && (
