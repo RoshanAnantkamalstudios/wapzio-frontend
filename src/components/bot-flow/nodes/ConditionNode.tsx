@@ -88,7 +88,7 @@ export function ConditionNode({ data, id }: any) {
       iconBgColor="bg-indigo-600"
       iconColor="text-white"
       borderColor="border-indigo-200"
-      handleColor="bg-indigo-500!"
+      handleColor="bg-green-500!"
       showOutHandle={false} // We will render custom handles
     >
       <div className="space-y-4">
@@ -197,7 +197,7 @@ export function ConditionNode({ data, id }: any) {
                       type="source"
                       position={Position.Right}
                       id={cond.sourceHandle || condId}
-                      className="w-3! h-3! border-2! border-white! dark:border-dark-gray! shadow-sm bg-indigo-500! static transform-none"
+                      className="w-3! h-3! border-2! border-white! dark:border-dark-gray! shadow-sm bg-green-500! static transform-none"
                     />
                   </div>
                 </div>
@@ -224,7 +224,7 @@ export function ConditionNode({ data, id }: any) {
             type="source"
             position={Position.Right}
             id="no_match"
-            className="w-3! h-3! border-2! border-white! dark:border-dark-gray! shadow-sm bg-gray-400! absolute top-1/2! -right-3! transform -translate-y-1/2!"
+            className="w-3! h-3! border-2! border-white! dark:border-dark-gray! shadow-sm bg-green-500! absolute top-1/2! -right-3! transform -translate-y-1/2!"
           />
         </div>
       </div>

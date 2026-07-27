@@ -34,7 +34,7 @@ export function DelayNode({ data, id }: any) {
       iconBgColor="bg-emerald-800"
       iconColor="text-white"
       borderColor="border-emerald-200"
-      handleColor="bg-emerald-500!"
+      handleColor="bg-green-500!"
     >
       <NodeField label="Wait Duration (ms)">
         <div className="flex items-center gap-3">

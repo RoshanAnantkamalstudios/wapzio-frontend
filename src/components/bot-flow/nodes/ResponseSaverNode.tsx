@@ -51,7 +51,7 @@ export function ResponseSaverNode({ data, id }: any) {
       iconBgColor="bg-pink-600"
       iconColor="text-white"
       borderColor="border-pink-200"
-      handleColor="bg-pink-500!"
+      handleColor="bg-green-500!"
     >
       <div className="space-y-4">
         <NodeField

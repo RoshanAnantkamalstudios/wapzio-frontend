@@ -28,7 +28,7 @@ export function AddSegmentNode({ data, id }: any) {
   };
 
   return (
-    <BaseNode id={id} title="Add to Segment" icon={<Users size={18} />} iconBgColor="bg-blue-600" iconColor="text-white" borderColor="border-blue-200" handleColor="bg-blue-500!" errors={errors}>
+    <BaseNode id={id} title="Add to Segment" icon={<Users size={18} />} iconBgColor="bg-blue-600" iconColor="text-white" borderColor="border-blue-200" handleColor="bg-green-500!" errors={errors}>
       <div className="space-y-4">
         <NodeField label="Select Segment" required error={(touched || data.forceValidation) && !data.segment_id ? "Selection is required." : ""}>
           <Select value={data.segment_id || ""} onValueChange={(value) => updateNodeData("segment_id", value)} disabled={isLoading}>

@@ -124,7 +124,7 @@ export function ListMessageNode({ data, id }: any) {
                     <Button variant="ghost" size="icon" onClick={() => removeItem(sIdx, iIdx)} className="absolute -right-2 -top-2 h-5 w-5 bg-white border border-gray-100 rounded-full text-gray-400 hover:text-red-500 shadow-sm flex items-center justify-center z-10 opacity-0 group-hover:opacity-100 transition-opacity dark:bg-(--card-color) dark:border-(--card-border-color)">
                       <X size={10} />
                     </Button>
-                    <Handle type="source" id={`src-item-${sIdx}-${iIdx}`} position={Position.Right} style={{ top: "50%" }} className="w-3! h-3! bg-violet-500! border-2! border-white! dark:border-dark-gray! shadow-sm -right-4 z-50" />
+                    <Handle type="source" id={`src-item-${sIdx}-${iIdx}`} position={Position.Right} style={{ top: "50%" }} className="w-3! h-3! bg-green-500! border-2! border-white! dark:border-dark-gray! shadow-sm -right-4 z-50" />
                     <Input value={item.title || ""} onFocus={() => setTouched(true)} onChange={(e) => updateItem(sIdx, iIdx, "title", e.target.value)} placeholder="Title" className="h-7 bg-(--input-color) text-[11px] font-semibold border-none shadow-none focus-visible:ring-0 px-1 mb-0.5" />
                     <Input value={item.description || ""} onFocus={() => setTouched(true)} onChange={(e) => updateItem(sIdx, iIdx, "description", e.target.value)} placeholder="Short description" className="h-5 bg-(--input-color) text-[10px] text-gray-500 border-none shadow-none focus-visible:ring-0 px-1" />
                   </div>

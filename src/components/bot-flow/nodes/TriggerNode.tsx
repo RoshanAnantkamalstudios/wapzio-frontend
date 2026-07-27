@@ -63,7 +63,7 @@ export function TriggerNode({ data, id }: any) {
       iconBgColor="bg-indigo-500"
       iconColor="text-white"
       borderColor="border-indigo-500"
-      handleColor="bg-indigo-500!"
+      handleColor="bg-green-500!"
       errors={errors}
       showInHandle={false}
       headerRight={

@@ -56,7 +56,7 @@ export function SendSequenceNode({ data, id }: any) {
       iconBgColor="bg-rose-600"
       iconColor="text-white"
       borderColor="border-rose-200"
-      handleColor="bg-rose-500!"
+      handleColor="bg-green-500!"
       errors={errors}
     >
       <div className="space-y-4">

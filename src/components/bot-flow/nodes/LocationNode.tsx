@@ -32,7 +32,7 @@ export function LocationNode({ data, id }: any) {
       iconBgColor="bg-violet-600"
       iconColor="text-white"
       borderColor="border-violet-200"
-      handleColor="bg-violet-500!"
+      handleColor="bg-green-500!"
       errors={errors}
       showOutHandle={false}
     >

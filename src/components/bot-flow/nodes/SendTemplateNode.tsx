@@ -70,7 +70,7 @@ export function SendTemplateNode({ data, id }: any) {
       iconBgColor="bg-sky-400"
       iconColor="text-white"
       borderColor="border-sky-200"
-      handleColor="bg-sky-500!"
+      handleColor="bg-green-500!"
       errors={errors}
     >
       <NodeField label="Step Name" description="Identify this step in your flow report.">

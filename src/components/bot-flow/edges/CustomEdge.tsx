@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/src/elements/ui/button";
-import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useReactFlow, type EdgeProps } from "@xyflow/react";
+import { EdgeLabelRenderer, getBezierPath, useReactFlow, type EdgeProps } from "@xyflow/react";
 import { Trash2 } from "lucide-react";
 
 export const CustomEdge = ({
@@ -14,31 +14,25 @@ export const CustomEdge = ({
   sourcePosition,
   targetPosition,
   style = {},
-  markerEnd,
 }: EdgeProps) => {
   const { setEdges, screenToFlowPosition } = useReactFlow();
   const [isHovered, setIsHovered] = useState(false);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-
-  // Use a timer to prevent flickering when moving between the path and the label
   const [hoverTimer, setHoverTimer] = useState<NodeJS.Timeout | null>(null);
 
-  const [edgePath] = getSmoothStepPath({
+  const [edgePath] = getBezierPath({
     sourceX,
     sourceY,
     sourcePosition,
     targetX,
     targetY,
     targetPosition,
-    borderRadius: 0,
+    curvature: 0.4,
   });
 
   const handleMouseEnter = (e: React.MouseEvent) => {
     if (hoverTimer) clearTimeout(hoverTimer);
-    const position = screenToFlowPosition({
-      x: e.clientX,
-      y: e.clientY,
-    });
+    const position = screenToFlowPosition({ x: e.clientX, y: e.clientY });
     setMousePos(position);
     setIsHovered(true);
   };
@@ -46,16 +40,13 @@ export const CustomEdge = ({
   const handleMouseLeave = () => {
     const timer = setTimeout(() => {
       setIsHovered(false);
-    }, 100); // Increased grace period to 200ms
+    }, 100);
     setHoverTimer(timer);
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (hoverTimer) clearTimeout(hoverTimer);
-    const position = screenToFlowPosition({
-      x: e.clientX,
-      y: e.clientY,
-    });
+    const position = screenToFlowPosition({ x: e.clientX, y: e.clientY });
     setMousePos(position);
     if (!isHovered) setIsHovered(true);
   };
@@ -67,7 +58,7 @@ export const CustomEdge = ({
 
   return (
     <>
-      {/* Interaction Path (Wider and invisible for better hover detection) */}
+      {/* Invisible wide path for easy hover detection */}
       <path
         d={edgePath}
         fill="none"
@@ -77,32 +68,43 @@ export const CustomEdge = ({
         onMouseLeave={handleMouseLeave}
         onMouseMove={handleMouseMove}
         className="react-flow__edge-interaction nodrag nopan"
-        style={{ cursor: 'pointer', pointerEvents: 'all' }}
+        style={{ cursor: "pointer", pointerEvents: "all" }}
       />
 
-      {/* Visual Path */}
-      <BaseEdge
-        path={edgePath}
-        markerEnd={markerEnd}
+      {/* Animated dashed bezier curve in green */}
+      <path
+        d={edgePath}
+        fill="none"
+        stroke={isHovered ? "#059669" : "#10b981"}
+        strokeWidth={2.5}
+        strokeDasharray="8 5"
+        strokeLinecap="round"
         style={{
           ...style,
-          strokeWidth: 3,
-          stroke: isHovered ? "var(--indigo-600)" : "var(--violet-600)",
-          transition: 'stroke 0.2s',
-          pointerEvents: 'none'
+          transition: "stroke 0.2s",
+          pointerEvents: "none",
+          animation: "dash-flow 1s linear infinite",
         }}
+        className="react-flow__edge-path"
       />
+
+      <style>{`
+        @keyframes dash-flow {
+          from { stroke-dashoffset: 26; }
+          to   { stroke-dashoffset: 0; }
+        }
+      `}</style>
 
       <EdgeLabelRenderer>
         <div
           style={{
-            position: 'absolute',
+            position: "absolute",
             transform: `translate(-50%, -50%) translate(${mousePos.x}px,${mousePos.y}px)`,
             fontSize: 12,
-            pointerEvents: 'none',
+            pointerEvents: "none",
             opacity: isHovered ? 1 : 0,
-            visibility: isHovered ? 'visible' : 'hidden',
-            transition: 'opacity 0.2s ease-in-out, visibility 0.2s',
+            visibility: isHovered ? "visible" : "hidden",
+            transition: "opacity 0.2s ease-in-out, visibility 0.2s",
             zIndex: 1000,
           }}
           className="nodrag nopan"
@@ -111,8 +113,8 @@ export const CustomEdge = ({
           onMouseMove={handleMouseMove}
         >
           <Button
-            style={{ pointerEvents: 'auto' }}
-            className="flex h-8 w-auto px-3 items-center justify-center gap-2 rounded-full border border-violet-100 bg-white shadow-lg transition-all hover:bg-red-50 hover:text-red-600 text-gray-400 dark:bg-dark-gray dark:border-dark-accent dark:hover:bg-red-900/20 active:scale-95 group"
+            style={{ pointerEvents: "auto" }}
+            className="flex h-8 w-auto px-3 items-center justify-center gap-2 rounded-full border border-green-100 bg-white shadow-lg transition-all hover:bg-red-50 hover:text-red-600 text-gray-400 dark:bg-dark-gray dark:border-dark-accent dark:hover:bg-red-900/20 active:scale-95 group"
             onClick={onEdgeClick}
             title="Remove connection"
           >

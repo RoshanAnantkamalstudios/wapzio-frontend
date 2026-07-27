@@ -62,7 +62,7 @@ export function AssignRandomAgentNode({ data, id }: any) {
       iconBgColor="bg-amber-500"
       iconColor="text-white"
       borderColor="border-amber-200"
-      handleColor="bg-amber-500!"
+      handleColor="bg-green-500!"
       errors={errors}
     >
       <div className="space-y-4">

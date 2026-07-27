@@ -23,10 +23,10 @@ const FormDesignerStep = () => {
   }, [values.fields]);
 
   const handleAddField = (field: any) => {
-    const fieldsInActiveStep = values.fields.filter((f: any) => f.step === activeStep);
+    const fieldsInActiveStep = values.fields.filter((f: any) => (f.step || 1) === activeStep);
     const newField = {
       ...field,
-      id: `field_${Math.random().toString(36).substr(2, 9)}`,
+      id: `field_${Math.random().toString(36).substring(2, 9)}`,
       order: fieldsInActiveStep.length + 1,
       step: activeStep,
     };
@@ -48,8 +48,8 @@ const FormDesignerStep = () => {
   };
 
   const handleReorderFields = (reorderedFieldsInStep: any[]) => {
-    const otherFields = values.fields.filter((f: any) => f.step !== activeStep);
-    const updatedFieldsInStep = reorderedFieldsInStep.map((f, i) => ({ ...f, order: i + 1 }));
+    const otherFields = values.fields.filter((f: any) => (f.step || 1) !== activeStep);
+    const updatedFieldsInStep = reorderedFieldsInStep.map((f, i) => ({ ...f, order: i + 1, step: activeStep }));
     setFieldValue("fields", [...otherFields, ...updatedFieldsInStep]);
   };
 
@@ -62,7 +62,7 @@ const FormDesignerStep = () => {
     }
   };
 
-  const fieldsInActiveStep = values.fields.filter((f: any) => f.step === activeStep).sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
+  const fieldsInActiveStep = values.fields.filter((f: any) => (f.step || 1) === activeStep).sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in zoom-in-95 duration-500 mb-4">

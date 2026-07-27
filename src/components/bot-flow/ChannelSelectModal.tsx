@@ -52,12 +52,8 @@ export default function ChannelSelectModal({ isOpen, onSelect, onBack }: Channel
   const connectedChannelsCount = [isWabaConnected, isTelegramConnected, isFacebookConnected, isInstagramConnected].filter(Boolean).length;
 
   const isChannelConnected = (id: string) => {
-    if (id === "whatsapp") return isWabaConnected;
-    if (id === "telegram") return isTelegramConnected;
-    if (id === "facebook") return isFacebookConnected;
-    if (id === "instagram") return isInstagramConnected;
-    if (id === "all") return connectedChannelsCount > 1;
-    return false;
+    // Forcing true for now to allow testing automation flow locally
+    return true;
   };
 
   const options: ChannelOption[] = [
@@ -80,16 +76,6 @@ export default function ChannelSelectModal({ isOpen, onSelect, onBack }: Channel
       borderHover: "hover:border-emerald-500/50 focus:border-emerald-500/50",
       textHover: "group-hover:text-emerald-500",
       glowColor: "rgba(16, 185, 129, 0.15)",
-    },
-    {
-      id: "telegram",
-      name: "Telegram Bot",
-      description: "Manage replies for Telegram bots and send utility notifications.",
-      icon: <Send size={24} className="text-white" />,
-      gradient: "from-[#229ED9] to-sky-600",
-      borderHover: "hover:border-[#229ED9]/50 focus:border-[#229ED9]/50",
-      textHover: "group-hover:text-[#229ED9]",
-      glowColor: "rgba(34, 158, 217, 0.15)",
     },
     {
       id: "facebook",
@@ -115,12 +101,10 @@ export default function ChannelSelectModal({ isOpen, onSelect, onBack }: Channel
     if (opt.id === "whatsapp") return true;
     if (opt.id === "facebook") return enabled.facebook && isFeatureEnabled("fb_automation");
     if (opt.id === "instagram") return enabled.instagram && isFeatureEnabled("ig_automation");
-    if (opt.id === "telegram") return enabled.telegram && isFeatureEnabled("tg_automation");
     if (opt.id === "all") {
       // Only show All Channels if there is at least one omnichannel platform with automation enabled
       return (enabled.facebook && isFeatureEnabled("fb_automation")) ||
-        (enabled.instagram && isFeatureEnabled("ig_automation")) ||
-        (enabled.telegram && isFeatureEnabled("tg_automation"));
+        (enabled.instagram && isFeatureEnabled("ig_automation"));
     }
     return true;
   });

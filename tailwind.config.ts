@@ -135,6 +135,21 @@ const config: Config = {
     },
 
     extend: {
+      keyframes: {
+        'premium-pop': {
+          '0%, 100%': { 
+            transform: 'scale(1) translateY(0)',
+            boxShadow: 'var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000)'
+          },
+          '50%': { 
+            transform: 'scale(1.08) translateY(-4px)',
+            boxShadow: 'var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), 0 20px 25px -5px rgba(16, 185, 129, 0.4), 0 8px 10px -6px rgba(16, 185, 129, 0.4)'
+          },
+        }
+      },
+      animation: {
+        'premium-pop': 'premium-pop 2.5s cubic-bezier(0.4, 0, 0.2, 1) infinite',
+      },
       colors: {
         primary: "var(--primary) ",
         secondary: "var(--text-light-secondary)",

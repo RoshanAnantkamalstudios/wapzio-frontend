@@ -46,7 +46,7 @@ export function AssignChatbotNode({ data, id }: any) {
       iconBgColor="bg-indigo-800"
       iconColor="text-white"
       borderColor="border-indigo-200"
-      handleColor="bg-indigo-500!"
+      handleColor="bg-green-500!"
       errors={errors}
     >
       <div className="space-y-4">

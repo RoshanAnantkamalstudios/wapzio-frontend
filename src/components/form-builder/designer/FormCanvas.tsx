@@ -26,20 +26,31 @@ interface FormCanvasProps {
 }
 
 const FormCanvas: React.FC<FormCanvasProps> = ({ fields, onSelectField, selectedFieldId, onDeleteField, onUpdateField, onReorderFields, activeStep, onStepChange, onAddStep, totalSteps }) => {
-  const handleOptionChange = (field: any, optionId: string, updates: any) => {
-    const newOptions = field.options.map((opt: any) => (opt.id === optionId ? { ...opt, ...updates } : opt));
+  const handleOptionChange = (field: any, optionIdOrIndex: string | number, updates: any) => {
+    const currentOptions = field.options || [];
+    const newOptions = currentOptions.map((opt: any, idx: number) => {
+      const isMatch = opt.id
+        ? opt.id === optionIdOrIndex || opt.id === String(optionIdOrIndex)
+        : idx === optionIdOrIndex || String(idx) === String(optionIdOrIndex);
+      return isMatch ? { ...opt, ...updates } : opt;
+    });
     onUpdateField({ options: newOptions });
   };
 
   const addOption = (field: any) => {
-    const newOption = { id: Math.random().toString(36).substr(2, 5), label: "New Option", value: "new_option" };
+    const newId = Math.random().toString(36).substring(2, 7);
+    const count = (field.options || []).length + 1;
+    const newOption = { id: newId, label: `Option ${count}`, value: `option_${count}` };
     onUpdateField({ options: [...(field.options || []), newOption] });
   };
 
-  const removeOption = (field: any, optionId: string) => {
-    onUpdateField({
-      options: field.options.filter((opt: any) => opt.id !== optionId),
+  const removeOption = (field: any, optionIdOrIndex: string | number) => {
+    const currentOptions = field.options || [];
+    const newOptions = currentOptions.filter((opt: any, idx: number) => {
+      if (opt.id) return opt.id !== optionIdOrIndex && opt.id !== String(optionIdOrIndex);
+      return idx !== optionIdOrIndex && String(idx) !== String(optionIdOrIndex);
     });
+    onUpdateField({ options: newOptions });
   };
 
   return (
@@ -177,8 +188,8 @@ const FormCanvas: React.FC<FormCanvasProps> = ({ fields, onSelectField, selected
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                   {field.options?.map((opt: any, index: number) => (
                                     <div key={index} className="flex gap-2 group/opt animate-in slide-in-from-right-2 duration-200">
-                                      <Input value={opt.label} onChange={(e) => handleOptionChange(field, opt.id, { label: e.target.value, value: e.target.value.toLowerCase().replace(/\s+/g, "_") })} placeholder="Option label" className="h-9 text-xs bg-slate-50/30 dark:bg-(--card-color) border-slate-200 dark:border-none focus:ring-1 focus:ring-primary/20" />
-                                      <Button variant="ghost" size="icon" onClick={() => removeOption(field, opt.id)} className="h-9 w-9 shrink-0 text-red-400 hover:text-red-500 bg-red-50 hover:bg-red-50 dark:bg-red-900/20 dark:hover:bg-red-500/10 rounded-lg transition-colors">
+                                      <Input value={opt.label} onChange={(e) => handleOptionChange(field, opt.id ?? index, { label: e.target.value, value: e.target.value.toLowerCase().replace(/\s+/g, "_") })} placeholder="Option label" className="h-9 text-xs bg-slate-50/30 dark:bg-(--card-color) border-slate-200 dark:border-none focus:ring-1 focus:ring-primary/20" />
+                                      <Button variant="ghost" size="icon" onClick={() => removeOption(field, opt.id ?? index)} className="h-9 w-9 shrink-0 text-red-400 hover:text-red-500 bg-red-50 hover:bg-red-50 dark:bg-red-900/20 dark:hover:bg-red-500/10 rounded-lg transition-colors">
                                         <X size={14} />
                                       </Button>
                                     </div>

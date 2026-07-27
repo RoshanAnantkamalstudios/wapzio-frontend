@@ -10,7 +10,7 @@ import { useCreateAutomationFlowMutation, useGetAutomationFlowQuery, useUpdateAu
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { setSidebarToggle } from "@/src/redux/reducers/layoutSlice";
 import { addEdge, Background, BackgroundVariant, Controls, MiniMap, ReactFlow, useEdgesState, useNodesState, useReactFlow, type Connection, type Node, Position } from "@xyflow/react";
-import { ChevronLeft, ChevronRight, LayoutGrid, Save, Search, Workflow, X, Send, Play, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, LayoutGrid, Save, Search, Workflow, X, Send, Play, Sparkles, Copy, Trash2 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -53,6 +53,50 @@ const FlowCanvas = () => {
   const [isPlatformModalOpen, setIsPlatformModalOpen] = useState(false);
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{ id: string; x: number; y: number; node: any } | null>(null);
+
+  const onNodeContextMenu = useCallback((event: React.MouseEvent, node: any) => {
+    event.preventDefault();
+    setContextMenu({
+      id: node.id,
+      x: event.clientX,
+      y: event.clientY,
+      node,
+    });
+  }, []);
+
+  const onPaneClick = useCallback(() => setContextMenu(null), []);
+
+  const handleDuplicateNode = useCallback(() => {
+    if (!contextMenu?.node) return;
+    const srcNode = contextMenu.node;
+    const nodeType = srcNode.data?.nodeType || srcNode.type || "custom";
+    const newId = `${nodeType}-${Date.now()}`;
+    const copiedData = JSON.parse(JSON.stringify(srcNode.data || {}));
+
+    const newNode: Node = {
+      id: newId,
+      type: srcNode.type || "custom",
+      data: copiedData,
+      position: {
+        x: (srcNode.position?.x || 0) + 40,
+        y: (srcNode.position?.y || 0) + 40,
+      },
+    };
+
+    setNodes((nds) => [...nds, newNode]);
+    toast.success("Node duplicated!");
+    setContextMenu(null);
+  }, [contextMenu, setNodes]);
+
+  const handleDeleteNode = useCallback(() => {
+    if (!contextMenu?.node) return;
+    const targetId = contextMenu.node.id;
+    setNodes((nds) => nds.filter((n) => n.id !== targetId));
+    setEdges((eds) => eds.filter((e) => e.source !== targetId && e.target !== targetId));
+    toast.success("Node deleted!");
+    setContextMenu(null);
+  }, [contextMenu, setNodes, setEdges]);
 
   useEffect(() => {
     if (!flowId && !subLoading && !selectedPlatform) {
@@ -376,6 +420,7 @@ const FlowCanvas = () => {
         assign_chatbot: "assign_chatbot-",
         save_to_google_sheet: "google_sheet-",
         create_calendar_event: "calendar_event-",
+        set_variable: "set_variable-",
       };
       const prefix = prefixMap[nodeType] || "send_message-";
       if (node.id.startsWith(prefix)) return node.id;
@@ -402,7 +447,7 @@ const FlowCanvas = () => {
 
     const getFormattedNode = (node: any) => {
       const nodeType = node.data.nodeType;
-      let type = nodeType === "delay" ? "delay" : nodeType === "wait_for_reply" ? "wait_for_reply" : nodeType === "api" || nodeType === "api_request" ? "api" : nodeType === "response_saver" ? "response_saver" : nodeType === "condition" ? "condition" : ["send_template", "cta_button", "assign_chatbot", "save_to_google_sheet", "create_calendar_event", "add_tag", "remove_tag", "assign_agent", "assign_random_agent", "webhook", "form_flow", "update_contact"].includes(nodeType) ? nodeType : nodeType === "add_segment" ? "add_to_segment" : "send_message";
+      let type = nodeType === "delay" ? "delay" : nodeType === "wait_for_reply" ? "wait_for_reply" : nodeType === "api" || nodeType === "api_request" ? "api" : nodeType === "response_saver" ? "response_saver" : nodeType === "condition" ? "condition" : ["send_template", "cta_button", "assign_chatbot", "save_to_google_sheet", "create_calendar_event", "add_tag", "remove_tag", "assign_agent", "assign_random_agent", "webhook", "form_flow", "update_contact", "set_variable"].includes(nodeType) ? nodeType : nodeType === "add_segment" ? "add_to_segment" : "send_message";
       const parameters: any = { ...node.data };
 
       if (type === "send_message" || type === "send_template" || type === "cta_button") {
@@ -1155,11 +1200,44 @@ const FlowCanvas = () => {
           </div>
         </div>
 
-        <ReactFlow nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect} nodeTypes={nodeTypes} edgeTypes={edgeTypes} fitView>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          onNodeContextMenu={onNodeContextMenu}
+          onPaneClick={onPaneClick}
+          fitView
+        >
           <Controls className="bg-white border-gray-100 shadow-xl dark:bg-dark-gray dark:border-(--card-border-color)" />
           <MiniMap className="hidden md:block rounded-lg border-gray-100 shadow-xl dark:bg-dark-gray dark:border-(--card-border-color)" />
           <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--slate-200)" className="bg-(--input-color) dark:bg-slate-900" />
         </ReactFlow>
+
+        {contextMenu && (
+          <div
+            style={{ top: contextMenu.y, left: contextMenu.x }}
+            className="fixed z-[9999] min-w-[150px] rounded-xl border border-gray-200 bg-white p-1.5 shadow-2xl dark:border-slate-800 dark:bg-slate-900 animate-in fade-in zoom-in-95 duration-100"
+          >
+            <button
+              onClick={handleDuplicateNode}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-200 dark:hover:bg-slate-800 dark:hover:text-blue-400 transition-colors"
+            >
+              <Copy size={14} className="text-blue-500" />
+              Duplicate Node
+            </button>
+            <button
+              onClick={handleDeleteNode}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors"
+            >
+              <Trash2 size={14} className="text-red-500" />
+              Delete Node
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

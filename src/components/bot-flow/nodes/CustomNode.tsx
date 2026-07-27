@@ -27,6 +27,7 @@ import { RemoveTagNode } from "./RemoveTagNode";
 import { AssignAgentNode } from "./AssignAgentNode";
 import { AssignRandomAgentNode } from "./AssignRandomAgentNode";
 import { SendSequenceNode } from "./SendSequenceNode";
+import { SetVariableNode } from "./SetVariableNode";
 
 export function CustomNode(props: any) {
   switch (props.data.nodeType) {
@@ -83,6 +84,9 @@ export function CustomNode(props: any) {
       return <AssignRandomAgentNode {...props} />;
     case "send_sequence":
       return <SendSequenceNode {...props} />;
+    case "set_variable":
+      return <SetVariableNode {...props} />;
+
     default:
       return <GenericNode {...props} />;
   }

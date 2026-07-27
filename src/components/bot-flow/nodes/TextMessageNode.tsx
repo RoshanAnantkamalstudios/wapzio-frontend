@@ -36,7 +36,7 @@ export function TextMessageNode({ data, id }: any) {
       iconBgColor="bg-indigo-400"
       iconColor="text-white"
       borderColor="border-indigo-200"
-      handleColor="bg-indigo-500!"
+      handleColor="bg-green-500!"
       errors={errors}
     >
       <NodeField label="Response Body" required error={(touched || data.forceValidation) && !data.message?.trim() ? "Response text is required." : ""}>

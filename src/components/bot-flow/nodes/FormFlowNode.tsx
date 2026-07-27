@@ -20,9 +20,11 @@ export function FormFlowNode({ data, id }: any) {
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const waba_id = selectedWorkspace?.waba_id;
 
-  const { data: formsData, isLoading } = useGetFormsQuery({ waba_id: waba_id || "", limit: 100 }, { skip: !waba_id });
+  const { data: formsData, isLoading } = useGetFormsQuery({ waba_id: waba_id || undefined, limit: 100 });
 
-  const publishedForms = formsData?.data?.filter((f: any) => f.meta_status === "PUBLISHED" || f.flow?.meta_status === "PUBLISHED") || [];
+  const allForms = formsData?.data || [];
+  const publishedForms = allForms.filter((f: any) => f.meta_status === "PUBLISHED" || f.flow?.meta_status === "PUBLISHED" || f.status === "active" || f.status === "published");
+  const formsToDisplay = publishedForms.length > 0 ? publishedForms : allForms;
 
   const errors: string[] = [];
   if (touched || data.forceValidation) {
@@ -40,7 +42,7 @@ export function FormFlowNode({ data, id }: any) {
   };
 
   return (
-    <BaseNode id={id} title="Form Flow" icon={<Form size={18} />} iconBgColor="bg-purple-600" iconColor="text-white" borderColor="border-emerald-200" handleColor="bg-emerald-500!" errors={errors}>
+    <BaseNode id={id} title="Form Flow" icon={<Form size={18} />} iconBgColor="bg-purple-600" iconColor="text-white" borderColor="border-emerald-200" handleColor="bg-green-500!" errors={errors}>
       <div className="space-y-4">
         <NodeField label="Select Form" required error={(touched || data.forceValidation) && !data.form_id ? "Selection is required." : ""}>
           <Select value={data.form_id || ""} onValueChange={(value) => updateNodeData("form_id", value)} disabled={isLoading}>
@@ -48,7 +50,7 @@ export function FormFlowNode({ data, id }: any) {
               <SelectValue placeholder={isLoading ? "Loading forms..." : "Choose a form"} />
             </SelectTrigger>
             <SelectContent className="dark:bg-(--card-color)">
-              {publishedForms.map((form: any) => (
+              {formsToDisplay.map((form: any) => (
                 <SelectItem key={form._id} className="dark:hover:bg-(--table-hover)" value={form._id}>
                   {form.name}
                 </SelectItem>

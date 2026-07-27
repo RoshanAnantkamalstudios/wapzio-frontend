@@ -40,7 +40,7 @@ export function CtaButtonNode({ data, id }: any) {
       iconBgColor="bg-sky-600"
       iconColor="text-white"
       borderColor="border-sky-200"
-      handleColor="bg-sky-500!"
+      handleColor="bg-green-500!"
       errors={errors}
     >
       <div className="space-y-4">

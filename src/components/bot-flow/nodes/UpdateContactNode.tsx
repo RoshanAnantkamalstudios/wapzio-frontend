@@ -61,7 +61,7 @@ export function UpdateContactNode({ data, id }: any) {
   };
 
   return (
-    <BaseNode id={id} title="Update Contact" icon={<UserRoundPen size={18} />} iconBgColor="bg-lime-600" iconColor="text-white" borderColor="border-lime-200" handleColor="bg-lime-500!" errors={errors}>
+    <BaseNode id={id} title="Update Contact" icon={<UserRoundPen size={18} />} iconBgColor="bg-lime-600" iconColor="text-white" borderColor="border-lime-200" handleColor="bg-green-500!" errors={errors}>
       <div className="space-y-4">
         <div className="space-y-3">
           <div className="flex items-center justify-between">

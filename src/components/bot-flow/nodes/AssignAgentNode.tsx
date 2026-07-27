@@ -38,7 +38,7 @@ export function AssignAgentNode({ data, id }: any) {
       iconBgColor="bg-violet-500"
       iconColor="text-white"
       borderColor="border-violet-200"
-      handleColor="bg-violet-500!"
+      handleColor="bg-green-500!"
       errors={errors}
     >
       <div className="space-y-4">

@@ -48,7 +48,7 @@ export function CalendarEventNode({ data, id }: any) {
       iconBgColor="bg-blue-600"
       iconColor="text-white"
       borderColor="border-blue-200"
-      handleColor="bg-blue-500!"
+      handleColor="bg-green-500!"
       errors={errors}
     >
       <div className="space-y-4">

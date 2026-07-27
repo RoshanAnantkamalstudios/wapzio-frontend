@@ -59,7 +59,7 @@ export function ApiNode({ data, id }: any) {
   };
 
   return (
-    <BaseNode id={id} title="External API" icon={<Zap size={18} />} iconBgColor="bg-blue-600" iconColor="text-white" borderColor="border-blue-200" handleColor="bg-blue-500!" errors={errors}>
+    <BaseNode id={id} title="External API" icon={<Zap size={18} />} iconBgColor="bg-blue-600" iconColor="text-white" borderColor="border-blue-200" handleColor="bg-green-500!" errors={errors}>
       <div className="space-y-4">
         <NodeField label="API URL" required error={(touched || data.forceValidation) && !data.url?.trim() ? "URL is required." : ""}>
           <Input placeholder="https://api.example.com/data" value={data.url || ""} onFocus={() => setTouched(true)} onChange={(e) => updateNodeData("url", e.target.value)} className="text-sm bg-gray-50 border-gray-200 focus:bg-white dark:bg-(--page-body-bg) dark:border-(--card-border-color) dark:focus:bg-(--page-body-bg)" />

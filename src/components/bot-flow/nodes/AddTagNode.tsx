@@ -36,7 +36,7 @@ export function AddTagNode({ data, id }: any) {
       iconBgColor="bg-orange-400"
       iconColor="text-white"
       borderColor="border-orange-200"
-      handleColor="bg-orange-500!"
+      handleColor="bg-green-500!"
       errors={errors}
     >
       <div className="space-y-4">

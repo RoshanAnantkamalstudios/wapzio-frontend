@@ -18,7 +18,7 @@ export function GenericNode({ data, id }: any) {
       iconBgColor="bg-gray-100"
       iconColor="text-gray-600"
       borderColor="border-gray-200"
-      handleColor="bg-gray-400!"
+      handleColor="bg-green-500!"
     >
       <div className="py-2">
         <p className="text-xs text-gray-500 italic">
