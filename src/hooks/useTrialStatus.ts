@@ -11,6 +11,7 @@ export interface TrialStatus {
   trialExpiresAt: Date | null;
   isTrialActive: boolean;
   isTrialExpired: boolean;
+  isLocked: boolean;
   daysLeft: number;
   hoursLeft: number;
   minutesLeft: number;
@@ -22,10 +23,9 @@ export const useTrialStatus = (): TrialStatus => {
   const { user } = useAppSelector((state: any) => state.auth);
 
   const hasPaid = Boolean(user?.has_paid);
-  const onboardingCompleted = Boolean(user?.onboarding_completed || user?.business_profile_completed);
+  const onboardingCompleted = Boolean(user?.onboarding_completed || user?.business_profile_completed || user?.trial_start_at);
 
-  // If user has trial dates, use them; fallback: default to 7 days from user creation or active trial
-  const trialStartAt = user?.trial_start_at ? new Date(user.trial_start_at) : (user?.created_at ? new Date(user.created_at) : null);
+  const trialStartAt = user?.trial_start_at ? new Date(user.trial_start_at) : null;
   const trialExpiresAt = user?.trial_expires_at
     ? new Date(user.trial_expires_at)
     : trialStartAt
@@ -47,6 +47,7 @@ export const useTrialStatus = (): TrialStatus => {
       trialExpiresAt,
       isTrialActive: false,
       isTrialExpired: false,
+      isLocked: false,
       daysLeft: 999,
       hoursLeft: 0,
       minutesLeft: 0,
@@ -55,19 +56,21 @@ export const useTrialStatus = (): TrialStatus => {
     };
   }
 
-  if (!trialExpiresAt) {
+  // If user has not started trial / not completed onboarding setup yet -> ALL modules locked with crown!
+  if (!onboardingCompleted || !trialExpiresAt) {
     return {
       hasPaid: false,
-      onboardingCompleted,
+      onboardingCompleted: false,
       trialStartAt: null,
       trialExpiresAt: null,
-      isTrialActive: true,
+      isTrialActive: false,
       isTrialExpired: false,
-      daysLeft: 7,
+      isLocked: true,
+      daysLeft: 0,
       hoursLeft: 0,
       minutesLeft: 0,
       secondsLeft: 0,
-      formattedTimeLeft: "7 Days Left",
+      formattedTimeLeft: "Setup Required",
     };
   }
 
@@ -83,6 +86,7 @@ export const useTrialStatus = (): TrialStatus => {
       trialExpiresAt,
       isTrialActive: false,
       isTrialExpired: true,
+      isLocked: true,
       daysLeft: 0,
       hoursLeft: 0,
       minutesLeft: 0,
@@ -101,11 +105,12 @@ export const useTrialStatus = (): TrialStatus => {
 
   return {
     hasPaid: false,
-    onboardingCompleted,
+    onboardingCompleted: true,
     trialStartAt,
     trialExpiresAt,
     isTrialActive: true,
     isTrialExpired: false,
+    isLocked: false,
     daysLeft: days,
     hoursLeft: hours,
     minutesLeft: minutes,
