@@ -146,6 +146,7 @@ const Home: React.FC<HomeProps> = ({ data }) => {
               <div className="relative rounded-2xl border border-slate-200/80 bg-slate-950 shadow-2xl overflow-hidden">
                 <video
                   ref={videoRef}
+                  src={getUrlWithBasePath("/login-flow-edit.mp4")}
                   autoPlay
                   loop
                   muted={isMuted}
@@ -154,8 +155,8 @@ const Home: React.FC<HomeProps> = ({ data }) => {
                   preload="auto"
                   className="w-full h-auto max-h-[580px] block rounded-2xl object-contain bg-slate-950 shadow-inner"
                 >
-                  <source src={getUrlWithBasePath("/assets/videos/login-flow-edit.mp4")} type="video/mp4" />
                   <source src={getUrlWithBasePath("/login-flow-edit.mp4")} type="video/mp4" />
+                  <source src={getUrlWithBasePath("/assets/videos/login-flow-edit.mp4")} type="video/mp4" />
                 </video>
 
                 {/* Custom Controls Overlay Bar: Resume/Pause Button + Sound On/Off Button */}
