@@ -70,6 +70,9 @@ const AgentSidebarCard = ({ isVisuallyExpanded, user }: { isVisuallyExpanded: bo
   );
 };
 
+import { useTrialStatus } from "@/src/hooks/useTrialStatus";
+import ApplyWabaModal from "@/src/components/waba/ApplyWabaModal";
+
 const Sidebar = ({ onMenuClick }: SidebarProps) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -86,6 +89,10 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
 
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const isBaileys = selectedWorkspace?.waba_type === "baileys";
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+
+  const trialStatus = useTrialStatus();
+  const { isTrialExpired, hasPaid } = trialStatus;
 
   const { hasPermission } = usePermissions();
   const { data: permissionsRes } = useGetMyPermissionsQuery(undefined, {
@@ -108,6 +115,14 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
     // A. Check if featureKey is disabled by plan
     if (item.featureKey && !isFeatureEnabled(item.featureKey)) {
       isPlanDisabled = true;
+    }
+
+    // B. Check if 7-day trial expired and user hasn't paid
+    if (isTrialExpired && !hasPaid) {
+      const isAlwaysAllowed = ["overview_sidebar_title", "setup_integration_sidebar_title", "billing_settings_sidebar_title"].includes(item.section || "");
+      if (!isAlwaysAllowed) {
+        isPlanDisabled = true;
+      }
     }
 
     // B. Check if channel is disabled by plan
@@ -257,7 +272,10 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
     const menuItemContent = (
       <div
         onClick={() => {
-          if (isPlanDisabled) return;
+          if (isPlanDisabled) {
+            setUpgradeModalOpen(true);
+            return;
+          }
           handleItemClick(item);
         }}
         className={`
@@ -432,6 +450,8 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
       >
         {sidebarContent}
       </aside>
+
+      <ApplyWabaModal open={upgradeModalOpen} onOpenChange={setUpgradeModalOpen} />
     </>
   );
 };

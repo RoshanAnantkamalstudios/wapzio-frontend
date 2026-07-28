@@ -6,11 +6,13 @@ import { ROUTES } from "@/src/constants";
 import { Button } from "@/src/elements/ui/button";
 import { useAppSelector } from "@/src/redux/hooks";
 import { getUrlWithBasePath } from "@/src/utils";
-import { ArrowRight, Bot, CheckCircle2, Circle, LayoutTemplate, MessageSquare, PlayCircle, Rocket, ShoppingBag, Sparkles, Users, Zap } from "lucide-react";
+import { ArrowRight, Bot, CheckCircle2, Circle, Clock, LayoutTemplate, Lock, MessageSquare, PlayCircle, Rocket, ShieldCheck, ShoppingBag, Sparkles, Users, Zap } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useTrialStatus } from "@/src/hooks/useTrialStatus";
+import { cn } from "@/src/lib/utils";
 
 const OnboardingDashboard = () => {
   const { t } = useTranslation();
@@ -21,6 +23,9 @@ const OnboardingDashboard = () => {
   const { user } = useAppSelector((state) => state.auth);
   const { setting } = useAppSelector((state: any) => state.setting);
   const videoUrl = setting?.onboarding_video_url;
+
+  const trialStatus = useTrialStatus();
+  const { isTrialActive, isTrialExpired, hasPaid, formattedTimeLeft } = trialStatus;
 
   const firstName = user?.name?.split(" ")[0] || t("partner");
 
@@ -75,8 +80,40 @@ const OnboardingDashboard = () => {
               </Button>
             </div>
           </div>
-          <div className="hidden lg:block shrink-0 opacity-90">
-            <Rocket size={120} className="text-white/80" strokeWidth={1.25} />
+          <div className="hidden lg:flex flex-col items-center justify-center shrink-0 gap-3">
+            <Rocket size={100} className="text-white/80" strokeWidth={1.25} />
+            {/* Live Trial Countdown Badge directly under rocket icon */}
+            <div
+              onClick={openApply}
+              className={cn(
+                "cursor-pointer group relative overflow-hidden flex items-center gap-2 px-4 py-2 rounded-xl backdrop-blur-md border shadow-xl transition-all hover:scale-105 active:scale-95",
+                isTrialExpired && !hasPaid
+                  ? "bg-red-500/30 border-red-400/50 text-red-100"
+                  : hasPaid
+                  ? "bg-emerald-400/30 border-emerald-300/50 text-emerald-100"
+                  : "bg-white/20 border-white/40 text-white"
+              )}
+              title="Click to view subscription & payment options"
+            >
+              <div className="flex items-center gap-1.5 font-bold text-xs">
+                {hasPaid ? (
+                  <>
+                    <ShieldCheck size={16} className="text-emerald-300" />
+                    <span>PAID UNLIMITED PLAN</span>
+                  </>
+                ) : isTrialExpired ? (
+                  <>
+                    <Lock size={16} className="text-red-300 animate-pulse" />
+                    <span>TRIAL EXPIRED — UPGRADE</span>
+                  </>
+                ) : (
+                  <>
+                    <Clock size={16} className="text-amber-300 animate-spin-slow" />
+                    <span className="font-mono text-amber-200">Trial: {formattedTimeLeft}</span>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>

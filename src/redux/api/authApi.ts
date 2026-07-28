@@ -172,7 +172,14 @@ export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User", "Busines
         body: data,
       }),
     }),
+    completeOnboarding: builder.mutation<GenericResponse, void>({
+      query: () => ({
+        url: "/auth/complete-onboarding",
+        method: "POST",
+      }),
+      invalidatesTags: ["Profile" as any],
+    }),
   }),
 });
 
-export const { useInitiateLoginMutation, useResendLoginOtpMutation, useGetBusinessProfileContextQuery, useSaveBusinessProfileMutation, useGetMyBusinessProfileContextQuery, useSaveMyBusinessProfileMutation, useRegisterMutation, useForgotPasswordMutation, useVerifyOtpMutation, useResetPasswordMutation, useResetPasswordViaTokenMutation, useResendOTPMutation, useUpdateProfileMutation, useChangePasswordMutation, useGetProfileQuery, useGetIsDemoModeQuery, useGetRolesQuery, useGetMyPermissionsQuery, useGetAuthPageSetupQuery, useBackToAdminMutation, useVerifySignUpOTPMutation, useResendSignUpOTPMutation } = authApi;
+export const { useInitiateLoginMutation, useResendLoginOtpMutation, useGetBusinessProfileContextQuery, useSaveBusinessProfileMutation, useGetMyBusinessProfileContextQuery, useSaveMyBusinessProfileMutation, useRegisterMutation, useForgotPasswordMutation, useVerifyOtpMutation, useResetPasswordMutation, useResetPasswordViaTokenMutation, useResendOTPMutation, useUpdateProfileMutation, useChangePasswordMutation, useGetProfileQuery, useGetIsDemoModeQuery, useGetRolesQuery, useGetMyPermissionsQuery, useGetAuthPageSetupQuery, useBackToAdminMutation, useVerifySignUpOTPMutation, useResendSignUpOTPMutation, useCompleteOnboardingMutation } = authApi;
