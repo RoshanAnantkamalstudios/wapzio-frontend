@@ -152,8 +152,10 @@ const Home: React.FC<HomeProps> = ({ data }) => {
                   playsInline
                   controls
                   preload="auto"
-                  className="w-full h-auto min-h-[350px] max-h-[580px] block rounded-2xl object-cover bg-slate-900 shadow-inner"
+                  poster={getUrlWithBasePath("/assets/images/slider-1.png")}
+                  className="w-full h-auto min-h-[350px] max-h-[580px] block rounded-2xl object-cover bg-emerald-950/20 shadow-inner"
                 >
+                  <source src={getUrlWithBasePath("/api/stream-video")} type="video/mp4" />
                   <source src={getUrlWithBasePath("/login-flow.mp4")} type="video/mp4" />
                   <source src={getUrlWithBasePath("/assets/videos/login-flow.mp4")} type="video/mp4" />
                   <source src="/login-flow.mp4" type="video/mp4" />
