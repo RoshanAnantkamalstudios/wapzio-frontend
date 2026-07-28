@@ -98,13 +98,6 @@ export default function WorkspacePage() {
   }, [deleteId, deleteWorkspace, selectedWorkspace, dispatch]);
 
   useEffect(() => {
-    if (!isLoading && workspaces.length === 1) {
-      const ws = workspaces[0];
-      handleSelect(ws);
-    }
-  }, [isLoading, workspaces, handleSelect]);
-
-  useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
   }, []);
