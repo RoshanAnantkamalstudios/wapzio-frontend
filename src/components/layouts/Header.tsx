@@ -2,22 +2,26 @@
 
 import { Button } from "@/src/elements/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/src/elements/ui/dropdown-menu";
-import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
-import { setRTL } from "@/src/redux/reducers/layoutSlice";
-import { Building2, Moon, PilcrowLeft, PilcrowRight, Search, Sun } from "lucide-react";
+import { useAppSelector } from "@/src/redux/hooks";
+// India-only build: RTL / language / currency switchers are hidden (INR only).
+// import { useAppDispatch } from "@/src/redux/hooks";
+// import { setRTL } from "@/src/redux/reducers/layoutSlice";
+import { Building2, Moon, Search, Sun } from "lucide-react";
+// import { PilcrowLeft, PilcrowRight } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useRef, useState } from "react";
-import LanguageDropdown from "./LanguageDropdown";
-import CurrencyDropdown from "./CurrencyDropdown";
+// import LanguageDropdown from "./LanguageDropdown";
+// import CurrencyDropdown from "./CurrencyDropdown";
 import Profile from "./Profile";
 import SearchBar from "./SearchBar";
 import WorkspaceSwitcherModal from "@/src/components/workspace/WorkspaceSwitcherModal";
 import ApiStatusBadge from "./ApiStatusBadge";
 
 const Header = () => {
-  const dispatch = useAppDispatch();
+  // const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
-  const { sidebarToggle, isRTL } = useAppSelector((state) => state.layout);
+  const { sidebarToggle } = useAppSelector((state) => state.layout);
+  // const { isRTL } = useAppSelector((state) => state.layout);
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const { theme, setTheme } = useTheme();
   const themeBtnRef = useRef<HTMLButtonElement>(null);
@@ -82,14 +86,18 @@ const Header = () => {
                 <span className="truncate hidden sm:inline">{selectedWorkspace?.name ?? "Workspace"}</span>
               </Button>
 
+              {/* India-only: RTL switch hidden
               <Button variant="ghost" size="icon" onClick={() => dispatch(setRTL())} className={`w-9 h-9 sm:w-10 sm:h-10 rounded-lg cursor-pointer transition-all [@media(max-width:575px)]:hidden ${isRTL ? "bg-emerald-50 text-primary hover:bg-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400" : "text-slate-500 shadow-sm hover:bg-slate-100 dark:text-gray-500 dark:bg-(--page-body-bg) dark:hover:bg-(--table-hover)"}`} title={isRTL ? "Switch to LTR" : "Switch to RTL"}>
                 {!isRTL ? <PilcrowRight size={18} className={`sm:w-5 sm:h-5 transition-transform duration-300`} /> : <PilcrowLeft size={18} className={`sm:w-5 sm:h-5 transition-transform duration-300`} />}
               </Button>
+              */}
               <Button ref={themeBtnRef} onClick={handleThemeToggle} className={`w-9 h-9 sm:w-10 sm:h-10 p-2 sm:p-2.5 rounded-lg transition-all duration-200 cursor-pointer dark:bg-(--page-body-bg) dark:text-gray-500 dark:hover:text-white dark:hover:bg-(--focus-bg-color) bg-white text-slate-500 hover:text-success-green hover:bg-green-50 shadow-sm border border-slate-100 dark:border-none`}>
                 {darkMode ? <Sun className="w-4.5 h-4.5 sm:w-5 sm:h-5" /> : <Moon className="w-4.5 h-4.5 sm:w-5 sm:h-5" />}
               </Button>
+              {/* India-only: language & currency switchers hidden (INR only)
               <LanguageDropdown />
               <CurrencyDropdown />
+              */}
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
