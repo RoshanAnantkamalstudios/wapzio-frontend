@@ -1,14 +1,18 @@
 "use client";
 
 import ApplyWabaModal from "@/src/components/waba/ApplyWabaModal";
+import CompleteSetupModal from "@/src/components/waba/CompleteSetupModal";
 import { ROUTES } from "@/src/constants";
 import { Button } from "@/src/elements/ui/button";
 import { useOnboardingSteps, type OnboardingStepKey } from "@/src/hooks/useOnboardingSteps";
 import { cn } from "@/src/lib/utils";
-import { CheckCircle2, CreditCard, Facebook, Lock, MessageSquare, PartyPopper, Phone, Rocket, Send } from "lucide-react";
+import { useCompleteOnboardingMutation } from "@/src/redux/api/authApi";
+import { useAppSelector } from "@/src/redux/hooks";
+import { CheckCircle2, Clock, CreditCard, Facebook, Lock, MessageSquare, PartyPopper, Phone, Rocket, Send, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 interface SetupStepperProps {
   /** "full" = dashboard card with all 4 steps; "compact" = one-line progress banner. */
@@ -24,8 +28,30 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
   const { t } = useTranslation();
   const router = useRouter();
   const [applyOpen, setApplyOpen] = useState(false);
+  const [setupModalOpen, setSetupModalOpen] = useState(false);
 
-  const { steps, activeStep, completedCount, totalSteps, progress, allDone, skipPlanStep } = useOnboardingSteps();
+  const { selectedWorkspace } = useAppSelector((state) => state.workspace);
+  const [completeOnboarding, { isLoading: isStartingTrial }] = useCompleteOnboardingMutation();
+
+  const { steps, activeStep, completedCount, totalSteps, progress, allDone, trialActivated, isTrialExpired, hasPaid, formattedTimeLeft } = useOnboardingSteps();
+
+  // A used-up trial can't be restarted (backend only sets trial dates once) — only upgrading is left.
+  const canStartTrial = !trialActivated && !hasPaid && !isTrialExpired;
+
+  // Free trial can only start once the WABA is connected — same gate the modal explains.
+  const handleStartTrial = async () => {
+    if (!selectedWorkspace?.waba_id) {
+      setSetupModalOpen(true);
+      return;
+    }
+    try {
+      await completeOnboarding().unwrap();
+      toast.success("🎉 7-Day Free Trial Activated! All features are unlocked.");
+    } catch (err) {
+      const message = (err as { data?: { message?: string } })?.data?.message;
+      toast.error(message || "Please complete all setup steps first to start your free trial.");
+    }
+  };
 
   const meta: Record<OnboardingStepKey, { title: string; desc: string; short: string; icon: React.ReactNode }> = {
     apply: {
@@ -47,8 +73,8 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
       icon: <Send size={16} />,
     },
     plan: {
-      title: t("onb_step_plan", "Choose your plan"),
-      desc: t("onb_step_plan_desc", "Pick a package to keep everything unlocked after the trial, or continue on the free trial for now."),
+      title: t("onb_step_trial", "Activate 7-Day Free Trial or Upgrade Plan"),
+      desc: t("onb_step_trial_desc", "Start your 7-day full feature trial or choose a subscription plan to unlock all modules."),
       short: t("onb_step_plan_short", "Plan"),
       icon: <CreditCard size={16} />,
     },
@@ -59,7 +85,10 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
     // Connection page handles verify/link/PIN; the phone-numbers page is list-management only.
     connect: { label: t("onb_action_connect", "Connect number"), onClick: () => router.push(ROUTES.WABAConnection) },
     message: { label: t("onb_action_message", "Create campaign"), onClick: () => router.push(ROUTES.MessageCampaigns) },
-    plan: { label: t("onb_action_plan", "View packages"), onClick: () => router.push(ROUTES.BillingPlans) },
+    // Trial not started yet → the trial button is the primary action; otherwise send them to plans.
+    plan: canStartTrial
+      ? { label: isStartingTrial ? t("onb_action_trial_loading", "Activating Trial...") : t("onb_action_trial", "🚀 Start 7-Day Free Trial"), onClick: handleStartTrial }
+      : { label: t("onb_action_plan", "💳 Buy Plan Now"), onClick: () => router.push(ROUTES.BillingPlans) },
   };
 
   // ---- compact banner (shown on the connected dashboard until everything is settled) ----
@@ -92,6 +121,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
           )}
         </div>
         <ApplyWabaModal open={applyOpen} onOpenChange={setApplyOpen} />
+        <CompleteSetupModal open={setupModalOpen} onOpenChange={setSetupModalOpen} onContinueFacebook={() => setApplyOpen(true)} />
       </>
     );
   }
@@ -189,27 +219,50 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                       (step.state === "locked" || isSkipped) && "bg-slate-100 dark:bg-slate-700/50 text-slate-400"
                     )}
                   >
-                    {isDone ? t("onb_done", "Done") : isActive ? t("onb_start", "Start") : isSkipped ? t("onb_skipped", "Skipped") : t("onb_locked", "Locked")}
+                    {isDone ? t("onb_done", "Done") : isActive ? t("onb_start", "Start") : isSkipped ? t("onb_trial_active", "Trial active") : t("onb_locked", "Locked")}
                   </span>
                   <h4 className={cn("text-sm font-bold", isActive || isDone ? "text-slate-800 dark:text-white" : "text-slate-400 dark:text-slate-500")}>{meta[step.key].title}</h4>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{meta[step.key].desc}</p>
-                {isActive && (
-                  <div className="flex flex-wrap items-center gap-2 mt-3">
-                    <Button
-                      onClick={actions[step.key].onClick}
-                      className={cn(
-                        "h-10 px-4 text-white font-bold text-xs rounded-lg active:scale-95",
-                        actions[step.key].facebook ? "bg-[#1877F2]! hover:bg-[#166FE5]!" : "bg-primary hover:bg-primary/90"
-                      )}
-                    >
-                      {actions[step.key].facebook && <Facebook size={14} className="mr-2" />}
-                      {actions[step.key].label}
-                    </Button>
-                    {step.key === "plan" && (
-                      <Button variant="outline" onClick={skipPlanStep} className="h-10 px-4 font-bold text-xs rounded-lg">
-                        {t("onb_action_skip_plan", "Continue on free trial")}
+                {/* Plan step keeps its actions visible even while the trial runs, so a trial
+                    user can still upgrade without hunting through billing. */}
+                {(isActive || (step.key === "plan" && isSkipped)) && (
+                  <div className="flex flex-wrap items-center gap-2.5 mt-3">
+                    {step.key === "plan" && canStartTrial && (
+                      <Button
+                        onClick={handleStartTrial}
+                        disabled={isStartingTrial}
+                        className="h-10 px-4 text-white font-bold text-xs rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 shadow-md flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Sparkles size={14} />
+                        {isStartingTrial ? t("onb_action_trial_loading", "Activating Trial...") : t("onb_action_trial", "🚀 Start 7-Day Free Trial")}
                       </Button>
+                    )}
+                    {step.key === "plan" ? (
+                      <Button
+                        onClick={() => router.push(ROUTES.BillingPlans)}
+                        className="h-10 px-4 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-slate-800 dark:text-emerald-300 dark:border-emerald-700 border border-emerald-300 font-bold text-xs rounded-lg active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <CreditCard size={14} />
+                        {t("onb_action_plan", "💳 Buy Plan Now")}
+                      </Button>
+                    ) : (
+                      <Button
+                        onClick={actions[step.key].onClick}
+                        className={cn(
+                          "h-10 px-4 text-white font-bold text-xs rounded-lg active:scale-95",
+                          actions[step.key].facebook ? "bg-[#1877F2]! hover:bg-[#166FE5]!" : "bg-primary hover:bg-primary/90"
+                        )}
+                      >
+                        {actions[step.key].facebook && <Facebook size={14} className="mr-2" />}
+                        {actions[step.key].label}
+                      </Button>
+                    )}
+                    {step.key === "plan" && trialActivated && (
+                      <span className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                        <Clock size={13} />
+                        {t("onb_trial_running", "Free trial")}: {formattedTimeLeft}
+                      </span>
                     )}
                     {step.key === "apply" && (
                       <Button variant="outline" onClick={() => router.push(`${ROUTES.WABAConnection}?tab=manual`)} className="h-10 px-4 font-bold text-xs rounded-lg">
@@ -225,6 +278,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
       </div>
 
       <ApplyWabaModal open={applyOpen} onOpenChange={setApplyOpen} />
+      <CompleteSetupModal open={setupModalOpen} onOpenChange={setSetupModalOpen} onContinueFacebook={() => setApplyOpen(true)} />
     </div>
   );
 };
