@@ -6,7 +6,8 @@ import { ROUTES } from "@/src/constants";
 import { Button } from "@/src/elements/ui/button";
 import { useAppSelector } from "@/src/redux/hooks";
 import { getUrlWithBasePath } from "@/src/utils";
-import { ArrowRight, Bot, CheckCircle2, Circle, Clock, LayoutTemplate, Lock, MessageSquare, PlayCircle, Rocket, ShieldCheck, ShoppingBag, Sparkles, Users, Zap } from "lucide-react";
+import { ArrowRight, Bot, CheckCircle2, Clock, LayoutTemplate, Lock, MessageSquare, PlayCircle, Rocket, ShieldCheck, ShoppingBag, Sparkles, Users, Zap } from "lucide-react";
+import SetupStepper from "./SetupStepper";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -25,19 +26,12 @@ const OnboardingDashboard = () => {
   const videoUrl = setting?.onboarding_video_url;
 
   const trialStatus = useTrialStatus();
-  const { isTrialActive, isTrialExpired, hasPaid, formattedTimeLeft } = trialStatus;
+  const { isTrialExpired, hasPaid, formattedTimeLeft } = trialStatus;
 
   const firstName = user?.name?.split(" ")[0] || t("partner");
 
   const openApply = () => setApplyOpen(true);
   const goMigrate = () => router.push(`${ROUTES.WABAConnection}?tab=manual`);
-
-  // Onboarding step checklist — first step is the live action, rest preview what follows.
-  const steps = [
-    { title: t("onb_step_apply", "Apply for WhatsApp Business API"), desc: t("onb_step_apply_desc", "Click Continue With Facebook to apply. A registered business & working website is required."), active: true },
-    { title: t("onb_step_connect", "Connect your WhatsApp number"), desc: t("onb_step_connect_desc", "Verify and link the phone number for your business account."), active: false },
-    { title: t("onb_step_send", "Send your first message"), desc: t("onb_step_send_desc", "Create a template, build a campaign and start engaging customers."), active: false },
-  ];
 
   // "Show available things in our platform" — feature showcase.
   const features = [
@@ -120,38 +114,8 @@ const OnboardingDashboard = () => {
 
       {/* Setup checklist + Start Engagement CTA */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-stretch">
-        {/* Setup checklist */}
-        <div className="lg:col-span-3 rounded-2xl bg-white dark:bg-(--card-color) border border-slate-100 dark:border-(--card-border-color) shadow-sm p-6">
-          <div className="flex items-center gap-2 mb-1">
-            <MessageSquare size={18} className="text-primary" />
-            <h3 className="text-lg font-bold text-slate-800 dark:text-white">{t("onb_setup_title", "Setup your WhatsApp Business Account")}</h3>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">{t("onb_setup_subtitle", "3 quick steps to go live")}</p>
-
-          <div className="space-y-3">
-            {steps.map((step, i) => (
-              <div key={i} className={`flex items-start gap-3 p-4 rounded-xl border transition-all ${step.active ? "border-primary/30 bg-primary/5" : "border-slate-100 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)/40"}`}>
-                <div className="mt-0.5 shrink-0">
-                  {step.active ? <Circle size={20} className="text-primary" /> : <Circle size={20} className="text-slate-300 dark:text-slate-600" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${step.active ? "bg-primary/10 text-primary" : "bg-slate-100 dark:bg-slate-700/50 text-slate-400"}`}>
-                      {step.active ? t("onb_start", "Start") : t("onb_upcoming", "Next")}
-                    </span>
-                    <h4 className={`text-sm font-bold ${step.active ? "text-slate-800 dark:text-white" : "text-slate-400 dark:text-slate-500"}`}>{step.title}</h4>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{step.desc}</p>
-                  {step.active && (
-                    <Button onClick={openApply} className="mt-3 h-10 px-4 text-white font-bold text-xs rounded-lg bg-[#1877F2]! hover:bg-[#166FE5]! active:scale-95">
-                      {t("continue_with_facebook", "Continue With Facebook")}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        {/* Setup stepper — live progress across the 4 go-live steps */}
+        <SetupStepper className="lg:col-span-3" />
 
         {/* Start WhatsApp Engagement CTA */}
         <div className="lg:col-span-2 relative overflow-hidden rounded-2xl bg-linear-to-br from-slate-900 to-slate-800 dark:from-(--card-color) dark:to-(--card-color) border border-slate-800 dark:border-(--card-border-color) shadow-lg p-6 flex flex-col justify-between">

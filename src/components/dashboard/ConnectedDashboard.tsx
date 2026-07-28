@@ -5,6 +5,7 @@ import { useGetDashboardQuery } from "@/src/redux/api/dashboardApi";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import CampaignStatsSection from "./CampaignStatsSection";
+import SetupStepper from "./SetupStepper";
 import CatalogStatsSection from "./CatalogStatsSection";
 import ContactYearlyChart from "./ContactYearlyChart";
 import { DashboardDateFilter } from "./DashboardDateFilter";
@@ -45,6 +46,9 @@ const ConnectedDashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* Go-live stepper keeps showing until every setup step is settled */}
+      <SetupStepper variant="compact" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-start">
         <div className="flex flex-col gap-3 h-full">

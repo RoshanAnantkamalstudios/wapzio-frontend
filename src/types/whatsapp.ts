@@ -5,6 +5,8 @@ export interface WABAConnectionPhoneNumber {
   verified_name?: string;
   quality_rating?: string;
   status?: string;
+  /** Meta registration state of the number; undefined on older backends. */
+  registration_status?: "pending" | "registered" | "pin_required" | "failed" | "not_required";
   is_active: boolean;
 }
 
