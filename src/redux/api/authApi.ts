@@ -1,4 +1,4 @@
-import { ChangePasswordPayload, ForgotPasswordRequest, GenericResponse, RegisterPayload, RegisterResponse, ResendOtpRequest, ResetPasswordRequest, UpdateProfilePayload, VerifyOtpRequest, User, GetRolesResponse, PermissionGroup, ResetPasswordViaTokenRequest, AuthPageSetupResponse } from "@/src/types/auth";
+import { ChangePasswordPayload, ConsentRequirementsResponse, ForgotPasswordRequest, GenericResponse, RegisterPayload, RegisterResponse, ResendOtpRequest, ResetPasswordRequest, UpdateProfilePayload, VerifyOtpRequest, User, GetRolesResponse, PermissionGroup, ResetPasswordViaTokenRequest, AuthPageSetupResponse } from "@/src/types/auth";
 import { baseApi } from "./baseApi";
 
 export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User", "BusinessProfile", "Workspace"] }).injectEndpoints({
@@ -62,6 +62,10 @@ export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User", "Busines
         method: "POST",
         body: data,
       }),
+    }),
+    // Consent documents + data-use disclosure the sign-up form must show (server-versioned)
+    getConsentRequirements: builder.query<ConsentRequirementsResponse, void>({
+      query: () => "/auth/consent-requirements",
     }),
     forgotPassword: builder.mutation<GenericResponse, ForgotPasswordRequest>({
       query: (data) => ({
@@ -182,4 +186,4 @@ export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User", "Busines
   }),
 });
 
-export const { useInitiateLoginMutation, useResendLoginOtpMutation, useGetBusinessProfileContextQuery, useSaveBusinessProfileMutation, useGetMyBusinessProfileContextQuery, useSaveMyBusinessProfileMutation, useRegisterMutation, useForgotPasswordMutation, useVerifyOtpMutation, useResetPasswordMutation, useResetPasswordViaTokenMutation, useResendOTPMutation, useUpdateProfileMutation, useChangePasswordMutation, useGetProfileQuery, useGetIsDemoModeQuery, useGetRolesQuery, useGetMyPermissionsQuery, useGetAuthPageSetupQuery, useBackToAdminMutation, useVerifySignUpOTPMutation, useResendSignUpOTPMutation, useCompleteOnboardingMutation } = authApi;
+export const { useGetConsentRequirementsQuery, useInitiateLoginMutation, useResendLoginOtpMutation, useGetBusinessProfileContextQuery, useSaveBusinessProfileMutation, useGetMyBusinessProfileContextQuery, useSaveMyBusinessProfileMutation, useRegisterMutation, useForgotPasswordMutation, useVerifyOtpMutation, useResetPasswordMutation, useResetPasswordViaTokenMutation, useResendOTPMutation, useUpdateProfileMutation, useChangePasswordMutation, useGetProfileQuery, useGetIsDemoModeQuery, useGetRolesQuery, useGetMyPermissionsQuery, useGetAuthPageSetupQuery, useBackToAdminMutation, useVerifySignUpOTPMutation, useResendSignUpOTPMutation, useCompleteOnboardingMutation } = authApi;

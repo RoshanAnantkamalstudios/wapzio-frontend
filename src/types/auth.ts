@@ -105,6 +105,13 @@ export interface RegisterResponse {
   };
 }
 
+export interface RegisterConsentPayload {
+  privacy_policy: boolean;
+  terms: boolean;
+  data_use: boolean;
+  marketing: boolean;
+}
+
 export interface RegisterPayload {
   name: string;
   email: string;
@@ -112,6 +119,49 @@ export interface RegisterPayload {
   country: string;
   countryCode: string;
   password: string;
+  consent: RegisterConsentPayload;
+}
+
+export interface ConsentDocument {
+  required: boolean;
+  slug: string;
+  title: string;
+  url: string;
+  version: string;
+  available: boolean;
+}
+
+export interface ConsentDataUseItem {
+  key: string;
+  title: string;
+  data: string;
+  purpose: string;
+}
+
+export interface ConsentRequirements {
+  company_name: string;
+  contact_email: string | null;
+  documents: {
+    privacy_policy: ConsentDocument;
+    terms: ConsentDocument;
+  };
+  data_use: {
+    required: boolean;
+    version: string;
+    items: ConsentDataUseItem[];
+    sharing: string[];
+    rights: string[];
+    retention: string;
+  };
+  marketing: {
+    required: boolean;
+    description: string;
+  };
+}
+
+export interface ConsentRequirementsResponse {
+  success: boolean;
+  data: ConsentRequirements;
 }
 
 export interface ResendOtpRequest {

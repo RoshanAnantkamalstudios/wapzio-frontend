@@ -2,9 +2,8 @@
 import { ROUTES } from "@/src/constants/route";
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
-import { useRegisterMutation, useVerifySignUpOTPMutation } from "@/src/redux/api/authApi";
-import { useGetPublicPagesQuery } from "@/src/redux/api/pageApi";
-import { Checkbox } from "@/src/elements/ui/checkbox";
+import { useGetConsentRequirementsQuery, useRegisterMutation, useVerifySignUpOTPMutation } from "@/src/redux/api/authApi";
+import { ConsentSection, ConsentValues } from "./common/ConsentSection";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { setAuthRedirectField } from "@/src/redux/reducers/authSlice";
 import { registerSchema } from "@/src/utils/validationSchema";
@@ -30,25 +29,13 @@ export const RegisterPage = () => {
   const [register, { isLoading }] = useRegisterMutation();
   const [verifySignUpOTP, { isLoading: isVerifying }] = useVerifySignUpOTPMutation();
   const { allow_user_signup, authPageSetup, setting } = useAppSelector((state) => state.setting);
-  const { data: publicPagesData } = useGetPublicPagesQuery();
-  const privacyPolicyPage = publicPagesData?.data?.pages?.find((p) => p.slug === "privacy-policy" && p.status);
 
-  // Determine if we show the signup agreement checkbox and dynamic page details
-  const showAgreement = setting?.signup_agree_enable !== undefined 
-    ? setting.signup_agree_enable 
-    : !!privacyPolicyPage;
+  // Consent documents + data-use disclosure come from the backend (versioned there too)
+  const { data: consentData } = useGetConsentRequirementsQuery();
+  const consentRequirements = consentData?.data;
 
-  const agreementPrefix = setting?.signup_agree_enable && setting?.signup_agree_prefix 
-    ? setting.signup_agree_prefix 
-    : (t("agree_to") || "I agree to the");
-
-  const agreementLinkText = setting?.signup_agree_enable && setting?.signup_agree_link_text 
-    ? setting.signup_agree_link_text 
-    : (t("privacy_policy") || "Privacy Policy");
-
-  const agreementHref = setting?.signup_agree_enable && setting?.signup_agree_page?.slug
-    ? `/page/${setting.signup_agree_page.slug}`
-    : "/page/privacy-policy";
+  // Admins can still customise the privacy line's lead-in text
+  const agreementPrefix = setting?.signup_agree_enable && setting?.signup_agree_prefix ? setting.signup_agree_prefix : undefined;
 
   const authContent = authPageSetup?.register_page;
   const isAuthSetupLoading = !authPageSetup;
@@ -95,7 +82,10 @@ export const RegisterPage = () => {
       countryCode: "",
       password: "",
       confirmPassword: "",
-      agreePrivacyPolicy: false,
+      consentPrivacyPolicy: false,
+      consentTerms: false,
+      consentDataUse: false,
+      consentMarketing: false,
     },
     validationSchema: registerSchema,
     onSubmit: async (values, { setSubmitting }) => {
@@ -107,6 +97,12 @@ export const RegisterPage = () => {
           country: values.country,
           countryCode: values.countryCode,
           password: values.password,
+          consent: {
+            privacy_policy: values.consentPrivacyPolicy,
+            terms: values.consentTerms,
+            data_use: values.consentDataUse,
+            marketing: values.consentMarketing,
+          },
         };
 
         const response: any = await register(payload).unwrap();
@@ -171,6 +167,26 @@ export const RegisterPage = () => {
 
   const allRequirementsMet = passwordRequirements.every((req) => req.met);
   const passwordsMatch = formik.values.password === formik.values.confirmPassword && formik.values.confirmPassword !== "";
+
+  const consentValues: ConsentValues = {
+    privacy_policy: formik.values.consentPrivacyPolicy,
+    terms: formik.values.consentTerms,
+    data_use: formik.values.consentDataUse,
+    marketing: formik.values.consentMarketing,
+  };
+
+  // Backend rejects sign-up without all three; keep the button in step with that rule
+  const requiredConsentGiven = consentValues.privacy_policy && consentValues.terms && consentValues.data_use;
+
+  const handleConsentChange = (key: keyof ConsentValues, value: boolean) => {
+    const fieldByKey: Record<keyof ConsentValues, string> = {
+      privacy_policy: "consentPrivacyPolicy",
+      terms: "consentTerms",
+      data_use: "consentDataUse",
+      marketing: "consentMarketing",
+    };
+    formik.setFieldValue(fieldByKey[key], value);
+  };
 
   if (!allow_user_signup) {
     return (
@@ -383,29 +399,11 @@ export const RegisterPage = () => {
                   </div>
                 </div>
 
-                {showAgreement && (
-                  <div className="flex items-center gap-3 py-1 px-1">
-                    <Checkbox
-                      id="agreePrivacyPolicy"
-                      checked={formik.values.agreePrivacyPolicy}
-                      onCheckedChange={(checked) => formik.setFieldValue("agreePrivacyPolicy", checked === true)}
-                    />
-                    <label htmlFor="agreePrivacyPolicy" className="text-sm font-medium text-slate-600 dark:text-slate-400 cursor-pointer select-none leading-none">
-                      {agreementPrefix}{" "}
-                      <a
-                        href={agreementHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary! hover:text-emerald-700 font-semibold underline transition-colors"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {agreementLinkText}
-                      </a>
-                    </label>
-                  </div>
-                )}
+                <ConsentSection requirements={consentRequirements} values={consentValues} onChange={handleConsentChange} privacyPrefix={agreementPrefix} disabled={isLoading || isVerifying} />
 
-                <Button type="submit" className="w-full h-13 mt-4 bg-primary text-white rounded-lg shadow-lg shadow-emerald-500/30 hover:shadow-xl hover:shadow-emerald-500/40 transition-all text-base font-semibold group" disabled={isLoading || isVerifying || formik.isSubmitting || !allRequirementsMet || !passwordsMatch || isAuthSetupLoading || (showAgreement && !formik.values.agreePrivacyPolicy)}>
+                {formik.submitCount > 0 && !requiredConsentGiven && <p className="text-xs text-red-600">{t("consent_required_error", "Please accept the Privacy Policy, Terms and Conditions, and the data-use notice to continue.")}</p>}
+
+                <Button type="submit" className="w-full h-13 mt-4 bg-primary text-white rounded-lg shadow-lg shadow-emerald-500/30 hover:shadow-xl hover:shadow-emerald-500/40 transition-all text-base font-semibold group" disabled={isLoading || isVerifying || formik.isSubmitting || !allRequirementsMet || !passwordsMatch || isAuthSetupLoading || !requiredConsentGiven}>
                   {isLoading || isVerifying || formik.isSubmitting ? (
                     <div className="flex items-center gap-2">
                       <div className="w-5 h-5 border border-white/30 border-t-white rounded-full animate-spin" />

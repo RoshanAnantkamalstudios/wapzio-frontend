@@ -1,0 +1,142 @@
+"use client";
+
+import { Checkbox } from "@/src/elements/ui/checkbox";
+import { ConsentRequirements } from "@/src/types/auth";
+import { ChevronDown, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+
+export interface ConsentValues {
+  privacy_policy: boolean;
+  terms: boolean;
+  data_use: boolean;
+  marketing: boolean;
+}
+
+interface ConsentSectionProps {
+  requirements?: ConsentRequirements;
+  values: ConsentValues;
+  onChange: (key: keyof ConsentValues, value: boolean) => void;
+  /** Privacy line prefix from admin settings, when configured */
+  privacyPrefix?: string;
+  disabled?: boolean;
+}
+
+const DocLink = ({ href, label }: { href: string; label: string }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="text-primary! hover:text-emerald-700 font-semibold underline transition-colors">
+    {label}
+  </a>
+);
+
+/**
+ * Sign-up consent block: the two documents the user must accept, an expandable
+ * plain-language summary of what we collect and why, and an optional marketing tick.
+ * Wording and versions come from the backend so what is shown matches what is stored.
+ */
+export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, disabled }: ConsentSectionProps) => {
+  const { t } = useTranslation();
+  const [showDetails, setShowDetails] = useState(false);
+
+  const privacyDoc = requirements?.documents?.privacy_policy;
+  const termsDoc = requirements?.documents?.terms;
+  const dataUse = requirements?.data_use;
+  const companyName = requirements?.company_name || "we";
+
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200 dark:border-(--card-border-color) p-4 bg-slate-50/60 dark:bg-(--page-body-bg)">
+      <div className="flex items-center gap-2">
+        <ShieldCheck className="w-4 h-4 text-primary" />
+        <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{t("consent_heading", "Your privacy choices")}</p>
+      </div>
+
+      <label htmlFor="consent-privacy" className="flex items-start gap-3 cursor-pointer">
+        <Checkbox id="consent-privacy" className="mt-0.5" disabled={disabled} checked={values.privacy_policy} onCheckedChange={(checked) => onChange("privacy_policy", checked === true)} />
+        <span className="text-sm text-slate-600 dark:text-slate-400 leading-snug select-none">
+          {privacyPrefix || t("agree_to", "I have read and agree to the")}{" "}
+          <DocLink href={privacyDoc?.url || "/page/privacy-policy"} label={privacyDoc?.title || t("privacy_policy", "Privacy Policy")} />
+        </span>
+      </label>
+
+      <label htmlFor="consent-terms" className="flex items-start gap-3 cursor-pointer">
+        <Checkbox id="consent-terms" className="mt-0.5" disabled={disabled} checked={values.terms} onCheckedChange={(checked) => onChange("terms", checked === true)} />
+        <span className="text-sm text-slate-600 dark:text-slate-400 leading-snug select-none">
+          {t("consent_accept_terms", "I accept the")}{" "}
+          <DocLink href={termsDoc?.url || "/page/terms-and-conditions"} label={termsDoc?.title || t("terms_conditions", "Terms and Conditions")} />
+        </span>
+      </label>
+
+      <label htmlFor="consent-data-use" className="flex items-start gap-3 cursor-pointer">
+        <Checkbox id="consent-data-use" className="mt-0.5" disabled={disabled} checked={values.data_use} onCheckedChange={(checked) => onChange("data_use", checked === true)} />
+        <span className="text-sm text-slate-600 dark:text-slate-400 leading-snug select-none">
+          {t("consent_data_use", "I understand what data")} {companyName} {t("consent_data_use_tail", "collects about me and how it is used")}
+        </span>
+      </label>
+
+      <button type="button" onClick={() => setShowDetails((prev) => !prev)} className="flex items-center gap-1 text-xs font-semibold text-primary hover:text-emerald-700 transition-colors">
+        {showDetails ? t("consent_hide_details", "Hide details") : t("consent_show_details", "What data do you collect and why?")}
+        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showDetails ? "rotate-180" : ""}`} />
+      </button>
+
+      {showDetails && dataUse && (
+        <div className="space-y-4 rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--card-color) p-4 max-h-72 overflow-y-auto">
+          <div className="space-y-3">
+            {dataUse.items.map((item) => (
+              <div key={item.key} className="space-y-0.5">
+                <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{item.title}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400">{item.data}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-500 italic">{item.purpose}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-1">
+            <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{t("consent_sharing_title", "Who we share it with")}</p>
+            <ul className="list-disc pl-4 space-y-0.5">
+              {dataUse.sharing.map((line) => (
+                <li key={line} className="text-xs text-slate-600 dark:text-slate-400">
+                  {line}
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-slate-600 dark:text-slate-400">{t("consent_no_selling", "We do not sell your personal data.")}</p>
+          </div>
+
+          <div className="space-y-1">
+            <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{t("consent_retention_title", "How long we keep it")}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400">{dataUse.retention}</p>
+          </div>
+
+          <div className="space-y-1">
+            <p className="text-xs font-bold text-slate-800 dark:text-slate-200">{t("consent_rights_title", "Your rights")}</p>
+            <ul className="list-disc pl-4 space-y-0.5">
+              {dataUse.rights.map((line) => (
+                <li key={line} className="text-xs text-slate-600 dark:text-slate-400">
+                  {line}
+                </li>
+              ))}
+            </ul>
+            {requirements?.contact_email && (
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {t("consent_contact", "To exercise these rights, contact")} <span className="font-semibold">{requirements.contact_email}</span>
+              </p>
+            )}
+          </div>
+
+          <p className="text-[11px] text-slate-400 dark:text-slate-500">
+            {t("consent_version_label", "Notice version")}: {dataUse.version}
+          </p>
+        </div>
+      )}
+
+      <label htmlFor="consent-marketing" className="flex items-start gap-3 cursor-pointer border-t border-slate-200 dark:border-(--card-border-color) pt-3">
+        <Checkbox id="consent-marketing" className="mt-0.5" disabled={disabled} checked={values.marketing} onCheckedChange={(checked) => onChange("marketing", checked === true)} />
+        <span className="text-sm text-slate-600 dark:text-slate-400 leading-snug select-none">
+          {requirements?.marketing?.description || t("consent_marketing", "Send me product updates, tips and offers by email. You can unsubscribe at any time.")}
+          <span className="ml-1 text-xs text-slate-400">({t("consent_optional", "optional")})</span>
+        </span>
+      </label>
+    </div>
+  );
+};
+
+export default ConsentSection;
