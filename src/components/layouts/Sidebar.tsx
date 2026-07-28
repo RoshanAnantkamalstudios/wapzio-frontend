@@ -344,7 +344,7 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
     <div className="h-full flex flex-col bg-white dark:bg-(--card-color) border-r border-gray-200 dark:border-(--card-border-color)">
       <div className={`flex items-center justify-center h-18 border-b border-gray-200 dark:border-(--card-border-color) transition-all duration-300 ${isVisuallyExpanded ? "px-6" : "px-3"}`}>
         <div className={`flex items-center w-full overflow-hidden justify-between`}>
-          <div className="flex items-center gap-3 overflow-hidden">{sidebarLogo === null ? <div className="h-10 w-28 bg-gray-200 dark:bg-white/10 animate-pulse rounded-md" /> : <Image src={sidebarLogo} alt={app_name || "logo"} width={140} height={40} unoptimized className={`max-h-10 object-contain transition-all duration-300 ${isVisuallyExpanded ? "w-auto" : "w-full max-w-10"}`} />}</div>
+          <div className="flex items-center gap-3 overflow-hidden">{sidebarLogo === null ? <div className="h-12 w-32 bg-gray-200 dark:bg-white/10 animate-pulse rounded-md" /> : <Image src={sidebarLogo} alt={app_name || "logo"} width={160} height={48} unoptimized className={`max-h-12 object-contain transition-all duration-300 ${isVisuallyExpanded ? "w-auto" : "w-full max-w-10"}`} />}</div>
 
           <div className="absolute -right-3.25 rtl:right-auto rtl:-left-2.25 p-1.5 rounded-md bg-primary text-white hover:bg-emerald-600 top-13.75 shadow-sm transition-all duration-300 hidden min-[1025px]:block cursor-pointer z-50 hover:scale-105 active:scale-95" onClick={() => dispatch(setSidebarToggle())}>
             {!sidebarToggle ? <ChevronLeft size={18} className="rtl:rotate-180" /> : <ChevronRight size={18} className="rtl:rotate-180" />}
