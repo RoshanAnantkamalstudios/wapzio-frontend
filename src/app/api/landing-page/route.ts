@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authoption } from "../auth/[...nextauth]/authOption";
 
-const BACKEND_API_URL = process.env.NEXT_PUBLIC_API_URL;
+const BACKEND_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5500/api";
 
 export async function GET() {
   try {

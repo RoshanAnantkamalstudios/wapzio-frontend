@@ -39,6 +39,25 @@ export const useTrialStatus = (): TrialStatus => {
     return () => clearInterval(timer);
   }, []);
 
+  // Localhost development override — unlock all premium modules on localhost
+  const isLocalhost = typeof window !== "undefined" && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+  if (isLocalhost) {
+    return {
+      hasPaid: true,
+      onboardingCompleted: true,
+      trialStartAt,
+      trialExpiresAt,
+      isTrialActive: true,
+      isTrialExpired: false,
+      isLocked: false,
+      daysLeft: 7,
+      hoursLeft: 0,
+      minutesLeft: 0,
+      secondsLeft: 0,
+      formattedTimeLeft: "Local Dev Unlocked",
+    };
+  }
+
   if (hasPaid) {
     return {
       hasPaid: true,
