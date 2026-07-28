@@ -10,6 +10,7 @@ export const SOCKET = {
     User_Status_Update: "user-status-update",
     Message_Status_Updated: "message-status-updated",
     Whatsapp_Typing: "whatsapp:typing",
+    Session_Revoked: "session:revoked",
   },
   Emitters: {
     Message_Delivered: "message-delivered",

@@ -31,6 +31,8 @@ export const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
+  // Set when the previous session was revoked (single-session enforcement) and the app bounced back here
+  const [sessionEndedNotice, setSessionEndedNotice] = useState("");
 
   // Login email-OTP step (AiSensy-style two-step login)
   const [step, setStep] = useState<"credentials" | "otp">("credentials");
@@ -85,6 +87,28 @@ export const LoginPage = () => {
   useEffect(() => {
     setEmail(authRedirectField);
   }, [authRedirectField]);
+
+  // Explain why the user landed back on the login screen (one active session per account)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const params = new URLSearchParams(window.location.search);
+    const reason = params.get("session_ended");
+    if (!reason) return;
+
+    const notices: Record<string, string> = {
+      concurrent_login: t("session_ended_concurrent_login", "You were signed out because this account was signed in on another device. Only one active session is allowed at a time."),
+      password_changed: t("session_ended_password_changed", "Your password was changed. Please sign in again."),
+      impersonation: t("session_ended_impersonation", "An administrator has taken over this account session."),
+      admin_revoke: t("session_ended_admin_revoke", "Your session was ended by an administrator."),
+    };
+
+    setSessionEndedNotice(notices[reason] || t("session_ended_generic", "Your session has ended. Please sign in again."));
+
+    params.delete("session_ended");
+    const query = params.toString();
+    window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  }, [t]);
 
   useEffect(() => {
     const storage = getStorage();
@@ -353,6 +377,8 @@ export const LoginPage = () => {
                 <h2 className="text-3xl text-slate-900 dark:text-white font-bold mb-2">{isAuthSetupLoading ? <Skeleton className="h-9 w-48" /> : content.title}</h2>
                 <div className="text-slate-500 dark:text-slate-400">{isAuthSetupLoading ? <Skeleton className="h-5 w-64" /> : content.subtitle}</div>
               </div>
+
+              {sessionEndedNotice && <div className="mb-4 p-3 bg-amber-50 border border-amber-200 text-amber-700 rounded-lg text-sm dark:bg-amber-950/30 dark:border-amber-900 dark:text-amber-400">{sessionEndedNotice}</div>}
 
               {error && <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-lg text-sm">{error}</div>}
 

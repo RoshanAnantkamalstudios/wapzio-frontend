@@ -65,7 +65,11 @@ const baseQueryWithLogout: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQue
       api.dispatch(setLogout());
       api.dispatch(setRTL(false));
 
-      signOut({ callbackUrl: ROUTES.Login, redirect: true });
+      // Backend tags revoked sessions (single-session enforcement) so the login page can explain why
+      const reason = typeof data?.reason === "string" ? data.reason : null;
+      const callbackUrl = reason ? `${ROUTES.Login}?session_ended=${encodeURIComponent(reason)}` : ROUTES.Login;
+
+      signOut({ callbackUrl, redirect: true });
     }
   }
 
