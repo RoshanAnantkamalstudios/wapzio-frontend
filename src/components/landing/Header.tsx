@@ -95,7 +95,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
     ? headerData.menu_items
     : defaultMenuItems;
 
-  const logoUrl = headerData?.logo_url || logo_dark_url || Logo1;
+  const logoUrl = getUrlWithBasePath("/assets/logos/wapzio.png");
 
   const scrollToSection = (id: string) => {
     const isLandingPage = pathname === "/" || pathname === ROUTES.Landing;
