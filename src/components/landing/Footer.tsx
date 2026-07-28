@@ -104,23 +104,43 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
             <div>
               <h4 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Sections</h4>
               <div className="space-y-4">
-                {FOOTEROPTIONS.map((col, i) => (
-                  <a
-                    key={i}
-                    onClick={() => scrollToSection(col.toLowerCase())}
-                    className="block text-sm text-white/70 hover:text-primary transition-colors cursor-pointer"
-                  >
-                    {col}
-                  </a>
-                ))}
+                {FOOTEROPTIONS.map((col, i) => {
+                  if (col.toLowerCase() === "support") {
+                    return (
+                      <a
+                        key={i}
+                        href="https://support.anantkamalsoftwarelabs.com/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block text-sm text-white/70 hover:text-primary transition-colors cursor-pointer"
+                      >
+                        {col}
+                      </a>
+                    );
+                  }
+                  return (
+                    <a
+                      key={i}
+                      onClick={() => scrollToSection(col.toLowerCase())}
+                      className="block text-sm text-white/70 hover:text-primary transition-colors cursor-pointer"
+                    >
+                      {col}
+                    </a>
+                  );
+                })}
               </div>
             </div>
             <div>
               <h4 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Resources</h4>
               <div className="space-y-4">
-                <Link href="/help_center" className="block text-sm text-white/70 hover:text-primary transition-colors">
+                <a
+                  href="https://support.anantkamalsoftwarelabs.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block text-sm text-white/70 hover:text-primary transition-colors"
+                >
                   Help Center
-                </Link>
+                </a>
                 <a onClick={() => scrollToSection("faqs")} className="block text-sm text-white/70 hover:text-primary transition-colors cursor-pointer">
                   FAQ
                 </a>

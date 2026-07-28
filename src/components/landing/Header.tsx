@@ -86,7 +86,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
       link_type: "Sub",
       status: true,
       children: [
-        { title: "Help Center", link_type: "Link", path: "/help_center", description: "FAQs, How-to's & more", status: true, icon: "LifeBuoy" },
+        { title: "Help Center", link_type: "Link", path: "https://support.anantkamalsoftwarelabs.com/", description: "FAQs, How-to's & more", status: true, icon: "LifeBuoy" },
         { title: "FAQs", link_type: "Link", path: "/landing#faqs", description: "Quick answers to common questions", status: true, icon: "MessageCircleQuestionMark" },
       ],
     },

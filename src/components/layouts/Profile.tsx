@@ -47,11 +47,9 @@ const Profile = () => {
           <DropdownMenuItem onClick={() => router.push("/manage_profile")} className="dark:hover:bg-(--table-hover)">
             <span className="text-gray-700 dark:text-gray-400 p-1">{t("manage_profile")}</span>
           </DropdownMenuItem>
-          {landing_page_enabled && (
-            <DropdownMenuItem onClick={() => router.push(ROUTES.Landing)} className="dark:hover:bg-(--table-hover)">
-              <span className="text-gray-700 dark:text-gray-400 p-1">{t("help_center")}</span>
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem onClick={() => window.open("https://support.anantkamalsoftwarelabs.com/", "_blank")} className="dark:hover:bg-(--table-hover)">
+            <span className="text-gray-700 dark:text-gray-400 p-1">{t("help_center")}</span>
+          </DropdownMenuItem>
 
           <DropdownMenuItem
             className="border-t mt-1"
