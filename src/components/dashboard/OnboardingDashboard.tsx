@@ -6,32 +6,68 @@ import { ROUTES } from "@/src/constants";
 import { Button } from "@/src/elements/ui/button";
 import { useAppSelector } from "@/src/redux/hooks";
 import { getUrlWithBasePath } from "@/src/utils";
-import { ArrowRight, Bot, CheckCircle2, Clock, LayoutTemplate, Lock, MessageSquare, PlayCircle, Rocket, ShieldCheck, ShoppingBag, Sparkles, Users, Zap } from "lucide-react";
-import SetupStepper from "./SetupStepper";
+import { ArrowRight, Bot, CheckCircle2, Circle, Clock, CreditCard, LayoutTemplate, Lock, MessageSquare, PlayCircle, Rocket, ShieldCheck, ShoppingBag, Sparkles, Users, Zap } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useTrialStatus } from "@/src/hooks/useTrialStatus";
 import { cn } from "@/src/lib/utils";
+import { useCompleteOnboardingMutation } from "@/src/redux/api/authApi";
+import FreeTrialCompleteModal from "@/src/components/waba/FreeTrialCompleteModal";
+import CompleteSetupModal from "@/src/components/waba/CompleteSetupModal";
+import { toast } from "sonner";
+import SetupStepper from "./SetupStepper";
 
 const OnboardingDashboard = () => {
   const { t } = useTranslation();
   const router = useRouter();
 
   const [applyOpen, setApplyOpen] = useState(false);
+  const [completeOnboarding, { isLoading: isStartingTrial }] = useCompleteOnboardingMutation();
 
   const { user } = useAppSelector((state) => state.auth);
+  const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const { setting } = useAppSelector((state: any) => state.setting);
   const videoUrl = setting?.onboarding_video_url;
 
   const trialStatus = useTrialStatus();
-  const { isTrialExpired, hasPaid, formattedTimeLeft } = trialStatus;
+  const { isTrialActive, isTrialExpired, hasPaid, formattedTimeLeft, onboardingCompleted } = trialStatus;
+  const [trialCompleteModalOpen, setTrialCompleteModalOpen] = useState(false);
+  const [setupModalOpen, setSetupModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (isTrialExpired && !hasPaid) {
+      setTrialCompleteModalOpen(true);
+    }
+  }, [isTrialExpired, hasPaid]);
+
+  const handleStartTrial = async () => {
+    const isWabaConnected = Boolean(selectedWorkspace?.waba_id);
+    if (!isWabaConnected) {
+      setSetupModalOpen(true);
+      return;
+    }
+    try {
+      await completeOnboarding().unwrap();
+      toast.success("🎉 7-Day Free Trial Activated! All features are unlocked.");
+    } catch (err: any) {
+      toast.error(err?.data?.message || "Please complete all setup steps first to start your free trial.");
+    }
+  };
 
   const firstName = user?.name?.split(" ")[0] || t("partner");
 
   const openApply = () => setApplyOpen(true);
   const goMigrate = () => router.push(`${ROUTES.WABAConnection}?tab=manual`);
+
+  // Onboarding step checklist — 4 steps: Step 1, 2, 3 + Step 4 (Free Trial / Payment)
+  const steps = [
+    { title: t("onb_step_apply", "Apply for WhatsApp Business API"), desc: t("onb_step_apply_desc", "Click Continue With Facebook to apply. A registered business & working website is required."), active: !onboardingCompleted, isStep4: false },
+    { title: t("onb_step_connect", "Connect your WhatsApp number"), desc: t("onb_step_connect_desc", "Verify and link the phone number for your business account."), active: false, isStep4: false },
+    { title: t("onb_step_send", "Send your first message"), desc: t("onb_step_send_desc", "Create a template, build a campaign and start engaging customers."), active: false, isStep4: false },
+    { title: t("onb_step_trial", "Activate 7-Day Free Trial or Upgrade Plan"), desc: t("onb_step_trial_desc", "Start your 7-day full feature trial or choose a subscription plan to unlock all modules."), active: !onboardingCompleted && !hasPaid, isStep4: true },
+  ];
 
   // "Show available things in our platform" — feature showcase.
   const features = [
@@ -114,8 +150,57 @@ const OnboardingDashboard = () => {
 
       {/* Setup checklist + Start Engagement CTA */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-stretch">
-        {/* Setup stepper — live progress across the 4 go-live steps */}
-        <SetupStepper className="lg:col-span-3" />
+        {/* Setup checklist */}
+        <div className="lg:col-span-3 rounded-2xl bg-white dark:bg-(--card-color) border border-slate-100 dark:border-(--card-border-color) shadow-sm p-6">
+          <div className="flex items-center gap-2 mb-1">
+            <MessageSquare size={18} className="text-primary" />
+            <h3 className="text-lg font-bold text-slate-800 dark:text-white">{t("onb_setup_title", "Setup your WhatsApp Business Account")}</h3>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">{t("onb_setup_subtitle", "4 quick steps to go live")}</p>
+
+          <div className="space-y-3">
+            {steps.map((step, i) => (
+              <div key={i} className={`flex items-start gap-3 p-4 rounded-xl border transition-all ${step.active ? "border-primary/30 bg-primary/5" : "border-slate-100 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)/40"}`}>
+                <div className="mt-0.5 shrink-0">
+                  {step.active ? <Circle size={20} className="text-primary" /> : <Circle size={20} className="text-slate-300 dark:text-slate-600" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${step.active ? "bg-primary/10 text-primary" : "bg-slate-100 dark:bg-slate-700/50 text-slate-400"}`}>
+                      {step.active ? t("onb_start", "Start") : t("onb_upcoming", "Next")}
+                    </span>
+                    <h4 className={`text-sm font-bold ${step.active ? "text-slate-800 dark:text-white" : "text-slate-400 dark:text-slate-500"}`}>{step.title}</h4>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{step.desc}</p>
+                  {step.active && !step.isStep4 && (
+                    <Button onClick={openApply} className="mt-3 h-10 px-4 text-white font-bold text-xs rounded-lg bg-[#1877F2]! hover:bg-[#166FE5]! active:scale-95">
+                      {t("continue_with_facebook", "Continue With Facebook")}
+                    </Button>
+                  )}
+                  {step.isStep4 && (
+                    <div className="flex flex-wrap items-center gap-2.5 mt-3">
+                      <Button
+                        onClick={handleStartTrial}
+                        disabled={isStartingTrial}
+                        className="h-10 px-4 text-white font-bold text-xs rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 shadow-md flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Sparkles size={14} />
+                        {isStartingTrial ? "Activating Trial..." : "🚀 Start 7-Day Free Trial"}
+                      </Button>
+                      <Button
+                        onClick={() => router.push(ROUTES.BillingPlans)}
+                        className="h-10 px-4 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-slate-800 dark:text-emerald-300 dark:border-emerald-700 border border-emerald-300 font-bold text-xs rounded-lg active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <CreditCard size={14} />
+                        💳 Buy Plan Now
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
 
         {/* Start WhatsApp Engagement CTA */}
         <div className="lg:col-span-2 relative overflow-hidden rounded-2xl bg-linear-to-br from-slate-900 to-slate-800 dark:from-(--card-color) dark:to-(--card-color) border border-slate-800 dark:border-(--card-border-color) shadow-lg p-6 flex flex-col justify-between">
@@ -202,6 +287,8 @@ const OnboardingDashboard = () => {
       </div>
 
       <ApplyWabaModal open={applyOpen} onOpenChange={setApplyOpen} />
+      <FreeTrialCompleteModal open={trialCompleteModalOpen} onOpenChange={setTrialCompleteModalOpen} />
+      <CompleteSetupModal open={setupModalOpen} onOpenChange={setSetupModalOpen} onContinueFacebook={openApply} />
     </div>
   );
 };

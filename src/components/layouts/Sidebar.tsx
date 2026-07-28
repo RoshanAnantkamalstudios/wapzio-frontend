@@ -71,7 +71,7 @@ const AgentSidebarCard = ({ isVisuallyExpanded, user }: { isVisuallyExpanded: bo
 };
 
 import { useTrialStatus } from "@/src/hooks/useTrialStatus";
-import ApplyWabaModal from "@/src/components/waba/ApplyWabaModal";
+import FreeTrialCompleteModal from "@/src/components/waba/FreeTrialCompleteModal";
 
 const Sidebar = ({ onMenuClick }: SidebarProps) => {
   const pathname = usePathname();
@@ -92,7 +92,7 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
 
   const trialStatus = useTrialStatus();
-  const { isTrialExpired, hasPaid } = trialStatus;
+  const { isTrialExpired, hasPaid, isLocked } = trialStatus;
 
   const { hasPermission } = usePermissions();
   const { data: permissionsRes } = useGetMyPermissionsQuery(undefined, {
@@ -117,8 +117,8 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
       isPlanDisabled = true;
     }
 
-    // B. Check if 7-day trial expired and user hasn't paid
-    if (isTrialExpired && !hasPaid) {
+    // B. Check if features are locked (setup not done or trial expired & user hasn't paid)
+    if (isLocked) {
       const isAlwaysAllowed = ["overview_sidebar_title", "setup_integration_sidebar_title", "billing_settings_sidebar_title"].includes(item.section || "");
       if (!isAlwaysAllowed) {
         isPlanDisabled = true;
@@ -451,7 +451,7 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
         {sidebarContent}
       </aside>
 
-      <ApplyWabaModal open={upgradeModalOpen} onOpenChange={setUpgradeModalOpen} />
+      <FreeTrialCompleteModal open={upgradeModalOpen} onOpenChange={setUpgradeModalOpen} />
     </>
   );
 };
