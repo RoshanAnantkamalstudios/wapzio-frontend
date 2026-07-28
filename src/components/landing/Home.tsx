@@ -156,7 +156,6 @@ const Home: React.FC<HomeProps> = ({ data }) => {
                   </div>
                 );
               })}
-            </div>
           </div>
         </div>
       </div>
