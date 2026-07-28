@@ -119,17 +119,17 @@ const Home: React.FC<HomeProps> = ({ data }) => {
               </div> */}
             </div>
 
-            {/* Right Video Mockup */}
-            <div className="relative group w-full">
-              <div className="absolute -inset-1.5 bg-linear-to-r from-emerald-500/40 via-teal-500/30 to-primary/40 rounded-3xl blur-2xl group-hover:opacity-100 opacity-80 transition-all duration-500 pointer-events-none" />
-              <div className="relative rounded-2xl border border-emerald-500/30 bg-black/95 shadow-2xl shadow-emerald-950/40 overflow-hidden">
+            {/* Right Video Showcase */}
+            <div className="relative w-full">
+              <div className="absolute -inset-2 bg-linear-to-tr from-primary/20 via-emerald-400/20 to-teal-300/20 rounded-3xl blur-2xl pointer-events-none" />
+              <div className="relative rounded-2xl border border-slate-200/80 bg-white shadow-2xl overflow-hidden">
                 <video
                   autoPlay
                   loop
                   muted
                   playsInline
                   preload="auto"
-                  className="w-full h-auto object-contain rounded-2xl shadow-inner"
+                  className="w-full h-auto block rounded-2xl object-cover"
                 >
                   <source src={getUrlWithBasePath("/assets/videos/login-flow-edit.mp4")} type="video/mp4" />
                   <source src={getUrlWithBasePath("/login-flow-edit.mp4")} type="video/mp4" />
