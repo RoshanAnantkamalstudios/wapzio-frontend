@@ -15,6 +15,7 @@ import { useTrialStatus } from "@/src/hooks/useTrialStatus";
 import { cn } from "@/src/lib/utils";
 import { useCompleteOnboardingMutation } from "@/src/redux/api/authApi";
 import FreeTrialCompleteModal from "@/src/components/waba/FreeTrialCompleteModal";
+import CompleteSetupModal from "@/src/components/waba/CompleteSetupModal";
 import { toast } from "sonner";
 import SetupStepper from "./SetupStepper";
 
@@ -26,12 +27,14 @@ const OnboardingDashboard = () => {
   const [completeOnboarding, { isLoading: isStartingTrial }] = useCompleteOnboardingMutation();
 
   const { user } = useAppSelector((state) => state.auth);
+  const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const { setting } = useAppSelector((state: any) => state.setting);
   const videoUrl = setting?.onboarding_video_url;
 
   const trialStatus = useTrialStatus();
   const { isTrialActive, isTrialExpired, hasPaid, formattedTimeLeft, onboardingCompleted } = trialStatus;
   const [trialCompleteModalOpen, setTrialCompleteModalOpen] = useState(false);
+  const [setupModalOpen, setSetupModalOpen] = useState(false);
 
   useEffect(() => {
     if (isTrialExpired && !hasPaid) {
@@ -40,11 +43,16 @@ const OnboardingDashboard = () => {
   }, [isTrialExpired, hasPaid]);
 
   const handleStartTrial = async () => {
+    const isWabaConnected = Boolean(selectedWorkspace?.waba_id);
+    if (!isWabaConnected) {
+      setSetupModalOpen(true);
+      return;
+    }
     try {
       await completeOnboarding().unwrap();
       toast.success("🎉 7-Day Free Trial Activated! All features are unlocked.");
     } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to start free trial");
+      toast.error(err?.data?.message || "Please complete all setup steps first to start your free trial.");
     }
   };
 
@@ -280,6 +288,7 @@ const OnboardingDashboard = () => {
 
       <ApplyWabaModal open={applyOpen} onOpenChange={setApplyOpen} />
       <FreeTrialCompleteModal open={trialCompleteModalOpen} onOpenChange={setTrialCompleteModalOpen} />
+      <CompleteSetupModal open={setupModalOpen} onOpenChange={setSetupModalOpen} onContinueFacebook={openApply} />
     </div>
   );
 };
