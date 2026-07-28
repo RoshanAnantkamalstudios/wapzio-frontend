@@ -118,19 +118,21 @@ const Home: React.FC<HomeProps> = ({ data }) => {
               </div> */}
             </div>
 
-            {/* Right Image */}
-            <div className="relative">
-              <div className="relative rounded-lg overflow-hidden ">
-                <Images
-                  src={data?.hero_image}
-                  fallbackSrc={"/assets/images/slider-1.png"}
-                  alt="App Dashboard"
-                  width={800}
-                  height={600}
-                  className="w-full h-auto"
-                  unoptimized
+            {/* Right Video Mockup */}
+            <div className="relative group">
+              <div className="absolute -inset-1 bg-linear-to-r from-emerald-500/30 to-teal-500/30 rounded-3xl blur-xl group-hover:opacity-100 opacity-70 transition-opacity duration-500 pointer-events-none" />
+              <div className="relative rounded-2xl border border-emerald-500/20 bg-slate-900/90 shadow-2xl shadow-emerald-950/20 overflow-hidden">
+                <video
+                  src="/assets/videos/login-flow-edit.mp4"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  preload="metadata"
+                  className="w-full h-auto object-cover rounded-2xl transform transition-transform duration-700 hover:scale-[1.01]"
                 />
               </div>
+            </div>
 
               {/* Floating Cards */}
               {data.floating_images?.slice(0, 2).map((img, index) => {
