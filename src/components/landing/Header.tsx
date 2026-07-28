@@ -1,5 +1,6 @@
 "use client";
 
+import { getUrlWithBasePath } from "@/src/utils";
 import Logo1 from "@/public/assets/logos/logo1.png";
 import { ROUTES } from "@/src/constants";
 import { Button } from "@/src/elements/ui/button";
