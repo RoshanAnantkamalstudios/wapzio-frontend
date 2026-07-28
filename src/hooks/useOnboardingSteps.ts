@@ -1,15 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useGetDashboardQuery } from "@/src/redux/api/dashboardApi";
 import { useGetUserSubscriptionQuery } from "@/src/redux/api/subscriptionApi";
-import { useGetConnectionsQuery } from "@/src/redux/api/whatsappApi";
+import { useGetBusinessVerificationQuery } from "@/src/redux/api/whatsappApi";
 import { useAppSelector } from "@/src/redux/hooks";
 import { useTrialStatus } from "./useTrialStatus";
 import { useWabaConnection } from "./useWabaConnection";
 
-export type OnboardingStepKey = "apply" | "connect" | "message" | "plan";
+export type OnboardingStepKey = "apply" | "verify" | "plan";
 export type OnboardingStepState = "done" | "active" | "locked" | "skipped";
+export type BusinessVerificationStatus = "unknown" | "verified" | "pending" | "not_verified" | "failed";
 
 export interface OnboardingStep {
   key: OnboardingStepKey;
@@ -19,55 +19,47 @@ export interface OnboardingStep {
 }
 
 /**
- * Single source of truth for the 4-step go-live flow:
- *   1 apply   — WABA created (embedded signup, or migrated in manually)
- *   2 connect — a phone number is linked and registered on that WABA
- *   3 message — at least one outgoing WhatsApp message exists
- *   4 plan    — a paid plan is bought, or the 7-day free trial was activated
+ * Single source of truth for the 3-step go-live flow:
+ *   1 apply  — WABA created (embedded signup, or migrated in manually)
+ *   2 verify — Meta Business verification for the connected business
+ *   3 plan   — a paid plan is bought, or the 7-day free trial was activated
  *
  * Steps unlock strictly in order; everything after the first unfinished step is locked.
- * Step 4 state is server-backed (subscription + trial dates), never a local flag, so it
+ * Step 3 state is server-backed (subscription + trial dates), never a local flag, so it
  * survives logout and stays in sync with the sidebar lock (useTrialStatus.isLocked).
  */
 export const useOnboardingSteps = () => {
   const { isAuthenticated } = useAppSelector((state: any) => state.auth);
-  const { wabaId, wabaType, isConnected } = useWabaConnection();
+  const { wabaId } = useWabaConnection();
   const { hasPaid, isTrialActive, isTrialExpired, formattedTimeLeft } = useTrialStatus();
 
-  // Phone numbers only matter once a WABA exists. Dashboard is queried without a date
-  // range on purpose — "first message sent" is all-time, not this-period. Nothing
-  // invalidates the Dashboard tag when a message is sent, so refetch on remount to
-  // pick up progress made on other pages (send campaign → back to dashboard).
-  const { data: connectionsData, isLoading: connectionsLoading } = useGetConnectionsQuery(undefined, { skip: !wabaId, refetchOnMountOrArgChange: 60 });
-  const { data: dashboardData, isLoading: dashboardLoading } = useGetDashboardQuery(undefined, { skip: !wabaId, refetchOnMountOrArgChange: 60 });
+  // Verification is only meaningful once a WABA exists. Meta can flip the status at any
+  // time (review finished), so re-check on remount rather than trusting a cold cache.
+  const {
+    data: verificationRes,
+    isLoading: verificationLoading,
+    isFetching: verificationFetching,
+    refetch: refetchVerification,
+  } = useGetBusinessVerificationQuery(undefined, { skip: !wabaId, refetchOnMountOrArgChange: 60 });
+
   const { data: subscriptionRes } = useGetUserSubscriptionQuery(undefined, { skip: !isAuthenticated });
 
-  const phoneNumbers = (connectionsData?.data || []).flatMap((waba: any) => waba.phone_numbers || []);
-  // registration_status is only sent by newer backends — when it's missing, a linked number counts as connected.
-  const registeredPhone = phoneNumbers.find((p: any) =>
-    p.registration_status === undefined ? true : ["registered", "not_required"].includes(p.registration_status)
-  );
-  const pendingPinPhone = phoneNumbers.find((p: any) => p.registration_status === "pin_required");
-
-  const totalMessagesSent = dashboardData?.data?.counts?.totalMessagesSent || 0;
-
-  // Baileys (QR) numbers have no Cloud API registration step — a live socket is the whole story.
-  const isBaileys = wabaType === "baileys";
+  const verification = verificationRes?.data;
+  const verificationStatus: BusinessVerificationStatus = verification?.verification_status || "unknown";
 
   // Paid = a real (non-trial) subscription is active. user.has_paid kept as an extra signal.
   const subscription: any = subscriptionRes?.data;
   const hasActivePaidPlan = !Array.isArray(subscription) && subscription?.status === "active";
 
-  // Free trial running counts as "settled" for step 4 — the user picked trial over a package.
+  // Free trial running counts as "settled" for the plan step — trial was picked over a package.
   const trialActivated = isTrialActive && !hasPaid;
 
   const applyDone = !!wabaId;
-  const connectDone = applyDone && isConnected && (isBaileys || !!registeredPhone);
-  const messageDone = connectDone && totalMessagesSent > 0;
+  const verifyDone = applyDone && verificationStatus === "verified";
   const planDone = hasPaid || hasActivePaidPlan;
 
-  const flags = [applyDone, connectDone, messageDone, planDone];
-  const keys: OnboardingStepKey[] = ["apply", "connect", "message", "plan"];
+  const flags = [applyDone, verifyDone, planDone];
+  const keys: OnboardingStepKey[] = ["apply", "verify", "plan"];
 
   // First unfinished step is active; the plan step counts as settled while the trial runs.
   const activeIndex = flags.findIndex((f, i) => !f && !(keys[i] === "plan" && trialActivated));
@@ -92,15 +84,21 @@ export const useOnboardingSteps = () => {
     totalSteps: steps.length,
     progress: Math.round((settledCount / steps.length) * 100),
     allDone,
-    // Step 4 details the UI needs: trial vs paid vs "not started yet".
+    // Business verification details for the step-2 guide.
+    verificationStatus,
+    businessId: verification?.business_id || null,
+    businessName: verification?.business_name || null,
+    verificationCheckedAt: verification?.checked_at || null,
+    verificationMessage: verification?.message,
+    isVerificationChecking: verificationFetching,
+    refetchVerification,
+    // Plan step details: trial vs paid vs "not started yet".
     trialActivated,
     isTrialExpired,
     hasPaid: hasPaid || hasActivePaidPlan,
     formattedTimeLeft,
-    /** Setup steps 1-3 finished — required before the free trial can be activated. */
-    setupComplete: applyDone && connectDone && messageDone,
-    pendingPinPhoneId: pendingPinPhone?.phone_number_id || null,
-    totalMessagesSent,
-    isLoading: connectionsLoading || dashboardLoading,
+    /** Setup steps 1-2 finished — the go-live requirements before choosing a package. */
+    setupComplete: applyDone && verifyDone,
+    isLoading: verificationLoading,
   };
 };

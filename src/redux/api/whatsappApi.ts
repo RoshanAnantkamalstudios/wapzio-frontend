@@ -94,6 +94,26 @@ export const whatsappApi = baseApi.enhanceEndpoints({ addTagTypes: ["Whatsapp", 
       }),
       providesTags: ["WhatsappStatus"],
     }),
+    getBusinessVerification: builder.query<
+      {
+        success: boolean;
+        data: {
+          waba_id?: string;
+          business_id: string | null;
+          business_name: string | null;
+          whatsapp_business_account_id?: string | null;
+          verification_status: "unknown" | "verified" | "pending" | "not_verified" | "failed";
+          checked_at?: string | null;
+          message?: string;
+        };
+      },
+      void
+    >({
+      query: () => ({
+        url: "/whatsapp/business-verification",
+      }),
+      providesTags: ["WhatsappStatus"],
+    }),
     recheckTokenHealth: builder.mutation<{ success: boolean; message?: string; data?: { waba_id: string; token_status: string; token_error?: string; transient?: boolean }[] }, { waba_id?: string } | void>({
       query: (body) => ({
         url: "/whatsapp/token-health/check",
@@ -102,6 +122,7 @@ export const whatsappApi = baseApi.enhanceEndpoints({ addTagTypes: ["Whatsapp", 
       }),
       invalidatesTags: ["WhatsappStatus"],
     }),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     getMessageLogs: builder.query<{ success: boolean; data: { logs: any[]; pagination: { currentPage: number; totalPages: number; totalItems: number; itemsPerPage: number } } }, { page?: number; limit?: number; search?: string; status?: string; timeFilter?: string; platform?: string; workspaceId?: string } | void>({
       query: (params) => {
         const queryParams = new URLSearchParams();
@@ -134,6 +155,7 @@ export const {
   useSetPrimaryPhoneNumberMutation,
   useRegisterPhoneNumberMutation,
   useGetTokenHealthQuery,
+  useGetBusinessVerificationQuery,
   useRecheckTokenHealthMutation,
   useGetMessageLogsQuery
 } = whatsappApi;

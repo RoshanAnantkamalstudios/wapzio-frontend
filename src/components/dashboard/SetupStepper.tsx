@@ -8,20 +8,21 @@ import { useOnboardingSteps, type OnboardingStepKey } from "@/src/hooks/useOnboa
 import { cn } from "@/src/lib/utils";
 import { useCompleteOnboardingMutation } from "@/src/redux/api/authApi";
 import { useAppSelector } from "@/src/redux/hooks";
-import { CheckCircle2, Clock, CreditCard, Facebook, Lock, MessageSquare, PartyPopper, Phone, Rocket, Send, Sparkles } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock, CreditCard, Facebook, Lock, MessageSquare, PartyPopper, Rocket, Sparkles } from "lucide-react";
+import BusinessVerificationGuide from "./BusinessVerificationGuide";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 interface SetupStepperProps {
-  /** "full" = dashboard card with all 4 steps; "compact" = one-line progress banner. */
+  /** "full" = dashboard card with all 3 steps; "compact" = one-line progress banner. */
   variant?: "full" | "compact";
   className?: string;
 }
 
 /**
- * The 4-step go-live stepper. State comes from useOnboardingSteps (real data, not local flags),
+ * The 3-step go-live stepper. State comes from useOnboardingSteps (real data, not local flags),
  * so it stays correct whichever way the user completed a step (dashboard, connection page, API).
  */
 const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
@@ -60,17 +61,11 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
       short: t("onb_step_apply_short", "Apply"),
       icon: <Rocket size={16} />,
     },
-    connect: {
-      title: t("onb_step_connect", "Connect your WhatsApp number"),
-      desc: t("onb_step_connect_desc", "Verify and link the phone number for your business account."),
-      short: t("onb_step_connect_short", "Connect"),
-      icon: <Phone size={16} />,
-    },
-    message: {
-      title: t("onb_step_send", "Send your first message"),
-      desc: t("onb_step_send_desc", "Create a template, build a campaign and start engaging customers."),
-      short: t("onb_step_send_short", "First message"),
-      icon: <Send size={16} />,
+    verify: {
+      title: t("onb_step_verify", "Business verification"),
+      desc: t("onb_step_verify_desc", "Verify your business with Meta to lift messaging limits. Watch the video and follow the steps below."),
+      short: t("onb_step_verify_short", "Verification"),
+      icon: <BadgeCheck size={16} />,
     },
     plan: {
       title: t("onb_step_trial", "Activate 7-Day Free Trial or Upgrade Plan"),
@@ -82,9 +77,8 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
 
   const actions: Record<OnboardingStepKey, { label: string; onClick: () => void; facebook?: boolean }> = {
     apply: { label: t("continue_with_facebook", "Continue With Facebook"), onClick: () => setApplyOpen(true), facebook: true },
-    // Connection page handles verify/link/PIN; the phone-numbers page is list-management only.
-    connect: { label: t("onb_action_connect", "Connect number"), onClick: () => router.push(ROUTES.WABAConnection) },
-    message: { label: t("onb_action_message", "Create campaign"), onClick: () => router.push(ROUTES.MessageCampaigns) },
+    // Verification is done inside Meta Business Suite — the guide below the step drives it.
+    verify: { label: t("onb_action_verify", "Start verification"), onClick: () => window.open("https://business.facebook.com/settings/security", "_blank", "noopener,noreferrer") },
     // Trial not started yet → the trial button is the primary action; otherwise send them to plans.
     plan: canStartTrial
       ? { label: isStartingTrial ? t("onb_action_trial_loading", "Activating Trial...") : t("onb_action_trial", "🚀 Start 7-Day Free Trial"), onClick: handleStartTrial }
@@ -135,7 +129,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
             <MessageSquare size={18} className="text-primary" />
             <h3 className="text-lg font-bold text-slate-800 dark:text-white">{t("onb_setup_title", "Setup your WhatsApp Business Account")}</h3>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{t("onb_setup_subtitle_4", "4 steps to go live")}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{t("onb_setup_subtitle_3", "3 steps to go live")}</p>
         </div>
         <div className="text-right rtl:text-left">
           <p className="text-sm font-black text-primary">{progress}%</p>
@@ -271,6 +265,9 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                     )}
                   </div>
                 )}
+                {/* Verification is a guided process, not a single click — video + walkthrough
+                    render inline while the step is the active one. */}
+                {step.key === "verify" && isActive && <BusinessVerificationGuide />}
               </div>
             </div>
           );
