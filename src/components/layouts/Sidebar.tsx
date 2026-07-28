@@ -219,7 +219,7 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
       return `${baseUrl}${cleanUrl}`;
     };
 
-    return getUrlWithBasePath("/assets/logos/wapzio.png");
+    return getUrlWithBasePath("/assets/logos/wapzio_color.png");
   }, [mounted, theme, isVisuallyExpanded, logo_light_url, logo_dark_url, sidebar_light_logo_url, sidebar_dark_logo_url]);
 
   const [openSections, setOpenSections] = useState<string[]>(["overview_sidebar_title", "communication_sidebar_title"]);
