@@ -120,46 +120,22 @@ const Home: React.FC<HomeProps> = ({ data }) => {
             </div>
 
             {/* Right Video Mockup */}
-            <div className="relative group">
-              <div className="absolute -inset-1 bg-linear-to-r from-emerald-500/30 to-teal-500/30 rounded-3xl blur-xl group-hover:opacity-100 opacity-70 transition-opacity duration-500 pointer-events-none" />
-              <div className="relative rounded-2xl border border-emerald-500/20 bg-slate-900/90 shadow-2xl shadow-emerald-950/20 overflow-hidden">
+            <div className="relative group w-full">
+              <div className="absolute -inset-1.5 bg-linear-to-r from-emerald-500/40 via-teal-500/30 to-primary/40 rounded-3xl blur-2xl group-hover:opacity-100 opacity-80 transition-all duration-500 pointer-events-none" />
+              <div className="relative rounded-2xl border border-emerald-500/30 bg-black/95 shadow-2xl shadow-emerald-950/40 overflow-hidden">
                 <video
                   autoPlay
                   loop
                   muted
                   playsInline
-                  controls
                   preload="auto"
-                  className="w-full h-auto object-cover rounded-2xl transform transition-transform duration-700 hover:scale-[1.01]"
+                  className="w-full h-auto object-contain rounded-2xl shadow-inner"
                 >
                   <source src={getUrlWithBasePath("/assets/videos/login-flow-edit.mp4")} type="video/mp4" />
                   <source src={getUrlWithBasePath("/login-flow-edit.mp4")} type="video/mp4" />
                 </video>
               </div>
             </div>
-
-              {/* Floating Cards */}
-              {data.floating_images?.slice(0, 2).map((img, index) => {
-                const isLeft = img.position === "left" || img.position?.includes("left");
-                const positionClass = isLeft
-                  ? "absolute -left-8 top-1/4 z-10 max-w-[180px] hidden lg:block"
-                  : "absolute -right-8 top-[45%] z-10 max-w-[180px] hidden lg:block";
-
-                return (
-                  <div key={index} className={positionClass} style={{ animationDelay: `${index * 1.5}s` }}>
-                    <div>
-                      <Images
-                        src={img.url}
-                        alt={`Feature ${index + 1}`}
-                        width={180}
-                        height={120}
-                        className="rounded-lg"
-                        unoptimized
-                      />
-                    </div>
-                  </div>
-                );
-              })}
           </div>
         </div>
       </div>
