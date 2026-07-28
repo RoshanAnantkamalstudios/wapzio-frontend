@@ -6,6 +6,7 @@ import { useAppSelector } from "@/src/redux/hooks";
 import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { getUrlWithBasePath } from "@/src/utils";
 import Images from "../../shared/Image";
 import { HomeProps } from "../../types/landingPage";
 
@@ -123,14 +124,17 @@ const Home: React.FC<HomeProps> = ({ data }) => {
               <div className="absolute -inset-1 bg-linear-to-r from-emerald-500/30 to-teal-500/30 rounded-3xl blur-xl group-hover:opacity-100 opacity-70 transition-opacity duration-500 pointer-events-none" />
               <div className="relative rounded-2xl border border-emerald-500/20 bg-slate-900/90 shadow-2xl shadow-emerald-950/20 overflow-hidden">
                 <video
-                  src="/assets/videos/login-flow-edit.mp4"
                   autoPlay
                   loop
                   muted
                   playsInline
-                  preload="metadata"
+                  controls
+                  preload="auto"
                   className="w-full h-auto object-cover rounded-2xl transform transition-transform duration-700 hover:scale-[1.01]"
-                />
+                >
+                  <source src={getUrlWithBasePath("/assets/videos/login-flow-edit.mp4")} type="video/mp4" />
+                  <source src={getUrlWithBasePath("/login-flow-edit.mp4")} type="video/mp4" />
+                </video>
               </div>
             </div>
 
