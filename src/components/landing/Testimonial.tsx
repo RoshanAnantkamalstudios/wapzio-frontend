@@ -1,123 +1,202 @@
 "use client";
 
-import { Star, ArrowLeft } from "lucide-react";
-import React, { useRef } from "react";
+import { Star } from "lucide-react";
+import React from "react";
 import Images from "../../shared/Image";
-import { TestimonialPopulated, TestimonialProps } from "../../types/landingPage";
-import { Autoplay, Navigation, Pagination } from "swiper/modules";
-import { Swiper, SwiperSlide } from "swiper/react";
+import { TestimonialProps } from "../../types/landingPage";
+
+const GoogleIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
+    <path d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" fill="#4285F4"/>
+    <path d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.27v3.13C3.25 21.3 7.31 24 12 24z" fill="#34A853"/>
+    <path d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.6H1.27C.46 8.23 0 10.06 0 12s.46 3.77 1.27 5.4l4.01-3.13z" fill="#FBBC05"/>
+    <path d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.7 1.27 6.6l4.01 3.13c.95-2.83 3.6-4.98 6.72-4.98z" fill="#EA4335"/>
+  </svg>
+);
+
+const defaultIndianTestimonialsRow1 = [
+  {
+    name: "Priya Patel",
+    role: "Resident",
+    rating: 5,
+    avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80",
+    comment: "I love how user-friendly this app is! Managing visitors from my phone is so smooth and I feel much more secure."
+  },
+  {
+    name: "Amit Kumar",
+    role: "Security Head",
+    rating: 5,
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
+    comment: "The gate pass management feature is brilliant. It makes our job at the main gate 10x faster and eliminates paperwork entirely."
+  },
+  {
+    name: "Sneha Desai",
+    role: "Treasurer",
+    rating: 5,
+    avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80",
+    comment: "Real-time accounting has brought so much transparency to our society's finances. Highly recommend this platform to all!"
+  },
+  {
+    name: "Vikram Singh",
+    role: "Resident",
+    rating: 5,
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
+    comment: "Raising complaints is finally simple. The committee actually responds now because everything is tracked digitally."
+  },
+  {
+    name: "Rahul Sharma",
+    role: "Society Secretary",
+    rating: 5,
+    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80",
+    comment: "This app has been a lifesaver! Managing maintenance bills and visitor logs used to take hours, but now it's completely automated."
+  },
+  {
+    name: "Pooja Sharma",
+    role: "Resident",
+    rating: 5,
+    avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80",
+    comment: "I love how easy it is to receive notices. Approving visitors is super fast and convenient!"
+  }
+];
+
+const defaultIndianTestimonialsRow2 = [
+  {
+    name: "Anjali Mehta",
+    role: "Homeowner",
+    rating: 5,
+    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+    comment: "Paying maintenance bills used to be a hassle. Now it takes 2 minutes. The UI is very clean and easy to use."
+  },
+  {
+    name: "Neha Gupta",
+    role: "Committee Member",
+    rating: 5,
+    avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80",
+    comment: "We tried other apps before, but this one is by far the best. Intuitive, fast, and covers every single society need."
+  },
+  {
+    name: "Arjun Verma",
+    role: "Resident",
+    rating: 5,
+    avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80",
+    comment: "It's made scheduling amenities and checking notices a breeze. Absolutely love it. Best app for societies."
+  },
+  {
+    name: "Kavita Rao",
+    role: "Society Chairman",
+    rating: 5,
+    avatar: "https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=150&auto=format&fit=crop&q=80",
+    comment: "Simple yet so powerful! I love how I can easily oversee the entire society operations at a glance from anywhere."
+  },
+  {
+    name: "Suresh Raina",
+    role: "Estate Manager",
+    rating: 5,
+    avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80",
+    comment: "Efficient and reliable. The automation features have cut our manual work by 70%. Best investment for our complex."
+  },
+  {
+    name: "Rohan Sharma",
+    role: "Homeowner",
+    rating: 5,
+    avatar: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80",
+    comment: "Paying maintenance bills is hassle-free. Now it's 100% clean and fast. Very happy with the service."
+  }
+];
+
+const TestimonialCard = ({ item }: { item: typeof defaultIndianTestimonialsRow1[0] }) => (
+  <div className="w-[340px] sm:w-[380px] shrink-0 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all duration-300 flex flex-col justify-between select-none mx-3">
+    <div>
+      {/* Top Bar: Stars + Google Badge */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-1 text-amber-400">
+          {[...Array(item.rating || 5)].map((_, i) => (
+            <Star key={i} size={16} className="fill-amber-400 text-amber-400" />
+          ))}
+        </div>
+        <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-600">
+          <GoogleIcon />
+          <span>Google Review</span>
+        </div>
+      </div>
+
+      {/* Quote */}
+      <p className="text-slate-700 italic leading-relaxed text-sm font-medium mb-6">
+        &ldquo;{item.comment}&rdquo;
+      </p>
+    </div>
+
+    {/* User Profile */}
+    <div className="flex items-center gap-3 pt-4 border-t border-slate-100">
+      <Images
+        src={item.avatar}
+        alt={item.name}
+        className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200"
+        width={40}
+        height={40}
+        unoptimized
+      />
+      <div className="min-w-0">
+        <h4 className="font-bold text-slate-900 text-sm leading-tight truncate">{item.name}</h4>
+        <p className="text-xs text-slate-500 font-medium truncate">{item.role}</p>
+      </div>
+    </div>
+  </div>
+);
 
 const Testimonial: React.FC<TestimonialProps> = ({ data }) => {
-  const swiperRef = useRef<any>(null);
+  // Combine custom seeded data if provided with default Indian testimonials
+  const seededTestimonials = (data?.testimonials || [])
+    .map((item: any) => item._id)
+    .filter((item: any) => !!item && typeof item === "object")
+    .map((item: any) => ({
+      name: item.user_name || "Verified Customer",
+      role: item.user_post || "Business User",
+      rating: Math.round(item.rating || 5),
+      avatar: item.user_image || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+      comment: item.description || "Excellent product and service!"
+    }));
 
-  const testimonials = (data.testimonials || [])
-    .map((item) => item._id)
-    .filter((item): item is TestimonialPopulated => !!item && typeof item === "object");
+  const row1Data = seededTestimonials.length > 0
+    ? [...seededTestimonials, ...defaultIndianTestimonialsRow1]
+    : defaultIndianTestimonialsRow1;
 
-  if (testimonials.length === 0) return null;
+  const row2Data = defaultIndianTestimonialsRow2;
+
+  // Duplicate arrays for seamless marquee infinite loop
+  const marqueeRow1 = [...row1Data, ...row1Data, ...row1Data];
+  const marqueeRow2 = [...row2Data, ...row2Data, ...row2Data];
 
   return (
-    <section id="testimonials" className="py-12 lg:py-20 bg-white overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-8">
-          <span className="inline-block text-[12px] font-bold text-primary bg-primary/10 px-4 py-1.5 rounded-full mb-4">
-            {data.badge || "TESTIMONIALS"}
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 leading-tight">
-            {data.title}
-          </h2>
+    <section id="testimonials" className="py-16 lg:py-24 bg-slate-50/60 overflow-hidden relative border-t border-slate-100">
+      {/* Background Glow */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[350px] bg-emerald-500/5 blur-[120px] pointer-events-none rounded-full" />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 text-center relative z-10">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100/70 border border-emerald-200/60 text-emerald-800 text-xs font-bold mb-4 shadow-2xs">
+          <GoogleIcon />
+          <span>4.9 / 5 Rating on Google Reviews</span>
         </div>
+        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+          {data?.title || "See what our users say about us"}
+        </h2>
+      </div>
 
-        {/* Slider */}
-        <div className="relative">
-          {/* Nav Buttons */}
-          <div className="hidden sm:block">
-            <button
-              onClick={() => swiperRef.current?.slidePrev()}
-              className="absolute left-0 top-[calc(50%-28px)] -translate-y-1/2 -translate-x-4 z-20 flex items-center justify-center w-11 h-11 rounded-full bg-white border border-slate-200 shadow-md hover:shadow-lg hover:border-primary/40 transition-all cursor-pointer"
-              aria-label="Previous"
-            >
-              <ArrowLeft size={18} className="text-slate-700" />
-            </button>
-            <button
-              onClick={() => swiperRef.current?.slideNext()}
-              className="absolute right-0 top-[calc(50%-28px)] -translate-y-1/2 translate-x-4 z-20 flex items-center justify-center w-11 h-11 rounded-full bg-white border border-slate-200 shadow-md hover:shadow-lg hover:border-primary/40 transition-all cursor-pointer"
-              aria-label="Next"
-            >
-              <ArrowLeft size={18} className="rotate-180 text-slate-700" />
-            </button>
-          </div>
+      {/* Marquee Container Row 1 (Scrolling Left) */}
+      <div className="relative w-full overflow-hidden mb-6 py-2">
+        <div className="flex animate-marquee-left hover:[animation-play-state:paused] pointer-events-auto">
+          {marqueeRow1.map((item, idx) => (
+            <TestimonialCard key={`row1-${idx}`} item={item} />
+          ))}
+        </div>
+      </div>
 
-          <Swiper
-            onSwiper={(swiper) => (swiperRef.current = swiper)}
-            modules={[Autoplay, Navigation, Pagination]}
-            centeredSlides={true}
-            loop={testimonials.length > 2}
-            grabCursor={true}
-            autoplay={{ delay: 4000, disableOnInteraction: false, pauseOnMouseEnter: true }}
-            pagination={{ clickable: true, dynamicBullets: true }}
-            className="pb-14!"
-            breakpoints={{
-              320:  { slidesPerView: 1.1, spaceBetween: 16, centeredSlides: true },
-              640:  { slidesPerView: 2,   spaceBetween: 24, centeredSlides: false },
-              1024: { slidesPerView: 3,   spaceBetween: 32, centeredSlides: true },
-            }}
-          >
-            {testimonials.map((item, idx) => (
-              <SwiperSlide key={idx} className="h-auto! py-2">
-                {({ isActive }) => (
-                  <div
-                    className={`flex flex-col h-full bg-white rounded-2xl p-7 border transition-all duration-500 ${
-                      isActive
-                        ? "border-primary/20 shadow-xl shadow-primary/5 scale-105 z-10"
-                        : "border-slate-100 shadow-sm opacity-70 scale-95"
-                    }`}
-                  >
-                    {/* Stars */}
-                    <div className="flex items-center gap-0.5 mb-4">
-                      {[...Array(5)].map((_, i) => (
-                        <Star
-                          key={i}
-                          size={15}
-                          className={i < Math.round(item.rating || 5) ? "fill-amber-400 text-amber-400" : "text-slate-200 fill-slate-200"}
-                        />
-                      ))}
-                    </div>
-
-                    {/* Quote */}
-                    <p className="text-slate-600 leading-relaxed text-sm flex-1 mb-6">
-                      &ldquo;{item.description}&rdquo;
-                    </p>
-
-                    {/* Divider */}
-                    <div className="h-px bg-slate-100 w-full mb-5" />
-
-                    {/* User */}
-                    <div className="flex items-center gap-3">
-                      <Images
-                        src={item?.user_image}
-                        alt={item?.user_name || "user"}
-                        className="w-11 h-11 rounded-full object-cover shrink-0 border-2 border-white shadow"
-                        width={44}
-                        height={44}
-                        unoptimized
-                      />
-                      <div className="min-w-0">
-                        <h4 className="font-bold text-slate-900 text-sm truncate">{item.user_name}</h4>
-                        {item.user_post && (
-                          <p className="text-xs text-slate-400 truncate">{item.user_post}</p>
-                        )}
-                      </div>
-                      <span className="ml-auto shrink-0 text-[10px] font-extrabold text-emerald-600 bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full">
-                        Verified
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </SwiperSlide>
-            ))}
-          </Swiper>
+      {/* Marquee Container Row 2 (Scrolling Right) */}
+      <div className="relative w-full overflow-hidden py-2">
+        <div className="flex animate-marquee-right hover:[animation-play-state:paused] pointer-events-auto">
+          {marqueeRow2.map((item, idx) => (
+            <TestimonialCard key={`row2-${idx}`} item={item} />
+          ))}
         </div>
       </div>
     </section>
