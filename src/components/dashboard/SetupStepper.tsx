@@ -8,7 +8,7 @@ import { useOnboardingSteps, type OnboardingStepKey } from "@/src/hooks/useOnboa
 import { cn } from "@/src/lib/utils";
 import { useCompleteOnboardingMutation } from "@/src/redux/api/authApi";
 import { useAppSelector } from "@/src/redux/hooks";
-import { BadgeCheck, CheckCircle2, Clock, CreditCard, Facebook, Lock, MessageSquare, PartyPopper, Rocket, Sparkles } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock, CreditCard, Facebook, FileText, Lock, MessageSquare, PartyPopper, Rocket, Sparkles } from "lucide-react";
 import BusinessVerificationGuide from "./BusinessVerificationGuide";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -31,6 +31,21 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
   const [applyOpen, setApplyOpen] = useState(false);
   const [setupModalOpen, setSetupModalOpen] = useState(false);
 
+  // Step 3 Agreement Checkbox state (saved in localStorage for seamless persistence)
+  const [agreedToTerms, setAgreedToTerms] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("wapzio_onboarding_terms_agreed") === "true";
+    }
+    return false;
+  });
+
+  const handleAgreeChange = (checked: boolean) => {
+    setAgreedToTerms(checked);
+    if (typeof window !== "undefined") {
+      localStorage.setItem("wapzio_onboarding_terms_agreed", checked ? "true" : "false");
+    }
+  };
+
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const [completeOnboarding, { isLoading: isStartingTrial }] = useCompleteOnboardingMutation();
 
@@ -39,8 +54,12 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
   // A used-up trial can't be restarted (backend only sets trial dates once) — only upgrading is left.
   const canStartTrial = !trialActivated && !hasPaid && !isTrialExpired;
 
-  // Free trial can only start once the WABA is connected — same gate the modal explains.
+  // Free trial can only start once the WABA is connected and agreement checkbox is accepted
   const handleStartTrial = async () => {
+    if (!agreedToTerms) {
+      toast.error("Please read and accept the Step 3 agreement checkbox first.");
+      return;
+    }
     if (!selectedWorkspace?.waba_id) {
       setSetupModalOpen(true);
       return;
@@ -68,9 +87,9 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
       icon: <BadgeCheck size={16} />,
     },
     plan: {
-      title: t("onb_step_trial", "Activate 7-Day Free Trial or Upgrade Plan"),
-      desc: t("onb_step_trial_desc", "Start your 7-day full feature trial or choose a subscription plan to unlock all modules."),
-      short: t("onb_step_plan_short", "Plan"),
+      title: t("onb_step_trial", "Step 3: Service Agreement & Plan Activation"),
+      desc: t("onb_step_trial_desc", "Accept the platform agreement below to unlock your 7-day free trial or choose a subscription plan."),
+      short: t("onb_step_plan_short", "Agreement & Plan"),
       icon: <CreditCard size={16} />,
     },
   };
@@ -82,7 +101,16 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
     // Trial not started yet → the trial button is the primary action; otherwise send them to plans.
     plan: canStartTrial
       ? { label: isStartingTrial ? t("onb_action_trial_loading", "Activating Trial...") : t("onb_action_trial", "🚀 Start 7-Day Free Trial"), onClick: handleStartTrial }
-      : { label: t("onb_action_plan", "💳 Buy Plan Now"), onClick: () => router.push(ROUTES.BillingPlans) },
+      : {
+          label: t("onb_action_plan", "💳 Buy Plan Now"),
+          onClick: () => {
+            if (!agreedToTerms) {
+              toast.error("Please accept the Step 3 agreement checkbox to proceed to plans.");
+              return;
+            }
+            router.push(ROUTES.BillingPlans);
+          },
+        },
   };
 
   // ---- compact banner (shown on the connected dashboard until everything is settled) ----
@@ -105,9 +133,11 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
           {activeStep && (
             <Button
               onClick={actions[activeStep.key].onClick}
+              disabled={activeStep.key === "plan" && !agreedToTerms}
               className={cn(
-                "h-10 px-4 text-white font-bold text-xs rounded-lg active:scale-95 shrink-0",
-                actions[activeStep.key].facebook ? "bg-[#1877F2]! hover:bg-[#166FE5]!" : "bg-primary hover:bg-primary/90"
+                "h-10 px-4 text-white font-bold text-xs rounded-lg active:scale-95 shrink-0 transition-all",
+                actions[activeStep.key].facebook ? "bg-[#1877F2]! hover:bg-[#166FE5]!" : "bg-primary hover:bg-primary/90",
+                activeStep.key === "plan" && !agreedToTerms && "opacity-50 cursor-not-allowed"
               )}
             >
               {actions[activeStep.key].label}
@@ -218,15 +248,55 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                   <h4 className={cn("text-sm font-bold", isActive || isDone ? "text-slate-800 dark:text-white" : "text-slate-400 dark:text-slate-500")}>{meta[step.key].title}</h4>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{meta[step.key].desc}</p>
-                {/* Plan step keeps its actions visible even while the trial runs, so a trial
-                    user can still upgrade without hunting through billing. */}
+
+                {/* Step 3 Agreement box */}
+                {step.key === "plan" && (isActive || isSkipped) && (
+                  <div className="mt-3.5 p-4 rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                    <div className="flex items-center gap-2">
+                      <FileText size={16} className="text-primary" />
+                      <h5 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider">
+                        Step 3 Agreement: Terms & Messaging Compliance
+                      </h5>
+                    </div>
+
+                    <div className="text-[11px] text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200/70 dark:border-slate-800 max-h-28 overflow-y-auto leading-relaxed space-y-1.5 shadow-inner">
+                      <p><strong>1. Meta Messaging Compliance:</strong> You agree to send messages only to contacts who have explicitly opted in. Spamming or sending unrequested bulk messages is strictly prohibited under Meta guidelines.</p>
+                      <p><strong>2. Acceptable Use Policy:</strong> Usage of the 7-Day Free Trial and subscription features is governed by the Wapzio Terms of Service & Privacy Policy.</p>
+                      <p><strong>3. Business Authorization:</strong> By checking &quot;I Agree&quot;, you confirm that you are authorized to act on behalf of your business entity.</p>
+                    </div>
+
+                    <label className="flex items-start sm:items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer hover:border-emerald-500/60 transition-all select-none">
+                      <input
+                        type="checkbox"
+                        checked={agreedToTerms}
+                        onChange={(e) => handleAgreeChange(e.target.checked)}
+                        className="w-4 h-4 mt-0.5 sm:mt-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
+                      />
+                      <span className="text-xs font-semibold text-slate-800 dark:text-white leading-tight">
+                        I have read, understood, and agree to the <a href="/page/terms-and-conditions" target="_blank" className="text-primary hover:underline font-bold">Terms of Service</a> & <a href="/page/privacy-policy" target="_blank" className="text-primary hover:underline font-bold">Messaging Compliance Policy</a>.
+                      </span>
+                    </label>
+
+                    {!agreedToTerms && (
+                      <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                        <Lock size={12} />
+                        Check the &quot;I Agree&quot; checkbox above to unlock Step 3 buttons.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Plan step keeps its actions visible even while the trial runs */}
                 {(isActive || (step.key === "plan" && isSkipped)) && (
                   <div className="flex flex-wrap items-center gap-2.5 mt-3">
                     {step.key === "plan" && canStartTrial && (
                       <Button
                         onClick={handleStartTrial}
-                        disabled={isStartingTrial}
-                        className="h-10 px-4 text-white font-bold text-xs rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 shadow-md flex items-center gap-1.5 cursor-pointer"
+                        disabled={isStartingTrial || !agreedToTerms}
+                        className={cn(
+                          "h-10 px-4 text-white font-bold text-xs rounded-lg active:scale-95 shadow-md flex items-center gap-1.5 cursor-pointer transition-all",
+                          agreedToTerms ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20" : "bg-slate-400 cursor-not-allowed opacity-60"
+                        )}
                       >
                         <Sparkles size={14} />
                         {isStartingTrial ? t("onb_action_trial_loading", "Activating Trial...") : t("onb_action_trial", "🚀 Start 7-Day Free Trial")}
@@ -234,8 +304,18 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                     )}
                     {step.key === "plan" ? (
                       <Button
-                        onClick={() => router.push(ROUTES.BillingPlans)}
-                        className="h-10 px-4 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-slate-800 dark:text-emerald-300 dark:border-emerald-700 border border-emerald-300 font-bold text-xs rounded-lg active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                        onClick={() => {
+                          if (!agreedToTerms) {
+                            toast.error("Please accept the Step 3 agreement checkbox first.");
+                            return;
+                          }
+                          router.push(ROUTES.BillingPlans);
+                        }}
+                        disabled={!agreedToTerms}
+                        className={cn(
+                          "h-10 px-4 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-slate-800 dark:text-emerald-300 dark:border-emerald-700 border border-emerald-300 font-bold text-xs rounded-lg active:scale-95 flex items-center gap-1.5 cursor-pointer transition-all",
+                          !agreedToTerms && "opacity-50 cursor-not-allowed"
+                        )}
                       >
                         <CreditCard size={14} />
                         {t("onb_action_plan", "💳 Buy Plan Now")}
@@ -265,8 +345,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                     )}
                   </div>
                 )}
-                {/* Verification is a guided process, not a single click — video + walkthrough
-                    render inline while the step is the active one. */}
+                {/* Verification is a guided process */}
                 {step.key === "verify" && isActive && <BusinessVerificationGuide />}
               </div>
             </div>
