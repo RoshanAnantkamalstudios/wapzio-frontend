@@ -30,21 +30,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
   const router = useRouter();
   const [applyOpen, setApplyOpen] = useState(false);
   const [setupModalOpen, setSetupModalOpen] = useState(false);
-
-  // Step 3 Agreement Checkbox state (saved in localStorage for seamless persistence)
-  const [agreedToTerms, setAgreedToTerms] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("wapzio_onboarding_terms_agreed") === "true";
-    }
-    return false;
-  });
-
-  const handleAgreeChange = (checked: boolean) => {
-    setAgreedToTerms(checked);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("wapzio_onboarding_terms_agreed", checked ? "true" : "false");
-    }
-  };
+  const [agreeChecked, setAgreeChecked] = useState(false);
 
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const [completeOnboarding, { isLoading: isStartingTrial }] = useCompleteOnboardingMutation();
@@ -54,10 +40,10 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
   // A used-up trial can't be restarted (backend only sets trial dates once) — only upgrading is left.
   const canStartTrial = !trialActivated && !hasPaid && !isTrialExpired;
 
-  // Free trial can only start once the WABA is connected and agreement checkbox is accepted
+  // Free trial can only start once the WABA is connected — same gate the modal explains.
   const handleStartTrial = async () => {
-    if (!agreedToTerms) {
-      toast.error("Please read and accept the Step 3 agreement checkbox first.");
+    if (!agreeChecked) {
+      toast.error("Please agree to the Terms of Service & Messaging Compliance Policy first.");
       return;
     }
     if (!selectedWorkspace?.waba_id) {
@@ -87,9 +73,9 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
       icon: <BadgeCheck size={16} />,
     },
     plan: {
-      title: t("onb_step_trial", "Step 3: Service Agreement & Plan Activation"),
-      desc: t("onb_step_trial_desc", "Accept the platform agreement below to unlock your 7-day free trial or choose a subscription plan."),
-      short: t("onb_step_plan_short", "Agreement & Plan"),
+      title: t("onb_step_trial", "Activate 7-Day Free Trial or Upgrade Plan"),
+      desc: t("onb_step_trial_desc", "Start your 7-day full feature trial or choose a subscription plan to unlock all modules."),
+      short: t("onb_step_plan_short", "Plan"),
       icon: <CreditCard size={16} />,
     },
   };
@@ -101,16 +87,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
     // Trial not started yet → the trial button is the primary action; otherwise send them to plans.
     plan: canStartTrial
       ? { label: isStartingTrial ? t("onb_action_trial_loading", "Activating Trial...") : t("onb_action_trial", "🚀 Start 7-Day Free Trial"), onClick: handleStartTrial }
-      : {
-          label: t("onb_action_plan", "💳 Buy Plan Now"),
-          onClick: () => {
-            if (!agreedToTerms) {
-              toast.error("Please accept the Step 3 agreement checkbox to proceed to plans.");
-              return;
-            }
-            router.push(ROUTES.BillingPlans);
-          },
-        },
+      : { label: t("onb_action_plan", "💳 Buy Plan Now"), onClick: () => router.push(ROUTES.BillingPlans) },
   };
 
   // ---- compact banner (shown on the connected dashboard until everything is settled) ----
@@ -133,11 +110,9 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
           {activeStep && (
             <Button
               onClick={actions[activeStep.key].onClick}
-              disabled={activeStep.key === "plan" && !agreedToTerms}
               className={cn(
-                "h-10 px-4 text-white font-bold text-xs rounded-lg active:scale-95 shrink-0 transition-all",
-                actions[activeStep.key].facebook ? "bg-[#1877F2]! hover:bg-[#166FE5]!" : "bg-primary hover:bg-primary/90",
-                activeStep.key === "plan" && !agreedToTerms && "opacity-50 cursor-not-allowed"
+                "h-10 px-4 text-white font-bold text-xs rounded-lg active:scale-95 shrink-0",
+                actions[activeStep.key].facebook ? "bg-[#1877F2]! hover:bg-[#166FE5]!" : "bg-primary hover:bg-primary/90"
               )}
             >
               {actions[activeStep.key].label}
@@ -172,10 +147,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
       {/* progress rail */}
       <div className="flex items-center mb-6">
         {steps.map((step, i) => {
-          const isPlanStep = step.key === "plan";
           const settled = step.state === "done" || step.state === "skipped";
-          const isUnlocked = isPlanStep ? (agreedToTerms || step.state === "active" || settled) : (step.state === "active" || settled);
-
           return (
             <div key={step.key} className={cn("flex items-center", i < steps.length - 1 && "flex-1")}>
               <div className="flex flex-col items-center gap-1.5 shrink-0">
@@ -184,13 +156,13 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                     "w-9 h-9 rounded-full flex items-center justify-center border-2 transition-all",
                     step.state === "done" && "bg-emerald-500 border-emerald-500 text-white",
                     step.state === "skipped" && "bg-slate-200 dark:bg-slate-700 border-slate-200 dark:border-slate-700 text-slate-500",
-                    isUnlocked && !settled && "bg-primary/10 border-primary text-primary animate-pulse",
-                    !isUnlocked && "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400"
+                    step.state === "active" && "bg-primary/10 border-primary text-primary animate-pulse",
+                    step.state === "locked" && "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400"
                   )}
                 >
-                  {step.state === "done" ? <CheckCircle2 size={18} /> : !isUnlocked ? <Lock size={14} /> : meta[step.key].icon}
+                  {step.state === "done" ? <CheckCircle2 size={18} /> : step.state === "locked" ? <Lock size={14} /> : meta[step.key].icon}
                 </div>
-                <span className={cn("text-[10px] font-bold uppercase tracking-wide text-center", settled ? "text-slate-500 dark:text-slate-400" : isUnlocked ? "text-primary" : "text-slate-400")}>
+                <span className={cn("text-[10px] font-bold uppercase tracking-wide text-center", settled ? "text-slate-500 dark:text-slate-400" : step.state === "active" ? "text-primary" : "text-slate-400")}>
                   {meta[step.key].short}
                 </span>
               </div>
@@ -217,22 +189,20 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
           const isActive = step.state === "active";
           const isDone = step.state === "done";
           const isSkipped = step.state === "skipped";
-          const isPlanStep = step.key === "plan";
-
           return (
             <div
               key={step.key}
               className={cn(
                 "flex items-start gap-3 p-4 rounded-xl border transition-all",
-                (isActive || (isPlanStep && agreedToTerms)) && "border-primary/40 bg-primary/5 shadow-xs",
+                isActive && "border-primary/30 bg-primary/5",
                 isDone && "border-emerald-200 dark:border-emerald-500/20 bg-emerald-50/60 dark:bg-emerald-500/5",
-                !isActive && !isDone && !(isPlanStep && agreedToTerms) && "border-slate-100 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)/40"
+                (step.state === "locked" || isSkipped) && "border-slate-100 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)/40"
               )}
             >
               <div className="mt-0.5 shrink-0">
                 {isDone ? (
                   <CheckCircle2 size={20} className="text-emerald-500" />
-                ) : isActive || (isPlanStep && agreedToTerms) ? (
+                ) : isActive ? (
                   <span className="w-5 h-5 rounded-full border-2 border-primary flex items-center justify-center text-[10px] font-black text-primary">{step.index + 1}</span>
                 ) : (
                   <Lock size={18} className="text-slate-300 dark:text-slate-600" />
@@ -243,94 +213,93 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                   <span
                     className={cn(
                       "text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full",
+                      isActive && "bg-primary/10 text-primary",
                       isDone && "bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600",
-                      isPlanStep && agreedToTerms && "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-extrabold",
-                      isActive && !agreedToTerms && "bg-primary/10 text-primary",
-                      !isActive && !isDone && !(isPlanStep && agreedToTerms) && "bg-slate-100 dark:bg-slate-700/50 text-slate-400"
+                      (step.state === "locked" || isSkipped) && "bg-slate-100 dark:bg-slate-700/50 text-slate-400"
                     )}
                   >
-                    {isDone
-                      ? t("onb_done", "Done")
-                      : isPlanStep && agreedToTerms
-                      ? "Unlocked & Ready"
-                      : isActive
-                      ? t("onb_start", "Start")
-                      : isSkipped
-                      ? t("onb_trial_active", "Trial active")
-                      : t("onb_locked", "Locked")}
+                    {isDone ? t("onb_done", "Done") : isActive ? t("onb_start", "Start") : isSkipped ? t("onb_trial_active", "Trial active") : t("onb_locked", "Locked")}
                   </span>
-                  <h4 className={cn("text-sm font-bold", isActive || isDone || (isPlanStep && agreedToTerms) ? "text-slate-800 dark:text-white" : "text-slate-400 dark:text-slate-500")}>
-                    {meta[step.key].title}
-                  </h4>
+                  <h4 className={cn("text-sm font-bold", isActive || isDone ? "text-slate-800 dark:text-white" : "text-slate-400 dark:text-slate-500")}>{meta[step.key].title}</h4>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{meta[step.key].desc}</p>
 
-                {/* ALWAYS RENDER Step 3 Agreement box on Step 3 Card */}
-                {isPlanStep && (
-                  <div className="mt-3.5 p-4 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 space-y-3 shadow-xs">
-                    <div className="flex items-center gap-2">
-                      <FileText size={16} className="text-primary shrink-0" />
-                      <h5 className="text-xs font-bold text-slate-800 dark:text-white uppercase tracking-wider">
-                        Step 3 Agreement: Platform Terms & Messaging Compliance
-                      </h5>
+                {/* Step 3 Agreement block */}
+                {step.key === "plan" && (isActive || isSkipped) && !isDone && (
+                  <div className="mt-3.5 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 space-y-3">
+                    <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                      <FileText size={15} className="text-primary" />
+                      <span>STEP 3 AGREEMENT: PLATFORM TERMS & MESSAGING COMPLIANCE</span>
                     </div>
 
-                    <div className="text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 p-3 rounded-lg border border-slate-200/70 dark:border-slate-800 max-h-28 overflow-y-auto leading-relaxed space-y-1.5 shadow-inner">
-                      <p><strong>1. Meta Messaging Compliance:</strong> You agree to send messages only to contacts who have explicitly opted in. Spamming or sending unrequested bulk messages is strictly prohibited under Meta guidelines.</p>
-                      <p><strong>2. Acceptable Use Policy:</strong> Usage of the 7-Day Free Trial and subscription features is governed by the Wapzio Terms of Service & Privacy Policy.</p>
-                      <p><strong>3. Business Authorization:</strong> By checking &quot;I Agree&quot;, you confirm that you are authorized to act on behalf of your business entity.</p>
+                    <div className="p-3 bg-white dark:bg-slate-900 rounded-lg border border-slate-200/60 dark:border-slate-800 text-[12px] leading-relaxed text-slate-600 dark:text-slate-300 space-y-1.5">
+                      <p>
+                        <strong className="text-slate-800 dark:text-white">1. Meta Messaging Compliance:</strong> You agree to send messages only to contacts who have explicitly opted in. Spamming or sending unrequested bulk messages is strictly prohibited under Meta guidelines.
+                      </p>
+                      <p>
+                        <strong className="text-slate-800 dark:text-white">2. Acceptable Use Policy:</strong> Usage of the 7-Day Free Trial and subscription features is governed by the Wapzio Terms of Service & Privacy Policy.
+                      </p>
+                      <p>
+                        <strong className="text-slate-800 dark:text-white">3. Business Authorization:</strong> By checking &ldquo;I Agree&rdquo;, you confirm that you are authorized to act on behalf of your business entity.
+                      </p>
                     </div>
 
-                    <label className="flex items-start sm:items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-emerald-50/50 dark:bg-slate-900/80 cursor-pointer hover:border-emerald-500 transition-all select-none">
+                    <label className="flex items-start gap-3 p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/60 cursor-pointer transition-colors hover:border-primary/50 select-none">
                       <input
                         type="checkbox"
-                        checked={agreedToTerms}
-                        onChange={(e) => handleAgreeChange(e.target.checked)}
-                        className="w-4 h-4 mt-0.5 sm:mt-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer shrink-0"
+                        checked={agreeChecked}
+                        onChange={(e) => setAgreeChecked(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
                       />
-                      <span className="text-xs font-semibold text-slate-800 dark:text-white leading-tight">
-                        I have read, understood, and agree to the <a href="/page/terms-and-conditions" target="_blank" className="text-primary hover:underline font-bold">Terms of Service</a> & <a href="/page/privacy-policy" target="_blank" className="text-primary hover:underline font-bold">Messaging Compliance Policy</a>.
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        I have read, understood, and agree to the{" "}
+                        <a href="/page/terms-and-conditions" target="_blank" className="text-primary underline">Terms of Service & Messaging Compliance Policy</a>.
                       </span>
                     </label>
 
-                    {!agreedToTerms && (
-                      <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-                        <Lock size={12} />
-                        Check the &quot;I Agree&quot; checkbox above to unlock Step 3 buttons.
-                      </p>
+                    {!agreeChecked && (
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-lg border border-amber-200 dark:border-amber-900/50">
+                        <Lock size={13} className="shrink-0 text-amber-600" />
+                        <span>Check the &ldquo;I Agree&rdquo; checkbox above to unlock Step 3 buttons.</span>
+                      </div>
                     )}
                   </div>
                 )}
 
-                {/* Actions for Step 1, Step 2, and Step 3 */}
-                {(isActive || isPlanStep || isSkipped) && (
+                {/* Plan step keeps its actions visible even while the trial runs, so a trial
+                    user can still upgrade without hunting through billing. */}
+                {(isActive || (step.key === "plan" && isSkipped)) && (
                   <div className="flex flex-wrap items-center gap-2.5 mt-3">
-                    {isPlanStep && canStartTrial && (
+                    {step.key === "plan" && canStartTrial && (
                       <Button
                         onClick={handleStartTrial}
-                        disabled={isStartingTrial || !agreedToTerms}
+                        disabled={isStartingTrial || !agreeChecked}
                         className={cn(
-                          "h-10 px-4 text-white font-bold text-xs rounded-lg active:scale-95 shadow-md flex items-center gap-1.5 cursor-pointer transition-all",
-                          agreedToTerms ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20" : "bg-slate-400 cursor-not-allowed opacity-60"
+                          "h-10 px-4 text-white font-bold text-xs rounded-lg active:scale-95 shadow-md flex items-center gap-1.5 transition-all",
+                          agreeChecked
+                            ? "bg-emerald-600 hover:bg-emerald-700 opacity-100 cursor-pointer"
+                            : "bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed opacity-60"
                         )}
                       >
                         <Sparkles size={14} />
                         {isStartingTrial ? t("onb_action_trial_loading", "Activating Trial...") : t("onb_action_trial", "🚀 Start 7-Day Free Trial")}
                       </Button>
                     )}
-                    {isPlanStep ? (
+                    {step.key === "plan" ? (
                       <Button
                         onClick={() => {
-                          if (!agreedToTerms) {
-                            toast.error("Please accept the Step 3 agreement checkbox first.");
+                          if (!agreeChecked) {
+                            toast.error("Please agree to the Terms of Service & Messaging Compliance Policy first.");
                             return;
                           }
                           router.push(ROUTES.BillingPlans);
                         }}
-                        disabled={!agreedToTerms}
+                        disabled={!agreeChecked}
                         className={cn(
-                          "h-10 px-4 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-slate-800 dark:text-emerald-300 dark:border-emerald-700 border border-emerald-300 font-bold text-xs rounded-lg active:scale-95 flex items-center gap-1.5 cursor-pointer transition-all",
-                          !agreedToTerms && "opacity-50 cursor-not-allowed"
+                          "h-10 px-4 font-bold text-xs rounded-lg active:scale-95 flex items-center gap-1.5 transition-all",
+                          agreeChecked
+                            ? "text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-slate-800 dark:text-emerald-300 dark:border-emerald-700 border border-emerald-300 cursor-pointer"
+                            : "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-60"
                         )}
                       >
                         <CreditCard size={14} />
@@ -348,7 +317,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                         {actions[step.key].label}
                       </Button>
                     )}
-                    {isPlanStep && trialActivated && (
+                    {step.key === "plan" && trialActivated && (
                       <span className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-[11px] font-bold text-amber-700 dark:text-amber-300">
                         <Clock size={13} />
                         {t("onb_trial_running", "Free trial")}: {formattedTimeLeft}
@@ -361,6 +330,8 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                     )}
                   </div>
                 )}
+                {/* Verification is a guided process, not a single click — video + walkthrough
+                    render inline while the step is the active one. */}
                 {step.key === "verify" && isActive && <BusinessVerificationGuide />}
               </div>
             </div>
