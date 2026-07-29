@@ -199,10 +199,10 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
                   onClick={() => {
                     if (isAuthenticated) {
                       const isAgent = user?.role === "agent";
-                      const targetLink = isAgent ? ROUTES.WAChat : btn.link;
+                      const targetLink = isAgent ? ROUTES.WAChat : (btn.link || ROUTES.SignUp);
                       router.push(targetLink);
                     } else {
-                      router.push(ROUTES.Login);
+                      router.push(ROUTES.SignUp);
                     }
                   }}
                 >
