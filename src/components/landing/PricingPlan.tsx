@@ -14,8 +14,9 @@ type BillingTab = "monthly" | "yearly" | "lifetime";
 
 const BILLING_TABS: { id: BillingTab; label: string }[] = [
   { id: "monthly",  label: "Monthly" },
-  { id: "yearly",   label: "Yearly" },
-  { id: "lifetime", label: "One Time" },
+  // Hidden until yearly / one-time plans exist — uncomment to restore the tabs.
+  // { id: "yearly",   label: "Yearly" },
+  // { id: "lifetime", label: "One Time" },
 ];
 
 const getHeaderPillBg = (idx: number, name: string): string => {
