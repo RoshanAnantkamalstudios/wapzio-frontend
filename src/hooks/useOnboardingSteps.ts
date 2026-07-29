@@ -4,10 +4,11 @@
 import { useGetUserSubscriptionQuery } from "@/src/redux/api/subscriptionApi";
 import { useGetBusinessVerificationQuery } from "@/src/redux/api/whatsappApi";
 import { useAppSelector } from "@/src/redux/hooks";
+import { useState, useEffect } from "react";
 import { useTrialStatus } from "./useTrialStatus";
 import { useWabaConnection } from "./useWabaConnection";
 
-export type OnboardingStepKey = "apply" | "verify" | "plan";
+export type OnboardingStepKey = "apply" | "verify" | "agreement" | "plan";
 export type OnboardingStepState = "done" | "active" | "locked" | "skipped";
 export type BusinessVerificationStatus = "unknown" | "verified" | "pending" | "not_verified" | "failed";
 
@@ -19,22 +20,35 @@ export interface OnboardingStep {
 }
 
 /**
- * Single source of truth for the 3-step go-live flow:
- *   1 apply  — WABA created (embedded signup, or migrated in manually)
- *   2 verify — Meta Business verification for the connected business
- *   3 plan   — a paid plan is bought, or the 7-day free trial was activated
- *
- * Steps unlock strictly in order; everything after the first unfinished step is locked.
- * Step 3 state is server-backed (subscription + trial dates), never a local flag, so it
- * survives logout and stays in sync with the sidebar lock (useTrialStatus.isLocked).
+ * Single source of truth for the 4-step go-live flow:
+ *   1 apply     — WABA created (embedded signup, or migrated in manually)
+ *   2 verify    — Meta Business verification for the connected business
+ *   3 agreement — Platform Terms & Messaging Compliance Agreement
+ *   4 plan      — a paid plan is bought, or the 7-day free trial was activated
  */
 export const useOnboardingSteps = () => {
-  const { isAuthenticated } = useAppSelector((state: any) => state.auth);
+  const { isAuthenticated, user } = useAppSelector((state: any) => state.auth);
   const { wabaId } = useWabaConnection();
   const { hasPaid, isTrialActive, isTrialExpired, formattedTimeLeft } = useTrialStatus();
 
-  // Verification is only meaningful once a WABA exists. Meta can flip the status at any
-  // time (review finished), so re-check on remount rather than trusting a cold cache.
+  const [agreementAccepted, setAgreementAccepted] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const storageKey = `wapzio_agreement_accepted_${user?._id || "guest"}`;
+      const isAccepted = localStorage.getItem(storageKey) === "true";
+      setAgreementAccepted(isAccepted);
+    }
+  }, [user?._id]);
+
+  const acceptAgreement = () => {
+    if (typeof window !== "undefined") {
+      const storageKey = `wapzio_agreement_accepted_${user?._id || "guest"}`;
+      localStorage.setItem(storageKey, "true");
+    }
+    setAgreementAccepted(true);
+  };
+
   const {
     data: verificationRes,
     isLoading: verificationLoading,
@@ -47,21 +61,21 @@ export const useOnboardingSteps = () => {
   const verification = verificationRes?.data;
   const verificationStatus: BusinessVerificationStatus = verification?.verification_status || "unknown";
 
-  // Paid = a real (non-trial) subscription is active. user.has_paid kept as an extra signal.
   const subscription: any = subscriptionRes?.data;
   const hasActivePaidPlan = !Array.isArray(subscription) && subscription?.status === "active";
-
-  // Free trial running counts as "settled" for the plan step — trial was picked over a package.
   const trialActivated = isTrialActive && !hasPaid;
 
   const applyDone = !!wabaId;
   const verifyDone = applyDone && verificationStatus === "verified";
+  // Agreement can be completed once user accepts terms
+  const agreementDone = agreementAccepted;
   const planDone = hasPaid || hasActivePaidPlan;
 
-  const flags = [applyDone, verifyDone, planDone];
-  const keys: OnboardingStepKey[] = ["apply", "verify", "plan"];
+  const flags = [applyDone, verifyDone, agreementDone, planDone];
+  const keys: OnboardingStepKey[] = ["apply", "verify", "agreement", "plan"];
 
-  // First unfinished step is active; the plan step counts as settled while the trial runs.
+  // Step 3 (agreement) becomes active if apply is done and agreement not yet accepted
+  // Step 4 (plan) becomes active once agreement is accepted
   const activeIndex = flags.findIndex((f, i) => !f && !(keys[i] === "plan" && trialActivated));
 
   const steps: OnboardingStep[] = keys.map((key, index) => {
@@ -84,7 +98,8 @@ export const useOnboardingSteps = () => {
     totalSteps: steps.length,
     progress: Math.round((settledCount / steps.length) * 100),
     allDone,
-    // Business verification details for the step-2 guide.
+    agreementAccepted,
+    acceptAgreement,
     verificationStatus,
     businessId: verification?.business_id || null,
     businessName: verification?.business_name || null,
@@ -92,13 +107,11 @@ export const useOnboardingSteps = () => {
     verificationMessage: verification?.message,
     isVerificationChecking: verificationFetching,
     refetchVerification,
-    // Plan step details: trial vs paid vs "not started yet".
     trialActivated,
     isTrialExpired,
     hasPaid: hasPaid || hasActivePaidPlan,
     formattedTimeLeft,
-    /** Setup steps 1-2 finished — the go-live requirements before choosing a package. */
-    setupComplete: applyDone && verifyDone,
+    setupComplete: applyDone && verifyDone && agreementDone,
     isLoading: verificationLoading,
   };
 };
