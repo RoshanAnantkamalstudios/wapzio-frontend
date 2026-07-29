@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageBaseUrl } from "@/src/constants";
+import { ImageBaseUrl, PUBLIC_API_URL } from "@/src/constants";
 import { Button } from "@/src/elements/ui/button";
 import { Card, CardContent } from "@/src/elements/ui/card";
 import { Input } from "@/src/elements/ui/input";
@@ -20,6 +20,14 @@ const WebhookConfiguration = () => {
     toast.success(t("copied_success", { title }));
   };
 
+  // Webhook is served by the API origin (not the storage/media host); the stored
+  // setting may be a bare path or a full URL, so normalize both cases.
+  const storedWebhookPath = setting?.whatsapp_webhook_url || "webhook/whatsapp";
+  const apiOrigin = (PUBLIC_API_URL || ImageBaseUrl || "").replace(/\/api\/?$/i, "").replace(/\/+$/, "");
+  const webhookUrl = /^https?:\/\//i.test(storedWebhookPath)
+    ? storedWebhookPath
+    : `${apiOrigin}/${storedWebhookPath.replace(/^\/+/, "")}`;
+
   return (
     <Card className="border-gray-100 dark:border-(--card-border-color) dark:bg-(--card-color) shadow-sm overflow-hidden h-full">
       <CardContent className="p-4 sm:p-6 lg:p-8 space-y-6 relative">
@@ -32,8 +40,8 @@ const WebhookConfiguration = () => {
           <div className="space-y-2">
             <Label className="text-sm font-semibold text-gray-700 dark:text-gray-400">{t("webhook_url")}</Label>
             <div className="flex gap-2">
-              <Input readOnly value={`${ImageBaseUrl ?? ""}/${setting?.whatsapp_webhook_url || ""}`} className="bg-gray-50/50 border-gray-200 text-gray-600 dark:border-(--card-border-color) h-11 focus-visible:outline-none focus-visible:ring-0" />
-              <Button variant="outline" size="icon" className="shrink-0 h-11 w-11 border-gray-200 text-gray-400 hover:text-gray-900" onClick={() => copyToClipboard(`${ImageBaseUrl ?? ""}/${setting?.whatsapp_webhook_url || ""}`, t("webhook_url"))}>
+              <Input readOnly value={webhookUrl} className="bg-gray-50/50 border-gray-200 text-gray-600 dark:border-(--card-border-color) h-11 focus-visible:outline-none focus-visible:ring-0" />
+              <Button variant="outline" size="icon" className="shrink-0 h-11 w-11 border-gray-200 text-gray-400 hover:text-gray-900" onClick={() => copyToClipboard(webhookUrl, t("webhook_url"))}>
                 <Copy size={18} />
               </Button>
             </div>
