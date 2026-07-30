@@ -27,8 +27,11 @@ const SubscriptionGuard: React.FC<SubscriptionGuardProps> = ({ children }) => {
   const isSubscribed = userSettings?.data?.is_subscribed || user?.isSelfTenant;
   const isSubscriptionPage = pathname?.startsWith(ROUTES.BillingPlans) || pathname === ROUTES.Landing;
   const isPublicRoute = pathname?.startsWith("/auth");
+  // Workspace selection must stay reachable right after login/OTP — the upgrade
+  // modal belongs inside the app (dashboard onwards), not on this chooser page.
+  const isWorkspacePage = pathname?.startsWith(ROUTES.Workspace);
 
-  const showModal = !isLoading && userSettings?.data && !isSubscribed && !isSubscriptionPage && !isPublicRoute;
+  const showModal = !isLoading && userSettings?.data && !isSubscribed && !isSubscriptionPage && !isPublicRoute && !isWorkspacePage;
 
   const handleRedirect = () => {
     window.location.href = getUrlWithBasePath(ROUTES.BillingPlans);
