@@ -5,8 +5,7 @@ import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
 import { useGetIsDemoModeQuery, useGetRolesQuery, useInitiateLoginMutation, useResendLoginOtpMutation } from "@/src/redux/api/authApi";
 import { useLazyGetWorkspacesQuery } from "@/src/redux/api/workspaceApi";
-import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
-import { setWorkspace } from "@/src/redux/reducers/workspaceSlice";
+import { useAppSelector } from "@/src/redux/hooks";
 import { getStorage } from "@/src/utils";
 import { Label } from "@radix-ui/react-label";
 import { Eye, EyeOff, Lock, Mail, MessageSquare, Shield, ShieldCheck, TrendingUp, User, Users } from "lucide-react";
@@ -22,7 +21,6 @@ import { AuthControls } from "./common/AuthControls";
 export const LoginPage = () => {
   const { t } = useTranslation();
   const router = useRouter();
-  const dispatch = useAppDispatch();
   const [getWorkspaces] = useLazyGetWorkspacesQuery();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -178,9 +176,6 @@ export const LoginPage = () => {
       if (roleType === "user" && workspaces.length === 0) {
         // Business profile never completed — force the setup step (form works via session, no token needed)
         router.push(ROUTES.BusinessRegistration);
-      } else if (workspaces.length === 1) {
-        dispatch(setWorkspace(workspaces[0]));
-        router.push(`${ROUTES.Dashboard}?login_success=true`);
       } else {
         router.push(`${ROUTES.Workspace}?login_success=true`);
       }
