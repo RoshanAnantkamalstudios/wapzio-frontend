@@ -3,7 +3,7 @@
 import { ROUTES } from "@/src/constants";
 import { Button } from "@/src/elements/ui/button";
 import { useAppSelector } from "@/src/redux/hooks";
-import { ArrowRight, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { getUrlWithBasePath } from "@/src/utils";
@@ -15,30 +15,9 @@ const Home: React.FC<HomeProps> = ({ data }) => {
   const { isAuthenticated } = useAppSelector((state) => state.auth);
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
-
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [isMuted, setIsMuted] = useState(true);
-
-  const togglePlayPause = () => {
-    if (!videoRef.current) return;
-    if (isPlaying) {
-      videoRef.current.pause();
-      setIsPlaying(false);
-    } else {
-      videoRef.current.play();
-      setIsPlaying(true);
-    }
-  };
-
-  const toggleMute = () => {
-    if (!videoRef.current) return;
-    videoRef.current.muted = !isMuted;
-    setIsMuted(!isMuted);
-  };
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!scrollRef.current) return;
@@ -143,62 +122,15 @@ const Home: React.FC<HomeProps> = ({ data }) => {
             {/* Right Video Showcase */}
             <div className="relative w-full group">
               <div className="absolute -inset-2 bg-linear-to-tr from-primary/20 via-emerald-400/20 to-teal-300/20 rounded-3xl blur-2xl pointer-events-none" />
-              <div className="relative rounded-2xl border border-slate-200/80 bg-slate-950 shadow-2xl overflow-hidden">
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  loop
-                  muted={isMuted}
-                  playsInline
-                  controls
-                  preload="auto"
-                  poster={getUrlWithBasePath("/assets/images/slider-1.png")}
-                  className="w-full h-auto min-h-[350px] max-h-[580px] block rounded-2xl object-cover bg-emerald-950/20 shadow-inner"
-                >
-                  <source src={getUrlWithBasePath("/api/stream-video")} type="video/mp4" />
-                  <source src={getUrlWithBasePath("/login-flow.mp4")} type="video/mp4" />
-                  <source src={getUrlWithBasePath("/assets/videos/login-flow.mp4")} type="video/mp4" />
-                  <source src="/login-flow.mp4" type="video/mp4" />
-                </video>
-
-                {/* Custom Controls Overlay Bar: Resume/Pause Button + Sound On/Off Button */}
-                <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
-                  <button
-                    onClick={togglePlayPause}
-                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/20 text-white font-bold text-xs shadow-lg transition-all active:scale-95 cursor-pointer"
-                    title={isPlaying ? "Pause Video" : "Resume Video"}
-                  >
-                    {isPlaying ? (
-                      <>
-                        <Pause size={14} className="text-amber-400" />
-                        <span>Pause</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play size={14} className="text-emerald-400 fill-emerald-400" />
-                        <span>Resume</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    onClick={toggleMute}
-                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/20 text-white font-bold text-xs shadow-lg transition-all active:scale-95 cursor-pointer"
-                    title={isMuted ? "Unmute Sound" : "Mute Sound"}
-                  >
-                    {isMuted ? (
-                      <>
-                        <VolumeX size={14} className="text-red-400" />
-                        <span>Sound Off</span>
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 size={14} className="text-emerald-400" />
-                        <span>Sound On</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+              <div className="relative rounded-2xl border border-slate-200/80 bg-slate-950 shadow-2xl overflow-hidden aspect-video">
+                <iframe
+                  className="w-full h-full absolute top-0 left-0 border-none outline-none"
+                  src="https://www.youtube.com/embed/2WO5TLSpbFo?autoplay=1&mute=1"
+                  title="YouTube video player"
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                ></iframe>
               </div>
             </div>
           </div>
