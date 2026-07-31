@@ -148,6 +148,19 @@ const OnboardingDashboard = () => {
                 : t("onb_engage_desc", "Apply for the WhatsApp Business API to start using Wapzio for your business. Choose one of the options to begin.")}
             </p>
           </div>
+
+          <div className="relative z-10 w-full my-auto py-6">
+            <div className="w-full rounded-xl overflow-hidden aspect-video border border-slate-700/50 bg-slate-950/50 relative shadow-inner">
+              <iframe
+                className="w-full h-full absolute top-0 left-0 border-none outline-none"
+                src="https://www.youtube.com/embed/obX8rVVyhhE?autoplay=0&mute=1"
+                title="Wapzio Intro"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              ></iframe>
+            </div>
+          </div>
+
           {applyDone ? (
             <div className="relative z-10 space-y-3 pt-5">
               <div className="flex items-center justify-between text-sm font-bold text-white">
