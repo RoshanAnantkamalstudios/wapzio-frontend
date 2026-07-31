@@ -125,7 +125,7 @@ const Home: React.FC<HomeProps> = ({ data }) => {
               <div className="relative rounded-2xl border border-slate-200/80 bg-slate-950 shadow-2xl overflow-hidden aspect-video">
                 <iframe
                   className="w-full h-full absolute top-0 left-0 border-none outline-none"
-                  src="https://www.youtube.com/embed/2WO5TLSpbFo?autoplay=1&mute=1"
+                  src="https://www.youtube.com/embed/-eoGmoezsGM?autoplay=1&mute=1"
                   title="YouTube video player"
                   frameBorder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
