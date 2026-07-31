@@ -31,7 +31,9 @@ const SubscriptionGuard: React.FC<SubscriptionGuardProps> = ({ children }) => {
   // modal belongs inside the app (dashboard onwards), not on this chooser page.
   const isWorkspacePage = pathname?.startsWith(ROUTES.Workspace);
 
-  const showModal = !isLoading && userSettings?.data && !isSubscribed && !isSubscriptionPage && !isPublicRoute && !isWorkspacePage;
+  const isTrialPendingSetup = userSettings?.data?.trial_pending_setup;
+
+  const showModal = !isLoading && userSettings?.data && !isSubscribed && !isTrialPendingSetup && !isSubscriptionPage && !isPublicRoute && !isWorkspacePage;
 
   const handleRedirect = () => {
     window.location.href = getUrlWithBasePath(ROUTES.BillingPlans);

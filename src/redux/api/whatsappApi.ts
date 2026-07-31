@@ -2,7 +2,7 @@ import { ConnectionPayload, ConnectWhatsAppPayload, RegisterResponse, ConnectWha
 import { ConnectionsResponse } from "@/src/types/whatsapp";
 import { baseApi } from "./baseApi";
 
-export const whatsappApi = baseApi.enhanceEndpoints({ addTagTypes: ["Whatsapp", "WhatsappStatus", "WhatsappConnections", "Workspace", "Template"] }).injectEndpoints({
+export const whatsappApi = baseApi.enhanceEndpoints({ addTagTypes: ["Whatsapp", "WhatsappStatus", "WhatsappConnections", "Workspace", "Template", "User"] }).injectEndpoints({
   endpoints: (builder) => ({
     connection: builder.mutation<RegisterResponse, ConnectionPayload>({
       query: (data) => ({
@@ -10,7 +10,7 @@ export const whatsappApi = baseApi.enhanceEndpoints({ addTagTypes: ["Whatsapp", 
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["WhatsappStatus", "WhatsappConnections", { type: "Workspace", id: "LIST" }, "Template"],
+      invalidatesTags: ["WhatsappStatus", "WhatsappConnections", { type: "Workspace", id: "LIST" }, "Template", "User"],
     }),
     connectWhatsApp: builder.mutation<ConnectWhatsAppResponse, ConnectWhatsAppPayload>({
       query: (data) => ({

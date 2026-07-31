@@ -142,6 +142,7 @@ export interface AISettings {
   notifications_enabled?: boolean;
   is_free_trial?: boolean;
   free_trial_days_remaining?: number;
+  trial_pending_setup?: boolean;
   features?: {
     rest_api: boolean;
     [key: string]: any;
