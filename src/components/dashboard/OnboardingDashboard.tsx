@@ -153,7 +153,7 @@ const OnboardingDashboard = () => {
             <div className="w-full rounded-xl overflow-hidden aspect-video border border-slate-700/50 bg-slate-950/50 relative shadow-inner">
               <iframe
                 className="w-full h-full absolute top-0 left-0 border-none outline-none"
-                src="https://www.youtube.com/embed/obX8rVVyhhE?autoplay=0&mute=1"
+                src="https://www.youtube.com/embed/5eyEaq6Q0eA?autoplay=0&mute=1"
                 title="Wapzio Intro"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
@@ -227,7 +227,7 @@ const OnboardingDashboard = () => {
               <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-(--card-border-color) aspect-video relative bg-slate-950">
                 <iframe
                   className="w-full h-full absolute top-0 left-0 border-none outline-none"
-                  src="https://www.youtube.com/embed/EKbxC8CZGGg"
+                  src="https://www.youtube.com/embed/xgd4VXCtvpM"
                   title={t("onb_walkthrough_title", "Platform Walkthrough")}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
