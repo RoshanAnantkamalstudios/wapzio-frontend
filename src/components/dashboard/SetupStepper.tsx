@@ -38,8 +38,8 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
     totalSteps,
     progress,
     allDone,
-    agreementAccepted,
     acceptAgreement,
+    isAcceptingAgreement,
     trialActivated,
     isTrialExpired,
     hasPaid,
@@ -62,13 +62,18 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
     }
   };
 
-  const handleAcceptAgreement = () => {
+  const handleAcceptAgreement = async () => {
     if (!agreeChecked) {
       toast.error("Please check the 'I Agree' checkbox first to complete Step 3.");
       return;
     }
-    acceptAgreement();
-    toast.success("Step 3 Complete: Agreement accepted! Step 4 is now unlocked.");
+    try {
+      await acceptAgreement();
+      toast.success("Step 3 Complete: Agreement accepted! Step 4 is now unlocked.");
+    } catch (err) {
+      const message = (err as { data?: { message?: string } })?.data?.message;
+      toast.error(message || "Could not save your agreement. Please try again.");
+    }
   };
 
   const meta: Record<OnboardingStepKey, { title: string; desc: string; short: string; icon: React.ReactNode }> = {
@@ -116,8 +121,8 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
             </div>
           </div>
           {activeStep && activeStep.key === "agreement" && (
-            <Button onClick={handleAcceptAgreement} className="h-10 px-4 text-white font-bold text-xs rounded-lg bg-primary hover:bg-primary/90">
-              I Agree & Continue
+            <Button onClick={handleAcceptAgreement} disabled={isAcceptingAgreement} className="h-10 px-4 text-white font-bold text-xs rounded-lg bg-primary hover:bg-primary/90">
+              {isAcceptingAgreement ? "Saving..." : "I Agree & Continue"}
             </Button>
           )}
         </div>
@@ -270,16 +275,16 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                     <div className="pt-1">
                       <Button
                         onClick={handleAcceptAgreement}
-                        disabled={!agreeChecked}
+                        disabled={!agreeChecked || isAcceptingAgreement}
                         className={cn(
                           "h-10 px-5 text-white font-bold text-xs rounded-lg active:scale-95 transition-all shadow-md flex items-center gap-1.5",
-                          agreeChecked
+                          agreeChecked && !isAcceptingAgreement
                             ? "bg-primary hover:bg-primary/90 opacity-100 cursor-pointer"
                             : "bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed opacity-60"
                         )}
                       >
                         <CheckCircle2 size={15} />
-                        I Agree & Complete Step 3
+                        {isAcceptingAgreement ? "Saving..." : "I Agree & Complete Step 3"}
                       </Button>
                     </div>
                   </div>

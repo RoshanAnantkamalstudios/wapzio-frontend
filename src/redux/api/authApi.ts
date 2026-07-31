@@ -181,9 +181,16 @@ export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User", "Busines
         url: "/auth/complete-onboarding",
         method: "POST",
       }),
-      invalidatesTags: ["Profile" as any],
+      invalidatesTags: ["User"],
+    }),
+    acceptAgreement: builder.mutation<GenericResponse, void>({
+      query: () => ({
+        url: "/auth/accept-agreement",
+        method: "POST",
+      }),
+      invalidatesTags: ["User"],
     }),
   }),
 });
 
-export const { useGetConsentRequirementsQuery, useInitiateLoginMutation, useResendLoginOtpMutation, useGetBusinessProfileContextQuery, useSaveBusinessProfileMutation, useGetMyBusinessProfileContextQuery, useSaveMyBusinessProfileMutation, useRegisterMutation, useForgotPasswordMutation, useVerifyOtpMutation, useResetPasswordMutation, useResetPasswordViaTokenMutation, useResendOTPMutation, useUpdateProfileMutation, useChangePasswordMutation, useGetProfileQuery, useGetIsDemoModeQuery, useGetRolesQuery, useGetMyPermissionsQuery, useGetAuthPageSetupQuery, useBackToAdminMutation, useVerifySignUpOTPMutation, useResendSignUpOTPMutation, useCompleteOnboardingMutation } = authApi;
+export const { useGetConsentRequirementsQuery, useInitiateLoginMutation, useResendLoginOtpMutation, useGetBusinessProfileContextQuery, useSaveBusinessProfileMutation, useGetMyBusinessProfileContextQuery, useSaveMyBusinessProfileMutation, useRegisterMutation, useForgotPasswordMutation, useVerifyOtpMutation, useResetPasswordMutation, useResetPasswordViaTokenMutation, useResendOTPMutation, useUpdateProfileMutation, useChangePasswordMutation, useGetProfileQuery, useGetIsDemoModeQuery, useGetRolesQuery, useGetMyPermissionsQuery, useGetAuthPageSetupQuery, useBackToAdminMutation, useVerifySignUpOTPMutation, useResendSignUpOTPMutation, useCompleteOnboardingMutation, useAcceptAgreementMutation } = authApi;

@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { useAcceptAgreementMutation } from "@/src/redux/api/authApi";
 import { useGetUserSubscriptionQuery } from "@/src/redux/api/subscriptionApi";
 import { useGetBusinessVerificationQuery } from "@/src/redux/api/whatsappApi";
 import { useAppSelector } from "@/src/redux/hooks";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTrialStatus } from "./useTrialStatus";
 import { useWabaConnection } from "./useWabaConnection";
 
@@ -31,22 +32,17 @@ export const useOnboardingSteps = () => {
   const { wabaId } = useWabaConnection();
   const { hasPaid, isTrialActive, isTrialExpired, formattedTimeLeft } = useTrialStatus();
 
-  const [agreementAccepted, setAgreementAccepted] = useState<boolean>(false);
+  const [acceptAgreementMutation, { isLoading: isAcceptingAgreement }] = useAcceptAgreementMutation();
+  const [agreementOptimistic, setAgreementOptimistic] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const storageKey = `wapzio_agreement_accepted_${user?._id || "guest"}`;
-      const isAccepted = localStorage.getItem(storageKey) === "true";
-      setAgreementAccepted(isAccepted);
-    }
-  }, [user?._id]);
+  // Server-persisted acceptance is the source of truth (legal proof stored on the
+  // user record + usage log). The optimistic flag just bridges the gap until the
+  // invalidated profile query delivers the updated user object.
+  const agreementAccepted = !!user?.messaging_agreement?.accepted || agreementOptimistic;
 
-  const acceptAgreement = () => {
-    if (typeof window !== "undefined") {
-      const storageKey = `wapzio_agreement_accepted_${user?._id || "guest"}`;
-      localStorage.setItem(storageKey, "true");
-    }
-    setAgreementAccepted(true);
+  const acceptAgreement = async () => {
+    await acceptAgreementMutation().unwrap();
+    setAgreementOptimistic(true);
   };
 
   const {
@@ -100,6 +96,7 @@ export const useOnboardingSteps = () => {
     allDone,
     agreementAccepted,
     acceptAgreement,
+    isAcceptingAgreement,
     verificationStatus,
     businessId: verification?.business_id || null,
     businessName: verification?.business_name || null,
