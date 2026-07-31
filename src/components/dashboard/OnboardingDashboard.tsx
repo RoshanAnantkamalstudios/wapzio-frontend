@@ -11,6 +11,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useOnboardingSteps } from "@/src/hooks/useOnboardingSteps";
 import { useTrialStatus } from "@/src/hooks/useTrialStatus";
 import { cn } from "@/src/lib/utils";
 import FreeTrialCompleteModal from "@/src/components/waba/FreeTrialCompleteModal";
@@ -28,6 +29,8 @@ const OnboardingDashboard = () => {
 
   const trialStatus = useTrialStatus();
   const { isTrialExpired, hasPaid, formattedTimeLeft } = trialStatus;
+  const { steps, completedCount, totalSteps, progress } = useOnboardingSteps();
+  const applyDone = !!steps[0]?.done;
   // Expired-trial modal opens off derived state (no effect), and stays closed once dismissed.
   const [trialModalDismissed, setTrialModalDismissed] = useState(false);
   const trialCompleteModalOpen = isTrialExpired && !hasPaid && !trialModalDismissed;
@@ -58,8 +61,10 @@ const OnboardingDashboard = () => {
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 backdrop-blur-md">
-              <span className="w-2 h-2 rounded-full bg-amber-300 animate-pulse" />
-              <span className="text-[10px] font-black uppercase tracking-[0.2em]">{t("onb_status_pending", "API Status · Pending")}</span>
+              <span className={cn("w-2 h-2 rounded-full animate-pulse", applyDone ? "bg-emerald-300" : "bg-amber-300")} />
+              <span className="text-[10px] font-black uppercase tracking-[0.2em]">
+                {applyDone ? t("onb_status_setup", "API Connected · Setup in progress") : t("onb_status_pending", "API Status · Pending")}
+              </span>
             </div>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold leading-tight flex flex-wrap items-center gap-x-2 text-white">
               <span className="whitespace-nowrap">{t("onb_welcome", "Hey")}</span>
@@ -68,23 +73,27 @@ const OnboardingDashboard = () => {
               <Image src={getUrlWithBasePath("/assets/images/greeting.gif")} alt="greeting" width={40} height={40} className="w-8 h-8 sm:w-10 sm:h-10 object-contain" unoptimized />
             </h2>
             <p className="text-sm sm:text-base text-white/90 font-medium leading-relaxed">
-              {t("onb_hero_desc", "You're one step away from powering your business on the official WhatsApp Business API. Apply now to unlock broadcasts, automation, live chat and more.")}
+              {applyDone
+                ? t("onb_hero_desc_setup", "Your WhatsApp Business API is connected. Finish the remaining setup steps below to unlock your full dashboard.")
+                : t("onb_hero_desc", "You're one step away from powering your business on the official WhatsApp Business API. Apply now to unlock broadcasts, automation, live chat and more.")}
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Button onClick={openApply} className="h-11 px-5 bg-white text-primary hover:bg-white/90 font-bold text-sm rounded-lg shadow-lg active:scale-95">
-                <Rocket size={16} className="mr-2" />
-                {t("onb_apply_cta", "Apply for WhatsApp Business API")}
-              </Button>
-              <Button onClick={goMigrate} className="h-11 px-5 bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-sm rounded-lg backdrop-blur-md active:scale-95">
-                {t("apply_waba_migrate", "Migrate from another vendor")}
-              </Button>
-            </div>
+            {!applyDone && (
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Button onClick={openApply} className="h-11 px-5 bg-white text-primary hover:bg-white/90 font-bold text-sm rounded-lg shadow-lg active:scale-95">
+                  <Rocket size={16} className="mr-2" />
+                  {t("onb_apply_cta", "Apply for WhatsApp Business API")}
+                </Button>
+                <Button onClick={goMigrate} className="h-11 px-5 bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-sm rounded-lg backdrop-blur-md active:scale-95">
+                  {t("apply_waba_migrate", "Migrate from another vendor")}
+                </Button>
+              </div>
+            )}
           </div>
           <div className="hidden lg:flex flex-col items-center justify-center shrink-0 gap-3">
             <Rocket size={100} className="text-white/80" strokeWidth={1.25} />
             {/* Live Trial Countdown Badge directly under rocket icon */}
             <div
-              onClick={openApply}
+              onClick={applyDone ? () => router.push(ROUTES.BillingPlans) : openApply}
               className={cn(
                 "cursor-pointer group relative overflow-hidden flex items-center gap-2 px-4 py-2 rounded-xl backdrop-blur-md border shadow-xl transition-all hover:scale-105 active:scale-95",
                 isTrialExpired && !hasPaid
@@ -130,19 +139,40 @@ const OnboardingDashboard = () => {
             <div className="inline-flex p-2.5 rounded-xl bg-primary/15 text-primary">
               <Sparkles size={22} />
             </div>
-            <h3 className="text-xl font-bold text-white leading-snug">{t("onb_engage_title", "Start WhatsApp Engagement for your Business")}</h3>
-            <p className="text-sm text-slate-300 leading-relaxed">{t("onb_engage_desc", "Apply for the WhatsApp Business API to start using Wapzio for your business. Choose one of the options to begin.")}</p>
+            <h3 className="text-xl font-bold text-white leading-snug">
+              {applyDone ? t("onb_finish_title", "Finish your setup to go live") : t("onb_engage_title", "Start WhatsApp Engagement for your Business")}
+            </h3>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              {applyDone
+                ? t("onb_finish_desc", "Your WhatsApp number is connected. Complete business verification, the compliance agreement and plan activation to unlock the full dashboard.")
+                : t("onb_engage_desc", "Apply for the WhatsApp Business API to start using Wapzio for your business. Choose one of the options to begin.")}
+            </p>
           </div>
-          <div className="relative z-10 flex flex-col gap-3 pt-5">
-            <Button onClick={openApply} className="w-full h-11 bg-primary hover:bg-primary/90 text-white font-bold text-sm rounded-lg shadow-lg shadow-primary/20 active:scale-95">
-              <MessageSquare size={16} className="mr-2" />
-              {t("onb_apply_free", "Apply for WhatsApp Business API")}
-            </Button>
-            <Button onClick={goMigrate} className="w-full h-11 bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-sm rounded-lg active:scale-95">
-              <ArrowRight size={16} className="mr-2" />
-              {t("onb_migrate", "Migrate from Another Vendor")}
-            </Button>
-          </div>
+          {applyDone ? (
+            <div className="relative z-10 space-y-3 pt-5">
+              <div className="flex items-center justify-between text-sm font-bold text-white">
+                <span>{t("onb_setup_progress", "Setup progress")}</span>
+                <span className="text-primary">{progress}%</span>
+              </div>
+              <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }} />
+              </div>
+              <p className="text-xs text-slate-400">
+                {t("onb_progress_count", "{{done}} of {{total}} completed", { done: completedCount, total: totalSteps })}
+              </p>
+            </div>
+          ) : (
+            <div className="relative z-10 flex flex-col gap-3 pt-5">
+              <Button onClick={openApply} className="w-full h-11 bg-primary hover:bg-primary/90 text-white font-bold text-sm rounded-lg shadow-lg shadow-primary/20 active:scale-95">
+                <MessageSquare size={16} className="mr-2" />
+                {t("onb_apply_free", "Apply for WhatsApp Business API")}
+              </Button>
+              <Button onClick={goMigrate} className="w-full h-11 bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-sm rounded-lg active:scale-95">
+                <ArrowRight size={16} className="mr-2" />
+                {t("onb_migrate", "Migrate from Another Vendor")}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -200,9 +230,11 @@ const OnboardingDashboard = () => {
                 </div>
               ))}
             </div>
-            <Button onClick={openApply} className="w-full h-10 mt-1 bg-primary hover:bg-primary/90 text-white font-bold text-sm rounded-lg active:scale-95">
-              {t("onb_get_started", "Get Started")}
-            </Button>
+            {!applyDone && (
+              <Button onClick={openApply} className="w-full h-10 mt-1 bg-primary hover:bg-primary/90 text-white font-bold text-sm rounded-lg active:scale-95">
+                {t("onb_get_started", "Get Started")}
+              </Button>
+            )}
           </div>
         </div>
       </div>
