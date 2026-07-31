@@ -211,8 +211,14 @@ const OnboardingDashboard = () => {
                 <iframe src={videoUrl} title={t("onb_walkthrough_title", "Platform Walkthrough")} className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
               </div>
             ) : (
-              <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-(--card-border-color) aspect-video bg-black flex items-center justify-center">
-                <video src="/wapzio.mp4" controls className="w-full h-full object-cover" />
+              <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-(--card-border-color) aspect-video relative bg-slate-950">
+                <iframe
+                  className="w-full h-full absolute top-0 left-0 border-none outline-none"
+                  src="https://www.youtube.com/embed/EKbxC8CZGGg"
+                  title={t("onb_walkthrough_title", "Platform Walkthrough")}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                ></iframe>
               </div>
             )}
           </div>
