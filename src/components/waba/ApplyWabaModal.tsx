@@ -14,6 +14,7 @@ import { CheckCircle2, Facebook, PlayCircle, Rocket } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import confetti from "canvas-confetti";
 
 interface ApplyWabaModalProps {
   open: boolean;
@@ -61,6 +62,16 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
               dispatch(setWorkspace(currentWs));
             }
           }
+
+          // Trigger confetti effect on step 1 completion
+          confetti({
+            particleCount: 200,
+            spread: 120,
+            origin: { y: 0.6 },
+            zIndex: 9999,
+            colors: ["#6366f1", "#8b5cf6", "#ec4899", "#f59e0b", "#059669"],
+          });
+
           onOpenChange(false);
           if (response.data?.registration?.status === "pin_required") {
             setPinPhoneId(response.data.phone_id);
