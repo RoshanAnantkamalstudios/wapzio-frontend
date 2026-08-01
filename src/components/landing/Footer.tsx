@@ -1,6 +1,6 @@
 "use client";
 
-import Logo1 from "@/public/assets/logos/logo1.png";
+import WapzioWhiteLogo from "@/public/assets/logos/wapzio_white.png";
 import { ROUTES } from "@/src/constants";
 import { useAppSelector } from "@/src/redux/hooks";
 import Images from "@/src/shared/Image";
@@ -72,7 +72,7 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
           {/* Brand Column */}
           <div className="lg:col-span-3 space-y-6">
             <div className="flex items-center gap-3">
-              <Images src={logo_dark_url || Logo1} alt={`${app_name || t("app_name")} logo`} className="h-8 object-contain" width={100} height={40} />
+              <Images src={WapzioWhiteLogo} alt={`${app_name || t("app_name")} logo`} className="h-10 object-contain" width={140} height={50} />
             </div>
             
             <h3 className="text-xl lg:text-2xl font-black leading-tight">
@@ -164,6 +164,9 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
                 </Link>
                 <Link href={ROUTES.FreeToolsLinkGenerator} className="block text-sm text-white/70 hover:text-primary transition-colors">
                   Generate WhatsApp Link
+                </Link>
+                <Link href={ROUTES.FreeToolsPricingCalculator} className="block text-sm text-white/70 hover:text-primary transition-colors">
+                  WhatsApp Pricing Calculator
                 </Link>
               </div>
             </div>

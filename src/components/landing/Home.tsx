@@ -18,6 +18,7 @@ const Home: React.FC<HomeProps> = ({ data }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [startX, setStartX] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(0);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!scrollRef.current) return;
@@ -77,7 +78,7 @@ const Home: React.FC<HomeProps> = ({ data }) => {
               </p>
 
               {/* CTA Buttons */}
-              <div className="flex flex-col sm:flex-row gap-4 mb-8">
+              <div className="flex flex-col sm:flex-row gap-6 mb-8">
                 {data.primary_button?.text && (
                   <Button
                     className="group bg-primary hover:bg-primary/90 text-white px-8! py-4! h-12! rounded-lg font-bold text-lg transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/25 flex items-center justify-center gap-2"
@@ -93,6 +94,13 @@ const Home: React.FC<HomeProps> = ({ data }) => {
                     <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 )}
+                <Button
+                  className="group bg-primary hover:bg-primary/90 text-white px-8! py-4! h-12! rounded-lg font-bold text-lg transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/25 flex items-center justify-center gap-2"
+                  onClick={() => window.open('https://support.anantkamalsoftwarelabs.com/schedule', '_blank')}
+                >
+                  Book Demo
+                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                </Button>
               </div>
 
               {/* Social Proof */}
@@ -122,15 +130,32 @@ const Home: React.FC<HomeProps> = ({ data }) => {
             {/* Right Video Showcase */}
             <div className="relative w-full group">
               <div className="absolute -inset-2 bg-linear-to-tr from-primary/20 via-emerald-400/20 to-teal-300/20 rounded-3xl blur-2xl pointer-events-none" />
-              <div className="relative rounded-2xl border border-slate-200/80 bg-slate-950 shadow-2xl overflow-hidden aspect-video">
-                <iframe
-                  className="w-full h-full absolute top-0 left-0 border-none outline-none"
-                  src="https://www.youtube.com/embed/-eoGmoezsGM?autoplay=1&mute=1"
-                  title="YouTube video player"
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                ></iframe>
+              <div className="relative rounded-2xl border border-slate-200/80 bg-black shadow-2xl overflow-hidden aspect-video flex items-center justify-center">
+                {!isVideoPlaying ? (
+                  <>
+                    <img 
+                      src="https://img.youtube.com/vi/-eoGmoezsGM/maxresdefault.jpg" 
+                      alt="Wapzio Video Thumbnail" 
+                      className="w-full h-full absolute top-0 left-0 object-cover cursor-pointer opacity-70 transition-opacity hover:opacity-90"
+                      onClick={() => setIsVideoPlaying(true)}
+                    />
+                    <button 
+                      onClick={() => setIsVideoPlaying(true)}
+                      className="absolute z-10 w-20 h-20 bg-red-600 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(220,38,38,0.6)] transition-transform hover:scale-110 focus:outline-none"
+                    >
+                      <div className="w-0 h-0 border-t-[14px] border-t-transparent border-l-[24px] border-l-white border-b-[14px] border-b-transparent ml-2"></div>
+                    </button>
+                  </>
+                ) : (
+                  <iframe
+                    className="w-full h-full absolute top-0 left-0 border-none outline-none"
+                    src="https://www.youtube.com/embed/-eoGmoezsGM?autoplay=1&mute=0&rel=0&modestbranding=1"
+                    title="YouTube video player"
+                    frameBorder="0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  ></iframe>
+                )}
               </div>
             </div>
           </div>

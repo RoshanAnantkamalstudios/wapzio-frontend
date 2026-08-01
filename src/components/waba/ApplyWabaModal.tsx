@@ -107,7 +107,7 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
         <DialogContent className="sm:max-w-lg! max-w-[calc(100%-2rem)]! gap-0! p-0! border-none bg-white dark:bg-(--card-color) rounded-2xl overflow-hidden">
           <DialogHeader className="sm:p-6 p-4 pb-0!">
             <DialogTitle className="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
-              <Rocket className="text-primary" size={24} />
+              <Rocket className="text-primary animate-bounce" size={24} />
               {t("apply_waba_title", "Apply for WhatsApp Business API")}
             </DialogTitle>
             <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -130,7 +130,7 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
               </div>
             ) : (
               <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-(--card-border-color) aspect-video bg-black flex items-center justify-center">
-                <video src="/wapzio.mp4" controls className="w-full h-full object-cover" />
+                <iframe src="https://www.youtube.com/embed/xgd4VXCtvpM?si=Mx3s_rTCNp4Ijm2H&controls=0" title="WhatsApp Business API tutorial" className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
               </div>
             )}
           </div>

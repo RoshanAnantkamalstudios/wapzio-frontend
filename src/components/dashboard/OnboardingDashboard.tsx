@@ -22,6 +22,8 @@ const OnboardingDashboard = () => {
   const router = useRouter();
 
   const [applyOpen, setApplyOpen] = useState(false);
+  const [playIntro, setPlayIntro] = useState(false);
+  const [playWalkthrough, setPlayWalkthrough] = useState(false);
 
   const { user } = useAppSelector((state) => state.auth);
   const { setting } = useAppSelector((state: any) => state.setting);
@@ -90,7 +92,7 @@ const OnboardingDashboard = () => {
             )}
           </div>
           <div className="hidden lg:flex flex-col items-center justify-center shrink-0 gap-3">
-            <Rocket size={100} className="text-white/80" strokeWidth={1.25} />
+            <Rocket size={100} className="text-white/80 animate-bounce" strokeWidth={1.25} />
             {/* Live Trial Countdown Badge directly under rocket icon */}
             <div
               onClick={applyDone ? () => router.push(ROUTES.BillingPlans) : openApply}
@@ -150,14 +152,31 @@ const OnboardingDashboard = () => {
           </div>
 
           <div className="relative z-10 w-full my-auto py-6">
-            <div className="w-full rounded-xl overflow-hidden aspect-video border border-slate-700/50 bg-slate-950/50 relative shadow-inner">
-              <iframe
-                className="w-full h-full absolute top-0 left-0 border-none outline-none"
-                src="https://www.youtube.com/embed/5eyEaq6Q0eA?autoplay=0&mute=1"
-                title="Wapzio Intro"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              ></iframe>
+            <div className="w-full rounded-xl overflow-hidden aspect-video border border-slate-700/50 bg-black relative shadow-inner flex items-center justify-center group">
+              {!playIntro ? (
+                <>
+                  <img 
+                    src="https://img.youtube.com/vi/5eyEaq6Q0eA/maxresdefault.jpg" 
+                    alt="Wapzio Intro Thumbnail" 
+                    className="w-full h-full absolute top-0 left-0 object-cover cursor-pointer opacity-70 transition-opacity group-hover:opacity-90"
+                    onClick={() => setPlayIntro(true)}
+                  />
+                  <button 
+                    onClick={() => setPlayIntro(true)}
+                    className="absolute z-10 w-16 h-16 sm:w-20 sm:h-20 bg-red-600 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(220,38,38,0.6)] transition-transform hover:scale-110 focus:outline-none"
+                  >
+                    <div className="w-0 h-0 border-t-[10px] sm:border-t-[14px] border-t-transparent border-l-[18px] sm:border-l-[24px] border-l-white border-b-[10px] sm:border-b-[14px] border-b-transparent ml-2"></div>
+                  </button>
+                </>
+              ) : (
+                <iframe
+                  className="w-full h-full absolute top-0 left-0 border-none outline-none"
+                  src="https://www.youtube.com/embed/5eyEaq6Q0eA?autoplay=1&mute=0&rel=0&modestbranding=1"
+                  title="Wapzio Intro"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                ></iframe>
+              )}
             </div>
           </div>
 
@@ -224,14 +243,31 @@ const OnboardingDashboard = () => {
                 <iframe src={videoUrl} title={t("onb_walkthrough_title", "Platform Walkthrough")} className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
               </div>
             ) : (
-              <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-(--card-border-color) aspect-video relative bg-slate-950">
-                <iframe
-                  className="w-full h-full absolute top-0 left-0 border-none outline-none"
-                  src="https://www.youtube.com/embed/xgd4VXCtvpM"
-                  title={t("onb_walkthrough_title", "Platform Walkthrough")}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                ></iframe>
+              <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-(--card-border-color) aspect-video relative bg-black flex items-center justify-center group">
+                {!playWalkthrough ? (
+                  <>
+                    <img 
+                      src="https://img.youtube.com/vi/xgd4VXCtvpM/maxresdefault.jpg" 
+                      alt="Wapzio Walkthrough Thumbnail" 
+                      className="w-full h-full absolute top-0 left-0 object-cover cursor-pointer opacity-70 transition-opacity group-hover:opacity-90"
+                      onClick={() => setPlayWalkthrough(true)}
+                    />
+                    <button 
+                      onClick={() => setPlayWalkthrough(true)}
+                      className="absolute z-10 w-16 h-16 sm:w-20 sm:h-20 bg-red-600 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(220,38,38,0.6)] transition-transform hover:scale-110 focus:outline-none"
+                    >
+                      <div className="w-0 h-0 border-t-[10px] sm:border-t-[14px] border-t-transparent border-l-[18px] sm:border-l-[24px] border-l-white border-b-[10px] sm:border-b-[14px] border-b-transparent ml-2"></div>
+                    </button>
+                  </>
+                ) : (
+                  <iframe
+                    className="w-full h-full absolute top-0 left-0 border-none outline-none"
+                    src="https://www.youtube.com/embed/xgd4VXCtvpM?autoplay=1&mute=0&rel=0&modestbranding=1"
+                    title={t("onb_walkthrough_title", "Platform Walkthrough")}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  ></iframe>
+                )}
               </div>
             )}
           </div>
