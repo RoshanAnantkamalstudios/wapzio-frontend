@@ -14,7 +14,9 @@ import { useTranslation } from "react-i18next";
 import { useCallback, useMemo, useState } from "react";
 import EmbedCodeButton from "./EmbedCodeButton";
 import WidgetInfoBox from "./WidgetInfoBox";
-import { DEFAULTS } from "./constants";
+import { DEFAULTS } from "@/src/data/widget";
+
+
 
 function normalizeServerData(data: Partial<WidgetData> & { widget_image_url?: string }): Partial<WidgetData> {
   const result = { ...data };

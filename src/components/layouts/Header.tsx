@@ -17,6 +17,7 @@ import SearchBar from "./SearchBar";
 import WorkspaceSwitcherModal from "@/src/components/workspace/WorkspaceSwitcherModal";
 import ApiStatusBadge from "./ApiStatusBadge";
 import TrialCountdownBadge from "./TrialCountdownBadge";
+import SelfTenantBanner from "./SelfTenantBanner";
 
 const Header = () => {
   // const dispatch = useAppDispatch();
@@ -83,6 +84,7 @@ const Header = () => {
               </Button>
               <ApiStatusBadge />
               <TrialCountdownBadge />
+              <SelfTenantBanner />
               <Button variant="ghost" size="lg" onClick={() => setWorkspaceSwitcherOpen(true)} className="flex items-center gap-2 h-10 px-2 sm:px-3 rounded-lg text-slate-600 dark:text-gray-400 hover:bg-slate-100 dark:bg-(--page-body-bg) dark:hover:bg-(--table-hover) text-[15px] font-medium border border-slate-200 dark:border-(--card-border-color) max-w-10 sm:max-w-40" title="Switch Workspace">
                 <Building2 size={20} className="text-primary shrink-0" />
                 <span className="truncate hidden sm:inline">{selectedWorkspace?.name ?? "Workspace"}</span>

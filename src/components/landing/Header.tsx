@@ -16,6 +16,7 @@ import { useGetLandingPageQuery } from "../../redux/api/landingPageApi";
 import Images from "../../shared/Image";
 import CurrencyDropdown from "../layouts/CurrencyDropdown";
 import ProductDropdown from "./ProductDropdown";
+import { defaultMenuItems } from "@/src/data/landing";
 
 const getMenuIcon = (iconName?: string) => {
   if (!iconName) return null;
