@@ -433,6 +433,13 @@ export const MENUITEMS: MenuItem[] = [
     order: 1,
     permission: "view.short_links",
   },
+  {
+    icon: <BookImage size={20} />,
+    label: "user_guide",
+    path: ROUTES.Guide,
+    section: "tools_sidebar_title",
+    order: 2,
+  },
 
   // 9. TEAM MANAGEMENT
   {
