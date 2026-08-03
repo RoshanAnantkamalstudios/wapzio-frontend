@@ -41,6 +41,7 @@ export const ROUTES = {
   ToolsWidgetsConfig: "/toolset/widgets/config",
   FreeToolsWidget: "/free-tools/whatsapp-button",
   FreeToolsLinkGenerator: "/free-tools/whatsapp-link-generator",
+  FreeToolsPricingCalculator: "/free-tools/whatsapp-pricing-calculator",
   PublicGuides: "/guides",
   Tags: "/badges",
   Media: "/media_library",
