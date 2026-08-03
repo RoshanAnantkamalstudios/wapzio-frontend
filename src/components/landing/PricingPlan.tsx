@@ -12,6 +12,8 @@ import { PricingPlanProps } from "../../types/landingPage";
 import { Button } from "@/src/elements/ui/button";
 
 
+type BillingTab = "monthly" | "yearly" | "lifetime";
+
 const BILLING_TABS: { id: BillingTab; label: string }[] = [
   { id: "monthly",  label: "Monthly" },
   // Hidden until yearly / one-time plans exist — uncomment to restore the tabs.

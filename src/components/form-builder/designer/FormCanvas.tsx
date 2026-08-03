@@ -7,7 +7,6 @@ import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
 import { Switch } from "@/src/elements/ui/switch";
 import { cn } from "@/src/lib/utils";
-import { FormCanvasProps } from "@/src/types/formBuilder";
 import {
   ChevronLeft,
   ChevronRight,
