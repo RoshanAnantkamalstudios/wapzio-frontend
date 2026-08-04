@@ -95,17 +95,20 @@ jobs:
             fi
 
             # Poll rather than sleeping a fixed amount — Next needs a moment to bind 3002.
+            # Anything 2xx or 3xx counts as healthy: "/" answers 307 because unauthenticated
+            # visitors are redirected to the login page. Demanding a bare 200 would roll back
+            # a perfectly good build.
             CODE=000
             for i in $(seq 1 40); do
               sleep 3
               CODE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3002/ || true)
-              if [ "$CODE" = "200" ]; then
-                echo "Up after $((i * 3))s"
+              if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 400 ]; then
+                echo "Up after $((i * 3))s (HTTP $CODE)"
                 break
               fi
             done
 
-            if [ "$CODE" != "200" ]; then
+            if [ "$CODE" -lt 200 ] || [ "$CODE" -ge 400 ]; then
               echo "New build returned $CODE after 120s — rolling back"
               rm -rf .next
               mv .next-prev .next
