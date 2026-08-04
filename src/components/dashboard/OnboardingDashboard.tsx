@@ -130,7 +130,7 @@ const OnboardingDashboard = () => {
       </div>
 
       {/* Setup checklist + Start Engagement CTA */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
         {/* Setup stepper — live progress + step 4 trial / plan actions */}
         <SetupStepper className="lg:col-span-3" />
 

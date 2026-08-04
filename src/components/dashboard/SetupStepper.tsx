@@ -8,7 +8,7 @@ import { useOnboardingSteps, type OnboardingStepKey } from "@/src/hooks/useOnboa
 import { cn } from "@/src/lib/utils";
 import { useCompleteOnboardingMutation } from "@/src/redux/api/authApi";
 import { useAppSelector } from "@/src/redux/hooks";
-import { BadgeCheck, CheckCircle2, Clock, CreditCard, Facebook, FileText, Lock, MessageSquare, PartyPopper, Rocket, Sparkles } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock, CreditCard, Facebook, FileText, Lock, MessageSquare, PartyPopper, Rocket, Sparkles, ChevronDown } from "lucide-react";
 import BusinessVerificationGuide from "./BusinessVerificationGuide";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -26,7 +26,11 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
   const router = useRouter();
   const [applyOpen, setApplyOpen] = useState(false);
   const [setupModalOpen, setSetupModalOpen] = useState(false);
-  const [agreeChecked, setAgreeChecked] = useState(false);
+  const [termsChecked, setTermsChecked] = useState(false);
+  const [privacyChecked, setPrivacyChecked] = useState(false);
+  const [metaChecked, setMetaChecked] = useState(false);
+  const agreeChecked = termsChecked && privacyChecked && metaChecked;
+  const [expandedOverride, setExpandedOverride] = useState<Record<string, boolean>>({});
 
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const [completeOnboarding, { isLoading: isStartingTrial }] = useCompleteOnboardingMutation();
@@ -46,7 +50,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
     formattedTimeLeft,
   } = useOnboardingSteps();
 
-  const canStartTrial = !trialActivated && !hasPaid && !isTrialExpired;
+  const canStartTrial = !trialActivated && !isTrialExpired;
 
   const handleStartTrial = async () => {
     if (!selectedWorkspace?.waba_id) {
@@ -64,7 +68,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
 
   const handleAcceptAgreement = async () => {
     if (!agreeChecked) {
-      toast.error("Please check the 'I Agree' checkbox first to complete Step 3.");
+      toast.error("Please agree to all terms and conditions to complete Step 3.");
       return;
     }
     try {
@@ -217,62 +221,135 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    className={cn(
-                      "text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full",
-                      isActive && "bg-primary/10 text-primary",
-                      isDone && "bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600",
-                      (step.state === "locked" || isSkipped) && "bg-slate-100 dark:bg-slate-700/50 text-slate-400"
-                    )}
-                  >
-                    {isDone ? t("onb_done", "Done") : isActive ? t("onb_start", "Start") : isSkipped ? t("onb_trial_active", "Trial active") : t("onb_locked", "Locked")}
-                  </span>
-                  <h4 className={cn("text-sm font-bold", isActive || isDone ? "text-slate-800 dark:text-white" : "text-slate-400 dark:text-slate-500")}>{meta[step.key].title}</h4>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{meta[step.key].desc}</p>
+                <button 
+                  onClick={() => setExpandedOverride(prev => ({ ...prev, [step.key]: !(expandedOverride[step.key] ?? isActive) }))}
+                  className="w-full flex items-center justify-between text-left focus:outline-none cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className={cn(
+                        "text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full",
+                        isActive && "bg-primary/10 text-primary",
+                        isDone && "bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600",
+                        (step.state === "locked" || isSkipped) && "bg-slate-100 dark:bg-slate-700/50 text-slate-400"
+                      )}
+                    >
+                      {isDone ? t("onb_done", "Done") : isActive ? t("onb_start", "Start") : isSkipped ? t("onb_trial_active", "Trial active") : t("onb_locked", "Locked")}
+                    </span>
+                    <h4 className={cn("text-sm font-bold", isActive || isDone ? "text-slate-800 dark:text-white" : "text-slate-400 dark:text-slate-500")}>{meta[step.key].title}</h4>
+                  </div>
+                  <ChevronDown size={18} className={cn("text-slate-400 transition-transform", (expandedOverride[step.key] ?? isActive) && "rotate-180")} />
+                </button>
+                
+                {(expandedOverride[step.key] ?? isActive) && (
+                  <div className="mt-1 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{meta[step.key].desc}</p>
 
                 {/* STEP 3: AGREEMENT CARD BODY */}
-                {step.key === "agreement" && isActive && (
-                  <div className="mt-3.5 p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-3 shadow-xs">
-                    <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                      <FileText size={15} className="text-primary" />
-                      <span>STEP 3: PLATFORM TERMS & MESSAGING COMPLIANCE</span>
+                {step.key === "agreement" && (
+                  <div className="mt-3.5 p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-6 shadow-xs">
+                    
+                    {/* Block 1: Terms of Service */}
+                    <div className="space-y-3">
+                      <h5 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm">
+                        1. Terms of Service
+                        {termsChecked && <CheckCircle2 size={16} className="text-emerald-500" />}
+                        <span className="text-xs font-semibold text-slate-400 ml-auto">(Required)</span>
+                      </h5>
+                      <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-700/50">
+                        <a
+                          href="/docs/Terms of Service.pdf"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 text-[13px] font-bold text-primary hover:underline mb-4"
+                        >
+                          <FileText size={16} />
+                          View Document
+                        </a>
+                        <label className="flex items-start gap-3 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={termsChecked}
+                            onChange={(e) => setTermsChecked(e.target.checked)}
+                            className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
+                          />
+                          <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            I have read and agree to the Wapzio Terms of Service.
+                          </span>
+                        </label>
+                      </div>
                     </div>
 
-                    <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-lg border border-slate-100 dark:border-slate-700/50 text-[12px] leading-relaxed text-slate-600 dark:text-slate-300 space-y-2">
-                      <p>
-                        <strong className="text-slate-800 dark:text-white">1. Meta Messaging Compliance:</strong> You agree to send messages only to contacts who have explicitly opted in. Spamming or sending unrequested bulk messages is strictly prohibited under Meta guidelines.
-                      </p>
-                      <p>
-                        <strong className="text-slate-800 dark:text-white">2. Acceptable Use Policy:</strong> Usage of the 7-Day Free Trial and subscription features is governed by the Wapzio Terms of Service & Privacy Policy.
-                      </p>
-                      <p>
-                        <strong className="text-slate-800 dark:text-white">3. Business Authorization:</strong> By checking &ldquo;I Agree&rdquo;, you confirm that you are authorized to act on behalf of your business entity.
-                      </p>
+                    {/* Block 2: Privacy & Data Processing */}
+                    <div className="space-y-3">
+                      <h5 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm">
+                        2. Privacy & Data Processing
+                        {privacyChecked && <CheckCircle2 size={16} className="text-emerald-500" />}
+                        <span className="text-xs font-semibold text-slate-400 ml-auto">(Required)</span>
+                      </h5>
+                      <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-700/50">
+                        <a
+                          href="/docs/Privacy & Data Processing .pdf"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 text-[13px] font-bold text-primary hover:underline mb-4"
+                        >
+                          <FileText size={16} />
+                          View Document
+                        </a>
+                        <label className="flex items-start gap-3 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={privacyChecked}
+                            onChange={(e) => setPrivacyChecked(e.target.checked)}
+                            className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
+                          />
+                          <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            I understand and agree to Wapzio's Privacy & Data Processing Terms.
+                          </span>
+                        </label>
+                      </div>
                     </div>
 
-                    <label className="flex items-start gap-3 p-3 rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 cursor-pointer transition-colors hover:border-primary/50 select-none">
-                      <input
-                        type="checkbox"
-                        checked={agreeChecked}
-                        onChange={(e) => setAgreeChecked(e.target.checked)}
-                        className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
-                      />
-                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        I have read, understood, and agree to the{" "}
-                        <a href="/page/terms-and-conditions" target="_blank" className="text-primary underline">Terms of Service & Messaging Compliance Policy</a>.
-                      </span>
-                    </label>
+                    {/* Block 3: Meta & WhatsApp Compliance */}
+                    <div className="space-y-3">
+                      <h5 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm">
+                        3. Meta & WhatsApp Compliance
+                        {metaChecked && <CheckCircle2 size={16} className="text-emerald-500" />}
+                        <span className="text-xs font-semibold text-slate-400 ml-auto">(Required)</span>
+                      </h5>
+                      <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-700/50">
+                        <a
+                          href="/docs/Meta & WhatsApp Compliance .pdf"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 text-[13px] font-bold text-primary hover:underline mb-4"
+                        >
+                          <FileText size={16} />
+                          View Document
+                        </a>
+                        <label className="flex items-start gap-3 cursor-pointer select-none">
+                          <input
+                            type="checkbox"
+                            checked={metaChecked}
+                            onChange={(e) => setMetaChecked(e.target.checked)}
+                            className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
+                          />
+                          <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                            I agree to comply with Meta and WhatsApp Business Platform policies.
+                          </span>
+                        </label>
+                      </div>
+                    </div>
 
                     {!agreeChecked && (
                       <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-lg border border-amber-200 dark:border-amber-900/50">
                         <Lock size={13} className="shrink-0 text-amber-600" />
-                        <span>Check the &ldquo;I Agree&rdquo; checkbox above to unlock Step 4 (Plan Activation).</span>
+                        <span>Check all required agreements above to unlock Step 4 (Plan Activation).</span>
                       </div>
                     )}
 
-                    <div className="pt-1">
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
                       <Button
                         onClick={handleAcceptAgreement}
                         disabled={!agreeChecked || isAcceptingAgreement}
@@ -291,7 +368,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                 )}
 
                 {/* STEP 1 & STEP 2 ACTIONS */}
-                {isActive && step.key === "apply" && (
+                {step.key === "apply" && (
                   <div className="flex flex-wrap items-center gap-2.5 mt-3">
                     <Button onClick={() => setApplyOpen(true)} className="h-10 px-4 text-white font-bold text-xs rounded-lg bg-[#1877F2] hover:bg-[#166FE5] active:scale-95 flex items-center gap-2">
                       <Facebook size={14} />
@@ -303,10 +380,10 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                   </div>
                 )}
 
-                {isActive && step.key === "verify" && <BusinessVerificationGuide />}
+                {step.key === "verify" && <BusinessVerificationGuide />}
 
                 {/* STEP 4: PLAN ACTIONS */}
-                {(isActive || (step.key === "plan" && isSkipped)) && (
+                {step.key === "plan" && (
                   <div className="flex flex-wrap items-center gap-2.5 mt-3">
                     {step.key === "plan" && canStartTrial && (
                       <Button
@@ -333,6 +410,8 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                         {t("onb_trial_running", "Free trial")}: {formattedTimeLeft}
                       </span>
                     )}
+                  </div>
+                )}
                   </div>
                 )}
               </div>
