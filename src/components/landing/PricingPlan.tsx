@@ -12,14 +12,8 @@ import { PricingPlanProps } from "../../types/landingPage";
 import { Button } from "@/src/elements/ui/button";
 
 
-type BillingTab = "monthly" | "yearly" | "lifetime";
-
-const BILLING_TABS: { id: BillingTab; label: string }[] = [
-  { id: "monthly",  label: "Monthly" },
-  // Hidden until yearly / one-time plans exist — uncomment to restore the tabs.
-  // { id: "yearly",   label: "Yearly" },
-  // { id: "lifetime", label: "One Time" },
-];
+// Tabs come from the landing page's pricing_section in the database, falling back
+// to DEFAULT_BILLING_TABS (monthly / yearly / one-time) — see billingTabs below.
 
 const getHeaderPillBg = (idx: number, name: string): string => {
   const n = name.toLowerCase();
