@@ -36,6 +36,7 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [pinPhoneId, setPinPhoneId] = useState<string | null>(null);
+  const [playWabaVideo, setPlayWabaVideo] = useState(false);
 
   const [connection] = useConnectionMutation();
   const { refetch: refetchWorkspaces } = useGetWorkspacesQuery();
@@ -129,8 +130,31 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
                 <iframe src={videoUrl} title="WhatsApp Business API tutorial" className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
               </div>
             ) : (
-              <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-(--card-border-color) aspect-video bg-black flex items-center justify-center">
-                <iframe src="https://www.youtube.com/embed/xgd4VXCtvpM?si=Mx3s_rTCNp4Ijm2H&controls=0" title="WhatsApp Business API tutorial" className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+              <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-(--card-border-color) aspect-video bg-black flex items-center justify-center relative group">
+                {!playWabaVideo ? (
+                  <>
+                    <img 
+                      src="https://img.youtube.com/vi/0CEs3KOfBGU/maxresdefault.jpg" 
+                      alt="WhatsApp Business API tutorial Thumbnail" 
+                      className="w-full h-full absolute top-0 left-0 object-cover cursor-pointer opacity-70 transition-opacity group-hover:opacity-90"
+                      onClick={() => setPlayWabaVideo(true)}
+                    />
+                    <button 
+                      onClick={() => setPlayWabaVideo(true)}
+                      className="absolute z-10 w-16 h-16 sm:w-20 sm:h-20 bg-red-600 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(220,38,38,0.6)] transition-transform hover:scale-110 focus:outline-none"
+                    >
+                      <div className="w-0 h-0 border-t-[10px] sm:border-t-[14px] border-t-transparent border-l-[18px] sm:border-l-[24px] border-l-white border-b-[10px] sm:border-b-[14px] border-b-transparent ml-2"></div>
+                    </button>
+                  </>
+                ) : (
+                  <iframe
+                    className="w-full h-full absolute top-0 left-0 border-none outline-none"
+                    src="https://www.youtube.com/embed/0CEs3KOfBGU?autoplay=1&mute=0&rel=0&modestbranding=1"
+                    title="WhatsApp Business API tutorial"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                  ></iframe>
+                )}
               </div>
             )}
           </div>

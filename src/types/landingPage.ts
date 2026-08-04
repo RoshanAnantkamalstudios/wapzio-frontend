@@ -147,7 +147,7 @@ export interface FooterSection {
   cta_description: string;
   cta_buttons: ButtonData[];
   social_links: SocialLinks[];
-  copy_rights_text: string;
+  copy_rights_text?: string;
   _id?: string;
 }
 

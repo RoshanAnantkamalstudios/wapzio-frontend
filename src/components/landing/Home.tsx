@@ -134,7 +134,7 @@ const Home: React.FC<HomeProps> = ({ data }) => {
                 {!isVideoPlaying ? (
                   <>
                     <img 
-                      src="https://img.youtube.com/vi/-eoGmoezsGM/maxresdefault.jpg" 
+                      src="https://img.youtube.com/vi/acG7RAQRw8U/maxresdefault.jpg" 
                       alt="Wapzio Video Thumbnail" 
                       className="w-full h-full absolute top-0 left-0 object-cover cursor-pointer opacity-70 transition-opacity hover:opacity-90"
                       onClick={() => setIsVideoPlaying(true)}
@@ -149,7 +149,7 @@ const Home: React.FC<HomeProps> = ({ data }) => {
                 ) : (
                   <iframe
                     className="w-full h-full absolute top-0 left-0 border-none outline-none"
-                    src="https://www.youtube.com/embed/-eoGmoezsGM?autoplay=1&mute=0&rel=0&modestbranding=1"
+                    src="https://www.youtube.com/embed/acG7RAQRw8U?autoplay=1&mute=0&rel=0&modestbranding=1"
                     title="YouTube video player"
                     frameBorder="0"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

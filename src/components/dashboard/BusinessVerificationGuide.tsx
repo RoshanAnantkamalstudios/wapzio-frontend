@@ -22,6 +22,7 @@ const BusinessVerificationGuide = () => {
   const { t } = useTranslation();
   const { setting } = useAppSelector((state: any) => state.setting);
   const [copied, setCopied] = useState(false);
+  const [playBVVideo, setPlayBVVideo] = useState(false);
 
   const { verificationStatus, businessId, businessName, verificationMessage, isVerificationChecking, refetchVerification } = useOnboardingSteps();
 
@@ -107,7 +108,32 @@ const BusinessVerificationGuide = () => {
             allowFullScreen
           />
         ) : (
-          <video src="/wapzio.mp4" controls className="w-full h-full object-cover" />
+          <div className="w-full h-full relative group bg-black flex items-center justify-center">
+            {!playBVVideo ? (
+              <>
+                <img 
+                  src="https://img.youtube.com/vi/G7vJfzM_Giw/maxresdefault.jpg" 
+                  alt="Business Verification Guide Thumbnail" 
+                  className="w-full h-full absolute top-0 left-0 object-cover cursor-pointer opacity-70 transition-opacity group-hover:opacity-90"
+                  onClick={() => setPlayBVVideo(true)}
+                />
+                <button 
+                  onClick={() => setPlayBVVideo(true)}
+                  className="absolute z-10 w-16 h-16 sm:w-20 sm:h-20 bg-red-600 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(220,38,38,0.6)] transition-transform hover:scale-110 focus:outline-none"
+                >
+                  <div className="w-0 h-0 border-t-[10px] sm:border-t-[14px] border-t-transparent border-l-[18px] sm:border-l-[24px] border-l-white border-b-[10px] sm:border-b-[14px] border-b-transparent ml-2"></div>
+                </button>
+              </>
+            ) : (
+              <iframe
+                className="w-full h-full absolute top-0 left-0 border-none outline-none"
+                src="https://www.youtube.com/embed/G7vJfzM_Giw?autoplay=1&mute=0&rel=0&modestbranding=1"
+                title={t("bv_video_title", "How to complete business verification")}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              ></iframe>
+            )}
+          </div>
         )}
       </div>
       <p className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">

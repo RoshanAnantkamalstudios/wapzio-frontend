@@ -23,8 +23,9 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
   const { data: guidesData } = useGetPublicGuidesQuery();
   const guides = (guidesData?.data || []).slice(0, 4);
 
-  const legalSlugs = ["terms-and-conditions", "privacy-policy", "refund-policy"];
-  const publicPages = allPublicPages.filter((page) => !legalSlugs.includes(page.slug) && !page.system_reserved);
+  const legalSlugs: string[] = [];
+  const customSlugs = ["privacy-policy", "refund-policy", "terms-and-conditions"];
+  const publicPages = allPublicPages.filter((page) => !legalSlugs.includes(page.slug) && !customSlugs.includes(page.slug) && !page.system_reserved);
   const legalPages = allPublicPages.filter((page) => legalSlugs.includes(page.slug));
 
   const socialLinks = data.social_links && data.social_links[0] ? data.social_links[0] : null;
@@ -218,10 +219,14 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
 
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-sm text-white/50">
-            &copy; {data.copy_rights_text || `${app_name || t("app_name")} 2026. All Rights Reserved.`}
-          </p>
-          <div className="flex flex-wrap items-center gap-6">
+          <div className="text-sm text-white/50 flex flex-col md:flex-row items-center gap-2">
+            <span>&copy; 2026 Wapzio. All rights reserved.</span>
+            <span className="hidden md:inline text-white/20">|</span>
+            <span>Product by Anantkamal Software Labs</span>
+            <span className="hidden md:inline text-white/20">|</span>
+            <span>+917776953337</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
             {legalPages.map((page, index) => (
               <React.Fragment key={page._id}>
                 <Link
@@ -230,9 +235,43 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
                 >
                   {page.title}
                 </Link>
-                {index < legalPages.length - 1 && <span className="text-white/20">|</span>}
+                <span className="text-white/20">|</span>
               </React.Fragment>
             ))}
+            <Link
+              href="/terms-and-conditions"
+              className="text-sm text-white/50 hover:text-primary transition-colors whitespace-nowrap"
+            >
+              Terms and Conditions
+            </Link>
+            <span className="text-white/20">|</span>
+            <Link
+              href="/privacy-policy"
+              className="text-sm text-white/50 hover:text-primary transition-colors whitespace-nowrap"
+            >
+              Privacy
+            </Link>
+            <span className="text-white/20">|</span>
+            <Link
+              href="/refund-policy"
+              className="text-sm text-white/50 hover:text-primary transition-colors whitespace-nowrap"
+            >
+              Refund
+            </Link>
+            <span className="text-white/20">|</span>
+            <Link
+              href="/cookie-policy"
+              className="text-sm text-white/50 hover:text-primary transition-colors whitespace-nowrap"
+            >
+              Cookies
+            </Link>
+            <span className="text-white/20">|</span>
+            <Link
+              href="/delete-account"
+              className="text-sm text-white/50 hover:text-primary transition-colors whitespace-nowrap"
+            >
+              Delete Account
+            </Link>
           </div>
         </div>
       </div>

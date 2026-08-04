@@ -156,7 +156,7 @@ const OnboardingDashboard = () => {
               {!playIntro ? (
                 <>
                   <img 
-                    src="https://img.youtube.com/vi/5eyEaq6Q0eA/maxresdefault.jpg" 
+                    src="https://img.youtube.com/vi/G7vJfzM_Giw/maxresdefault.jpg" 
                     alt="Wapzio Intro Thumbnail" 
                     className="w-full h-full absolute top-0 left-0 object-cover cursor-pointer opacity-70 transition-opacity group-hover:opacity-90"
                     onClick={() => setPlayIntro(true)}
@@ -171,7 +171,7 @@ const OnboardingDashboard = () => {
               ) : (
                 <iframe
                   className="w-full h-full absolute top-0 left-0 border-none outline-none"
-                  src="https://www.youtube.com/embed/5eyEaq6Q0eA?autoplay=1&mute=0&rel=0&modestbranding=1"
+                  src="https://www.youtube.com/embed/G7vJfzM_Giw?autoplay=1&mute=0&rel=0&modestbranding=1"
                   title="Wapzio Intro"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
@@ -247,7 +247,7 @@ const OnboardingDashboard = () => {
                 {!playWalkthrough ? (
                   <>
                     <img 
-                      src="https://img.youtube.com/vi/xgd4VXCtvpM/maxresdefault.jpg" 
+                      src="https://img.youtube.com/vi/0CEs3KOfBGU/maxresdefault.jpg" 
                       alt="Wapzio Walkthrough Thumbnail" 
                       className="w-full h-full absolute top-0 left-0 object-cover cursor-pointer opacity-70 transition-opacity group-hover:opacity-90"
                       onClick={() => setPlayWalkthrough(true)}
@@ -262,7 +262,7 @@ const OnboardingDashboard = () => {
                 ) : (
                   <iframe
                     className="w-full h-full absolute top-0 left-0 border-none outline-none"
-                    src="https://www.youtube.com/embed/xgd4VXCtvpM?autoplay=1&mute=0&rel=0&modestbranding=1"
+                    src="https://www.youtube.com/embed/0CEs3KOfBGU?autoplay=1&mute=0&rel=0&modestbranding=1"
                     title={t("onb_walkthrough_title", "Platform Walkthrough")}
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowFullScreen
