@@ -125,11 +125,6 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
               </div>
             </div>
 
-            {videoUrl ? (
-              <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-(--card-border-color) aspect-video">
-                <iframe src={videoUrl} title="WhatsApp Business API tutorial" className="w-full h-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
-              </div>
-            ) : (
               <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-(--card-border-color) aspect-video bg-black flex items-center justify-center relative group">
                 {!playWabaVideo ? (
                   <>
@@ -156,7 +151,6 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
                   ></iframe>
                 )}
               </div>
-            )}
           </div>
 
           <div className="bg-slate-50 dark:bg-(--card-color) p-4 flex flex-col sm:flex-row justify-end gap-3 border-t border-slate-100 dark:border-(--card-border-color)">
