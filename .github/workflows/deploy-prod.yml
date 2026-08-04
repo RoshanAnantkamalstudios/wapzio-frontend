@@ -86,7 +86,6 @@ jobs:
             # `pm2 start` all lose it, Next falls back to 3000, nginx keeps proxying
             # to 3002, and wapzio.com goes dark.
             pm2 restart wapzio
-            sleep 8
 
             # nginx proxy_cache stores whole HTML pages keyed by URL. A page cached from
             # the previous build points at chunk filenames this build no longer emits.
@@ -95,9 +94,19 @@ jobs:
               echo "nginx cache purged for 127.0.0.1:3002"
             fi
 
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3002/ || echo 000)
+            # Poll rather than sleeping a fixed amount — Next needs a moment to bind 3002.
+            CODE=000
+            for i in $(seq 1 40); do
+              sleep 3
+              CODE=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3002/ || true)
+              if [ "$CODE" = "200" ]; then
+                echo "Up after $((i * 3))s"
+                break
+              fi
+            done
+
             if [ "$CODE" != "200" ]; then
-              echo "New build returned $CODE — rolling back"
+              echo "New build returned $CODE after 120s — rolling back"
               rm -rf .next
               mv .next-prev .next
               pm2 restart wapzio
