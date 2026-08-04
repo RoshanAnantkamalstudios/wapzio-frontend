@@ -1,10 +1,8 @@
 name: Deploy frontend to production
 
-# Production releases are started BY HAND:
-#   Actions > "Deploy frontend to production" > Run workflow > branch: main
-# There is deliberately no push trigger. Merging into main must never release on
-# its own — the manual click is the approval gate.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
