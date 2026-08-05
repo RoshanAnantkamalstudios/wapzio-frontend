@@ -11,9 +11,10 @@ export type WabaApiStatus = "pending" | "live" | "expired";
  * Single source of truth for "is this workspace's WhatsApp connected, and how".
  *
  * The dashboard flips between the onboarding view and the full analytics view
- * based on `isEmbeddedConnected` — only a Meta Embedded Signup connection counts
- * as fully onboarded. QR / manual connections stay on the onboarding view.
- * Relax the dashboard gate by switching it to `isConnected` if that changes.
+ * based on `isConnected` — any working connection (Embedded Signup, manual
+ * Cloud API, live QR session) counts, since owners of purchased numbers
+ * connect manually. `isEmbeddedConnected` remains for callers that need to
+ * know the connection came through Meta Embedded Signup specifically.
  */
 export const useWabaConnection = () => {
   const { selectedWorkspace } = useAppSelector((state: any) => state.workspace);

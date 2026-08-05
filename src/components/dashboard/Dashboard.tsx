@@ -10,10 +10,12 @@ import ConnectedDashboard from "./ConnectedDashboard";
 import OnboardingDashboard from "./OnboardingDashboard";
 
 const Dashboard = () => {
-  // Gate: the full analytics dashboard needs a completed Meta Embedded Signup
-  // AND all four go-live steps settled (apply, verification, agreement, plan/trial).
+  // Gate: the full analytics dashboard needs a working WhatsApp connection —
+  // Embedded Signup, manual Cloud API credentials, or a live QR session all
+  // count, since owners of purchased numbers connect manually — AND all four
+  // go-live steps settled (apply, verification, agreement, plan/trial).
   // Anything less keeps the user on the onboarding view with the setup stepper.
-  const { isEmbeddedConnected } = useWabaConnection();
+  const { isConnected } = useWabaConnection();
   const { allDone, isLoading } = useOnboardingSteps();
   const { user } = useAppSelector((state) => state.auth);
 
@@ -31,7 +33,7 @@ const Dashboard = () => {
     }
   }, [user]);
 
-  if (isEmbeddedConnected && isLoading) {
+  if (isConnected && isLoading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -39,7 +41,7 @@ const Dashboard = () => {
     );
   }
 
-  return isEmbeddedConnected && allDone ? <ConnectedDashboard /> : <OnboardingDashboard />;
+  return isConnected && allDone ? <ConnectedDashboard /> : <OnboardingDashboard />;
 };
 
 export default Dashboard;
