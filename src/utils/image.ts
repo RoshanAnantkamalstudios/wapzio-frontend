@@ -5,7 +5,15 @@ import { getUrlWithBasePath } from "./index";
 export const isAbsoluteUrl = (url: string): boolean => {
   return /^(https?:|data:|\/\/|blob:)/i.test(url);
 };
- 
+
+/** Path portion of an absolute URL, without parsing (this also runs server-side,
+ *  where there is no window.location to resolve protocol-relative URLs against). */
+const pathnameOf = (url: string): string => {
+  const withoutScheme = url.replace(/^(https?:)?\/\//i, "");
+  const firstSlash = withoutScheme.indexOf("/");
+  return firstSlash === -1 ? "/" : withoutScheme.slice(firstSlash);
+};
+
 export const getResolvedImageUrl = (src: any, fallbackSrc?: string): string => {
   const defaultPlaceholder = `${ImagePath}/default3.png`;
 
@@ -36,7 +44,12 @@ export const getResolvedImageUrl = (src: any, fallbackSrc?: string): string => {
       }
 
       if (isAbsoluteUrl(sourceString)) {
-        if (sourceString.includes("/uploads/") && !sourceString.includes("amazonaws.com")) {
+        // Repoints absolute URLs left over from another environment
+        // (https://old-host/uploads/...) at the current storage host. Matched on
+        // the path START, not anywhere in the string: backend media URLs are
+        // /media/<key> where the key itself contains "uploads/whatsapp/image/",
+        // and a substring match rewrote those into a local-disk path that 404s.
+        if (pathnameOf(sourceString).startsWith("/uploads/")) {
           const storageUrl = ImageBaseUrl || API_BASE_URL || "";
           const baseUrl = storageUrl.endsWith("/") ? storageUrl : `${storageUrl}/`;
           const uploadPath = sourceString.substring(sourceString.indexOf("/uploads/"));
