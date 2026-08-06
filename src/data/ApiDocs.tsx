@@ -81,6 +81,31 @@ export const API_DOCS: ApiSection[] = [
         },
       },
       {
+        title: "Send OTP / Authentication Template",
+        description:
+          "Authentication templates need the code in the body and repeated as the button parameter. Send `code` and the server builds both — you do not need `components`. Omitting it returns 422 MISSING_OTP_CODE.",
+        method: "POST",
+        path: "/api/wapzio/sendtemplatemessage",
+        contentType: "application/json",
+        payload: {
+          token: "YOUR_API_KEY",
+          phone: "919876543210",
+          template_name: "testing_temp",
+          template_language: "en_US",
+          code: "483920",
+        },
+        fields: [
+          { name: "code", type: "string", required: true, description: "The one-time code. Required for AUTHENTICATION templates; ignored for other categories." },
+        ],
+        response: {
+          status: "success",
+          success: true,
+          message: "Template message sent successfully",
+          message_id: "64a1b2c3d4e5f6789abcdef9",
+          message_wamid: "wamid.HBgM...",
+        },
+      },
+      {
         title: "Send Session Message",
         description:
           "Free text, media or buttons. Only works inside the 24-hour window that opens when the contact messages you. Outside it you get a 409 telling you to use a template instead.",
