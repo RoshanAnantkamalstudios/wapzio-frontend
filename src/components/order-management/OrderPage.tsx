@@ -10,7 +10,7 @@ import ConfirmModal from "@/src/shared/ConfirmModal";
 import { DataTable } from "@/src/shared/DataTable";
 import { Column } from "@/src/types/shared";
 import { format } from "date-fns";
-import { Edit3, Eye, MessageSquareCode, CreditCard } from "lucide-react";
+import { Edit3, Eye, MessageSquareCode, CreditCard, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -30,6 +30,7 @@ const OrderPage = () => {
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [rowDeleteId, setRowDeleteId] = useState<string | null>(null);
   const { is_demo_mode } = useAppSelector((state) => state.setting);
   const [sortBy, setSortBy] = useState("created_at");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
@@ -59,7 +60,7 @@ const OrderPage = () => {
         toast.success(res.message || "Payment link sent successfully");
       }
     } catch (error: any) {
-      toast.error(error?.data?.error || error?.data?.message || "Failed to send payment link");
+      toast.error(error?.data?.details || error?.data?.error || error?.data?.message || "Failed to send payment link");
     }
   };
 
@@ -69,16 +70,23 @@ const OrderPage = () => {
   }, []);
 
   const handleDelete = async () => {
+    const ids = rowDeleteId ? [rowDeleteId] : selectedIds;
     try {
-      const res = await bulkDelete({ ids: selectedIds }).unwrap();
+      const res = await bulkDelete({ ids }).unwrap();
       if (res.success) {
         toast.success(res.message || t("orders_deleted_success"));
-        setSelectedIds([]);
+        setSelectedIds((prev) => prev.filter((id) => !ids.includes(id)));
+        setRowDeleteId(null);
         setIsDeleteModalOpen(false);
       }
     } catch (error: any) {
       toast.error(error?.data?.message || t("orders_delete_failed"));
     }
+  };
+
+  const handleRowDelete = (orderId: string) => {
+    setRowDeleteId(orderId);
+    setIsDeleteModalOpen(true);
   };
 
   const handleViewItems = (order: Order) => {
@@ -113,10 +121,13 @@ const OrderPage = () => {
     {
       header: t("order_id_label"),
       sortable: true,
-      sortKey: "wa_order_id",
+      sortKey: "_id",
       accessorKey: "wa_order_id",
       copyable: true,
-      cell: (row) => row.wa_order_id || "N/A",
+      copyField: "_id",
+      // Meta's order webhooks carry no order id, so wa_order_id is almost
+      // always null — fall back to a short form of our own id.
+      cell: (row) => row.wa_order_id || (row._id ? `#${row._id.slice(-8).toUpperCase()}` : "N/A"),
     },
     {
       header: t("customer_label"),
@@ -251,6 +262,18 @@ const OrderPage = () => {
               </Button>
             </Can>
           )}
+          <Can permission="delete.ecommerce_orders">
+            <Button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleRowDelete(row._id);
+              }}
+              className="w-10 h-10 flex items-center justify-center p-2 rounded-lg bg-rose-500/8 dark:bg-rose-500/15 hover:bg-rose-500/15 dark:hover:bg-rose-500/25 text-rose-600 dark:text-rose-500 transition-all group"
+              title={t("delete") || "Delete"}
+            >
+              <Trash2 size={16} className="group-hover:scale-110 transition-transform" />
+            </Button>
+          </Can>
         </div>
       ),
     },
@@ -284,7 +307,7 @@ const OrderPage = () => {
 
       <UpdateStatusModal isOpen={isStatusModalOpen} onClose={() => setIsStatusModalOpen(false)} orderId={statusOrderId} currentStatus={statusOrderCurrentStatus} />
 
-      <ConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={handleDelete} title={t("delete_orders_title")} subtitle={t("delete_orders_desc", { count: selectedIds.length })} confirmText={t("delete")} isLoading={isDeleting} variant="danger" />
+      <ConfirmModal isOpen={isDeleteModalOpen} onClose={() => { setIsDeleteModalOpen(false); setRowDeleteId(null); }} onConfirm={handleDelete} title={t("delete_orders_title")} subtitle={t("delete_orders_desc", { count: rowDeleteId ? 1 : selectedIds.length })} confirmText={t("delete")} isLoading={isDeleting} variant="danger" />
     </div>
   );
 };
