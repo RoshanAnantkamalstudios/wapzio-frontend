@@ -5,6 +5,7 @@ import { cn } from "@/src/lib/utils";
 import { IntegrationToolsSidebarData } from "@/src/types/integrationTools";
 import {
   Code2,
+  Download,
   FileText,
   LayoutDashboard,
   MessageSquare,
@@ -65,6 +66,12 @@ const IntegrationToolsSidebar: React.FC<IntegrationToolsSidebarData> = ({
       title: t("api_keys"),
       desc: t("api_keys_desc"),
       icon: <LayoutDashboard size={20} />,
+    },
+    {
+      id: "postman",
+      title: t("postman_collection", "Postman Collection"),
+      desc: t("postman_collection_desc", "Download a ready-to-run API collection"),
+      icon: <Download size={20} />,
     },
   ];
 

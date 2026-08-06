@@ -34,6 +34,14 @@ export const apiKeyApi = baseApi
         }),
         invalidatesTags: ["ApiKeys"],
       }),
+      // Returns a file, not JSON — the component turns the blob into a download.
+      downloadPostmanCollection: builder.mutation<Blob, { type: "collection" | "environment" }>({
+        query: ({ type }) => ({
+          url: "/developer/api-keys/postman-collection",
+          params: { type },
+          responseHandler: (response) => response.blob(),
+        }),
+      }),
       deleteApiKey: builder.mutation<GenericResponse, { ids: string[] }>({
         query: (data) => ({
           url: "/developer/api-keys/delete",
@@ -49,4 +57,5 @@ export const {
   useGetApiKeysQuery,
   useCreateApiKeyMutation,
   useDeleteApiKeyMutation,
+  useDownloadPostmanCollectionMutation,
 } = apiKeyApi;
