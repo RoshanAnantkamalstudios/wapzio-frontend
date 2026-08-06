@@ -1,15 +1,17 @@
 import Link from "next/link";
 import React from "react";
+import { ROUTES } from "@/src/constants";
 
 // Shared between the landing footer and the auth screens. These pages are intentionally
 // reachable without a session — payment gateways and app stores both require the policy and
 // account-deletion pages to be publicly linked, so a signed-out visitor must be able to find them.
+// The paths also have to appear in GUEST_ALLOWED_PATHS or src/proxy.ts bounces them to /landing.
 export const LEGAL_LINKS = [
-  { href: "/terms-and-conditions", label: "Terms and Conditions" },
-  { href: "/privacy-policy", label: "Privacy" },
-  { href: "/refund-policy", label: "Refund" },
-  { href: "/cookie-policy", label: "Cookies" },
-  { href: "/delete-account", label: "Delete Account" },
+  { href: ROUTES.Terms, label: "Terms and Conditions" },
+  { href: ROUTES.Privacy, label: "Privacy" },
+  { href: ROUTES.Refund, label: "Refund" },
+  { href: ROUTES.Cookies, label: "Cookies" },
+  { href: ROUTES.DeleteAccount, label: "Delete Account" },
 ];
 
 type Tone = "dark" | "light";

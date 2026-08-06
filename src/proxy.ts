@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { ROUTES } from "./constants";
+import { GUEST_ALLOWED_PATHS, ROUTES } from "./constants";
 import { getUrlWithBasePath } from "./utils";
 
 export async function proxy(req: NextRequest) {
@@ -30,15 +30,9 @@ export async function proxy(req: NextRequest) {
     );
   }
 
-  const isGuestAllowed =
-    pathname.startsWith(ROUTES.Landing) ||
-    pathname.startsWith("/auth") ||
-    pathname.startsWith("/page") ||
-    pathname.startsWith("/product") ||
-    pathname.startsWith("/channel") ||
-    pathname.startsWith("/free-tools") ||
-    pathname.startsWith(ROUTES.PublicGuides) ||
-    pathname.startsWith(ROUTES.HelpCenter);
+  const isGuestAllowed = GUEST_ALLOWED_PATHS.some((path) =>
+    pathname === path || pathname.startsWith(`${path}/`)
+  );
 
   if (!isAuthenticated && !isGuestAllowed) {
     return NextResponse.redirect(

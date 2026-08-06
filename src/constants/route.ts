@@ -1,5 +1,10 @@
 export const ROUTES = {
   Landing: "/landing",
+  Terms: "/terms-and-conditions",
+  Privacy: "/privacy-policy",
+  Refund: "/refund-policy",
+  Cookies: "/cookie-policy",
+  DeleteAccount: "/delete-account",
   Workspace: "/workspace",
   Dashboard: "/dashboard",
   Login: "/auth/login",
@@ -99,6 +104,31 @@ export const ROUTES = {
   ShopifyProducts: "/shopify_products",
   HelpCenter: "/help_center",
 };
+
+// Paths a signed-out visitor may reach. `src/proxy.ts` redirects everything not listed here
+// to the landing page, so a public page missing from this list is unreachable no matter what
+// exists under src/app — that is how the legal pages ended up bouncing to /landing.
+// Matched with startsWith, so a prefix covers its children.
+export const GUEST_ALLOWED_PATHS: string[] = [
+  ROUTES.Landing,
+  "/auth",
+  "/page",
+  "/product",
+  "/channel",
+  "/free-tools",
+  ROUTES.PublicGuides,
+  ROUTES.HelpCenter,
+  // Legal / compliance pages. Payment gateways and app stores require these to be
+  // publicly reachable, and they are linked from the footer on every auth screen.
+  ROUTES.Terms,
+  ROUTES.Privacy,
+  ROUTES.Refund,
+  ROUTES.Cookies,
+  ROUTES.DeleteAccount,
+  // Signup aliases that redirect into /auth/register.
+  "/signup",
+  "/register",
+];
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 

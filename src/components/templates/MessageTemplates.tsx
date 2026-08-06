@@ -58,6 +58,7 @@ const MessageTemplates = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all-categories");
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
+  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
 
   const isWhatsApp = platform === "whatsapp";
 
@@ -217,6 +218,17 @@ const MessageTemplates = ({
         rightContent={
           <div className="flex items-center flex-col sm:flex-row gap-3">
             {WabaDisplay}
+            {/* Reachable here too: a WhatsApp-only account is redirected straight to
+                this page and never sees the channel selection screen. */}
+            <Button
+              variant="outline"
+              onClick={() => setIsSettingsModalOpen(true)}
+              title="Template Settings"
+              className="flex items-center gap-2.5 px-4.5 h-12 rounded-lg font-semibold bg-white dark:bg-(--card-color) border-slate-200 dark:border-(--card-border-color) text-slate-600 dark:text-gray-400 transition-all shadow-xs hover:bg-slate-50 dark:hover:bg-(--table-hover) text-sm"
+            >
+              <Settings2 className="w-5 h-5 text-slate-400 dark:text-amber-50" />
+              <span>Template Setting</span>
+            </Button>
             <Button variant="unstyled"
               onClick={() =>
                 router.push(
@@ -317,6 +329,11 @@ const MessageTemplates = ({
         onClose={() => setIsSyncModalOpen(false)}
         wabaId={wabaId}
         onSuccess={() => refetch()}
+      />
+
+      <TemplateSettingsModal
+        isOpen={isSettingsModalOpen}
+        onClose={() => setIsSettingsModalOpen(false)}
       />
     </div>
   );
