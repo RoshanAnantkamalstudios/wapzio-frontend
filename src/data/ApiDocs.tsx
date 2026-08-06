@@ -21,6 +21,199 @@ export interface ApiSection {
 
 export const API_DOCS: ApiSection[] = [
   {
+    id: "crm",
+    title: "CRM Integration API",
+    description:
+      "Send WhatsApp from your own CRM or website. The token goes in the request body as `token` (or as an x-api-key header). You never send a WABA id, phone number id or Meta access token — those stay on the server. Unknown numbers are added to your contacts automatically, so no pre-sync is needed.",
+    endpoints: [
+      {
+        title: "Send Template Message",
+        description:
+          "The main endpoint. Works at any time, including outside the 24-hour window, because approved templates are not restricted by it. `phone` is digits only with country code — no '+' and no spaces.",
+        method: "POST",
+        path: "/api/wapzio/sendtemplatemessage",
+        contentType: "application/json",
+        payload: {
+          token: "YOUR_API_KEY",
+          phone: "919876543210",
+          template_name: "lead_welcome",
+          template_language: "en",
+          components: [
+            { type: "body", parameters: [{ type: "text", text: "Rahul Patil" }] },
+          ],
+        },
+        fields: [
+          { name: "token", type: "string", required: true, description: "Your API key from the API Credentials tab." },
+          { name: "phone", type: "string", required: true, description: "Receiver number, digits only with country code." },
+          { name: "template_name", type: "string", required: true, description: "Name of an approved template on your account." },
+          { name: "template_language", type: "string", description: "Must match the template exactly (en, en_US, hi). Omit to match on name alone." },
+          { name: "components", type: "array", description: "Meta-shaped component array. Omit or send [] for templates with no variables." },
+          { name: "whatsapp_phone_number", type: "string", description: "Sender number. Optional — your primary number is used by default." },
+        ],
+        response: {
+          status: "success",
+          success: true,
+          message: "Template message sent successfully",
+          message_id: "64a1b2c3d4e5f6789abcdef9",
+          message_wamid: "wamid.HBgM...",
+        },
+      },
+      {
+        title: "Send Template with Image Header",
+        method: "POST",
+        path: "/api/wapzio/sendtemplatemessage",
+        contentType: "application/json",
+        payload: {
+          token: "YOUR_API_KEY",
+          phone: "919876543210",
+          template_name: "offer_promo",
+          template_language: "en",
+          components: [
+            { type: "header", parameters: [{ type: "image", image: { link: "https://example.com/banner.jpg" } }] },
+            { type: "body", parameters: [{ type: "text", text: "Rahul Patil" }, { type: "text", text: "20%" }] },
+          ],
+        },
+        response: {
+          status: "success",
+          success: true,
+          message_id: "64a1b2c3d4e5f6789abcdef9",
+          message_wamid: "wamid.HBgM...",
+        },
+      },
+      {
+        title: "Send Session Message",
+        description:
+          "Free text, media or buttons. Only works inside the 24-hour window that opens when the contact messages you. Outside it you get a 409 telling you to use a template instead.",
+        method: "POST",
+        path: "/api/wapzio/sendmessage",
+        contentType: "application/json",
+        payload: {
+          token: "YOUR_API_KEY",
+          phone: "919876543210",
+          message: "Your order has been dispatched.",
+        },
+        fields: [
+          { name: "token", type: "string", required: true, description: "Your API key." },
+          { name: "phone", type: "string", required: true, description: "Receiver number, digits only with country code." },
+          { name: "message", type: "string", description: "Text body, or the caption when image is used." },
+          { name: "image", type: "string", description: "Public URL of the media to send." },
+          { name: "buttons", type: "array", description: "Up to 3 reply buttons: [{ id, title }]." },
+        ],
+        response: {
+          status: "success",
+          success: true,
+          message: "Message sent successfully",
+          message_id: "64a1b2c3d4e5f6789abcdef9",
+          message_wamid: "wamid.HBgM...",
+        },
+      },
+      {
+        title: "Send Buttons",
+        method: "POST",
+        path: "/api/wapzio/sendmessage",
+        contentType: "application/json",
+        payload: {
+          token: "YOUR_API_KEY",
+          phone: "919876543210",
+          message: "Do you want to confirm this booking?",
+          buttons: [
+            { id: "yes", title: "Confirm" },
+            { id: "no", title: "Cancel" },
+          ],
+        },
+        response: { status: "success", success: true, message_id: "64a1b2c3d4e5f6789abcdef9" },
+      },
+      {
+        title: "List Templates",
+        description: "Approved templates on your account, with their languages and variables.",
+        method: "POST",
+        path: "/api/wapzio/getTemplates",
+        contentType: "application/json",
+        payload: { token: "YOUR_API_KEY" },
+        response: {
+          status: "success",
+          success: true,
+          count: 2,
+          data: [
+            { name: "lead_welcome", language: "en", category: "MARKETING", status: "approved" },
+            { name: "otp_login", language: "en_US", category: "AUTHENTICATION", status: "approved" },
+          ],
+        },
+      },
+      {
+        title: "List Contacts",
+        method: "POST",
+        path: "/api/wapzio/getContacts",
+        contentType: "application/json",
+        payload: { token: "YOUR_API_KEY", page: 1, limit: 25, search: "rahul" },
+        response: {
+          status: "success",
+          success: true,
+          data: [{ name: "Rahul Patil", phone_number: "919876543210", status: "lead" }],
+          pagination: { page: 1, limit: 25, total: 1, pages: 1 },
+        },
+      },
+      {
+        title: "Get Single Contact",
+        method: "POST",
+        path: "/api/wapzio/getSingleContact",
+        contentType: "application/json",
+        payload: { token: "YOUR_API_KEY", phone: "919876543210" },
+        response: {
+          status: "success",
+          success: true,
+          data: { name: "Rahul Patil", phone_number: "919876543210" },
+        },
+      },
+      {
+        title: "Create Contact",
+        method: "POST",
+        path: "/api/wapzio/makeContact",
+        contentType: "application/json",
+        payload: {
+          token: "YOUR_API_KEY",
+          phone: "919876543210",
+          name: "Rahul Patil",
+          email: "rahul@example.com",
+        },
+        response: {
+          status: "success",
+          success: true,
+          message: "Contact created",
+          created: true,
+        },
+      },
+      {
+        title: "Update Contact",
+        method: "POST",
+        path: "/api/wapzio/updateContact",
+        contentType: "application/json",
+        payload: {
+          token: "YOUR_API_KEY",
+          phone: "919876543210",
+          name: "Rahul P.",
+          status: "customer",
+          custom_fields: { city: "Nashik" },
+        },
+        response: { status: "success", success: true, message: "Contact updated" },
+      },
+      {
+        title: "Error Responses",
+        description:
+          "Every failure returns a real HTTP status code — check the status, not just the body. 401 invalid or revoked token, 402 plan does not include the REST API, 404 template or contact not found, 409 the 24-hour window is closed, 422 bad request body, 429 rate limit (60 requests/minute per key), 502 WhatsApp rejected the send.",
+        method: "POST",
+        path: "/api/wapzio/sendtemplatemessage",
+        contentType: "application/json",
+        response: {
+          status: "error",
+          success: false,
+          message: 'Template "lead_welcome" (en) not found for this account.',
+          code: "TEMPLATE_NOT_FOUND",
+        },
+      },
+    ],
+  },
+  {
     id: "conversational",
     title: "Interactive Messaging API",
     description: "Deliver engaging messages to your contacts",
@@ -198,7 +391,7 @@ export const API_DOCS: ApiSection[] = [
       {
         title: "Simple Template",
         method: "POST",
-        path: "/api/templates/create",
+        path: "/api/template/create",
         contentType: "application/json",
         payload: {
           waba_id: "1248119146671221",
@@ -217,7 +410,7 @@ export const API_DOCS: ApiSection[] = [
       {
         title: "Template with Variables",
         method: "POST",
-        path: "/api/templates/create",
+        path: "/api/template/create",
         contentType: "application/json",
         payload: {
           waba_id: "1248119146671221",
@@ -243,7 +436,7 @@ export const API_DOCS: ApiSection[] = [
       {
         title: "OTP / Authentication Template",
         method: "POST",
-        path: "/api/templates/create",
+        path: "/api/template/create",
         contentType: "application/json",
         payload: {
           waba_id: "1248119146671221",
@@ -266,7 +459,7 @@ export const API_DOCS: ApiSection[] = [
       {
         title: "Template with Quick Reply Buttons",
         method: "POST",
-        path: "/api/templates/create",
+        path: "/api/template/create",
         contentType: "application/json",
         payload: {
           waba_id: "1248119146671221",
@@ -289,7 +482,7 @@ export const API_DOCS: ApiSection[] = [
       {
         title: "Template with CTA Buttons",
         method: "POST",
-        path: "/api/templates/create",
+        path: "/api/template/create",
         contentType: "application/json",
         payload: {
           waba_id: "1248119146671221",
@@ -311,7 +504,7 @@ export const API_DOCS: ApiSection[] = [
       {
         title: "Template with Coupon Code",
         method: "POST",
-        path: "/api/templates/create",
+        path: "/api/template/create",
         contentType: "application/json",
         payload: {
           waba_id: "1248119146671221",
@@ -332,7 +525,7 @@ export const API_DOCS: ApiSection[] = [
       {
         title: "Limited Time Offer Template",
         method: "POST",
-        path: "/api/templates/create",
+        path: "/api/template/create",
         contentType: "application/json",
         payload: {
           waba_id: "1248119146671221",
@@ -353,7 +546,7 @@ export const API_DOCS: ApiSection[] = [
       {
         title: "Template with Catalog Button",
         method: "POST",
-        path: "/api/templates/create",
+        path: "/api/template/create",
         contentType: "application/json",
         payload: {
           waba_id: "1248119146671221",
@@ -374,7 +567,7 @@ export const API_DOCS: ApiSection[] = [
       {
         title: "Template with Call Permission",
         method: "POST",
-        path: "/api/templates/create",
+        path: "/api/template/create",
         contentType: "application/json",
         payload: {
           waba_id: "1248119146671221",
@@ -393,7 +586,7 @@ export const API_DOCS: ApiSection[] = [
       {
         title: "Carousel Template",
         method: "POST",
-        path: "/api/templates/create",
+        path: "/api/template/create",
         contentType: "application/json",
         payload: {
           waba_id: "1248119146671221",

@@ -8,6 +8,7 @@ import {
   FileText,
   LayoutDashboard,
   MessageSquare,
+  Plug,
   Send,
   Settings,
   Terminal,
@@ -23,6 +24,12 @@ const IntegrationToolsSidebar: React.FC<IntegrationToolsSidebarData> = ({
   const { t } = useTranslation();
 
   const menuItems = [
+    {
+      id: "crm",
+      title: t("crm_api", "CRM Integration API"),
+      desc: t("crm_api_desc", "Send WhatsApp from your own CRM"),
+      icon: <Plug size={20} />,
+    },
     {
       id: "conversational",
       title: t("conversational_api"),
