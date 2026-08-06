@@ -9,7 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/src/elements/ui/dialog";
+import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
+import { Switch } from "@/src/elements/ui/switch";
 import { Textarea } from "@/src/elements/ui/textarea";
 import {
   useGetUserSettingsQuery,
@@ -225,6 +227,196 @@ export const TemplateSettingsModal = ({
                     opt-in keywords.
                   </p>
                 </div>
+              </div>
+
+              <div className="space-y-4 pt-6 border-t border-slate-200 dark:border-(--card-border-color)">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <Label className="text-sm font-bold text-slate-700 dark:text-gray-300">
+                      In-chat Marketing Consent Prompt
+                    </Label>
+                    <p className="text-[10px] text-slate-400 font-medium leading-tight mt-1">
+                      Asks a first-time customer, with Yes/No buttons, whether
+                      they agree to receive marketing messages — the opt-in
+                      wording Meta expects. Off by default.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={formData.whatsapp_optin_prompt_enabled ?? false}
+                    onCheckedChange={(checked) =>
+                      setFormData({
+                        ...formData,
+                        whatsapp_optin_prompt_enabled: checked,
+                      })
+                    }
+                  />
+                </div>
+
+                {formData.whatsapp_optin_prompt_enabled && (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="text-sm font-bold text-slate-700 dark:text-gray-300">
+                        Consent Message
+                      </Label>
+                      <Textarea
+                        value={formData.whatsapp_optin_prompt_message || ""}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            whatsapp_optin_prompt_message: e.target.value,
+                          })
+                        }
+                        placeholder="Message asking the customer to opt in..."
+                        className="min-h-32 bg-slate-50 dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color) focus:border-primary transition-all rounded-lg text-sm resize-none"
+                      />
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {[
+                          "{contact_name}",
+                          "{business_name}",
+                          "{optout_keywords}",
+                          "{optin_keywords}",
+                          "{privacy_url}",
+                        ].map((tag) => (
+                          <Badge
+                            key={tag}
+                            variant="secondary"
+                            className="text-[10px] font-mono cursor-pointer hover:bg-primary/10"
+                            onClick={() =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                whatsapp_optin_prompt_message:
+                                  (prev.whatsapp_optin_prompt_message || "") +
+                                  tag,
+                              }))
+                            }
+                          >
+                            {tag}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-sm font-bold text-slate-700 dark:text-gray-300">
+                        Privacy Policy URL
+                      </Label>
+                      <Input
+                        value={formData.whatsapp_optin_privacy_url || ""}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            whatsapp_optin_privacy_url: e.target.value,
+                          })
+                        }
+                        placeholder="https://yourbusiness.com/privacy-policy"
+                        className="bg-slate-50 dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color) focus:border-primary transition-all rounded-lg text-sm"
+                      />
+                      <p className="text-[10px] text-slate-400 font-medium leading-tight">
+                        Replaces {"{privacy_url}"} in the message. Leave blank to
+                        use the platform privacy policy page.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <Label className="text-sm font-bold text-slate-700 dark:text-gray-300">
+                          &quot;Agree&quot; Button Label
+                        </Label>
+                        <Input
+                          value={formData.whatsapp_optin_button_yes || ""}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              whatsapp_optin_button_yes: e.target.value,
+                            })
+                          }
+                          maxLength={20}
+                          placeholder="Yes"
+                          className="bg-slate-50 dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color) focus:border-primary transition-all rounded-lg text-sm"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-bold text-slate-700 dark:text-gray-300">
+                          &quot;Decline&quot; Button Label
+                        </Label>
+                        <Input
+                          value={formData.whatsapp_optin_button_no || ""}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              whatsapp_optin_button_no: e.target.value,
+                            })
+                          }
+                          maxLength={20}
+                          placeholder="No"
+                          className="bg-slate-50 dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color) focus:border-primary transition-all rounded-lg text-sm"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-slate-400 font-medium leading-tight">
+                      WhatsApp allows a maximum of 20 characters per button
+                      label.
+                    </p>
+
+                    <div className="space-y-2">
+                      <Label className="text-sm font-bold text-slate-700 dark:text-gray-300">
+                        Reply After &quot;Agree&quot;
+                      </Label>
+                      <Textarea
+                        value={formData.whatsapp_optin_confirm_message || ""}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            whatsapp_optin_confirm_message: e.target.value,
+                          })
+                        }
+                        placeholder="Message sent when the customer agrees..."
+                        className="min-h-24 bg-slate-50 dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color) focus:border-primary transition-all rounded-lg text-sm resize-none"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-sm font-bold text-slate-700 dark:text-gray-300">
+                        Reply After &quot;Decline&quot;
+                      </Label>
+                      <Textarea
+                        value={formData.whatsapp_optin_decline_message || ""}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            whatsapp_optin_decline_message: e.target.value,
+                          })
+                        }
+                        placeholder="Message sent when the customer declines..."
+                        className="min-h-24 bg-slate-50 dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color) focus:border-primary transition-all rounded-lg text-sm resize-none"
+                      />
+                    </div>
+
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <Label className="text-sm font-bold text-slate-700 dark:text-gray-300">
+                          Pause Chatbot For The Consent Message
+                        </Label>
+                        <p className="text-[10px] text-slate-400 font-medium leading-tight mt-1">
+                          Keeps the customer from receiving the consent prompt
+                          and a chatbot greeting at the same time. Applies only
+                          to that one message.
+                        </p>
+                      </div>
+                      <Switch
+                        checked={
+                          formData.whatsapp_optin_prompt_skip_automation ?? true
+                        }
+                        onCheckedChange={(checked) =>
+                          setFormData({
+                            ...formData,
+                            whatsapp_optin_prompt_skip_automation: checked,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           )}

@@ -175,6 +175,14 @@ export interface AISettings {
   whatsapp_optin_keyword?: string[];
   whatsapp_unsubscribe_message?: string;
   whatsapp_resubscribe_message?: string;
+  whatsapp_optin_prompt_enabled?: boolean;
+  whatsapp_optin_prompt_message?: string;
+  whatsapp_optin_privacy_url?: string;
+  whatsapp_optin_button_yes?: string;
+  whatsapp_optin_button_no?: string;
+  whatsapp_optin_confirm_message?: string;
+  whatsapp_optin_decline_message?: string;
+  whatsapp_optin_prompt_skip_automation?: boolean;
   catalog_payment_link_enabled?: boolean;
   catalog_payment_link_automatic?: boolean;
   catalog_payment_link_gateway?: string | null;

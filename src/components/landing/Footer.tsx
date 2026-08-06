@@ -14,6 +14,7 @@ import { useGetPublicGuidesQuery } from "@/src/redux/api/guideApi";
 import { FOOTEROPTIONS } from "@/src/data";
 import { Button } from "@/src/elements/ui/button";
 import { useTranslation } from "react-i18next";
+import LegalLinks from "@/src/components/shared/LegalLinks";
 
 const Footer: React.FC<FooterProps> = ({ data }) => {
   const { t } = useTranslation();
@@ -238,40 +239,7 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
                 <span className="text-white/20">|</span>
               </React.Fragment>
             ))}
-            <Link
-              href="/terms-and-conditions"
-              className="text-sm text-white/50 hover:text-primary transition-colors whitespace-nowrap"
-            >
-              Terms and Conditions
-            </Link>
-            <span className="text-white/20">|</span>
-            <Link
-              href="/privacy-policy"
-              className="text-sm text-white/50 hover:text-primary transition-colors whitespace-nowrap"
-            >
-              Privacy
-            </Link>
-            <span className="text-white/20">|</span>
-            <Link
-              href="/refund-policy"
-              className="text-sm text-white/50 hover:text-primary transition-colors whitespace-nowrap"
-            >
-              Refund
-            </Link>
-            <span className="text-white/20">|</span>
-            <Link
-              href="/cookie-policy"
-              className="text-sm text-white/50 hover:text-primary transition-colors whitespace-nowrap"
-            >
-              Cookies
-            </Link>
-            <span className="text-white/20">|</span>
-            <Link
-              href="/delete-account"
-              className="text-sm text-white/50 hover:text-primary transition-colors whitespace-nowrap"
-            >
-              Delete Account
-            </Link>
+            <LegalLinks tone="dark" />
           </div>
         </div>
       </div>

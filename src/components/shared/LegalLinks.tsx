@@ -1,0 +1,53 @@
+import Link from "next/link";
+import React from "react";
+
+// Shared between the landing footer and the auth screens. These pages are intentionally
+// reachable without a session — payment gateways and app stores both require the policy and
+// account-deletion pages to be publicly linked, so a signed-out visitor must be able to find them.
+export const LEGAL_LINKS = [
+  { href: "/terms-and-conditions", label: "Terms and Conditions" },
+  { href: "/privacy-policy", label: "Privacy" },
+  { href: "/refund-policy", label: "Refund" },
+  { href: "/cookie-policy", label: "Cookies" },
+  { href: "/delete-account", label: "Delete Account" },
+];
+
+type Tone = "dark" | "light";
+
+const TONE_CLASSES: Record<Tone, { link: string; divider: string }> = {
+  // on the dark landing footer
+  dark: { link: "text-white/50 hover:text-primary", divider: "text-white/20" },
+  // on the light auth screens
+  light: {
+    link: "text-slate-500 dark:text-gray-400 hover:text-primary",
+    divider: "text-slate-300 dark:text-gray-600",
+  },
+};
+
+const LegalLinks = ({
+  tone = "dark",
+  className = "",
+}: {
+  tone?: Tone;
+  className?: string;
+}) => {
+  const classes = TONE_CLASSES[tone];
+
+  return (
+    <div className={`flex flex-wrap items-center gap-3 ${className}`}>
+      {LEGAL_LINKS.map((link, index) => (
+        <React.Fragment key={link.href}>
+          {index > 0 && <span className={classes.divider}>|</span>}
+          <Link
+            href={link.href}
+            className={`text-sm transition-colors whitespace-nowrap ${classes.link}`}
+          >
+            {link.label}
+          </Link>
+        </React.Fragment>
+      ))}
+    </div>
+  );
+};
+
+export default LegalLinks;
