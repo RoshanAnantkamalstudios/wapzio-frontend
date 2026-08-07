@@ -5,11 +5,12 @@ import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
 import { Textarea } from "@/src/elements/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/elements/ui/select";
-import { ArrowLeft, Box, DollarSign, Image as ImageIcon, LayoutGrid, Loader2, Plus, X, Tag, Globe } from "lucide-react";
+import { ArrowLeft, Box, DollarSign, Image as ImageIcon, LayoutGrid, Loader2, Plus, X, Tag, Globe, ImagePlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Product, ProductFormProps, ProductPayload } from "@/src/types/components/catalogue";
 import Image from "next/image";
+import ImagePickerModal from "./ImagePickerModal";
 
 const normalizeProductForForm = (data?: Partial<Product>) => {
   const base = {
@@ -80,6 +81,24 @@ const ProductForm = ({ initialData, onSubmit, isLoading, title }: ProductFormPro
     newUrls[index] = value;
     setFormData((prev) => ({ ...prev, image_urls: newUrls }));
   };
+
+  // null = closed, "primary" = hero image, a number = that secondary slot.
+  const [pickerTarget, setPickerTarget] = useState<"primary" | number | null>(null);
+
+  const applyPickedImage = (url: string) => {
+    if (pickerTarget === "primary") {
+      setFormData((prev) => ({ ...prev, image_url: url }));
+    } else if (typeof pickerTarget === "number") {
+      handleImageUrlChange(pickerTarget, url);
+    }
+  };
+
+  const pickerCurrentUrl =
+    pickerTarget === "primary"
+      ? formData.image_url
+      : typeof pickerTarget === "number"
+        ? (formData.image_urls || [])[pickerTarget]
+        : "";
 
   const addImageUrl = () => {
     setFormData((prev) => ({ ...prev, image_urls: [...(prev.image_urls || []), ""] }));
@@ -296,16 +315,27 @@ const ProductForm = ({ initialData, onSubmit, isLoading, title }: ProductFormPro
                   Primary Hero Image (Required)
                 </Label>
                 <div className="flex gap-4 flex-col sm:flex-row">
-                  <div className="h-20 w-20 min-w-20 rounded-lg overflow-hidden border-2 dark:border-none border-white bg-white shadow-sm">
+                  <button type="button" onClick={() => setPickerTarget("primary")} title="Upload, pick from Media Library, or paste a URL" className="h-20 w-20 min-w-20 rounded-lg overflow-hidden border-2 dark:border-none border-white bg-white shadow-sm relative group">
                     {formData.image_url ? (
-                      <Image src={formData.image_url} alt="Preview" className="h-full w-full object-cover" width={100} height={100} unoptimized />
+                      <>
+                        <Image src={formData.image_url} alt="Preview" className="h-full w-full object-cover" width={100} height={100} unoptimized />
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                          <ImagePlus size={20} />
+                        </span>
+                      </>
                     ) : (
-                      <div className="h-full w-full flex items-center justify-center text-slate-300">
-                        <ImageIcon size={24} />
+                      <div className="h-full w-full flex flex-col items-center justify-center gap-1 text-slate-300 group-hover:text-primary transition-colors">
+                        <ImagePlus size={22} />
                       </div>
                     )}
+                  </button>
+                  <div className="flex flex-1 gap-2 self-center">
+                    <Input id="image_url" name="image_url" value={formData.image_url} onChange={handleChange} required placeholder="Paste primary image URL here..." className="h-11 bg-white border-slate-200 rounded-lg flex-1" />
+                    <Button type="button" variant="outline" onClick={() => setPickerTarget("primary")} className="h-11 px-4 rounded-lg font-semibold border-slate-200 dark:border-(--card-border-color) shrink-0 gap-2">
+                      <ImagePlus size={16} />
+                      <span className="hidden sm:inline">Upload</span>
+                    </Button>
                   </div>
-                  <Input id="image_url" name="image_url" value={formData.image_url} onChange={handleChange} required placeholder="Paste primary image URL here..." className="h-11 bg-white border-slate-200 rounded-lg flex-1 self-center" />
                 </div>
               </div>
 
@@ -313,8 +343,16 @@ const ProductForm = ({ initialData, onSubmit, isLoading, title }: ProductFormPro
                 {(formData.image_urls || []).map((url: string, index: number) => (
                   <div key={index} className="relative group">
                     <Label className="text-[10px] font-bold text-slate-400 mb-1.5 block">Secondary Image {index + 1}</Label>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 items-center">
+                      {url ? (
+                        <button type="button" onClick={() => setPickerTarget(index)} className="h-10 w-10 shrink-0 rounded-lg overflow-hidden border border-slate-200 dark:border-(--card-border-color) bg-white">
+                          <Image src={url} alt={`Secondary ${index + 1}`} className="h-full w-full object-cover" width={40} height={40} unoptimized />
+                        </button>
+                      ) : null}
                       <Input value={url} onChange={(e) => handleImageUrlChange(index, e.target.value)} placeholder="Image URL..." className="h-10 bg-slate-50/50 dark:border-none border-slate-200 rounded-lg text-sm" />
+                      <Button type="button" variant="ghost" title="Upload, pick from Media Library, or paste a URL" className="p-0 h-10 w-10 text-slate-400 hover:text-primary hover:bg-primary/5 rounded-lg shrink-0" onClick={() => setPickerTarget(index)}>
+                        <ImagePlus size={16} />
+                      </Button>
                       {formData?.image_urls && formData?.image_urls?.length > 1 && (
                         <Button type="button" variant="ghost" className="p-0 h-10 w-10 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg shrink-0" onClick={() => removeImageUrl(index)}>
                           <X size={16} />
@@ -380,6 +418,13 @@ const ProductForm = ({ initialData, onSubmit, isLoading, title }: ProductFormPro
           </section>
         </div>
       </form>
+
+      <ImagePickerModal
+        isOpen={pickerTarget !== null}
+        onClose={() => setPickerTarget(null)}
+        onSelect={applyPickedImage}
+        currentUrl={pickerCurrentUrl}
+      />
     </div>
   );
 };

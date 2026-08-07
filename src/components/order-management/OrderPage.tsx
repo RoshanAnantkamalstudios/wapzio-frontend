@@ -149,9 +149,23 @@ const OrderPage = () => {
       sortable: true,
       sortKey: "total_price",
       cell: (row) => (
-        <span className="font-black text-primary">
-          {row?.total_price?.toFixed(2)} {row.currency || "INR"}
-        </span>
+        <div className="flex flex-col items-start">
+          <span className="font-black text-primary">
+            {row?.total_price?.toFixed(2)} {row.currency || "INR"}
+          </span>
+          {/* Quick peek at the line items without leaving the list — the full
+              breakdown lives on the order desk behind the eye button. */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleViewItems(row);
+            }}
+            className="text-[11px] font-semibold text-slate-400 underline-offset-2 hover:text-primary hover:underline"
+          >
+            {t("view_items_titles", { count: row.items?.length || 0 })}
+          </button>
+        </div>
       ),
     },
     {
@@ -224,13 +238,16 @@ const OrderPage = () => {
       cell: (row) => (
         <div className="flex items-center gap-2">
           <Can permission="view.ecommerce_orders">
+            {/* Opens the full order desk — customer, payment, shipping, items,
+                pricing and the 24h window. The old items-only modal is still
+                reachable from the item count in the Amount column. */}
             <Button
               onClick={(e) => {
                 e.stopPropagation();
-                handleViewItems(row);
+                router.push(`${ROUTES.Orders}/${row._id}`);
               }}
               className="w-10 h-10 flex items-center justify-center p-2 rounded-lg bg-primary/8 dark:bg-primary/15 hover:bg-primary/15 dark:hover:bg-primary/25 text-primary transition-all group"
-              title={t("view_items_titles", { count: row.items?.length || 0 })}
+              title={t("open_order_desk", "Open order details")}
             >
               <Eye size={16} className="group-hover:scale-110 transition-transform" />
             </Button>
