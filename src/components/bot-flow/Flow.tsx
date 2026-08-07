@@ -75,7 +75,7 @@ const FlowCanvas = () => {
   const [flowName, setFlowName] = useState("New Flow");
   const [forceValidation, setForceValidation] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const { screenToFlowPosition, setViewport } = useReactFlow();
+  const { screenToFlowPosition, setViewport, setCenter } = useReactFlow();
 
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const {
@@ -207,12 +207,8 @@ const FlowCanvas = () => {
     );
   }, [forceValidation, setNodes]);
 
-  const validateFlow = useCallback(() => {
-    if (nodes.length === 0) return false;
-    // Allow single node with no edges, or multiple nodes with edges
-    if (nodes.length > 1 && edges.length === 0) return false;
-
-    const allNodesValid = nodes.every((node) => {
+  const getInvalidNodes = useCallback(() => {
+    const isNodeValid = (node: any) => {
       if (node.data.nodeType === "trigger") {
         return (
           node.data.contactType &&
@@ -333,12 +329,27 @@ const FlowCanvas = () => {
         return !!node.data.appointment_config_id;
       }
       return true;
-    });
+    };
 
-    return allNodesValid;
+    if (nodes.length === 0) {
+      return [{ id: "", label: "Flow is empty - add at least one node" }];
+    }
+    // Allow single node with no edges, or multiple nodes with edges
+    if (nodes.length > 1 && edges.length === 0) {
+      return [{ id: "", label: "Nodes are not connected to each other" }];
+    }
+
+    return nodes
+      .filter((node) => !isNodeValid(node))
+      .map((node) => ({
+        id: node.id,
+        label: node.data?.label || node.data?.nodeType || "Node",
+      }));
   }, [nodes, edges]);
 
-  const isSaveDisabled = isCreating || isUpdating || !validateFlow();
+  // Only greyed out while a save is in flight. An incomplete flow still lets you click,
+  // so handleSave can say WHICH node is incomplete - a disabled button explains nothing.
+  const isSaveDisabled = isCreating || isUpdating;
 
   const restoreFlowFromData = useCallback(
     (flow: any) => {
@@ -1262,6 +1273,26 @@ const FlowCanvas = () => {
       }
 
       setForceValidation(true);
+
+      const invalidNodes = getInvalidNodes();
+      if (invalidNodes.length > 0) {
+        const shown = invalidNodes.slice(0, 3).map((n) => n.label).join(", ");
+        const rest =
+          invalidNodes.length > 3 ? ` and ${invalidNodes.length - 3} more` : "";
+        toast.error(
+          `Incomplete: ${shown}${rest}. Required fields are now marked in red.`,
+        );
+
+        // Several nodes can share a label, so jump to the first offender as well.
+        const target = nodes.find((n) => n.id === invalidNodes[0].id);
+        if (target) {
+          setCenter(target.position.x + 150, target.position.y + 150, {
+            zoom: 1,
+            duration: 600,
+          });
+        }
+        return;
+      }
 
       const unsavedFlow = getUnsavedFlowPayload();
 
