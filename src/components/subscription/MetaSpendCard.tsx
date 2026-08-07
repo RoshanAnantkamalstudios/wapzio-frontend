@@ -6,19 +6,37 @@ import {
   useGetSpendQuery,
   useRefreshSpendMutation,
 } from "@/src/redux/api/spendApi";
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { ExternalLink, KeyRound, Megaphone, RefreshCw, Wrench } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-const CATEGORY_LABELS: Record<string, string> = {
-  marketing: "Marketing",
-  utility: "Utility",
-  authentication: "Authentication",
-  authentication_international: "Authentication (Intl)",
-  service: "Service (free)",
-  referral_conversion: "Referral conversion",
-  unknown: "Other",
-};
+// GST applied on Meta's charges for Indian billing. Meta bills excl. tax;
+// the card shows base + GST + total per category so tenants see the real payable.
+const GST_PERCENT = 18;
+
+const MAIN_CATEGORIES = [
+  {
+    key: "authentication",
+    label: "Authentication",
+    icon: KeyRound,
+    accent: "text-blue-500",
+    bg: "bg-blue-50 dark:bg-blue-500/10",
+  },
+  {
+    key: "utility",
+    label: "Utility",
+    icon: Wrench,
+    accent: "text-emerald-500",
+    bg: "bg-emerald-50 dark:bg-emerald-500/10",
+  },
+  {
+    key: "marketing",
+    label: "Marketing",
+    icon: Megaphone,
+    accent: "text-orange-500",
+    bg: "bg-orange-50 dark:bg-orange-500/10",
+  },
+] as const;
 
 const formatMoney = (value: number, currency: string | null) => {
   try {
@@ -58,10 +76,36 @@ const MetaSpendCard = () => {
     return (
       <div className="space-y-4">
         <Skeleton className="h-4 w-48" />
-        <Skeleton className="h-24 w-full rounded-xl" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-40 w-full rounded-xl" />
+          ))}
+        </div>
       </div>
     );
   }
+
+  const findCategory = (key: string) =>
+    spend?.by_category.find((c) => c.category === key);
+
+  // Auth-international rolls into Authentication for display.
+  const authIntl = findCategory("authentication_international");
+
+  const categoryRows = MAIN_CATEGORIES.map((cat) => {
+    const row = findCategory(cat.key);
+    const base =
+      (row?.cost || 0) + (cat.key === "authentication" ? authIntl?.cost || 0 : 0);
+    const volume =
+      (row?.volume || 0) +
+      (cat.key === "authentication" ? authIntl?.volume || 0 : 0);
+    const gst = (base * GST_PERCENT) / 100;
+    return { ...cat, base, volume, gst, total: base + gst };
+  });
+
+  const grandBase = categoryRows.reduce((s, c) => s + c.base, 0);
+  const grandGst = categoryRows.reduce((s, c) => s + c.gst, 0);
+  const grandTotal = grandBase + grandGst;
+  const currency = spend?.currency || null;
 
   return (
     <div>
@@ -94,60 +138,100 @@ const MetaSpendCard = () => {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-100 dark:border-(--card-border-color) bg-slate-50/50 dark:bg-(--card-color) p-5">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs text-slate-500 mb-1">
-              {t("spend_month_total", "Estimated charges this month (excl. tax)")}
-            </p>
-            <p className="text-3xl font-extrabold text-slate-800 dark:text-slate-100">
-              {formatMoney(spend?.total_cost || 0, spend?.currency || null)}
-            </p>
-            <p className="text-[11px] text-slate-400 mt-1">
-              {spend?.total_volume || 0}{" "}
-              {t("spend_billable_msgs", "billable messages")}
-              {spend?.free_service_volume
-                ? ` · ${spend.free_service_volume} ${t("spend_free_service", "free service messages")}`
-                : ""}
-            </p>
-          </div>
-
-          {spend && spend.by_category.length > 0 && (
-            <div className="flex flex-wrap gap-3">
-              {spend.by_category.map((c) => (
-                <div
-                  key={c.category}
-                  className="rounded-lg bg-white dark:bg-(--page-body-bg) border border-slate-100 dark:border-(--card-border-color) px-4 py-2.5 min-w-[120px]"
-                >
-                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                    {CATEGORY_LABELS[c.category] || c.category}
-                  </p>
+      {/* Per-category cards: Authentication | Utility | Marketing */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {categoryRows.map((cat) => {
+          const Icon = cat.icon;
+          return (
+            <div
+              key={cat.key}
+              className="rounded-xl border border-slate-100 dark:border-(--card-border-color) bg-white dark:bg-(--card-color) p-5"
+            >
+              <div className="flex items-center gap-2.5 mb-4">
+                <div className={`rounded-lg p-2 ${cat.bg}`}>
+                  <Icon className={`h-4 w-4 ${cat.accent}`} />
+                </div>
+                <div>
                   <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
-                    {formatMoney(c.cost, spend.currency)}
+                    {t(`spend_cat_${cat.key}`, cat.label)}
                   </p>
                   <p className="text-[10px] text-slate-400">
-                    {c.volume} {t("spend_msgs", "msgs")}
+                    {cat.volume}{" "}
+                    {t("spend_billable_msgs", "billable messages")}
                   </p>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
+              </div>
 
-        <p className="text-[10px] text-slate-400 mt-4">
-          {t(
-            "spend_disclaimer",
-            "Amounts come from Meta's analytics for your WhatsApp Business Account and may differ slightly from your final invoice. Taxes are not included.",
-          )}
-          {spend?.last_synced_at && (
-            <>
-              {" · "}
-              {t("spend_last_synced", "Last synced")}:{" "}
-              {new Date(spend.last_synced_at).toLocaleString()}
-            </>
-          )}
+              <div className="space-y-1.5 text-xs">
+                <div className="flex justify-between text-slate-500">
+                  <span>{t("spend_base_charge", "Meta charges")}</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">
+                    {formatMoney(cat.base, currency)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-slate-500">
+                  <span>
+                    {t("spend_gst", "GST")} ({GST_PERCENT}%)
+                  </span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">
+                    {formatMoney(cat.gst, currency)}
+                  </span>
+                </div>
+                <div className="border-t border-slate-100 dark:border-(--card-border-color) pt-1.5 flex justify-between">
+                  <span className="font-bold text-slate-600 dark:text-slate-300">
+                    {t("spend_total_incl_gst", "Total (incl. GST)")}
+                  </span>
+                  <span className="font-extrabold text-slate-800 dark:text-slate-100">
+                    {formatMoney(cat.total, currency)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Overall summary strip */}
+      <div className="mt-4 rounded-xl border border-slate-100 dark:border-(--card-border-color) bg-slate-50/50 dark:bg-(--card-color) px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-slate-500">
+          <span>
+            {t("spend_month_label", "This month")}:{" "}
+            <b className="text-slate-700 dark:text-slate-200">
+              {formatMoney(grandBase, currency)}
+            </b>{" "}
+            + {t("spend_gst", "GST")}{" "}
+            <b className="text-slate-700 dark:text-slate-200">
+              {formatMoney(grandGst, currency)}
+            </b>
+          </span>
+          {spend?.free_service_volume ? (
+            <span>
+              {spend.free_service_volume}{" "}
+              {t("spend_free_service", "free service messages")}
+            </span>
+          ) : null}
+        </div>
+        <p className="text-lg font-extrabold text-slate-800 dark:text-slate-100">
+          {formatMoney(grandTotal, currency)}
+          <span className="text-[10px] font-semibold text-slate-400 ml-1.5">
+            {t("spend_total_incl_gst", "Total (incl. GST)")}
+          </span>
         </p>
       </div>
+
+      <p className="text-[10px] text-slate-400 mt-3">
+        {t(
+          "spend_disclaimer_gst",
+          "Charges come from Meta's analytics for your WhatsApp Business Account; GST is calculated at 18% for display and may differ slightly from your final Meta invoice.",
+        )}
+        {spend?.last_synced_at && (
+          <>
+            {" · "}
+            {t("spend_last_synced", "Last synced")}:{" "}
+            {new Date(spend.last_synced_at).toLocaleString()}
+          </>
+        )}
+      </p>
     </div>
   );
 };
