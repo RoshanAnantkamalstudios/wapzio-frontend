@@ -51,19 +51,25 @@ const AITemplateModal = ({ isOpen, onClose, onSuccess }: AITemplateModalProps) =
       action: formData.action === "other" ? formData.customAction : formData.action,
       tone: formData.tone === "other" ? formData.customTone : formData.tone,
       additionalDetails: formData.additionalDetails,
-      modelId: "6982e3707bd75229fe817176",
-      apiKey: "AIzaSyCBZW1acPngVsrDDjFdNUGY0f4dou3SUQo",
+      // No modelId or apiKey: the backend reads both from the account's own
+      // AI settings. They used to be hardcoded here, which shipped a live
+      // Google key inside the browser bundle and had no effect on the request.
     };
 
     try {
       const response = await suggestTemplate(payload).unwrap();
-      if (response.success && response.data?.[0]) {
-        onSuccess(response.data[0]);
-        toast.success("Template generated successfully!");
-        onClose();
-      } else {
-        toast.error("Failed to generate template content");
+      const generated = response.data?.[0];
+
+      // A template with no body prefills nothing. Treating any 200 as a win is
+      // what produced "generated successfully!" over an untouched form.
+      if (!response.success || !generated?.message_body) {
+        toast.error("The AI did not return a usable template. Try again.");
+        return;
       }
+
+      onSuccess(generated);
+      toast.success("Template generated successfully!");
+      onClose();
     } catch (error: any) {
       toast.error(error?.data?.message || "Error generating template");
     }
