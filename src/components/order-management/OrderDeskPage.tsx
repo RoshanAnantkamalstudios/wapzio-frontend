@@ -119,7 +119,7 @@ const OrderDeskPage = ({ orderId }: { orderId: string }) => {
   const { t } = useTranslation();
   const router = useRouter();
 
-  const { data, isLoading, isFetching, refetch } = useGetOrderDetailQuery(orderId, { skip: !orderId });
+  const { data, isLoading, isFetching, refetch, error: detailError } = useGetOrderDetailQuery(orderId, { skip: !orderId });
   const order: OrderDesk | undefined = data?.data;
 
   const [updateStatus, { isLoading: isSavingStatus }] = useUpdateOrderStatusMutation();
@@ -233,15 +233,37 @@ const OrderDeskPage = ({ orderId }: { orderId: string }) => {
   }
 
   if (!order) {
+    // A failed request is not the same thing as a missing order. Reporting the
+    // real reason avoids sending someone hunting for a deleted order when the
+    // API server is what actually refused.
+    const status = (detailError as any)?.status;
+    const isMissing = status === 404;
+    const upstreamMessage = errText(detailError, "");
+
     return (
       <div className="px-4 py-24 text-center">
-        <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">{t("order_not_found", "Order not found")}</h3>
-        <p className="mt-1 text-sm text-slate-500">
-          {t("order_not_found_desc", "It may have been deleted, or it belongs to another account.")}
+        <div className="mx-auto mb-4 w-fit rounded-full bg-slate-100 p-3 text-slate-400 dark:bg-(--card-color)">
+          <AlertTriangle size={26} />
+        </div>
+        <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">
+          {isMissing ? t("order_not_found", "Order not found") : t("order_load_failed", "Could not load this order")}
+        </h3>
+        <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
+          {isMissing
+            ? t("order_not_found_desc", "It may have been deleted, or it belongs to another account.")
+            : upstreamMessage || t("order_load_failed_desc", "The API server did not answer with this order.")}
         </p>
-        <Button onClick={() => router.push(ROUTES.Orders)} className="mt-6 h-11 rounded-lg bg-primary px-6 font-bold text-white">
-          {t("back_to_orders", "Back to Orders")}
-        </Button>
+        {!isMissing && status ? <p className="mt-2 text-xs font-mono text-slate-400">HTTP {status}</p> : null}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+          {!isMissing && (
+            <Button variant="outline" onClick={() => refetch()} className="h-11 rounded-lg px-6 font-bold dark:border-(--card-border-color)">
+              {t("try_again", "Try again")}
+            </Button>
+          )}
+          <Button onClick={() => router.push(ROUTES.Orders)} className="h-11 rounded-lg bg-primary px-6 font-bold text-white">
+            {t("back_to_orders", "Back to Orders")}
+          </Button>
+        </div>
       </div>
     );
   }

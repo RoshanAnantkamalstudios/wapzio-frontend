@@ -2,6 +2,7 @@ import { authoption } from "@/src/app/api/auth/[...nextauth]/authOption";
 import { PUBLIC_API_URL } from "@/src/constants";
 import { getServerSession } from "next-auth/next";
 import { NextRequest, NextResponse } from "next/server";
+import { passThroughJson, unreachable } from "@/src/app/api/_lib/upstream";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authoption);
@@ -23,10 +24,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       body: JSON.stringify(body),
     });
 
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
+    return passThroughJson(response, "Catalogue collection send");
   } catch (error) {
-    console.error("Catalogue collection send error:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return unreachable("Catalogue collection send error", error);
   }
 }

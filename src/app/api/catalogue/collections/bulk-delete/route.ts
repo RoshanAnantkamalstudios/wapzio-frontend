@@ -2,6 +2,7 @@ import { authoption } from "@/src/app/api/auth/[...nextauth]/authOption";
 import { PUBLIC_API_URL } from "@/src/constants";
 import { getServerSession } from "next-auth/next";
 import { NextRequest, NextResponse } from "next/server";
+import { passThroughJson, unreachable } from "@/src/app/api/_lib/upstream";
 
 export async function POST(request: NextRequest) {
   const session = await getServerSession(authoption);
@@ -21,10 +22,8 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(body),
     });
 
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
+    return passThroughJson(response, "Catalogue collections bulk delete");
   } catch (error) {
-    console.error("Catalogue collections bulk delete error:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return unreachable("Catalogue collections bulk delete error", error);
   }
 }

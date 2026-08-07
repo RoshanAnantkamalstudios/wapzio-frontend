@@ -2,6 +2,7 @@ import { authoption } from "@/src/app/api/auth/[...nextauth]/authOption";
 import { PUBLIC_API_URL } from "@/src/constants";
 import { getServerSession } from "next-auth/next";
 import { NextRequest, NextResponse } from "next/server";
+import { passThroughJson, unreachable } from "@/src/app/api/_lib/upstream";
 
 export async function GET() {
   const session = await getServerSession(authoption);
@@ -17,11 +18,9 @@ export async function GET() {
       },
     });
 
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
+    return passThroughJson(response, "Catalogue settings");
   } catch (error) {
-    console.error("Catalogue settings fetch error:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return unreachable("Catalogue settings fetch error", error);
   }
 }
 
@@ -45,10 +44,8 @@ export async function PUT(request: NextRequest) {
       body: formData,
     });
 
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
+    return passThroughJson(response, "Catalogue settings");
   } catch (error) {
-    console.error("Catalogue settings update error:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return unreachable("Catalogue settings update error", error);
   }
 }

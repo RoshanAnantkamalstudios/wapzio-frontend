@@ -2,6 +2,7 @@ import { authoption } from "@/src/app/api/auth/[...nextauth]/authOption";
 import { PUBLIC_API_URL } from "@/src/constants";
 import { getServerSession } from "next-auth/next";
 import { NextRequest, NextResponse } from "next/server";
+import { passThroughJson, unreachable } from "@/src/app/api/_lib/upstream";
 
 export async function GET(request: NextRequest) {
   const session = await getServerSession(authoption);
@@ -19,11 +20,9 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
+    return passThroughJson(response, "Catalogue collections");
   } catch (error) {
-    console.error("Catalogue collections fetch error:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return unreachable("Catalogue collections fetch", error);
   }
 }
 
@@ -45,10 +44,8 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(body),
     });
 
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
+    return passThroughJson(response, "Catalogue collections");
   } catch (error) {
-    console.error("Catalogue collection create error:", error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return unreachable("Catalogue collection create", error);
   }
 }

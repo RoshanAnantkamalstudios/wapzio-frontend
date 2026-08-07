@@ -2,6 +2,7 @@ import { authoption } from "@/src/app/api/auth/[...nextauth]/authOption";
 import { PUBLIC_API_URL } from "@/src/constants";
 import { getServerSession } from "next-auth/next";
 import { NextRequest, NextResponse } from "next/server";
+import { passThroughJson, unreachable } from "@/src/app/api/_lib/upstream";
 
 /**
  * Proxy for the order desk's sub-resources. One file instead of a dozen
@@ -68,11 +69,12 @@ const forward = async (request: NextRequest, params: Promise<{ order_id: string;
       ...(body !== undefined ? { body } : {}),
     });
 
-    const data = await response.json();
-    return NextResponse.json(data, { status: response.status });
+    // A backend that does not know this route answers with an HTML error page,
+    // not JSON. Blindly calling response.json() turned that into an opaque 500
+    // and hid the real cause — a backend running older code than the frontend.
+    return passThroughJson(response, `Order desk ${method} ${segments.join("/")}`);
   } catch (error) {
-    console.error(`Order desk ${method} ${segments.join("/")} error:`, error);
-    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+    return unreachable(`Order desk ${method} ${segments.join("/")}`, error);
   }
 };
 

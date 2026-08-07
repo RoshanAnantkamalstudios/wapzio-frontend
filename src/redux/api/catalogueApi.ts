@@ -61,7 +61,10 @@ export const catalogueApi = baseApi.enhanceEndpoints({ addTagTypes: ["Catalogue"
     }),
     getUserProducts: builder.query<{ success: boolean; data: { products: Product[]; pagination: Pagination } }, { type?: string; search?: string; page?: number; limit?: number }>({
       query: (params) => ({
-        url: "/ecommerce-catalog/user/products",
+        // Goes through the Next proxy at src/app/api/catalogue/user/products,
+        // which is what forwards to the backend's /ecommerce-catalog route.
+        // Calling /ecommerce-catalog directly 404s — no proxy is mounted there.
+        url: "/catalogue/user/products",
         params,
       }),
       providesTags: ["Product"],
