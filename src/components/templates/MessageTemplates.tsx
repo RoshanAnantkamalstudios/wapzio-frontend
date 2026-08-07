@@ -52,6 +52,10 @@ const MessageTemplates = ({
   statusFilter: statusFilterProp,
   onToggleSidebar,
   platform = "whatsapp",
+  templateType,
+  title,
+  description,
+  backHref,
 }: MessageTemplatesProps) => {
   const { t } = useTranslation();
   const router = useRouter();
@@ -90,6 +94,7 @@ const MessageTemplates = ({
     search: searchQuery || undefined,
     category: categoryFilter === "all-categories" ? undefined : categoryFilter,
     status: resolvedStatus,
+    template_type: templateType || undefined,
   });
   const [deleteTemplateId, setDeleteTemplateId] = useState<string | null>(null);
 
@@ -201,10 +206,10 @@ const MessageTemplates = ({
     <div className="p-4 pt-0! sm:p-6 space-y-8 h-screen flex flex-col min-w-0 overflow-hidden">
       <CommonHeader
         backBtn={true}
-        onBack={() => router.push(ROUTES.MessageTemplates)}
-        title={t("templates_page_title")}
+        onBack={() => router.push(backHref || ROUTES.MessageTemplates)}
+        title={title || t("templates_page_title")}
         titleColor={getPlatformColor(platform)}
-        description={t("templates_page_description")}
+        description={description || t("templates_page_description")}
         featureKey="template_bots_used"
         onRefresh={handleRefresh}
         onSync={isWhatsApp ? handleSync : undefined}

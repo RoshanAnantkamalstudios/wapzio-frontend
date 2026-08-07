@@ -107,7 +107,9 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
 
   const { isFeatureEnabled, getEnabledChannels, isLoading: featureLoading, isPlatformAllowed, getPlatformFromSection } = useFeatureAccess();
   const enabledChannels = getEnabledChannels();
-  const restrictedPaths = [ROUTES.Orders, ROUTES.Catalogues, ROUTES.Webhooks, ROUTES.AppointmentBooking, ROUTES.WhatsappForm, ROUTES.AICall, ROUTES.AICallAgents, ROUTES.AICallLogs, ROUTES.AICallAgentsCreate, ROUTES.AICallAgentsEdit];
+  // The whole Catalogue section depends on a Meta catalogue attached to a WABA,
+  // which Baileys accounts do not have.
+  const restrictedPaths = [ROUTES.Orders, ROUTES.Catalogues, ROUTES.CatalogueCollections, ROUTES.CatalogueBots, ROUTES.CatalogueTemplates, ROUTES.CatalogueSettings, ROUTES.Webhooks, ROUTES.AppointmentBooking, ROUTES.WhatsappForm, ROUTES.AICall, ROUTES.AICallAgents, ROUTES.AICallLogs, ROUTES.AICallAgentsCreate, ROUTES.AICallAgentsEdit];
 
   const filteredMenuItems = MENUITEMS.map((item) => {
     let isPlanDisabled = false;
@@ -175,7 +177,7 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
     return item;
   });
 
-  const sections = ["overview_sidebar_title", "communication_sidebar_title", "instagram_sidebar_title", "facebook_sidebar_title", "telegram_sidebar_title", "twitter_sidebar_title", "shopify_sidebar_title", "contacts_audience_sidebar_title", "automation_sidebar_title", "operations_sidebar_title", "marketing_sidebar_title", "tools_sidebar_title", "team_management_sidebar_title", "setup_integration_sidebar_title", "billing_settings_sidebar_title"];
+  const sections = ["overview_sidebar_title", "communication_sidebar_title", "instagram_sidebar_title", "facebook_sidebar_title", "telegram_sidebar_title", "twitter_sidebar_title", "shopify_sidebar_title", "contacts_audience_sidebar_title", "automation_sidebar_title", "operations_sidebar_title", "catalogue_sidebar_title", "marketing_sidebar_title", "tools_sidebar_title", "team_management_sidebar_title", "setup_integration_sidebar_title", "billing_settings_sidebar_title"];
   const filteredSections = sections;
   const [clickedItemId, setClickedItemId] = useState<string | null>(null);
   const [isMobileOpen, setIsMobileOpen] = useState(false);

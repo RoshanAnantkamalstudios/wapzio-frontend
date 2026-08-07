@@ -24,7 +24,24 @@ import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-const KeywordActionPage: React.FC = () => {
+interface KeywordActionPageProps {
+  /** Comma-separated reply_type filter. The Catalogue Bots screen passes "catalog". */
+  replyTypeFilter?: string;
+  title?: string;
+  description?: string;
+  addLabel?: string;
+  addHref?: string;
+  emptyMessage?: string;
+}
+
+const KeywordActionPage: React.FC<KeywordActionPageProps> = ({
+  replyTypeFilter,
+  title,
+  description,
+  addLabel,
+  addHref,
+  emptyMessage,
+}) => {
   const { t } = useTranslation();
   const router = useRouter();
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
@@ -46,6 +63,7 @@ const KeywordActionPage: React.FC = () => {
       search,
       sort_by: sortBy,
       sort_order: sortOrder,
+      reply_type: replyTypeFilter,
     },
     { skip: !wabaId },
   );
@@ -239,13 +257,13 @@ const KeywordActionPage: React.FC = () => {
   return (
     <div className="p-4 sm:p-8 space-y-6 pt-0! bg-(--page-body-bg) dark:bg-(--dark-body)">
       <CommonHeader
-        title={t("keyword_action_page_title")}
-        description={t("keyword_action_page_description")}
+        title={title || t("keyword_action_page_title")}
+        description={description || t("keyword_action_page_description")}
         searchTerm={search}
         onSearch={setSearch}
         searchPlaceholder={t("search_by_keyword_placeholder", "Search by keyword...")}
-        onAddClick={() => router.push(ROUTES.KeywordActionCreate)}
-        addLabel={t("add_keyword_trigger", "Add Keyword Trigger")}
+        onAddClick={() => router.push(addHref || ROUTES.KeywordActionCreate)}
+        addLabel={addLabel || t("add_keyword_trigger", "Add Keyword Trigger")}
         addPermission="update.message_bots"
         isLoading={isLoading || isFetching}
         onBulkDelete={
@@ -259,7 +277,7 @@ const KeywordActionPage: React.FC = () => {
         columns={columns}
         isLoading={isLoading}
         isFetching={isFetching}
-        emptyMessage={t("no_keyword_actions_empty", "No keyword actions found. Create one to automate keyword-based replies.")}
+        emptyMessage={emptyMessage || t("no_keyword_actions_empty", "No keyword actions found. Create one to automate keyword-based replies.")}
         enableSelection
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}

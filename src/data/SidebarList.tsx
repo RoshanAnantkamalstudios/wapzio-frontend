@@ -1,5 +1,5 @@
 ​import { MenuItem } from "@/src/types/components";
-import { BookImage, BookKey, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, Signpost, SquareKanban, Tags, Target, Timer, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks } from "lucide-react";
+import { BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, Signpost, SquareKanban, Store, Tags, Target, Timer, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks } from "lucide-react";
 import { ROUTES } from "../constants";
 import { TwitterIcon } from "../utils/customIcon";
 
@@ -371,16 +371,59 @@ export const MENUITEMS: MenuItem[] = [
     permission: "view.kanban_funnel",
     featureKey: "kanban_funnels",
   },
+
+  // 7. CATALOGUE — the WhatsApp storefront. Orders and Products used to sit in
+  // Operations and Marketing; they belong with the rest of the storefront.
   {
     icon: <ListOrdered size={20} />,
-    label: "order",
+    label: "catalogue_orders",
     path: ROUTES.Orders,
-    section: "operations_sidebar_title",
-    order: 3,
+    section: "catalogue_sidebar_title",
+    order: 1,
     permission: "view.ecommerce_orders",
   },
+  {
+    icon: <BookImage size={20} />,
+    label: "catalogue_products",
+    path: ROUTES.Catalogues,
+    section: "catalogue_sidebar_title",
+    order: 2,
+    permission: "view.ecommerce_catalogs",
+  },
+  {
+    icon: <Layers size={20} />,
+    label: "catalogue_collections",
+    path: ROUTES.CatalogueCollections,
+    section: "catalogue_sidebar_title",
+    order: 3,
+    permission: "view.catalogue_collections",
+  },
+  {
+    icon: <Bot size={20} />,
+    label: "catalogue_bots",
+    path: ROUTES.CatalogueBots,
+    section: "catalogue_sidebar_title",
+    order: 4,
+    permission: "view.message_bots",
+  },
+  {
+    icon: <LayoutTemplate size={20} />,
+    label: "catalogue_templates",
+    path: ROUTES.CatalogueTemplates,
+    section: "catalogue_sidebar_title",
+    order: 5,
+    permission: "view.template",
+  },
+  {
+    icon: <Store size={20} />,
+    label: "storefront_settings",
+    path: ROUTES.CatalogueSettings,
+    section: "catalogue_sidebar_title",
+    order: 6,
+    permission: "view.catalogue_settings",
+  },
 
-  // 7. MARKETING
+  // 8. MARKETING
   {
     icon: <ChartSpline size={20} />,
     label: "facebook_account",
@@ -408,14 +451,6 @@ export const MENUITEMS: MenuItem[] = [
     permission: "manage.facebook",
   },
   {
-    icon: <BookImage size={20} />,
-    label: "catalogue",
-    path: ROUTES.Catalogues,
-    section: "marketing_sidebar_title",
-    order: 4,
-    permission: "view.ecommerce_catalogs",
-  },
-  {
     icon: <Webhook size={20} />,
     label: "event_notifications",
     path: ROUTES.Webhooks,
@@ -424,7 +459,7 @@ export const MENUITEMS: MenuItem[] = [
     permission: "view.ecommerce_webhooks",
   },
 
-  // 8. TOOLS
+  // 9. TOOLS
   {
     icon: <Wrench size={20} />,
     label: "tools",

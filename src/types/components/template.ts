@@ -179,6 +179,11 @@ export interface MessageTemplatesProps {
   statusFilter?: string;
   onToggleSidebar?: () => void;
   platform?: string;
+  /** Comma-separated template_type filter, e.g. "catalog,carousel_product". */
+  templateType?: string;
+  title?: string;
+  description?: string;
+  backHref?: string;
 }
 
 export interface TemplateFormProps {

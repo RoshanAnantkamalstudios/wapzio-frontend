@@ -8,7 +8,9 @@ import Loading from "../app/loading";
 import { ROUTES } from "../constants";
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
 
-const RESTRICTED_PATHS = [ROUTES.Orders, ROUTES.Catalogues, ROUTES.Webhooks, ROUTES.AppointmentBooking, ROUTES.WhatsappForm, ROUTES.AICall, ROUTES.AICallAgents, ROUTES.AICallLogs, ROUTES.AICallAgentsCreate, ROUTES.AICallAgentsEdit];
+// The Catalogue section needs a Meta catalogue on the WABA, which Baileys
+// connections do not have — keep every one of its routes behind the same guard.
+const RESTRICTED_PATHS = [ROUTES.Orders, ROUTES.Catalogues, ROUTES.CatalogueCollections, ROUTES.CatalogueBots, ROUTES.CatalogueTemplates, ROUTES.CatalogueSettings, ROUTES.Webhooks, ROUTES.AppointmentBooking, ROUTES.WhatsappForm, ROUTES.AICall, ROUTES.AICallAgents, ROUTES.AICallLogs, ROUTES.AICallAgentsCreate, ROUTES.AICallAgentsEdit];
 
 interface FeatureGuardProps {
   children: React.ReactNode;

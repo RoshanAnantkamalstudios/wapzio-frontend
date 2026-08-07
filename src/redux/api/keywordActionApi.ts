@@ -3,7 +3,7 @@ import { KeywordActionsResponse, KeywordActionResponse, KeywordActionCreatePaylo
 
 export const keywordActionApi = baseApi.enhanceEndpoints({ addTagTypes: ["KeywordAction"] }).injectEndpoints({
   endpoints: (builder) => ({
-    getKeywordActions: builder.query<KeywordActionsResponse, { waba_id: string; page?: number; limit?: number; search?: string; sort_by?: string; sort_order?: string }>({
+    getKeywordActions: builder.query<KeywordActionsResponse, { waba_id: string; page?: number; limit?: number; search?: string; sort_by?: string; sort_order?: string; reply_type?: string }>({
       query: (params) => {
         const qs = new URLSearchParams();
         qs.set("waba_id", params.waba_id);
@@ -12,6 +12,8 @@ export const keywordActionApi = baseApi.enhanceEndpoints({ addTagTypes: ["Keywor
         if (params.search) qs.set("search", params.search);
         if (params.sort_by) qs.set("sort_by", params.sort_by);
         if (params.sort_order) qs.set("sort_order", params.sort_order);
+        // Comma-separated; the Catalogue Bots screen passes "catalog".
+        if (params.reply_type) qs.set("reply_type", params.reply_type);
         return `/message-bots?${qs.toString()}`;
       },
       providesTags: ["KeywordAction"],

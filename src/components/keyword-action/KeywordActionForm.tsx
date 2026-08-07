@@ -62,7 +62,7 @@ import {
   Users,
   X
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -163,6 +163,7 @@ const PercentageSlider: React.FC<{
 const KeywordActionForm: React.FC<KeywordActionFormProps> = ({ editId }) => {
   const { t } = useTranslation();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const isBaileys = selectedWorkspace?.waba_type === "baileys";
   const wabaId = selectedWorkspace?.waba_id || "";
@@ -354,6 +355,18 @@ const KeywordActionForm: React.FC<KeywordActionFormProps> = ({ editId }) => {
       setCarouselCardsData(d.carousel_cards_data || []);
     }
   }, [editData]);
+
+  // Creating from Catalogue > Catalogue Bots arrives as ?reply_type=catalog, so
+  // the form opens on the catalogue reply type instead of making the operator
+  // find it. Ignored on edit, where the saved bot decides.
+  useEffect(() => {
+    if (isEdit) return;
+    const presetType = searchParams.get("reply_type");
+    if (!presetType) return;
+
+    const index = REPLY_TYPES.findIndex((r) => r.value === presetType);
+    if (index !== -1) setActiveTypeIndex(index);
+  }, [isEdit, searchParams]);
 
   const activeTypeConfig = REPLY_TYPES[activeTypeIndex];
 

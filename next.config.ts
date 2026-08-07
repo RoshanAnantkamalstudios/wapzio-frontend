@@ -5,6 +5,19 @@ const nextConfig: NextConfig = {
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   async redirects() {
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH;
+
+    // Product Catalogs and Order Management moved under the Catalogue section.
+    // Kept as redirects rather than deletions so bookmarks and anything still
+    // holding the old path keep resolving.
+    const catalogueMoves = [
+      { source: "/product_catalogs", destination: "/catalogue/products", permanent: false },
+      { source: "/product_catalogs/manage", destination: "/catalogue/products", permanent: false },
+      { source: "/product_catalogs/manage/add", destination: "/catalogue/products/add", permanent: false },
+      { source: "/product_catalogs/manage/edit/:id", destination: "/catalogue/products/edit/:id", permanent: false },
+      { source: "/order_management", destination: "/catalogue/orders", permanent: false },
+      { source: "/order_management/auto_message", destination: "/catalogue/orders/auto_message", permanent: false },
+    ];
+
     if (basePath) {
       return [
         {
@@ -18,6 +31,7 @@ const nextConfig: NextConfig = {
           destination: "/landing",
           permanent: false,
         },
+        ...catalogueMoves,
       ];
     }
     return [
@@ -26,6 +40,7 @@ const nextConfig: NextConfig = {
         destination: "/landing",
         permanent: false,
       },
+      ...catalogueMoves,
     ];
   },
   reactStrictMode: false,

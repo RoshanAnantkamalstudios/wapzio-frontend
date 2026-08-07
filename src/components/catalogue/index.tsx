@@ -70,7 +70,7 @@ const CataloguePage = () => {
   const handleManageProducts = () => {
     if (linkedCatalogs.length > 0) {
       const catalogDbId = linkedCatalogs[0]?._id;
-      router.push(`${ROUTES.Catalogues}/manage?catalog_id=${catalogDbId}`);
+      router.push(`${ROUTES.CataloguesManage}?catalog_id=${catalogDbId}`);
     }
   };
 
