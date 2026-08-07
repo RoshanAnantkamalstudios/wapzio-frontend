@@ -56,6 +56,9 @@ export const catalogueApi = baseApi.enhanceEndpoints({ addTagTypes: ["Catalogue"
       query: ({ catalog_id, product_id }) => ({
         url: `/catalogue/catalog/${catalog_id}/products/${product_id}`,
         method: "DELETE",
+        // The backend deletes the product at Meta and demands this echo as explicit
+        // confirmation. Sent only after the user passes the ConfirmModal in ManageProducts.
+        body: { confirm_meta_deletion: product_id },
       }),
       invalidatesTags: ["Product"],
     }),
