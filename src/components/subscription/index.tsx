@@ -26,6 +26,7 @@ import NoPlansState from "./NoPlansState";
 import PlanSlider from "./PlanSlider";
 import SubscriptionModal from "./SubscriptionModal";
 import UsageStatsGrid from "./UsageStatsGrid";
+import MetaSpendCard from "./MetaSpendCard";
 import Can from "../shared/Can";
 
 const Subscription = () => {
@@ -251,6 +252,8 @@ const Subscription = () => {
                           enabledFeatures={enabledFeatures}
                         />
                       </div>
+
+                      <MetaSpendCard />
 
                       <BillingInfo currentSubscription={currentSubscription} />
                     </div>
