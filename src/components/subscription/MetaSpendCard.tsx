@@ -6,7 +6,15 @@ import {
   useGetSpendQuery,
   useRefreshSpendMutation,
 } from "@/src/redux/api/spendApi";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/src/elements/ui/select";
 import { ExternalLink, KeyRound, Megaphone, RefreshCw, Wrench } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -50,9 +58,28 @@ const formatMoney = (value: number, currency: string | null) => {
   }
 };
 
+type Period = "this_month" | "last_month" | "last_30";
+
+const periodRange = (period: Period): { from?: string; to?: string } => {
+  const now = new Date();
+  const iso = (d: Date) => d.toISOString();
+  if (period === "last_month") {
+    const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+    const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 1);
+    return { from: iso(from), to: iso(to) };
+  }
+  if (period === "last_30") {
+    return { from: iso(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)), to: iso(now) };
+  }
+  // this_month = backend default (current calendar month), no params needed.
+  return {};
+};
+
 const MetaSpendCard = () => {
   const { t } = useTranslation();
-  const { data, isLoading, isFetching } = useGetSpendQuery();
+  const [period, setPeriod] = useState<Period>("this_month");
+  const range = useMemo(() => periodRange(period), [period]);
+  const { data, isLoading, isFetching } = useGetSpendQuery(range);
   const [refreshSpend, { isLoading: isRefreshing }] = useRefreshSpendMutation();
 
   const spend = data?.data;
@@ -114,6 +141,22 @@ const MetaSpendCard = () => {
           {t("meta_spend_label", "WhatsApp Message Charges (Meta)")}
         </p>
         <div className="flex items-center gap-2">
+          <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
+            <SelectTrigger className="h-8 w-[140px] rounded-lg text-xs font-semibold">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="this_month">
+                {t("spend_period_this_month", "This month")}
+              </SelectItem>
+              <SelectItem value="last_month">
+                {t("spend_period_last_month", "Last month")}
+              </SelectItem>
+              <SelectItem value="last_30">
+                {t("spend_period_last_30", "Last 30 days")}
+              </SelectItem>
+            </SelectContent>
+          </Select>
           <Button
             variant="outline"
             size="sm"
@@ -127,7 +170,10 @@ const MetaSpendCard = () => {
             {t("spend_refresh_btn", "Refresh")}
           </Button>
           <a
-            href="https://business.facebook.com/billing_hub/payment_activity"
+            href={
+              spend?.billing_hub_url ||
+              "https://business.facebook.com/billing_hub/payment_activity"
+            }
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
@@ -195,7 +241,12 @@ const MetaSpendCard = () => {
       <div className="mt-4 rounded-xl border border-slate-100 dark:border-(--card-border-color) bg-slate-50/50 dark:bg-(--card-color) px-5 py-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-slate-500">
           <span>
-            {t("spend_month_label", "This month")}:{" "}
+            {period === "this_month"
+              ? t("spend_period_this_month", "This month")
+              : period === "last_month"
+                ? t("spend_period_last_month", "Last month")
+                : t("spend_period_last_30", "Last 30 days")}
+            :{" "}
             <b className="text-slate-700 dark:text-slate-200">
               {formatMoney(grandBase, currency)}
             </b>{" "}

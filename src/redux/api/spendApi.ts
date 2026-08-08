@@ -19,6 +19,7 @@ export interface SpendSummary {
   currency: string | null;
   last_synced_at: string | null;
   source: string | null;
+  billing_hub_url?: string | null;
   by_category: SpendCategory[];
   by_day: SpendDay[];
 }
