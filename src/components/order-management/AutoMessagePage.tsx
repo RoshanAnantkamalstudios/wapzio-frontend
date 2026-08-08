@@ -19,10 +19,27 @@ import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/elements/ui/select";
 import { useListGatewaysQuery } from "@/src/redux/api/paymentGatewayApi";
 import { STATUS_CONFIG } from "@/src/data/order";
+import ConversationCopySection from "./ConversationCopySection";
+import { useState } from "react";
 
-
+const TABS = [
+  {
+    key: "conversation" as const,
+    label: "Order Conversation",
+    hint: "What the bot says at each step, from cart to ready-to-ship",
+  },
+  {
+    key: "status" as const,
+    label: "Status Updates",
+    hint: "Sent when someone changes an order's status",
+  },
+];
 
 const AutoMessagePage = () => {
+  // Two kinds of outbound copy live here now: the automatic conversation
+  // (per step) and the status notifications (per status). They are different
+  // enough that mixing them in one list made neither easy to find.
+  const [tab, setTab] = useState<"conversation" | "status">("conversation");
   const { data: templatesData, isLoading } = useGetStatusTemplatesQuery();
   const { data: userSettingsData } = useGetUserSettingsQuery();
   const [updateUserSettings, { isLoading: isUpdating }] = useUpdateUserSettingsMutation();
@@ -53,11 +70,35 @@ const AutoMessagePage = () => {
     <div className="p-4 sm:p-8 bg-(--page-body-bg) dark:bg-(--dark-body) pt-0!">
       <CommonHeader
         backBtn={true}
-        title="Message Automation Templates"
-        description="Triggered when a customer makes their initial order on WhatsApp"
+        title="Automated Messages"
+        description="Every message the system sends a customer about their order"
         isLoading={isLoading}
       />
 
+      <div className="mb-6 flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-(--card-color)">
+        {TABS.map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            onClick={() => setTab(item.key)}
+            className={`flex-1 rounded-md px-4 py-2.5 text-left transition-all ${
+              tab === item.key
+                ? "bg-white shadow-sm dark:bg-(--page-body-bg)"
+                : "hover:bg-white/60 dark:hover:bg-(--table-hover)"
+            }`}
+          >
+            <span className={`block text-sm font-bold ${tab === item.key ? "text-primary" : "text-slate-600 dark:text-slate-300"}`}>
+              {item.label}
+            </span>
+            <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">{item.hint}</span>
+          </button>
+        ))}
+      </div>
+
+      {tab === "conversation" && <ConversationCopySection />}
+
+      {tab === "status" && (
+      <>
       {/* Payment Link Settings */}
       <div className="mb-6 p-5 rounded-xl border bg-white dark:bg-(--card-color) dark:border-(--card-border-color) shadow-xs flex flex-col gap-5">
         <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
@@ -165,6 +206,8 @@ const AutoMessagePage = () => {
             />
           ))}
         </div>
+      )}
+      </>
       )}
     </div>
   );
