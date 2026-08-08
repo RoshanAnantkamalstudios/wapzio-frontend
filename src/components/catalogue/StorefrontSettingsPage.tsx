@@ -10,7 +10,7 @@ import { useGetUserProductsQuery } from "@/src/redux/api/catalogueApi";
 import { useGetCatalogueSettingsQuery, useUpdateCatalogueSettingsMutation } from "@/src/redux/api/catalogueSettingsApi";
 import CommonHeader from "@/src/shared/CommonHeader";
 import type { CatalogueSettings } from "@/src/types/catalogue";
-import { AlertTriangle, Image as ImageIcon, Loader2, Percent, Save, Store, Truck } from "lucide-react";
+import { AlertTriangle, Image as ImageIcon, Loader2, MessagesSquare, Percent, Save, Store, Truck } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -272,6 +272,54 @@ const StorefrontSettingsPage = () => {
               className="min-h-20 dark:bg-(--page-body-bg) dark:border-(--card-border-color)"
             />
           </Field>
+        </SectionCard>
+
+        <SectionCard
+          icon={<MessagesSquare size={20} />}
+          title={t("auto_conversation_title", "Automatic Order Conversation")}
+          description={t("auto_conversation_desc", "Let WhatsApp confirm the order and collect the delivery details on its own.")}
+        >
+          <ToggleRow
+            label={t("auto_conversation_enabled", "Run the order conversation automatically")}
+            hint={t(
+              "auto_conversation_enabled_hint",
+              "When a cart arrives the customer gets the itemised order with Confirm and Cancel buttons, then chooses how to receive it. The order status moves on its own up to Ready to Ship.",
+            )}
+            checked={!!form.auto_conversation_enabled}
+            onChange={(value) => set("auto_conversation_enabled", value)}
+          />
+
+          {form.auto_conversation_enabled ? (
+            <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+              <p className="font-bold">{t("auto_conversation_on", "Customers now go through:")}</p>
+              <p className="font-mono leading-relaxed">
+                cart → confirm/cancel → self&nbsp;pickup · in&nbsp;store · delivery → address → ready to ship
+              </p>
+              <p>
+                {t(
+                  "auto_conversation_edit_hint",
+                  "Wording for every step lives under Orders → Automated Messages → Order Conversation.",
+                )}
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 dark:border-(--card-border-color) dark:bg-(--page-body-bg) dark:text-slate-400">
+              {t(
+                "auto_conversation_off",
+                "Off: a new order just gets the single acknowledgement set under Automated Messages, and staff move the status by hand on the order desk.",
+              )}
+            </div>
+          )}
+
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+            <p className="font-bold">{t("auto_conversation_limit_title", "On the way and Shipped stay manual")}</p>
+            <p className="mt-1">
+              {t(
+                "auto_conversation_limit",
+                "Nothing WhatsApp sends can tell you a parcel physically moved, so those two are set from the order desk or by your courier integration.",
+              )}
+            </p>
+          </div>
         </SectionCard>
 
         <SectionCard

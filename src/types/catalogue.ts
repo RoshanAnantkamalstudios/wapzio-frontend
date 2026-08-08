@@ -81,11 +81,24 @@ export interface CatalogueSettings {
   discount_value: number;
   discount_from_amount: number;
 
+  /** Master switch for the automatic Confirm → fulfilment → address flow. */
+  auto_conversation_enabled: boolean;
+
   cart_review_body: string;
   cart_review_footer: string;
   order_message: string;
   address_message: string;
   address_message_enabled: boolean;
+
+  // Order-conversation copy. Empty means the built-in wording is used.
+  confirm_button_text: string;
+  cancel_button_text: string;
+  order_confirmed_message: string;
+  order_cancelled_message: string;
+  fulfilment_prompt_message: string;
+  self_pickup_message: string;
+  in_store_message: string;
+  address_received_message: string;
 
   default_template_id: string | null;
   thumbnail_retailer_id: string;
