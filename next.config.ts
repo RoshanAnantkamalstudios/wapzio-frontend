@@ -16,6 +16,13 @@ const nextConfig: NextConfig = {
       { source: "/product_catalogs/manage/edit/:id", destination: "/catalogue/products/edit/:id", permanent: false },
       { source: "/order_management", destination: "/catalogue/orders", permanent: false },
       { source: "/order_management/auto_message", destination: "/catalogue/orders/auto_message", permanent: false },
+
+      // Catalogue Templates was removed from the sidebar: it listed Meta
+      // templates carrying a catalogue CTA, not the per-status order messages
+      // people came looking for. Leaving the page reachable by URL made it an
+      // orphan you could land on but never navigate to, so the old path now
+      // goes to the template library those templates actually live in.
+      { source: "/catalogue/templates", destination: "/message_templates", permanent: false },
     ];
 
     if (basePath) {
