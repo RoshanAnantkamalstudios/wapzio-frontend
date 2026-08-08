@@ -13,6 +13,7 @@ import { CardItem } from "./components/CardItem";
 import { OneTimeScheduleSection } from "./components/OneTimeScheduleSection";
 import { RecurringScheduleSection } from "./components/RecurringScheduleSection";
 import { BatchingThrottlingSection } from "./components/BatchingThrottlingSection";
+import { AutoRetargetSection } from "./components/AutoRetargetSection";
 import { useTranslation } from "react-i18next";
 
 const StepScheduling = ({
@@ -103,6 +104,9 @@ const StepScheduling = ({
 
         {/* Batching & Throttling Section (Shown for ALL options) */}
         <BatchingThrottlingSection formik={formik} />
+
+        {/* Auto retargeting: follow-up sends based on delivery status */}
+        <AutoRetargetSection formik={formik} />
       </div>
 
       <div className="bg-slate-900 dark:bg-(--table-hover) sm:p-6 p-4 flex-col sm:flex-row rounded-lg flex items-center gap-6 text-white overflow-hidden relative group">

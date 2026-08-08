@@ -325,6 +325,59 @@ export interface Campaign {
   }[];
   created_at: string;
   updated_at: string;
+  retarget_rules?: RetargetRule[];
+  is_retarget?: boolean;
+  retarget_parent_id?: string | null;
+  retarget_condition?: string | null;
+  retarget_round?: number;
+}
+
+export type RetargetCondition =
+  | "sent_not_delivered"
+  | "delivered_not_read"
+  | "read_no_reply"
+  | "failed_soft";
+
+export interface RetargetRule {
+  condition: RetargetCondition;
+  delay_hours: number;
+  template_id: string;
+  template_name?: string;
+  language_code?: string | null;
+  variables_mapping?: Record<string, string>;
+  media_url?: string | null;
+  coupon_code?: string | null;
+  is_enabled?: boolean;
+  // Filled by the backend once the rule has run
+  status?: "pending" | "processing" | "fired" | "skipped" | "failed";
+  fired_at?: string | null;
+  matched_count?: number;
+  child_campaign_id?: string | null;
+  skip_reason?: string | null;
+  due_at?: string | null;
+  condition_label?: string;
+  child_campaign?: {
+    _id: string;
+    name: string;
+    status: string;
+    template_name?: string;
+    stats?: CampaignStats;
+  } | null;
+  _id?: string;
+}
+
+export interface RetargetAudiencePreview {
+  [condition: string]: {
+    matched: number;
+    eligible: number;
+    excluded: {
+      replied: number;
+      unsubscribed: number;
+      opted_out: number;
+      missing_contact: number;
+      hard_failure: number;
+    };
+  };
 }
 
 export interface CampaignFormValues {
@@ -369,6 +422,7 @@ export interface CampaignFormValues {
     product_retailer_id: string;
     catalog_id: string;
   }[];
+  retarget_rules?: RetargetRule[];
 }
 
 export interface ColumnModalProps {

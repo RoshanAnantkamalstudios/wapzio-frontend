@@ -81,6 +81,7 @@ const CampaignWizard = ({ platform: platformProp }: CampaignWizardProps) => {
       recurring_end_date: "",
       batch_size: "",
       pause_between_batches: "",
+      retarget_rules: [],
       coupon_code: "",
       offer_expiration_minutes: "",
       thumbnail_product_retailer_id: "",

@@ -77,6 +77,16 @@ export const validateWizardStep = (
         return "Please enter a cron expression";
       }
     }
+
+    for (const rule of values.retarget_rules || []) {
+      if (!rule.template_id) {
+        return "Please select a follow-up template for every auto retarget rule";
+      }
+      const hours = Number(rule.delay_hours);
+      if (!Number.isFinite(hours) || hours < 1 || hours > 720) {
+        return "Auto retarget wait time must be between 1 and 720 hours";
+      }
+    }
   }
 
   return null;

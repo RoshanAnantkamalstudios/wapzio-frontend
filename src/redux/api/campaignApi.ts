@@ -91,6 +91,29 @@ export const campaignApi = baseApi.enhanceEndpoints({ addTagTypes: ["Campaign"] 
       }),
       providesTags: (result, error, id) => [{ type: "Campaign", id }],
     }),
+    getCampaignRetargets: builder.query({
+      query: (id) => ({
+        url: `/campaigns/${id}/retargets`,
+      }),
+      providesTags: (result, error, id) => [{ type: "Campaign", id }],
+    }),
+    getRetargetPreview: builder.query({
+      query: (args) => {
+        const id = typeof args === "string" ? args : args.id;
+        const condition = typeof args === "string" ? undefined : args.condition;
+        return {
+          url: `/campaigns/${id}/retarget-preview`,
+          params: condition ? { condition } : undefined,
+        };
+      },
+    }),
+    runRetargetRule: builder.mutation({
+      query: ({ id, ruleId }) => ({
+        url: `/campaigns/${id}/retargets/${ruleId}/run`,
+        method: "POST",
+      }),
+      invalidatesTags: (result, error, { id }) => ["Campaign", { type: "Campaign", id }],
+    }),
   }),
 });
 
@@ -106,4 +129,7 @@ export const {
   usePublishCampaignMutation,
   useSetupRecurringCampaignMutation,
   useGetCampaignInsightsQuery,
+  useGetCampaignRetargetsQuery,
+  useGetRetargetPreviewQuery,
+  useRunRetargetRuleMutation,
 } = campaignApi;

@@ -65,6 +65,22 @@ export const sanitizeCampaignPayload = (
     payload.variables_mapping = cleanMapping;
   }
 
+  // Auto retarget rules: WhatsApp only, and never send an empty array
+  if (payload.platform && payload.platform !== "whatsapp") {
+    delete payload.retarget_rules;
+  } else if (payload.retarget_rules?.length) {
+    payload.retarget_rules = payload.retarget_rules.map((rule) => ({
+      condition: rule.condition,
+      delay_hours: Number(rule.delay_hours) || 24,
+      template_id: rule.template_id,
+      ...(rule.variables_mapping
+        ? { variables_mapping: rule.variables_mapping }
+        : {}),
+    })) as typeof payload.retarget_rules;
+  } else {
+    delete payload.retarget_rules;
+  }
+
   // Remove empty optional template-specific fields to keep the payload clean
   if (!payload.coupon_code) delete payload.coupon_code;
   if (!payload.offer_expiration_minutes)
@@ -138,7 +154,8 @@ export const prepareCampaignFormData = (
         key === "specific_contacts" ||
         key === "tag_ids" ||
         key === "segment_ids" ||
-        key === "location_data"
+        key === "location_data" ||
+        key === "retarget_rules"
       ) {
         formData.append(key, JSON.stringify(value));
       } else {

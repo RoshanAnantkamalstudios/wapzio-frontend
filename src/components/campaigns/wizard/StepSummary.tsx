@@ -331,6 +331,25 @@ const StepSummary = ({ formik, template }: StepSummaryProps) => {
                   )}
                 </div>
               )}
+              {!!values.retarget_rules?.length && (
+                <div className="pt-2 border-t dark:border-(--card-border-color) space-y-2">
+                  <p className="text-sm font-bold text-slate-400">
+                    {t("campaign_retarget_title")}
+                  </p>
+                  {values.retarget_rules.map((rule) => (
+                    <div key={rule.condition} className="flex justify-between gap-3">
+                      <span className="text-slate-500 dark:text-slate-300 font-medium">
+                        {t(`campaign_retarget_condition_${rule.condition}`)}
+                      </span>
+                      <span className="font-bold text-slate-700 dark:text-slate-100 text-right">
+                        {t("campaign_retarget_summary_after_hours", {
+                          hours: rule.delay_hours,
+                        })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
