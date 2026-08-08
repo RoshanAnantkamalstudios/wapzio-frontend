@@ -39,12 +39,23 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ catal
     const token = session?.accessToken as string;
     const { catalog_id, product_id } = await params;
 
+    // Forward the confirmation echo the backend now requires for Meta-side product
+    // deletion. Tolerate an empty body so older callers get the backend's actionable
+    // 400 instead of a proxy 500.
+    let body: Record<string, unknown> = {};
+    try {
+      body = await req.json();
+    } catch {
+      /* no body sent */
+    }
+
     const response = await fetch(`${BACKEND_API_URL}/ecommerce-catalog/catalog/${catalog_id}/products/${product_id}`, {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
+      body: JSON.stringify(body),
     });
 
     const data = await response.json();

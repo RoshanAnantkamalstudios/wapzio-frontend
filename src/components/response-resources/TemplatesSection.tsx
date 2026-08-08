@@ -246,7 +246,7 @@ const TemplatesSection: React.FC<TemplatesSectionProps> = ({
         onConfirm={handleConfirmDelete}
         isLoading={isDeleting}
         title="Delete Template"
-        subtitle="Are you sure you want to delete this template? This action will remove it permanently from WhatsApp."
+        subtitle="Are you sure you want to delete this template from Wapzio? The approved template stays on WhatsApp (Meta) and can be brought back by re-syncing templates."
         confirmText="Yes, delete it"
         variant="danger"
       />
