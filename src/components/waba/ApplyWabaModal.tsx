@@ -9,8 +9,8 @@ import { useConnectionMutation } from "@/src/redux/api/whatsappApi";
 import { useGetWorkspacesQuery } from "@/src/redux/api/workspaceApi";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { setWorkspace } from "@/src/redux/reducers/workspaceSlice";
-import { useEmbeddedSignup } from "@/src/utils/hooks/useEmbeddedSignup";
-import { CheckCircle2, Facebook, PlayCircle, Rocket } from "lucide-react";
+import { useEmbeddedSignup, type OnboardingPath } from "@/src/utils/hooks/useEmbeddedSignup";
+import { ArrowRightLeft, CheckCircle2, Facebook, PlayCircle, Rocket, Smartphone, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -37,6 +37,9 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [pinPhoneId, setPinPhoneId] = useState<string | null>(null);
   const [playWabaVideo, setPlayWabaVideo] = useState(false);
+  // Onboarding path — 'coexistence' is the default and produces the exact pre-existing
+  // flow. 'migrate' omits featureType so Meta shows its BSP-transfer flow.
+  const [onboardingPath, setOnboardingPath] = useState<OnboardingPath>("coexistence");
 
   const [connection] = useConnectionMutation();
   const { refetch: refetchWorkspaces } = useGetWorkspacesQuery();
@@ -85,7 +88,7 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
     [connection, selectedWorkspace, refetchWorkspaces, dispatch, onOpenChange]
   );
 
-  const { startSignup, fbReady } = useEmbeddedSignup(handleFinish);
+  const { startSignup, fbReady } = useEmbeddedSignup(handleFinish, onboardingPath);
 
   const handleContinueWithFacebook = useCallback(() => {
     if (showEmbedded && fbReady) {
@@ -117,6 +120,47 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
           </DialogHeader>
 
           <div className="sm:p-6 p-4 space-y-4">
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-gray-400">{t("apply_waba_path_title", "How do you want to connect?")}</p>
+              {([
+                {
+                  value: "coexistence" as OnboardingPath,
+                  icon: <Smartphone size={18} />,
+                  label: t("apply_waba_path_coexistence", "Connect my WhatsApp Business App"),
+                  desc: t("apply_waba_path_coexistence_desc", "You currently use the WhatsApp Business app on your phone."),
+                },
+                {
+                  value: "new" as OnboardingPath,
+                  icon: <Sparkles size={18} />,
+                  label: t("apply_waba_path_new", "Set up a new number"),
+                  desc: t("apply_waba_path_new_desc", "You want a fresh number on the WhatsApp Business API."),
+                },
+                {
+                  value: "migrate" as OnboardingPath,
+                  icon: <ArrowRightLeft size={18} />,
+                  label: t("apply_waba_path_migrate", "Move my number from another provider"),
+                  desc: t("apply_waba_path_migrate_desc", "Your number is live with AiSensy, WATI, Interakt or similar. Two-step verification must be disabled there first."),
+                },
+              ]).map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setOnboardingPath(opt.value)}
+                  className={`w-full text-left rounded-xl border p-3 flex items-start gap-3 transition-colors ${
+                    onboardingPath === opt.value
+                      ? "border-primary bg-primary/5 dark:bg-primary/10"
+                      : "border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--dark-sidebar) hover:border-slate-300"
+                  }`}
+                >
+                  <span className={`mt-0.5 shrink-0 ${onboardingPath === opt.value ? "text-primary" : "text-slate-400"}`}>{opt.icon}</span>
+                  <span>
+                    <span className="block text-sm font-semibold text-slate-800 dark:text-white">{opt.label}</span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">{opt.desc}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+
             <div className="rounded-xl border border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--dark-sidebar) p-4">
               <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-gray-400 mb-2">{t("apply_waba_requirements", "Requirements to apply")}</p>
               <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-gray-300">
@@ -155,7 +199,7 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
 
           <div className="bg-slate-50 dark:bg-(--card-color) p-4 flex flex-col sm:flex-row justify-end gap-3 border-t border-slate-100 dark:border-(--card-border-color)">
             <Button variant="outline" onClick={handleMigrate} className="px-4 py-2 text-sm font-bold" disabled={isLoading}>
-              {t("apply_waba_migrate", "Migrate from another vendor")}
+              {t("apply_waba_manual", "Use manual API credentials")}
             </Button>
             <Button onClick={handleContinueWithFacebook} disabled={isLoading} className="px-4 py-2 text-sm font-bold text-white bg-[#1877F2]! hover:bg-[#166FE5]!">
               <Facebook className="mr-2" size={16} />
