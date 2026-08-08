@@ -121,5 +121,7 @@ export interface CatalogueSettingsResponse {
   data: {
     settings: CatalogueSettings;
     utility_templates: CatalogueUtilityTemplate[];
+    /** Built-in wording used whenever a copy field is left blank. */
+    conversation_defaults?: Record<string, string>;
   };
 }

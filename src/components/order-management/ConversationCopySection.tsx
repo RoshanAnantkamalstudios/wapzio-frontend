@@ -149,6 +149,13 @@ const ConversationCopySection = () => {
   const [updateSettings, { isLoading: isSaving }] = useUpdateCatalogueSettingsMutation();
 
   const settings = data?.data?.settings;
+
+  // The exact wording that goes out when a box is left empty. Shown as the
+  // placeholder so the operator reads the real message rather than a summary of
+  // it, while the field stays genuinely empty — which is what keeps an unedited
+  // step following any later improvement to that text.
+  const defaults = data?.data?.conversation_defaults || {};
+
   const [form, setForm] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -271,37 +278,57 @@ const ConversationCopySection = () => {
                 </div>
               </div>
 
-              {step.multiline ? (
-                <Textarea
-                  value={form[step.key as string] || ""}
-                  onChange={(e) => setForm((p) => ({ ...p, [step.key as string]: e.target.value }))}
-                  placeholder={step.placeholder}
-                  className="min-h-20 dark:border-(--card-border-color) dark:bg-(--page-body-bg)"
-                />
-              ) : (
-                <div className="space-y-1">
-                  <Input
-                    value={form[step.key as string] || ""}
-                    onChange={(e) =>
-                      setForm((p) => ({
-                        ...p,
-                        [step.key as string]: step.maxLength
-                          ? e.target.value.slice(0, step.maxLength)
-                          : e.target.value,
-                      }))
-                    }
-                    placeholder={step.placeholder}
-                    maxLength={step.maxLength}
-                    className="h-11 dark:border-(--card-border-color) dark:bg-(--page-body-bg)"
-                  />
-                  {step.maxLength && (
-                    <p className="text-right text-[11px] text-slate-400">
-                      {(form[step.key as string] || "").length}/{step.maxLength}
-                      {" · WhatsApp rejects longer button titles"}
-                    </p>
-                  )}
-                </div>
-              )}
+              {(() => {
+                const value = form[step.key as string] || "";
+                const builtIn = defaults[step.key as string] || "";
+                const usingDefault = !value.trim();
+                // Falls back to the short hint only for steps that genuinely
+                // have no built-in text (the two optional cart-review fields).
+                const placeholder = builtIn || step.placeholder;
+
+                return (
+                  <>
+                    {step.multiline ? (
+                      <Textarea
+                        value={value}
+                        onChange={(e) => setForm((p) => ({ ...p, [step.key as string]: e.target.value }))}
+                        placeholder={placeholder}
+                        className="min-h-20 dark:border-(--card-border-color) dark:bg-(--page-body-bg)"
+                      />
+                    ) : (
+                      <Input
+                        value={value}
+                        onChange={(e) =>
+                          setForm((p) => ({
+                            ...p,
+                            [step.key as string]: step.maxLength
+                              ? e.target.value.slice(0, step.maxLength)
+                              : e.target.value,
+                          }))
+                        }
+                        placeholder={placeholder}
+                        maxLength={step.maxLength}
+                        className="h-11 dark:border-(--card-border-color) dark:bg-(--page-body-bg)"
+                      />
+                    )}
+
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[11px] text-slate-400">
+                        {usingDefault
+                          ? builtIn
+                            ? "Grey text above is what is sent now. Type to replace it."
+                            : "Nothing is sent for this step unless you write something."
+                          : "Using your wording. Clear the box to go back to the built-in text."}
+                      </p>
+                      {step.maxLength && (
+                        <span className="text-[11px] text-slate-400">
+                          {value.length}/{step.maxLength} · WhatsApp rejects longer button titles
+                        </span>
+                      )}
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           ))}
         </div>

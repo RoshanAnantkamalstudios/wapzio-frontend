@@ -406,14 +406,12 @@ export const MENUITEMS: MenuItem[] = [
     order: 4,
     permission: "view.message_bots",
   },
-  {
-    icon: <LayoutTemplate size={20} />,
-    label: "catalogue_templates",
-    path: ROUTES.CatalogueTemplates,
-    section: "catalogue_sidebar_title",
-    order: 5,
-    permission: "view.template",
-  },
+  // Catalogue Templates is deliberately not in the sidebar. It only ever listed
+  // META templates carrying a catalogue CTA button — not the per-status messages
+  // merchants actually want to write — which made it the wrong thing to find
+  // under CATALOGUE. Those templates are still created and managed under
+  // Message Templates, and /catalogue/templates still resolves for old links.
+  // Per-status customer messages live in Orders → Automated Messages.
   {
     icon: <Store size={20} />,
     label: "storefront_settings",
