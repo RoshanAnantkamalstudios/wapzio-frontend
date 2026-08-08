@@ -52,12 +52,23 @@ const UpdateStatusModal = ({
     if (!orderId) return;
 
     try {
-      const res = await updateStatus({ order_id: orderId, status }).unwrap();
+      const res: any = await updateStatus({ order_id: orderId, status }).unwrap();
       if (res.success) {
-        toast.success(
-          t("order_status_updated_success") ||
-            "Order status updated successfully",
-        );
+        const note = res?.data?.notification;
+
+        // Saving the status and telling the customer are separate outcomes —
+        // a silent delivery failure used to read as a clean success here.
+        if (note && !note.sent) {
+          toast.warning(
+            note.hint || "Status saved, but the customer was not notified.",
+            { duration: 8000 },
+          );
+        } else {
+          toast.success(
+            t("order_status_updated_success") ||
+              "Order status updated successfully",
+          );
+        }
         onClose();
       }
     } catch (error: any) {

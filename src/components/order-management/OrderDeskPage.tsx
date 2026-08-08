@@ -537,11 +537,23 @@ const OrderDeskPage = ({ orderId }: { orderId: string }) => {
               <select
                 value={order.status}
                 onChange={async (e) => {
-                  await run(
-                    updateStatus({ order_id: orderId, status: e.target.value }).unwrap(),
-                    t("order_status_updated_success", "Order status updated"),
-                    t("order_status_update_failed", "Failed to update order status"),
-                  );
+                  try {
+                    const res: any = await updateStatus({ order_id: orderId, status: e.target.value }).unwrap();
+                    const note = res?.data?.notification;
+
+                    // The status saving and the customer being told are two
+                    // different outcomes. Reporting only the first let a silent
+                    // delivery failure look like a success.
+                    if (note && !note.sent) {
+                      toast.warning(note.hint || t("status_saved_not_notified", "Status saved, but the customer was not notified."), {
+                        duration: 8000,
+                      });
+                    } else {
+                      toast.success(t("order_status_updated_success", "Order status updated"));
+                    }
+                  } catch (error: any) {
+                    toast.error(errText(error, t("order_status_update_failed", "Failed to update order status")));
+                  }
                   refetch();
                 }}
                 disabled={isSavingStatus || isCancelled}
