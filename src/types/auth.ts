@@ -73,6 +73,7 @@ export interface AuthState {
 export interface ForgotPasswordRequest {
   mobile?: string;
   email?: string;
+  recaptcha_token?: string | null;
 }
 
 export interface VerifyOtpRequest {
@@ -120,6 +121,7 @@ export interface RegisterPayload {
   countryCode: string;
   password: string;
   consent: RegisterConsentPayload;
+  recaptcha_token?: string | null;
 }
 
 export interface ConsentDocument {

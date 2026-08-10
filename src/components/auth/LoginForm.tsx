@@ -7,6 +7,7 @@ import { useGetIsDemoModeQuery, useGetRolesQuery, useInitiateLoginMutation, useR
 import { useLazyGetWorkspacesQuery } from "@/src/redux/api/workspaceApi";
 import { useAppSelector } from "@/src/redux/hooks";
 import { getStorage } from "@/src/utils";
+import { getRecaptchaToken } from "@/src/utils/recaptcha";
 import { Label } from "@radix-ui/react-label";
 import { Eye, EyeOff, Lock, Mail, MessageSquare, Shield, ShieldCheck, TrendingUp, User, Users } from "lucide-react";
 import { signIn } from "next-auth/react";
@@ -200,7 +201,8 @@ export const LoginPage = () => {
     }
 
     try {
-      const res = await initiateLogin({ identifier: email, password, role_id: selectedRoleId }).unwrap();
+      const recaptcha_token = await getRecaptchaToken("login");
+      const res = await initiateLogin({ identifier: email, password, role_id: selectedRoleId, recaptcha_token }).unwrap();
 
       if (res.otp_required) {
         setOtpEmail(res.email || email);
