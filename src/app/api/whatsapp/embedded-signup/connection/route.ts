@@ -22,7 +22,14 @@ export async function POST(request: NextRequest) {
     const data = await response.json();
 
     if (!response.ok) {
-      return NextResponse.json({ message: data.message || "connection failed" }, { status: response.status });
+      return NextResponse.json(
+        {
+          message: data.error || data.message || "connection failed",
+          error: data.error || data.message || "connection failed",
+          subcode: data.subcode,
+        },
+        { status: response.status }
+      );
     }
 
     return NextResponse.json(data, { status: 200 });
