@@ -7,6 +7,7 @@ import { ConsentSection, ConsentValues } from "./common/ConsentSection";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { setAuthRedirectField } from "@/src/redux/reducers/authSlice";
 import { registerSchema } from "@/src/utils/validationSchema";
+import { getRecaptchaToken } from "@/src/utils/recaptcha";
 import { Label } from "@radix-ui/react-label";
 import { useFormik } from "formik";
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, MapPin, Phone, Sparkles, User } from "lucide-react";
@@ -103,6 +104,7 @@ export const RegisterPage = () => {
             data_use: values.consentDataUse,
             marketing: values.consentMarketing,
           },
+          recaptcha_token: await getRecaptchaToken("register"),
         };
 
         const response: any = await register(payload).unwrap();

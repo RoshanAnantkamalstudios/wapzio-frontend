@@ -6,6 +6,7 @@ import { useForgotPasswordMutation } from "@/src/redux/api/authApi";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { setAuthRedirectField } from "@/src/redux/reducers/authSlice";
 import { forgetPasswordSchema } from "@/src/utils/validationSchema";
+import { getRecaptchaToken } from "@/src/utils/recaptcha";
 import { Label } from "@radix-ui/react-label";
 import { useFormik } from "formik";
 import { ArrowLeft, Key, Lock, Mail, Shield } from "lucide-react";
@@ -53,7 +54,7 @@ export const ForgotPasswordPage = () => {
     validationSchema: forgetPasswordSchema,
     onSubmit: async (values) => {
       try {
-        const response = await forgotPassword({ email: values.email }).unwrap();
+        const response = await forgotPassword({ email: values.email, recaptcha_token: await getRecaptchaToken("forgot_password") }).unwrap();
         toast.success(response.message || t("reset_link_sent"));
         formik.resetForm();
         dispatch(setAuthRedirectField(values.email));

@@ -5,7 +5,7 @@ export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User", "Busines
   endpoints: (builder) => ({
     initiateLogin: builder.mutation<
       { success: boolean; otp_required?: boolean; message?: string; email?: string; demo_otp?: string; token?: string },
-      { identifier: string; password: string; role_id?: string }
+      { identifier: string; password: string; role_id?: string; recaptcha_token?: string | null }
     >({
       query: (data) => ({
         url: "/auth/login",
