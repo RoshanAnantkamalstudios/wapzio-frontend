@@ -12,6 +12,8 @@ export interface TrialStatus {
   isTrialActive: boolean;
   isTrialExpired: boolean;
   isLocked: boolean;
+  /** Owner account has not yet accepted the step-3 agreement — modules stay locked even on a paid plan. */
+  agreementPending: boolean;
   daysLeft: number;
   hoursLeft: number;
   minutesLeft: number;
@@ -24,6 +26,9 @@ export const useTrialStatus = (): TrialStatus => {
 
   const hasPaid = Boolean(user?.has_paid);
   const onboardingCompleted = Boolean(user?.onboarding_completed || user?.business_profile_completed || user?.trial_start_at);
+  // Step 3 of onboarding is a legal prerequisite for using the platform. Only the
+  // tenant owner (role "user") signs it — staff/agent accounts ride on the owner's.
+  const agreementPending = user?.role === "user" && !user?.messaging_agreement?.accepted;
 
   const trialStartAt = user?.trial_start_at ? new Date(user.trial_start_at) : null;
   const trialExpiresAt = user?.trial_expires_at
@@ -41,6 +46,8 @@ export const useTrialStatus = (): TrialStatus => {
 
 
   if (hasPaid) {
+    // Paid (or admin-assigned) plan alone is not enough — the agreement step must
+    // be completed before the app unlocks, even when an admin activated the plan.
     return {
       hasPaid: true,
       onboardingCompleted: true,
@@ -48,12 +55,13 @@ export const useTrialStatus = (): TrialStatus => {
       trialExpiresAt,
       isTrialActive: false,
       isTrialExpired: false,
-      isLocked: false,
+      isLocked: agreementPending,
+      agreementPending,
       daysLeft: 999,
       hoursLeft: 0,
       minutesLeft: 0,
       secondsLeft: 0,
-      formattedTimeLeft: "Unlimited Paid Plan",
+      formattedTimeLeft: agreementPending ? "Agreement Required" : "Unlimited Paid Plan",
     };
   }
 
@@ -67,6 +75,7 @@ export const useTrialStatus = (): TrialStatus => {
       isTrialActive: false,
       isTrialExpired: false,
       isLocked: true,
+      agreementPending,
       daysLeft: 0,
       hoursLeft: 0,
       minutesLeft: 0,
@@ -88,6 +97,7 @@ export const useTrialStatus = (): TrialStatus => {
       isTrialActive: false,
       isTrialExpired: true,
       isLocked: true,
+      agreementPending,
       daysLeft: 0,
       hoursLeft: 0,
       minutesLeft: 0,
@@ -104,6 +114,7 @@ export const useTrialStatus = (): TrialStatus => {
 
   const formattedTimeLeft = `${days}d ${hours}h ${minutes}m ${seconds}s`;
 
+  // Active trial still needs the agreement signed before modules unlock.
   return {
     hasPaid: false,
     onboardingCompleted: true,
@@ -111,7 +122,8 @@ export const useTrialStatus = (): TrialStatus => {
     trialExpiresAt,
     isTrialActive: true,
     isTrialExpired: false,
-    isLocked: false,
+    isLocked: agreementPending,
+    agreementPending,
     daysLeft: days,
     hoursLeft: hours,
     minutesLeft: minutes,
