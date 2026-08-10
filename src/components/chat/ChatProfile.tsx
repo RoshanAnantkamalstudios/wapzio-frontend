@@ -44,6 +44,7 @@ import ProfileAssignChatbot from "./profile/ProfileAssignChatbot";
 import ProfileChatNote from "./profile/ProfileChatNote";
 import ProfileClearChat from "./profile/ProfileClearChat";
 import ProfileContactSummary from "./profile/ProfileContactSummary";
+import ProfileMarketingConsent from "./profile/ProfileMarketingConsent";
 import ProfileMediaAssets from "./profile/ProfileMediaAssets";
 import PlanFeature from "@/src/shared/PlanFeature";
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
@@ -449,6 +450,9 @@ const ChatProfile = () => {
             onDelete={handleDeleteNote}
             isLoading={isAddingNote}
           />
+
+          {/* Agent-side fix for a mistaken "No" on the in-chat consent prompt. */}
+          <ProfileMarketingConsent contactId={contactId as string} />
 
           <ProfileClearChat
             onClearChat={handleClearChat}

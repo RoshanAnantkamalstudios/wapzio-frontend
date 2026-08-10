@@ -39,6 +39,16 @@ export const contactApi = baseApi.enhanceEndpoints({ addTagTypes: ["Contact"] })
       }),
       invalidatesTags: (result, error, { id }) => ["Contact", { type: "Contact", id }],
     }),
+    // Separate from updateContact: consent is a compliance record, written through its
+    // own endpoint so every change is logged with a source.
+    updateContactConsent: builder.mutation({
+      query: ({ id, marketing_optin_status }) => ({
+        url: `/contacts/${id}/consent`,
+        method: "PUT",
+        body: { marketing_optin_status },
+      }),
+      invalidatesTags: (result, error, { id }) => ["Contact", { type: "Contact", id }],
+    }),
     deleteContact: builder.mutation({
       query: (ids) => ({
         url: `/contacts`,
@@ -85,4 +95,4 @@ export const contactApi = baseApi.enhanceEndpoints({ addTagTypes: ["Contact"] })
   }),
 });
 
-export const { useCreateContactMutation, useDeleteContactMutation, useGetContactQuery, useGetContactsByIdQuery, useUpdateContactMutation, useExportContactsMutation, useImportContactsMutation, useContactInquiriesMutation, useGetContactFunnelsQuery, useGetContactKanbanStatusQuery, useHandleContactKanbanActionMutation } = contactApi;
+export const { useCreateContactMutation, useDeleteContactMutation, useGetContactQuery, useGetContactsByIdQuery, useUpdateContactMutation, useUpdateContactConsentMutation, useExportContactsMutation, useImportContactsMutation, useContactInquiriesMutation, useGetContactFunnelsQuery, useGetContactKanbanStatusQuery, useHandleContactKanbanActionMutation } = contactApi;
