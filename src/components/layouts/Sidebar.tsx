@@ -92,7 +92,7 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
 
   const trialStatus = useTrialStatus();
-  const { isTrialExpired, hasPaid, isLocked } = trialStatus;
+  const { isTrialExpired, hasPaid, isLocked, agreementPending } = trialStatus;
 
   const { hasPermission } = usePermissions();
   const { data: permissionsRes } = useGetMyPermissionsQuery(undefined, {
@@ -269,6 +269,12 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
       <div
         onClick={() => {
           if (isPlanDisabled) {
+            // Locked because the agreement step is pending → send the user to the
+            // dashboard stepper to finish it; the upgrade modal is only for plan locks.
+            if (agreementPending) {
+              router.push(ROUTES.Dashboard);
+              return;
+            }
             setUpgradeModalOpen(true);
             return;
           }
@@ -322,7 +328,7 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
             {menuItemContent}
           </TooltipTrigger>
           <TooltipContent side={isVisuallyExpanded ? "top" : "right"} className="ml-2 z-200 bg-slate-900 text-white border-slate-900 dark:bg-slate-800 dark:border-slate-800">
-            To use this feature, upgrade your plan
+            {agreementPending ? "Complete the agreement step on your dashboard to unlock" : "To use this feature, upgrade your plan"}
           </TooltipContent>
         </Tooltip>
       );
