@@ -93,7 +93,7 @@ const Landing = () => {
       <Testimonial data={data.testimonials_section} />
       <Faq data={data.faq_section} />
       <Connect data={data.contact_section} />
-      <Footer data={data.footer_section} />
+      <Footer data={data.footer_section} contactPhone={data.contact_section?.phone_no} />
       <TapTop />
     </div>
   );

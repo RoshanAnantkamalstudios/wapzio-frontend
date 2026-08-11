@@ -16,7 +16,7 @@ import { Button } from "@/src/elements/ui/button";
 import { useTranslation } from "react-i18next";
 import LegalLinks from "@/src/components/shared/LegalLinks";
 
-const Footer: React.FC<FooterProps> = ({ data }) => {
+const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
   const { t } = useTranslation();
   const router = useRouter();
   const { data: publicPagesData } = useGetPublicPagesQuery();
@@ -62,6 +62,35 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
     { icon: <Instagram size={18} />, label: "Instagram", href: socialLinks?.instagram || "#" },
     { icon: <Linkedin size={18} />, label: "LinkedIn", href: socialLinks?.linkedin || "#" },
   ].filter((link) => link.href !== "#");
+
+  // Bottom bar content is admin-editable (Landing Page → Footer). Each piece is omitted
+  // entirely when blank so the separators never end up doubled or dangling.
+  const copyrightText = data.copy_rights_text?.trim() || `© ${new Date().getFullYear()} ${app_name || t("app_name")}. All rights reserved.`;
+  const productByText = data.product_by_text?.trim();
+  const productByUrl = data.product_by_url?.trim();
+  const footerPhone = data.contact_phone?.trim() || contactPhone?.trim();
+
+  const bottomBarItems: React.ReactNode[] = [<span key="copyright">{copyrightText}</span>];
+
+  if (productByText) {
+    bottomBarItems.push(
+      productByUrl ? (
+        <a key="product-by" href={productByUrl} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+          {productByText}
+        </a>
+      ) : (
+        <span key="product-by">{productByText}</span>
+      )
+    );
+  }
+
+  if (footerPhone) {
+    bottomBarItems.push(
+      <a key="phone" href={`tel:${footerPhone.replace(/[^+\d]/g, "")}`} className="hover:text-primary transition-colors">
+        {footerPhone}
+      </a>
+    );
+  }
 
   return (
     <footer className="relative bg-slate-900 text-white overflow-hidden">
@@ -221,11 +250,12 @@ const Footer: React.FC<FooterProps> = ({ data }) => {
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="text-sm text-white/50 flex flex-col md:flex-row items-center gap-2">
-            <span>&copy; 2026 Wapzio. All rights reserved.</span>
-            <span className="hidden md:inline text-white/20">|</span>
-            <span>Product by Anantkamal Software Labs</span>
-            <span className="hidden md:inline text-white/20">|</span>
-            <span>+917776953337</span>
+            {bottomBarItems.map((item, index) => (
+              <React.Fragment key={index}>
+                {index > 0 && <span className="hidden md:inline text-white/20">|</span>}
+                {item}
+              </React.Fragment>
+            ))}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {legalPages.map((page, index) => (

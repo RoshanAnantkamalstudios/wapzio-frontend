@@ -65,9 +65,8 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // Next 16 removed `next lint` and the `eslint` config key — linting no longer runs
+  // during `next build`, so `eslint.ignoreDuringBuilds` is both unrecognized and moot.
   typescript: {
     ignoreBuildErrors: true,
   },

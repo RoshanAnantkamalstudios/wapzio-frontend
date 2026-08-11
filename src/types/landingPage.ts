@@ -148,6 +148,9 @@ export interface FooterSection {
   cta_buttons: ButtonData[];
   social_links: SocialLinks[];
   copy_rights_text?: string;
+  product_by_text?: string;
+  product_by_url?: string;
+  contact_phone?: string;
   _id?: string;
 }
 
@@ -216,6 +219,8 @@ export interface FeaturesProps {
 
 export interface FooterProps {
   data: FooterSection;
+  /** Fallback for the bottom-bar number when footer_section.contact_phone is unset. */
+  contactPhone?: string;
 }
 
 export interface HomeProps {
