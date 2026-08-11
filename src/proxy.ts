@@ -10,12 +10,14 @@ export async function proxy(req: NextRequest) {
 
   const isAuthenticated = !!token;
 
+  // "/" is the landing page itself. Signed-in users go to their dashboard; everyone
+  // else is served the landing page in place, so the URL stays clean rather than
+  // bouncing to a sub-path.
   if (pathname === "/") {
-    const destination = isAuthenticated
-      ? ROUTES.Dashboard
-      : ROUTES.Landing;
-
-    return NextResponse.redirect(new URL(getUrlWithBasePath(destination), req.url));
+    if (isAuthenticated) {
+      return NextResponse.redirect(new URL(getUrlWithBasePath(ROUTES.Dashboard), req.url));
+    }
+    return NextResponse.next();
   }
 
   const isAuthPage = pathname.startsWith("/auth");

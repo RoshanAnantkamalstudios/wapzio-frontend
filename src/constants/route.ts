@@ -1,5 +1,6 @@
 export const ROUTES = {
-  Landing: "/landing",
+  // The landing page is the site root; "/landing" 308-redirects here.
+  Landing: "/",
   Terms: "/terms-and-conditions",
   Privacy: "/privacy-policy",
   Refund: "/refund-policy",

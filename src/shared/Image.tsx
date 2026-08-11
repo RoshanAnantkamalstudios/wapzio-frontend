@@ -14,7 +14,9 @@ const Images: FC<ImageProps> = ({ src, fallbackSrc, alt, className = "", ...rest
   const [hasError, setHasError] = useState<boolean>(false);
   const [prevSrc, setPrevSrc] = useState<any>(null);
   const pathname = usePathname();
-  const isLanding = pathname.match(ROUTES.Landing);
+  // Exact match: ROUTES.Landing is "/", and a substring match on that would be
+  // true for every route in the app.
+  const isLanding = pathname === ROUTES.Landing;
 
   const defaultPlaceholder = isLanding ? `${ImagePath}/default3.png` : `${ImagePath}/default3.png`;
 
