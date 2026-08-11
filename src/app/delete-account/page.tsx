@@ -1,16 +1,9 @@
 import React from "react";
 import Header from "@/src/components/landing/Header";
-import Footer from "@/src/components/landing/Footer";
+import LandingFooter from "@/src/components/landing/LandingFooter";
 import { Info, Shield, ShieldAlert, CheckCircle2, FileText, AlertTriangle, Settings, Lock, Eye, CheckCircle, Trash2, UserMinus } from "lucide-react";
 
 export default function DeleteAccountPage() {
-  const mockData = {
-    cta_title: "Ready to get started?",
-    cta_description: "Join us today and experience the difference.",
-    cta_buttons: [{ text: "Sign Up", link: "/register" }],
-    social_links: [{ twitter: "#", facebook: "#", instagram: "#", linkedin: "#" }],
-  };
-
   return (
     <main className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-900">
       <Header />
@@ -216,7 +209,7 @@ export default function DeleteAccountPage() {
         </div>
       </div>
 
-      <Footer data={mockData} />
+      <LandingFooter />
     </main>
   );
 }
