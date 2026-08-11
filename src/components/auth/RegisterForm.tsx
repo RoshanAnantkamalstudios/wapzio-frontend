@@ -8,9 +8,10 @@ import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { setAuthRedirectField } from "@/src/redux/reducers/authSlice";
 import { registerSchema } from "@/src/utils/validationSchema";
 import { getRecaptchaToken } from "@/src/utils/recaptcha";
+import { generatePassword } from "@/src/utils/passwordGenerator";
 import { Label } from "@radix-ui/react-label";
 import { useFormik } from "formik";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, MapPin, Phone, Sparkles, User } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, MapPin, Phone, RefreshCw, Sparkles, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -169,6 +170,33 @@ export const RegisterPage = () => {
 
   const allRequirementsMet = passwordRequirements.every((req) => req.met);
   const passwordsMatch = formik.values.password === formik.values.confirmPassword && formik.values.confirmPassword !== "";
+
+  // Fills the password field only, and reveals it so the user can read it off.
+  // Confirm Password is deliberately left empty and must be typed by hand — that
+  // retype is the whole point of the field, so auto-filling it would confirm
+  // nothing. Marking password touched keeps the checklist in sync immediately.
+  const handleSuggestPassword = async () => {
+    const suggested = generatePassword();
+
+    await formik.setFieldValue("password", suggested);
+    formik.setFieldTouched("password", true, false);
+
+    // Any confirmation typed against the previous password is now stale.
+    await formik.setFieldValue("confirmPassword", "");
+    formik.setFieldTouched("confirmPassword", false, false);
+
+    setShowPassword(true);
+    setShowConfirmPassword(false);
+
+    toast.success(t("password_suggested", "Strong password generated — retype it to confirm"));
+  };
+
+  // The confirmation is only meaningful if it is typed, so pasting (and dragging
+  // text in, which bypasses paste) is blocked on that field.
+  const blockClipboard = (e: React.ClipboardEvent | React.DragEvent) => {
+    e.preventDefault();
+    toast.info(t("confirm_password_type_manually", "Please type your password to confirm it"));
+  };
 
   const consentValues: ConsentValues = {
     privacy_policy: formik.values.consentPrivacyPolicy,
@@ -361,9 +389,19 @@ export const RegisterPage = () => {
 
                 <div className="grid md:grid-cols-2 gap-4">
                   <div className="space-y-2 flex flex-col">
-                    <Label htmlFor="password" className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                      {t("password")}
-                    </Label>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor="password" className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                        {t("password")}
+                      </Label>
+                      <Button
+                        type="button"
+                        onClick={handleSuggestPassword}
+                        className="h-auto p-0 bg-transparent hover:bg-transparent text-xs font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 flex items-center gap-1"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        {t("suggest_password", "Suggest password")}
+                      </Button>
+                    </div>
                     <div className="relative group">
                       <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
                       <Input id="password" name="password" type={showPassword ? "text" : "password"} placeholder={t("password_placeholder")} value={formik.values.password} onChange={formik.handleChange} onBlur={formik.handleBlur} className="pl-12 pr-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg" />
@@ -380,7 +418,7 @@ export const RegisterPage = () => {
                     </Label>
                     <div className="relative group">
                       <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
-                      <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? "text" : "password"} placeholder={t("confirm_password_placeholder")} value={formik.values.confirmPassword} onChange={formik.handleChange} onBlur={formik.handleBlur} className="pl-12 pr-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg" />
+                      <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? "text" : "password"} placeholder={t("confirm_password_placeholder")} value={formik.values.confirmPassword} onChange={formik.handleChange} onBlur={formik.handleBlur} onPaste={blockClipboard} onDrop={blockClipboard} autoComplete="off" className="pl-12 pr-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg" />
                       <Button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="bg-transparent hover:bg-transparent absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                         {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                       </Button>
