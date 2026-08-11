@@ -70,21 +70,33 @@ export const useOnboardingSteps = () => {
   const flags = [applyDone, verifyDone, agreementDone, planDone];
   const keys: OnboardingStepKey[] = ["apply", "verify", "agreement", "plan"];
 
-  // Step 3 (agreement) becomes active if apply is done and agreement not yet accepted
-  // Step 4 (plan) becomes active once agreement is accepted
-  const activeIndex = flags.findIndex((f, i) => !f && !(keys[i] === "plan" && trialActivated));
+  // Step 2 (Meta business verification) can take days and must not block the rest:
+  // agreement (3) opens as soon as apply (1) is done, and plan (4) opens once
+  // apply + agreement are done — verification keeps showing as its own pending step.
+  const stepAvailable: Record<OnboardingStepKey, boolean> = {
+    apply: true,
+    verify: applyDone,
+    agreement: applyDone,
+    plan: applyDone && agreementDone,
+  };
 
   const steps: OnboardingStep[] = keys.map((key, index) => {
     const done = flags[index];
     let state: OnboardingStepState = "locked";
     if (done) state = "done";
     else if (key === "plan" && trialActivated) state = "skipped";
-    else if (index === activeIndex) state = "active";
+    else if (stepAvailable[key]) state = "active";
     return { key, index, state, done };
   });
 
+  const activeIndex = steps.findIndex((s) => s.state === "active");
+
   const settledCount = steps.filter((s) => s.state === "done" || s.state === "skipped").length;
-  const allDone = activeIndex === -1;
+  const allDone = settledCount === steps.length;
+  // The dashboard (and the app) unlocks once the tenant has connected WhatsApp,
+  // accepted the agreement and chosen a plan (trial counts). Verification pending
+  // is surfaced by the compact stepper banner instead of locking everything.
+  const dashboardReady = applyDone && agreementDone && (planDone || trialActivated);
 
   return {
     steps,
@@ -94,6 +106,7 @@ export const useOnboardingSteps = () => {
     totalSteps: steps.length,
     progress: Math.round((settledCount / steps.length) * 100),
     allDone,
+    dashboardReady,
     agreementAccepted,
     acceptAgreement,
     isAcceptingAgreement,

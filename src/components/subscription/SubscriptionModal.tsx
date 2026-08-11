@@ -21,7 +21,8 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
 
   useEffect(() => {
-    if (isOpen && (mode === "upgrade" || mode === "downgrade") && currentPaymentGateway) {
+    // 'free' = trial subscription: no gateway to inherit, the user picks one here.
+    if (isOpen && (mode === "upgrade" || mode === "downgrade") && currentPaymentGateway && currentPaymentGateway !== "free") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setPaymentMethod(currentPaymentGateway === "manual" ? "pending" : currentPaymentGateway);
     }
@@ -45,7 +46,7 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
 
     try {
       if (isUpgradeOrDowngrade && currentSubscriptionId) {
-        const response = await changePlan({ id: currentSubscriptionId, new_plan_id: selectedPlan._id }).unwrap();
+        const response = await changePlan({ id: currentSubscriptionId, new_plan_id: selectedPlan._id, payment_method: paymentMethod }).unwrap();
         if (response.success) {
           const redirectUrl = response.data.payment_link || (response.data as any).subscription_link;
           if (redirectUrl) {

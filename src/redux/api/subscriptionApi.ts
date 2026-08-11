@@ -40,11 +40,13 @@ export const subscriptionApi = baseApi.enhanceEndpoints({ addTagTypes: ["Subscri
       }),
       invalidatesTags: ["Subscription"],
     }),
-    changePlanSubscription: builder.mutation<CreateSubscriptionResponse, { id: string; new_plan_id: string }>({
-      query: ({ id, new_plan_id }) => ({
+    changePlanSubscription: builder.mutation<CreateSubscriptionResponse, { id: string; new_plan_id: string; payment_method?: string }>({
+      query: ({ id, new_plan_id, payment_method }) => ({
         url: `/subscription/${id}/change-plan`,
         method: "POST",
-        body: { new_plan_id },
+        // payment_method matters when upgrading from the free trial — the backend
+        // routes the first real purchase by the method chosen at checkout.
+        body: { new_plan_id, ...(payment_method ? { payment_method } : {}) },
       }),
       invalidatesTags: ["Subscription"],
     }),
