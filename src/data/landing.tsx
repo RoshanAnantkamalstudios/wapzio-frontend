@@ -38,7 +38,7 @@ export const defaultMenuItems: MenuItem[] = [
     {
       title: "Pricing",
       link_type: "Link",
-      path: "/landing#pricing",
+      path: "/#pricing",
       status: true,
     },
   ];

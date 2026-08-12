@@ -84,7 +84,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
     {
       title: "Pricing",
       link_type: "Link",
-      path: "/landing#pricing",
+      path: "/#pricing",
       status: true,
     },
     {
@@ -93,7 +93,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
       status: true,
       children: [
         { title: "Help Center", link_type: "Link", path: "https://support.anantkamalsoftwarelabs.com/", description: "FAQs, How-to's & more", status: true, icon: "LifeBuoy" },
-        { title: "FAQs", link_type: "Link", path: "/landing#faqs", description: "Quick answers to common questions", status: true, icon: "MessageCircleQuestionMark" },
+        { title: "FAQs", link_type: "Link", path: "/#faqs", description: "Quick answers to common questions", status: true, icon: "MessageCircleQuestionMark" },
       ],
     },
   ];

@@ -25,10 +25,11 @@ const PRODUCT_ROUTES = [
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // 1. Marketing pages ("/" 302s to /landing, so /landing is the canonical home)
+  // 1. Marketing pages (the landing page is served at "/" itself; the old
+  // /landing path 308-redirects there, so the root is the canonical home)
   const staticPages: MetadataRoute.Sitemap = [
     {
-      url: `${BASE}/landing`,
+      url: `${BASE}/`,
       changeFrequency: 'weekly',
       priority: 1.0,
     },
