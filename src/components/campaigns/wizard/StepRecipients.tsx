@@ -23,8 +23,15 @@ import { ContactsResponse, TagsResponse, SegmentsResponse } from "@/src/types/ca
 
 const StepRecipients = ({ formik }: { formik: FormikProps<CampaignFormValues> }) => {
   const { t } = useTranslation();
+  const platform = formik.values.platform || "whatsapp";
+  // Instagram and Facebook only accept a message within 24 hours of the contact
+  // writing in, and createCampaign enforces exactly that. Listing contacts the
+  // send path will discard is what produced "No contacts found for the specified
+  // criteria" after picking a contact the picker had just offered.
+  const windowedPlatform = platform === "instagram" || platform === "facebook";
   const { data: contactsResult } = useGetContactQuery({
-    platform: formik.values.platform || "whatsapp"
+    platform,
+    ...(windowedPlatform ? { active_24h: true } : {}),
   });
   const { is_demo_mode } = useAppSelector((state) => state.setting);
   const contacts = (contactsResult as ContactsResponse)?.data?.contacts || [];
@@ -105,6 +112,16 @@ const StepRecipients = ({ formik }: { formik: FormikProps<CampaignFormValues> })
       </div>
 
       <div className="min-h-25 animate-in fade-in slide-in-from-top-4">
+        {windowedPlatform && (
+          <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
+            {t(
+              "campaign_wizard_recipients_24h_notice",
+              "Only contacts who messaged you in the last 24 hours are listed — {{platform}} will not deliver to anyone else.",
+              { platform: platform === "instagram" ? "Instagram" : "Facebook" },
+            )}
+          </p>
+        )}
+
         {formik.values.recipient_type === "specific_contacts" && (
           <RecipientSelectionField
             label={t("campaign_wizard_recipients_search_contacts_label")}
@@ -112,7 +129,12 @@ const StepRecipients = ({ formik }: { formik: FormikProps<CampaignFormValues> })
             options={contacts
               .filter((c: Contact) => (formik.values.avoid_unsubscribers ? !c.is_unsubscribed : true))
               .map((c: Contact) => ({
-                label: `${c.name} ${c.phone_number ? `(${maskSensitiveData(c.phone_number, "phone", is_demo_mode)})` : ""}`,
+                // A phone number is meaningless on Instagram, Facebook and Telegram —
+                // those contacts are addressed by a scoped id, so showing a number
+                // implied the campaign would go to it.
+                label: platform === "whatsapp" && c.phone_number
+                  ? `${c.name} (${maskSensitiveData(c.phone_number, "phone", is_demo_mode)})`
+                  : `${c.name}`,
                 value: c._id,
               }))}
             selectedValues={formik.values.specific_contacts}
