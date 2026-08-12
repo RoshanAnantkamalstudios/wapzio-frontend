@@ -35,7 +35,10 @@ const SendCollectionModal = ({ isOpen, onClose, collection }: SendCollectionModa
     { search: debouncedContactSearch || undefined, limit: 20 },
     { skip: !isOpen },
   );
-  const contacts: any[] = contactsData?.data || [];
+  // /contacts nests the list under data.contacts next to pagination. Reading data
+  // directly hands back that wrapper, whose .length is undefined, so the empty
+  // check passes and .map throws — taking the whole page down with it.
+  const contacts: any[] = contactsData?.data?.contacts || [];
 
   useEffect(() => {
     if (!isOpen) return;
