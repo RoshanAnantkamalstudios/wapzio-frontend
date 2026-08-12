@@ -18,9 +18,14 @@ import CurrencyDropdown from "../layouts/CurrencyDropdown";
 import ProductDropdown from "./ProductDropdown";
 import { defaultMenuItems } from "@/src/data/landing";
 
+// Icons are looked up by name from admin-configured menu data, so the index has to
+// be dynamic. Typed as a record of icon components rather than `any` so the render
+// below is still checked.
+const iconsByName = LucideIcons as unknown as Record<string, React.ComponentType<{ className?: string }> | undefined>;
+
 const getMenuIcon = (iconName?: string) => {
   if (!iconName) return null;
-  const IconComponent = (LucideIcons as any)[iconName];
+  const IconComponent = iconsByName[iconName];
   if (!IconComponent) return null;
   return <IconComponent className="w-4 h-4 shrink-0" />;
 };
@@ -45,7 +50,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
     {
       title: "Home",
       link_type: "Link",
-      path: "/landing",
+      path: "/",
       status: true,
     },
     {

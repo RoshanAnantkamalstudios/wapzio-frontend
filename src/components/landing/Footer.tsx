@@ -48,7 +48,10 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
     } else {
-      router.push(`${ROUTES.Landing}/#${sectionId}`);
+      // ROUTES.Landing is "/", so build the hash off it directly — concatenating
+      // another slash would yield "//#id", which the browser reads as a
+      // protocol-relative URL and navigates off-site.
+      router.push(`${ROUTES.Landing}#${sectionId}`.replace(/^\/\/+/, "/"));
     }
   };
 

@@ -4,7 +4,7 @@ export const defaultMenuItems: MenuItem[] = [
     {
       title: "Home",
       link_type: "Link",
-      path: "/landing",
+      path: "/",
       status: true,
     },
     {

@@ -25,27 +25,30 @@ const nextConfig: NextConfig = {
       { source: "/catalogue/templates", destination: "/message_templates", permanent: false },
     ];
 
+    // The landing page is served at "/" itself (src/app/page.tsx). The old
+    // "/landing" path redirects here permanently so bookmarks and inbound links
+    // keep working while search engines settle on the root as the canonical URL.
     if (basePath) {
       return [
         {
-          source: "/",
-          destination: `${basePath}/landing`,
+          source: "/landing",
+          destination: `${basePath}/`,
           basePath: false,
-          permanent: false,
+          permanent: true,
         },
         {
-          source: "/",
-          destination: "/landing",
-          permanent: false,
+          source: "/landing",
+          destination: "/",
+          permanent: true,
         },
         ...catalogueMoves,
       ];
     }
     return [
       {
-        source: "/",
-        destination: "/landing",
-        permanent: false,
+        source: "/landing",
+        destination: "/",
+        permanent: true,
       },
       ...catalogueMoves,
     ];
