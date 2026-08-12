@@ -70,14 +70,15 @@ export const useOnboardingSteps = () => {
   const flags = [applyDone, verifyDone, agreementDone, planDone];
   const keys: OnboardingStepKey[] = ["apply", "verify", "agreement", "plan"];
 
-  // Step 2 (Meta business verification) can take days and must not block the rest:
-  // agreement (3) opens as soon as apply (1) is done, and plan (4) opens once
-  // apply + agreement are done — verification keeps showing as its own pending step.
+  // Step 2 (Meta business verification) can take days, so agreement (3) opens as
+  // soon as apply (1) is done and can be completed while verification is pending.
+  // Plan (4) however requires ALL of 1+2+3 — no trial or purchase before the
+  // business is verified.
   const stepAvailable: Record<OnboardingStepKey, boolean> = {
     apply: true,
     verify: applyDone,
     agreement: applyDone,
-    plan: applyDone && agreementDone,
+    plan: applyDone && verifyDone && agreementDone,
   };
 
   const steps: OnboardingStep[] = keys.map((key, index) => {
@@ -93,10 +94,9 @@ export const useOnboardingSteps = () => {
 
   const settledCount = steps.filter((s) => s.state === "done" || s.state === "skipped").length;
   const allDone = settledCount === steps.length;
-  // The dashboard (and the app) unlocks once the tenant has connected WhatsApp,
-  // accepted the agreement and chosen a plan (trial counts). Verification pending
-  // is surfaced by the compact stepper banner instead of locking everything.
-  const dashboardReady = applyDone && agreementDone && (planDone || trialActivated);
+  // The dashboard unlocks only when all four steps are settled: connected,
+  // verified, agreement accepted, and a plan chosen (trial counts).
+  const dashboardReady = applyDone && verifyDone && agreementDone && (planDone || trialActivated);
 
   return {
     steps,

@@ -382,8 +382,9 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
 
                 {step.key === "verify" && <BusinessVerificationGuide />}
 
-                {/* STEP 4: PLAN ACTIONS */}
-                {step.key === "plan" && (
+                {/* STEP 4: PLAN ACTIONS — hidden while locked (steps 1-3 incomplete),
+                    since expanding a locked card must not expose working buttons. */}
+                {step.key === "plan" && step.state !== "locked" && (
                   <div className="flex flex-wrap items-center gap-2.5 mt-3">
                     {step.key === "plan" && canStartTrial && (
                       <Button

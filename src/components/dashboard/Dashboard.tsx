@@ -12,9 +12,8 @@ import OnboardingDashboard from "./OnboardingDashboard";
 const Dashboard = () => {
   // Gate: the full analytics dashboard needs a working WhatsApp connection —
   // Embedded Signup, manual Cloud API credentials, or a live QR session all
-  // count, since owners of purchased numbers connect manually — AND apply +
-  // agreement + plan/trial settled. Business verification (step 2) is Meta-side
-  // and can take days, so it shows as a pending banner instead of blocking.
+  // count, since owners of purchased numbers connect manually — AND all four
+  // steps settled: apply + Meta business verification + agreement + plan/trial.
   // Anything less keeps the user on the onboarding view with the setup stepper.
   const { isConnected } = useWabaConnection();
   const { dashboardReady, isLoading } = useOnboardingSteps();
