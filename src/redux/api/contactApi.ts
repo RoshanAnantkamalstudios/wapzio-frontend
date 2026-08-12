@@ -14,6 +14,10 @@ export const contactApi = baseApi.enhanceEndpoints({ addTagTypes: ["Contact"] })
         if (params.is_unsubscribed !== undefined) queryParams.append("is_unsubscribed", params.is_unsubscribed.toString());
         if (params.source) queryParams.append("source", params.source);
         if (params.platform) queryParams.append("platform", params.platform);
+        // Instagram and Facebook only deliver inside the 24h window that opens when
+        // the contact messages first, so callers targeting those platforms need to
+        // ask for the same subset the send path will accept.
+        if (params.active_24h !== undefined) queryParams.append("active_24h", params.active_24h.toString());
 
         return `/contacts?${queryParams.toString()}`;
       },
