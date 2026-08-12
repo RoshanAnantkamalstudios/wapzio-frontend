@@ -29,6 +29,13 @@ const DocLink = ({ href, label }: { href: string; label: string }) => (
 );
 
 /**
+ * The API hands back /page/<slug>, which only resolves if a CMS Page row exists
+ * for that slug. These documents have dedicated top-level routes, so link
+ * straight to those instead.
+ */
+const docHref = (slug: string | undefined, fallbackSlug: string) => `/${slug || fallbackSlug}`;
+
+/**
  * Sign-up consent block: the two documents the user must accept, an expandable
  * plain-language summary of what we collect and why, and an optional marketing tick.
  * Wording and versions come from the backend so what is shown matches what is stored.
@@ -53,7 +60,7 @@ export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, 
         <Checkbox id="consent-privacy" className="mt-0.5" disabled={disabled} checked={values.privacy_policy} onCheckedChange={(checked) => onChange("privacy_policy", checked === true)} />
         <span className="text-sm text-slate-600 dark:text-slate-400 leading-snug select-none">
           {privacyPrefix || t("agree_to", "I have read and agree to the")}{" "}
-          <DocLink href={privacyDoc?.url || "/page/privacy-policy"} label={privacyDoc?.title || t("privacy_policy", "Privacy Policy")} />
+          <DocLink href={docHref(privacyDoc?.slug, "privacy-policy")} label={privacyDoc?.title || t("privacy_policy", "Privacy Policy")} />
         </span>
       </label>
 
@@ -61,7 +68,7 @@ export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, 
         <Checkbox id="consent-terms" className="mt-0.5" disabled={disabled} checked={values.terms} onCheckedChange={(checked) => onChange("terms", checked === true)} />
         <span className="text-sm text-slate-600 dark:text-slate-400 leading-snug select-none">
           {t("consent_accept_terms", "I accept the")}{" "}
-          <DocLink href={termsDoc?.url || "/page/terms-and-conditions"} label={termsDoc?.title || t("terms_conditions", "Terms and Conditions")} />
+          <DocLink href={docHref(termsDoc?.slug, "terms-and-conditions")} label={termsDoc?.title || t("terms_conditions", "Terms and Conditions")} />
         </span>
       </label>
 
