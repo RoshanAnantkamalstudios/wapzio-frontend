@@ -10,7 +10,7 @@ import ConfirmModal from "@/src/shared/ConfirmModal";
 import { DataTable } from "@/src/shared/DataTable";
 import { Column } from "@/src/types/shared";
 import { formatDate } from "@/src/utils";
-import { Clock, Eye, EyeOff, Key, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Clock, Copy, Key, Plus, Trash2 } from "lucide-react";
 import Can from "../shared/Can";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,7 +29,10 @@ const ApiKeyManager = () => {
   const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [newKeyName, setNewKeyName] = useState("");
-  const [revealedIds, setRevealedIds] = useState<string[]>([]);
+  // The full key exists in the browser for exactly this one render. The server
+  // keeps only a sha256 hash, so once this modal closes nothing can recover it.
+  const [newlyCreatedKey, setNewlyCreatedKey] = useState<string | null>(null);
+  const [hasCopiedNewKey, setHasCopiedNewKey] = useState(false);
   const { is_demo_mode } = useAppSelector((state) => state.setting);
 
   const {
@@ -48,6 +51,41 @@ const ApiKeyManager = () => {
   const apiKeys = result?.data || [];
   const totalCount = result?.pagination?.totalItems || 0;
 
+  // navigator.clipboard is undefined outside a secure context (plain http, some
+  // in-app browsers). Losing an API key to a silent clipboard failure is
+  // unrecoverable, so fall back to execCommand and report failure honestly.
+  const copyToClipboard = async (value: string) => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        return true;
+      }
+      const textarea = document.createElement("textarea");
+      textarea.value = value;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const handleCopyNewKey = async () => {
+    if (!newlyCreatedKey) return;
+    const ok = await copyToClipboard(newlyCreatedKey);
+    if (ok) {
+      setHasCopiedNewKey(true);
+      toast.success(t("api_key_copied"));
+    } else {
+      toast.error(t("api_key_copy_failed", "Could not copy automatically — select the key above and copy it manually."));
+    }
+  };
+
   const handleCreate = async () => {
     if (!newKeyName.trim()) {
       toast.error(t("enter_key_name_error"));
@@ -61,9 +99,12 @@ const ApiKeyManager = () => {
         setIsCreateModalOpen(false);
         toast.success(t("create_success"));
 
-        if ((res as any).api_key) {
-          navigator.clipboard.writeText((res as any).api_key);
-          toast.info(t("api_key_copied"));
+        // Show it instead of copying it silently: the old code wrote straight to
+        // the clipboard, so a failed write — or anything else copied before the
+        // user pasted — destroyed the only copy of the key that will ever exist.
+        if (res.api_key) {
+          setHasCopiedNewKey(false);
+          setNewlyCreatedKey(res.api_key);
         }
       }
     } catch (error: any) {
@@ -90,10 +131,6 @@ const ApiKeyManager = () => {
     setPage(1);
   };
 
-  const toggleReveal = (id: string) => {
-    setRevealedIds((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
-  };
-
   const columns: Column<ApiKey>[] = [
     {
       header: t("key_name"),
@@ -108,27 +145,26 @@ const ApiKeyManager = () => {
       ),
     },
     {
+      // No reveal and no copy here on purpose: the server stores a sha256 hash
+      // and returns a 6-char prefix, so there is no full key on this page to
+      // uncover. The old eye toggle swapped 4 visible characters for 6, which
+      // read as a broken "show password".
       header: t("api_key"),
       accessorKey: "prefix",
-      copyable: true,
-      cell: (row) => {
-        const isRevealed = revealedIds.includes(row.id);
-        return (
-          <div className="flex items-center gap-2">
-            <code className="text-xs font-mono bg-slate-100 dark:bg-(--dark-body) px-2 py-1 rounded text-slate-600 dark:text-emerald-400 min-w-30">{isRevealed ? `${maskSensitiveData(row.prefix, "phone", is_demo_mode)}` : `${maskSensitiveData(row.prefix.slice(0, 4), "phone", is_demo_mode)}••••••••••••`}</code>
-            {!is_demo_mode && <Button
-              onClick={(e) => {
-                e.stopPropagation();
-                toggleReveal(row.id);
-              }}
-              className="p-1.5 rounded-lg hover:bg-slate-200 bg-[unset]! p-0!  dark:hover:bg-white/10 text-slate-400 transition-all flex items-center justify-center"
-              title={isRevealed ? t("hide_prefix") : t("show_prefix")}
-            >
-              {isRevealed ? <EyeOff size={14} className="text-primary" /> : <Eye size={14} />}
-            </Button>}
-          </div>
-        );
-      },
+      cell: (row) => (
+        <div className="flex items-center gap-2">
+          <code className="text-xs font-mono bg-slate-100 dark:bg-(--dark-body) px-2 py-1 rounded text-slate-600 dark:text-emerald-400 min-w-30">
+            {maskSensitiveData(row.prefix, "phone", is_demo_mode)}
+            {"••••••••••••"}
+          </code>
+          <span
+            className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 cursor-help"
+            title={t("api_key_prefix_tooltip", "Only the first 6 characters are stored. The full key was shown once when it was created — if it is lost, delete this key and generate a new one.")}
+          >
+            {t("api_key_prefix_badge", "prefix only")}
+          </span>
+        </div>
+      ),
     },
     {
       header: t("created_at"),
@@ -229,6 +265,57 @@ const ApiKeyManager = () => {
               </Button>
               <Button onClick={handleCreate} disabled={isCreating} className="flex-1 rounded-lg text-white h-11">
                 {isCreating ? t("creating") : t("create_key")}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* The one and only time this value is readable. Outside-click and Escape
+          are blocked so the key cannot be dismissed by accident. */}
+      <Dialog open={!!newlyCreatedKey} onOpenChange={(open) => !open && setNewlyCreatedKey(null)}>
+        <DialogContent
+          className="sm:max-w-125 dark:bg-(--card-color) dark:border-(--card-border-color)"
+          onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => e.preventDefault()}
+        >
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-(--dark-body) text-primary flex items-center justify-center">
+                <Key size={16} />
+              </div>
+              {t("api_key_created_title", "API key created")}
+            </DialogTitle>
+            <DialogDescription>
+              {t("api_key_created_desc", "Copy this key now and store it somewhere safe.")}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-3">
+              <AlertTriangle size={16} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <p className="text-xs font-medium leading-relaxed text-amber-800 dark:text-amber-300">
+                {t("api_key_created_warning", "This is the only time the full key is shown. We store a one-way hash of it, so it cannot be displayed again. If you lose it, delete this key and generate a new one.")}
+              </p>
+            </div>
+
+            {/* select-all: one click grabs the whole key when the copy button
+                cannot reach the clipboard. */}
+            <code
+              className="block w-full break-all cursor-text select-all rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--dark-body) px-3 py-3 font-mono text-xs leading-relaxed text-slate-800 dark:text-emerald-400"
+            >
+              {newlyCreatedKey}
+            </code>
+          </div>
+
+          <DialogFooter>
+            <div className="flex gap-2 w-full">
+              <Button variant="outline" onClick={handleCopyNewKey} className="flex-1 rounded-lg h-11 border-slate-200 dark:border-(--card-border-color) flex items-center justify-center gap-2">
+                {hasCopiedNewKey ? <Check size={16} className="text-primary" /> : <Copy size={16} />}
+                {hasCopiedNewKey ? t("copied", "Copied") : t("copy_api_key", "Copy API Key")}
+              </Button>
+              <Button onClick={() => setNewlyCreatedKey(null)} className="flex-1 rounded-lg text-white h-11">
+                {hasCopiedNewKey ? t("done", "Done") : t("api_key_saved_it", "I have saved it")}
               </Button>
             </div>
           </DialogFooter>
