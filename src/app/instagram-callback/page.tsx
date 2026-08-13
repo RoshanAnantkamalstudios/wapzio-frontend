@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { getUrlWithBasePath } from "@/src/utils";
+import { ROUTES } from "@/src/constants";
 
 let isDispatched = false;
 
@@ -19,6 +20,11 @@ export default function InstagramCallback() {
     const error_reason = urlParams.get("error_reason");
 
     if (window.opener) {
+      // Same origin as the opener (the backend redirects here on FRONTEND_URL),
+      // so target it explicitly instead of handing the authorization code to
+      // whatever page happens to be listening.
+      const appOrigin = window.location.origin;
+
       if (code) {
         // Send the authorization code back to the parent window
         window.opener.postMessage(
@@ -26,7 +32,7 @@ export default function InstagramCallback() {
             type: "INSTAGRAM_AUTH_SUCCESS",
             payload: { code, state },
           },
-          "*"
+          appOrigin
         );
       } else if (error) {
         window.opener.postMessage(
@@ -34,7 +40,7 @@ export default function InstagramCallback() {
             type: "INSTAGRAM_AUTH_ERROR",
             payload: { error, error_reason },
           },
-          "*"
+          appOrigin
         );
       }
 
@@ -43,12 +49,16 @@ export default function InstagramCallback() {
         window.close();
       }, 500);
     } else {
-      // If opened directly (not as a popup), we could redirect back to the app manually
-      if (code) {
-        window.location.href = getUrlWithBasePath(`/connect_channel?ig_code=${code}&state=${state}`);
-      } else {
-        window.location.href = getUrlWithBasePath(`/connect_channel?ig_error=true`);
-      }
+      // No opener: Meta's COOP header severs it, and mobile/in-app browsers run
+      // the whole flow in one tab. Hand the result to the Instagram connect
+      // page, which consumes ig_code via useInstagramLogin. This used to point
+      // at /connect_channel — a route that stopped existing when the hub was
+      // split into per-channel pages, so every non-popup login dead-ended on a
+      // 404 with a valid code in the address bar.
+      const target = code
+        ? `${ROUTES.InstagramConnect}?ig_code=${encodeURIComponent(code)}&state=${encodeURIComponent(state || "")}`
+        : `${ROUTES.InstagramConnect}?ig_error=true`;
+      window.location.href = getUrlWithBasePath(target);
     }
   }, []);
 
