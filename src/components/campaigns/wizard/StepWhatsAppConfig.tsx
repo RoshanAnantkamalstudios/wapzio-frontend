@@ -8,8 +8,11 @@ import { useGetConnectionsQuery } from "@/src/redux/api/whatsappApi";
 import { CampaignFormValues, ConnectedChannel, Template } from "@/src/types/components";
 import { WABAConnection } from "@/src/types/whatsapp";
 import { FormikProps } from "formik";
-import { CheckCircle2, Globe, Layout, Loader2, Smartphone } from "lucide-react";
+import { CheckCircle2, ExternalLink, Globe, Layout, Loader2, Plus, RefreshCw, Smartphone } from "lucide-react";
 import { useMemo, useEffect } from "react";
+import { Button } from "@/src/elements/ui/button";
+import Can from "@/src/components/shared/Can";
+import { ROUTES } from "@/src/constants";
 import WabaRequired from "@/src/shared/WabaRequired";
 import { useAppSelector } from "@/src/redux/hooks";
 import { useGetConnectedChannelsQuery } from "@/src/redux/api/channelsApi";
@@ -51,7 +54,7 @@ const StepWhatsAppConfig = ({ formik }: { formik: FormikProps<CampaignFormValues
     }
   }, [formik.values.platform, formik.values.waba_id, connections, selectedWorkspace, formik]);
 
-  const { data: templatesResult, isLoading: loadingTemplates } = useGetTemplatesQuery(
+  const { data: templatesResult, isLoading: loadingTemplates, isFetching: fetchingTemplates, refetch: refetchTemplates } = useGetTemplatesQuery(
     formik.values.platform === "whatsapp"
       ? { waba_id: formik.values.waba_id, platform: "whatsapp" }
       : { platform: formik.values.platform },
@@ -74,6 +77,15 @@ const StepWhatsAppConfig = ({ formik }: { formik: FormikProps<CampaignFormValues
     formik.values.platform === "telegram" ? "Telegram" :
       formik.values.platform === "facebook" ? "Facebook" :
         formik.values.platform === "instagram" ? "Instagram" : "WhatsApp";
+
+  // The create-template page is keyed by WABA id, and every non-WhatsApp
+  // platform passes the literal "none" (see UnifiedTemplatesPage) because
+  // useTemplateForm only reads wabaId when platform === "whatsapp".
+  const createTemplateHref = `${ROUTES.MessageTemplates}/${formik.values.waba_id || "none"}/create?platform=${formik.values.platform || "whatsapp"}`;
+
+  // A new tab, not router.push: the wizard keeps its state only in Formik, so
+  // navigating away here throws away everything typed in step 1.
+  const openTemplateBuilder = () => window.open(createTemplateHref, "_blank");
 
   if (formik.values.platform === "whatsapp" && connections.length === 0 && !loadingConnections) {
     return (
@@ -309,11 +321,52 @@ const StepWhatsAppConfig = ({ formik }: { formik: FormikProps<CampaignFormValues
               })}
             </div>
           ) : (
-            <div className="h-40 flex flex-col items-center justify-center dark:bg-(--dark-sidebar) dark:border-(--card-border-color) bg-slate-50/50 rounded-lg border-2 border-dashed border-slate-200 space-y-2">
-              <Layout className="text-slate-300" size={32} />
-              <p className="text-slate-400 font-bold text-sm">
+            <div className="flex flex-col items-center justify-center text-center px-6 py-10 dark:bg-(--dark-sidebar) dark:border-(--card-border-color) bg-slate-50/50 rounded-lg border-2 border-dashed border-slate-200">
+              <div className="w-16 h-16 rounded-lg bg-white dark:bg-(--page-body-bg) border border-slate-100 dark:border-none flex items-center justify-center text-slate-300 dark:text-primary mb-4">
+                <Layout size={32} />
+              </div>
+
+              <p className="text-slate-600 dark:text-slate-200 font-bold text-sm mb-1.5">
                 {t("campaign_wizard_no_templates_found")}
               </p>
+
+              <p className="text-slate-500 dark:text-slate-400 text-xs font-medium max-w-md mb-5 leading-relaxed">
+                {formik.values.platform === "whatsapp"
+                  ? t(
+                    "campaign_wizard_no_templates_help_whatsapp",
+                    "A campaign can only send an approved message template. Create one first — it opens in a new tab, so nothing you have filled in here is lost. WhatsApp templates need Meta approval, so come back and refresh this list once the template is approved.",
+                  )
+                  : t(
+                    "campaign_wizard_no_templates_help_other",
+                    "A campaign can only send a message template. Create one for {{platform}} — it opens in a new tab, so nothing you have filled in here is lost — then come back and refresh this list.",
+                    { platform: platformLabel },
+                  )}
+              </p>
+
+              <div className="flex items-center justify-center gap-3 flex-wrap">
+                <Can permission="create.template">
+                  <Button
+                    type="button"
+                    onClick={openTemplateBuilder}
+                    className="flex items-center gap-2 bg-primary text-white px-5 h-11 rounded-lg font-bold text-sm active:scale-95 transition-all"
+                  >
+                    <Plus size={16} />
+                    {t("campaign_wizard_create_template_cta", "Create Message Template")}
+                    <ExternalLink size={12} className="opacity-60" />
+                  </Button>
+                </Can>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={fetchingTemplates}
+                  onClick={() => refetchTemplates()}
+                  className="flex items-center gap-2 px-5 h-11 rounded-lg font-bold text-sm bg-white dark:bg-(--card-color) border-slate-200 dark:border-(--card-border-color) text-slate-600 dark:text-gray-400 hover:bg-slate-50 dark:hover:bg-(--table-hover) active:scale-95 transition-all"
+                >
+                  <RefreshCw size={14} className={cn(fetchingTemplates && "animate-spin")} />
+                  {t("campaign_wizard_refresh_templates", "Refresh List")}
+                </Button>
+              </div>
             </div>
           )}
         </div>

@@ -3,7 +3,7 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/src/elements/ui/dialog";
 import { ManagePlanModalProps } from "@/src/types/subscription";
 import { cn } from "@/src/lib/utils";
-import { ArrowDownCircle, ArrowUpCircle, XCircle } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, X, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/src/elements/ui/button";
 
@@ -15,7 +15,18 @@ const ManagePlanModal = ({ isOpen, onOpenChange, onUpgrade, onDowngrade, onCance
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md! max-w-[calc(100%-2rem)]! p-0! overflow-hidden border-none bg-white dark:bg-(--card-color) rounded-lg shadow-2xl">
-        <DialogHeader className="sm:p-6 p-4 pb-0! text-left rtl:text-right">
+        {/* DialogContent's built-in close button is dead (its class list hard-codes
+            `hidden`), so every modal that needs one renders its own. */}
+        <Button
+          type="button"
+          onClick={() => onOpenChange(false)}
+          aria-label={t("close", "Close")}
+          className="absolute right-4 top-4 rtl:right-auto rtl:left-4 p-1 bg-gray-50 hover:bg-gray-100 dark:bg-transparent dark:hover:bg-(--table-hover) rounded-lg transition-colors"
+        >
+          <X size={20} className="text-slate-500 dark:text-amber-50" />
+        </Button>
+
+        <DialogHeader className="sm:p-6 p-4 pb-0! pr-12! rtl:pr-4! rtl:sm:pr-6! rtl:pl-12! text-left rtl:text-right">
           <DialogTitle className="text-xl font-bold text-slate-900 dark:text-white ">{t("manage_plan")}</DialogTitle>
           <DialogDescription className="text-slate-500 dark:text-slate-400 font-medium text-sm">{t("manage_plan_desc")}</DialogDescription>
         </DialogHeader>
