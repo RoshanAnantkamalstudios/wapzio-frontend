@@ -15,6 +15,18 @@ export interface GenericApiResponse {
   data?: any;
 }
 
+// `api_key` is the only time the full key ever leaves the server: it is stored
+// as a sha256 hash, so nothing can read it back afterwards.
+export interface CreateApiKeyResponse extends GenericApiResponse {
+  api_key?: string;
+  key?: {
+    id: string;
+    name: string | null;
+    prefix: string;
+    created_at: string;
+  };
+}
+
 export interface ApiKeyListResponse {
   success: boolean;
   data: ApiKey[];

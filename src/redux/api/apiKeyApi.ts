@@ -4,10 +4,11 @@ import type {
   ApiKey,
   GenericApiResponse,
   ApiKeyListResponse,
+  CreateApiKeyResponse,
 } from "@/src/types/integrationTools";
 
 // Re-export for backward compatibility
-export type { ApiKey, ApiKeyListResponse };
+export type { ApiKey, ApiKeyListResponse, CreateApiKeyResponse };
 
 // Alias for existing code using GenericResponse
 export type GenericResponse = GenericApiResponse;
@@ -26,7 +27,7 @@ export const apiKeyApi = baseApi
         }),
         providesTags: ["ApiKeys"],
       }),
-      createApiKey: builder.mutation<GenericResponse, { name: string }>({
+      createApiKey: builder.mutation<CreateApiKeyResponse, { name: string }>({
         query: (data) => ({
           url: "/developer/api-keys",
           method: "POST",
