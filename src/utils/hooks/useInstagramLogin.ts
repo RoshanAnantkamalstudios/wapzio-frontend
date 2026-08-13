@@ -3,7 +3,17 @@ import { useCallback, useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useConnectChannelMutation } from "@/src/redux/api/channelsApi";
 import { useAppSelector } from "@/src/redux/hooks";
-import { getUrlWithBasePath } from "../index";
+
+// Meta must see the exact same redirect_uri on /authorize and on the token
+// exchange, so both reads come from here rather than being retyped.
+const instagramRedirectUri = () =>
+  window.location.hostname === "localhost"
+    ? `https://viewless-trang-snodly.ngrok-free.dev/instagram-callback`
+    : `${process.env.NEXT_PUBLIC_STORAGE_URL}instagram-callback`;
+
+// An authorization code is single-use. Two components mount this hook, and both
+// would otherwise race to spend the same code off the URL.
+let redirectResultConsumed = false;
 
 export const useInstagramLogin = (onFinish?: (data: any) => void) => {
   const [isConnecting, setIsConnecting] = useState(false);
@@ -12,50 +22,101 @@ export const useInstagramLogin = (onFinish?: (data: any) => void) => {
   const { setting } = useAppSelector((state: any) => state.setting);
   const workspaceId = selectedWorkspace?._id;
 
+  const exchangeCode = useCallback(
+    async (code: string, state: string | null) => {
+      // Owned here rather than by each caller: the redirect path has no earlier
+      // point at which the button was put into its loading state.
+      setIsConnecting(true);
+
+      if (state !== workspaceId) {
+        toast.error("Invalid state parameter during authentication.");
+        setIsConnecting(false);
+        return;
+      }
+
+      try {
+        const response = await connectChannel({
+          platform: "instagram",
+          workspace_id: workspaceId,
+          code,
+          redirect_uri: instagramRedirectUri(),
+        }).unwrap();
+
+        toast.success(response.message || "Instagram connected successfully!");
+        if (onFinish) {
+          onFinish(response);
+        }
+      } catch (error: any) {
+        console.error(error);
+        toast.error(error?.data?.error || "Failed to connect Instagram account.");
+      } finally {
+        setIsConnecting(false);
+      }
+    },
+    [connectChannel, onFinish, workspaceId],
+  );
+
+  // Path 1 — the popup survived and can talk to us.
   useEffect(() => {
     const handleMessage = async (event: MessageEvent) => {
-      // if (!event.origin.includes("localhost") && !event.origin.includes("ngrok-free.dev")) return;
+      // The callback page is served from FRONTEND_URL, so a message from any
+      // other origin is someone else trying to bind their Instagram account to
+      // this workspace.
+      if (event.origin !== window.location.origin) return;
 
-      const { type, payload } = event.data;
+      const { type, payload } = event.data || {};
 
       if (type === "INSTAGRAM_AUTH_SUCCESS") {
-        const { code, state } = payload;
-
-        if (state !== workspaceId) {
-          toast.error("Invalid state parameter during authentication.");
-          setIsConnecting(false);
-          return;
-        }
-
-        try {
-          const response = await connectChannel({
-            platform: "instagram",
-            workspace_id: workspaceId,
-            code: code,
-            redirect_uri: window.location.hostname === 'localhost'
-              ? `https://viewless-trang-snodly.ngrok-free.dev/instagram-callback`
-              : `${process.env.NEXT_PUBLIC_STORAGE_URL}instagram-callback`,
-          }).unwrap();
-
-          toast.success(response.message || "Instagram connected successfully!");
-          if (onFinish) {
-            onFinish(response);
-          }
-        } catch (error: any) {
-          console.error(error);
-          toast.error(error?.data?.error || "Failed to connect Instagram account.");
-        } finally {
-          setIsConnecting(false);
-        }
+        await exchangeCode(payload?.code, payload?.state);
       } else if (type === "INSTAGRAM_AUTH_ERROR") {
         setIsConnecting(false);
-        toast.error(`Instagram login failed: ${payload.error_reason || payload.error}`);
+        toast.error(`Instagram login failed: ${payload?.error_reason || payload?.error}`);
       }
     };
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [connectChannel, onFinish, workspaceId]);
+  }, [exchangeCode]);
+
+  // Path 2 — window.opener came back null, so the callback page redirected the
+  // whole tab here with the result on the URL. Meta's COOP header severs the
+  // opener on its own, and mobile/in-app browsers often ignore the popup
+  // entirely, so this is a normal outcome rather than an edge case. Without
+  // this the user just lands on a page that ignores the code.
+  useEffect(() => {
+    if (redirectResultConsumed) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("ig_code");
+    const igError = params.get("ig_error");
+    if (!code && !igError) return;
+
+    // The workspace arrives from a later render; without it the state check
+    // below would reject a perfectly good code.
+    if (!workspaceId) return;
+
+    redirectResultConsumed = true;
+    const state = params.get("state");
+
+    // Strip before awaiting: leaving a spent code in the address bar means a
+    // refresh retries it and shows a failure the user cannot act on.
+    params.delete("ig_code");
+    params.delete("ig_error");
+    params.delete("state");
+    const rest = params.toString();
+    window.history.replaceState({}, "", `${window.location.pathname}${rest ? `?${rest}` : ""}`);
+
+    if (igError) {
+      toast.error("Instagram login failed. Please try connecting again.");
+      return;
+    }
+
+    // Resuming an interrupted OAuth flow is exactly "an external system handed
+    // us a result on page load" — there is no event to hang it off. It runs
+    // once per load, so the extra render the rule guards against is irrelevant.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    exchangeCode(code as string, state);
+  }, [workspaceId, exchangeCode]);
 
   const startLogin = useCallback(() => {
     if (!workspaceId) {
@@ -70,9 +131,7 @@ export const useInstagramLogin = (onFinish?: (data: any) => void) => {
 
     setIsConnecting(true);
 
-    const redirectUri = window.location.hostname === 'localhost'
-      ? `https://viewless-trang-snodly.ngrok-free.dev/instagram-callback`
-      : `${process.env.NEXT_PUBLIC_STORAGE_URL}instagram-callback`;
+    const redirectUri = instagramRedirectUri();
     const scopes = [
       "instagram_business_basic",
       "instagram_business_manage_messages",
