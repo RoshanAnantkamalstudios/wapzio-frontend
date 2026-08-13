@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import React from "react";
 import { FooterProps } from "../../types/landingPage";
 import { useGetPublicPagesQuery } from "@/src/redux/api/pageApi";
+import { canonicalPathForCmsSlug } from "@/src/constants/cms-canonical";
 import { useGetPublicGuidesQuery } from "@/src/redux/api/guideApi";
 import { FOOTEROPTIONS } from "@/src/data";
 import { Button } from "@/src/elements/ui/button";
@@ -211,7 +212,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
                   {publicPages.map((page) => (
                     <Link
                       key={page._id}
-                      href={`/page/${page.slug}`}
+                      href={canonicalPathForCmsSlug(page.slug)}
                       className="block text-sm text-white/70 hover:text-primary transition-colors"
                     >
                       {page.title}
@@ -264,7 +265,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
             {legalPages.map((page, index) => (
               <React.Fragment key={page._id}>
                 <Link
-                  href={`/page/${page.slug}`}
+                  href={canonicalPathForCmsSlug(page.slug)}
                   className="text-sm text-white/50 hover:text-primary transition-colors"
                 >
                   {page.title}

@@ -1,0 +1,49 @@
+/**
+ * Single source of truth for CMS slugs that are also served by a purpose-built route.
+ *
+ * The CMS holds one record per marketing topic, and /product/{slug}, /channel/{slug}
+ * and the legal routes all render those same records. That left every topic reachable
+ * at two URLs — /product/ai_calling and /page/ai_calling served identical content —
+ * which splits ranking signal between them and lets Google pick the wrong one.
+ *
+ * The records themselves stay exactly where they are; only the duplicate /page/*
+ * URL is retired, via a permanent redirect in next.config.ts. Consumers:
+ *   - next.config.ts  generates the redirects
+ *   - sitemap.ts      excludes the duplicates from the sitemap
+ *   - Footer.tsx      links straight to the canonical URL instead of the redirect
+ */
+
+export const PRODUCT_SLUGS = [
+  "ai_calling",
+  "ai_support_agent",
+  "appointment_booking",
+  "automation_builder",
+  "broadcast_bulk_messages",
+  "catalog",
+  "ctwa",
+  "shared_team_inbox",
+  "whatsapp_forms",
+] as const;
+
+export const CHANNEL_SLUGS = ["whatsapp", "instagram", "telegram", "facebook"] as const;
+
+export const LEGAL_SLUGS = [
+  "privacy-policy",
+  "terms-and-conditions",
+  "refund-policy",
+  "cookie-policy",
+] as const;
+
+/** CMS slug -> the canonical URL that renders it. */
+export const CMS_CANONICAL_PATHS: Record<string, string> = {
+  ...Object.fromEntries(PRODUCT_SLUGS.map((s) => [s, `/product/${s}`])),
+  ...Object.fromEntries(CHANNEL_SLUGS.map((s) => [s, `/channel/${s}`])),
+  ...Object.fromEntries(LEGAL_SLUGS.map((s) => [s, `/${s}`])),
+};
+
+/**
+ * Where a CMS page should actually be linked. Slugs with no purpose-built route —
+ * anything an admin adds later — keep living at /page/{slug}.
+ */
+export const canonicalPathForCmsSlug = (slug: string): string =>
+  CMS_CANONICAL_PATHS[slug] ?? `/page/${slug}`;

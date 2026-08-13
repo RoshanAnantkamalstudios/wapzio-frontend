@@ -1,5 +1,11 @@
 import { MetadataRoute } from 'next';
 import { HELP_CATEGORIES } from '@/src/data/HelpCenterData';
+import {
+  PRODUCT_SLUGS,
+  CHANNEL_SLUGS,
+  LEGAL_SLUGS,
+  CMS_CANONICAL_PATHS,
+} from '@/src/constants/cms-canonical';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
@@ -12,21 +18,11 @@ const SITE_URL = (
 // Public URLs must carry the basePath when the app is deployed under one
 const BASE = `${SITE_URL}${process.env.NEXT_PUBLIC_BASE_PATH || ''}`;
 
-// Keep in sync with src/app/product/* — only routes that actually exist
-const PRODUCT_ROUTES = [
-  'ai_calling',
-  'ai_support_agent',
-  'appointment_booking',
-  'automation_builder',
-  'broadcast_bulk_messages',
-  'catalog',
-  'ctwa',
-  'shared_team_inbox',
-  'whatsapp_forms',
-];
+// Slug lists live in src/constants/cms-canonical.ts so the sitemap, the duplicate
+// redirects in next.config.ts and the footer links cannot drift apart.
+const PRODUCT_ROUTES = PRODUCT_SLUGS;
 
-// Keep in sync with src/app/channel/*
-const CHANNEL_ROUTES = ['whatsapp', 'instagram', 'telegram', 'facebook'];
+const CHANNEL_ROUTES = CHANNEL_SLUGS;
 
 // Keep in sync with src/app/free-tools/*
 const FREE_TOOL_ROUTES = [
@@ -35,25 +31,12 @@ const FREE_TOOL_ROUTES = [
   'whatsapp-pricing-calculator',
 ];
 
-// Legal pages are hand-written routes under src/app, not CMS entries. The CMS
-// also holds /page/{privacy-policy,terms-and-conditions,refund-policy} copies;
-// those are excluded below so only one version of each is submitted.
-const LEGAL_ROUTES = [
-  'privacy-policy',
-  'terms-and-conditions',
-  'refund-policy',
-  'cookie-policy',
-];
+// Legal pages are hand-written routes under src/app; their CMS twins redirect here.
+const LEGAL_ROUTES = LEGAL_SLUGS;
 
-// Every CMS page is also rendered by a purpose-built route: /product/{slug} and
-// /channel/{slug} fetch these exact slugs, and the legal slugs have their own
-// static routes. Submitting both URLs splits ranking signal between them, so the
-// /page/* twin is kept out of the sitemap and only genuinely CMS-only slugs ship.
-const CMS_SLUGS_SERVED_ELSEWHERE = new Set([
-  ...PRODUCT_ROUTES,
-  ...CHANNEL_ROUTES,
-  ...LEGAL_ROUTES,
-]);
+// A CMS slug with a canonical route is served there and 308s away from /page/*,
+// so submitting the /page/* twin would put a redirect in the sitemap.
+const CMS_SLUGS_SERVED_ELSEWHERE = new Set(Object.keys(CMS_CANONICAL_PATHS));
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 1. Marketing pages (the landing page is served at "/" itself; the old
