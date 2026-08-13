@@ -1,41 +1,29 @@
-"use client";
-
-import { useEffect } from "react";
-import { useTheme } from "next-themes";
 import Header from "@/src/components/landing/Header";
 import GuideContainer from "@/src/components/guide/GuideContainer";
-import Loading from "@/src/app/loading";
-import { useGetLandingPageQuery } from "@/src/redux/api/landingPageApi";
-import { useAppSelector } from "@/src/redux/hooks";
+import LightThemeShell from "@/src/components/landing/LightThemeShell";
+import { getPublicGuides } from "@/src/lib/cms.server";
 
-const PublicGuidesPage = () => {
-  const { isLoading } = useGetLandingPageQuery();
-  const { landing_page_enabled, isSettingsLoaded } = useAppSelector((state) => state.setting);
-  const { theme, setTheme } = useTheme();
-
-  useEffect(() => {
-    const previousTheme = theme;
-    setTheme("light");
-    return () => {
-      if (previousTheme) {
-        setTheme(previousTheme);
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setTheme]);
-
-  if (isLoading || !isSettingsLoaded) return <Loading />;
-
-  if (landing_page_enabled === false) return null;
+// Server component. This page previously gated its whole tree on
+// `if (isLoading || !isSettingsLoaded) return <Loading />`, using a landing-page
+// query whose data it never actually read — so the server HTML was a spinner and
+// the guides, which are some of the most link-worthy content on the site, were
+// invisible to crawlers. The guides are now fetched during render and handed to
+// GuideContainer, which still re-queries on the client to stay fresh.
+//
+// LightThemeShell carries over the forced-light theme and the
+// landing_page_enabled check the old client component performed, without
+// discarding children before the server can render them.
+export default async function PublicGuidesPage() {
+  const guides = await getPublicGuides();
 
   return (
-    <div className="h-screen flex flex-col bg-[var(--soft-white)] text-slate-900">
-      <Header isColor />
-      <main className="flex-1 pt-20 min-h-0 [&_>_div]:h-full">
-        <GuideContainer />
-      </main>
-    </div>
+    <LightThemeShell>
+      <div className="h-screen flex flex-col bg-[var(--soft-white)] text-slate-900">
+        <Header isColor />
+        <main className="flex-1 pt-20 min-h-0 [&_>_div]:h-full">
+          <GuideContainer initialGuides={guides} />
+        </main>
+      </div>
+    </LightThemeShell>
   );
-};
-
-export default PublicGuidesPage;
+}

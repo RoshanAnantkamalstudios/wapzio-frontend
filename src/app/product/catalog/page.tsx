@@ -1,28 +1,19 @@
-"use client";
-
-import React from "react";
 import CatalogPage from "@/src/components/product/catalog/CatalogPage";
-import ProductLayout from "@/src/components/product/ProductLayout";
-import { useGetPublicPageBySlugQuery } from "@/src/redux/api/pageApi";
+import { getCmsPageBySlug } from "@/src/lib/cms.server";
 
-export default function CatalogContainer() {
-  const { data: pageDataCatalog, isLoading: isLoadingCatalog } = useGetPublicPageBySlugQuery("catalog");
-  const { data: pageDataProductCatalog, isLoading: isLoadingProductCatalog } = useGetPublicPageBySlugQuery("product-catalog");
+// Server component: CMS content is fetched during render so the copy ships in the
+// initial HTML rather than arriving after a client-side request.
+//
+// This page reads two slugs: the CMS entry has lived under both "catalog" and
+// "product-catalog", so the newer slug wins and the older one is the fallback for
+// installs that still hold the content there.
+export default async function CatalogContainer() {
+  const [catalog, productCatalog] = await Promise.all([
+    getCmsPageBySlug("catalog"),
+    getCmsPageBySlug("product-catalog"),
+  ]);
 
-  const pageData = (pageDataCatalog?.success && pageDataCatalog?.data) ? pageDataCatalog : pageDataProductCatalog;
-  const isLoading = isLoadingCatalog && isLoadingProductCatalog;
+  const pageData = catalog ?? productCatalog;
 
-  if (isLoading) {
-    return (
-      <ProductLayout>
-        <div className="min-h-[70vh] flex items-center justify-center">
-          <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin" />
-        </div>
-      </ProductLayout>
-    );
-  }
-
-  return (
-    <CatalogPage pageData={pageData} />
-  );
+  return <CatalogPage pageData={pageData} />;
 }

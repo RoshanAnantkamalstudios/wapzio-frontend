@@ -47,3 +47,28 @@ export async function getCmsPageBySlug(slug: string): Promise<CmsPageResponse | 
     return null;
   }
 }
+
+/**
+ * Fetch the published public guides. Returns an empty array on failure so /guides
+ * still renders its shell and the client query can retry.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function getPublicGuides(): Promise<any[]> {
+  try {
+    // Note the plural: the backend route is /api/guides/public. The client-side
+    // RTK query calls "/guide/public", but that is the Next proxy route under
+    // src/app/api, not the backend path — this fetch talks to the backend directly.
+    const res = await fetch(`${API_URL}/guides/public`, {
+      next: { revalidate: REVALIDATE_SECONDS, tags: ["public-guides"] },
+      signal: AbortSignal.timeout(5000),
+    });
+
+    if (!res.ok) return [];
+
+    const json = await res.json();
+    return Array.isArray(json?.data) ? json.data : [];
+  } catch (error) {
+    console.error("Failed to fetch public guides for SSR:", error);
+    return [];
+  }
+}

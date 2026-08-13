@@ -1,24 +1,12 @@
-"use client";
-
-import React from "react";
 import BookingPage from "@/src/components/product/appointment_booking/BookingPage";
-import ProductLayout from "@/src/components/product/ProductLayout";
-import { useGetPublicPageBySlugQuery } from "@/src/redux/api/pageApi";
+import { getCmsPageBySlug } from "@/src/lib/cms.server";
 
-export default function AppointmentBookingContainer() {
-  const { data: pageData, isLoading } = useGetPublicPageBySlugQuery("appointment_booking");
+// Server component: CMS content is fetched during render so the copy ships in the
+// initial HTML. The presentational tree stays a client component — it still needs
+// hooks for its CTA and animations — but receives the data as props instead of
+// fetching it in the browser, which is what left crawlers looking at a spinner.
+export default async function AppointmentBookingContainer() {
+  const pageData = await getCmsPageBySlug("appointment_booking");
 
-  if (isLoading) {
-    return (
-      <ProductLayout>
-        <div className="min-h-[70vh] flex items-center justify-center">
-          <div className="w-10 h-10 border-4 border-rose-600 border-t-transparent rounded-full animate-spin" />
-        </div>
-      </ProductLayout>
-    );
-  }
-
-  return (
-    <BookingPage pageData={pageData} />
-  );
+  return <BookingPage pageData={pageData} />;
 }
