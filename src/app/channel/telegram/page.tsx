@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { buildMarketingMetadata } from "@/src/lib/seo";
 import TelegramPage from "@/src/components/channel/telegram/TelegramPage";
 import ProductLayout from "@/src/components/product/ProductLayout";
 import { getCmsPageBySlug } from "@/src/lib/cms.server";
@@ -6,6 +8,15 @@ import { getCmsPageBySlug } from "@/src/lib/cms.server";
 // initial HTML. The presentational tree stays a client component — it still needs
 // hooks for its CTA and animations — but receives the data as props instead of
 // fetching it in the browser, which is what left crawlers looking at a spinner.
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMarketingMetadata({
+    path: "/channel/telegram",
+    slug: "telegram",
+    fallbackTitle: "Telegram Customer Chat & Bot Automation",
+    fallbackDescription: "Link your Telegram support chat, set up automatic keyword reply rules, schedule messages, and view all histories in one simple dashboard.",
+  });
+}
+
 export default async function TelegramChannelPage() {
   const pageData = await getCmsPageBySlug("telegram");
 

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { buildMarketingMetadata } from "@/src/lib/seo";
 import InstagramPage from "@/src/components/channel/instagram/InstagramPage";
 import ProductLayout from "@/src/components/product/ProductLayout";
 import { getCmsPageBySlug } from "@/src/lib/cms.server";
@@ -6,6 +8,15 @@ import { getCmsPageBySlug } from "@/src/lib/cms.server";
 // initial HTML. The presentational tree stays a client component — it still needs
 // hooks for its CTA and animations — but receives the data as props instead of
 // fetching it in the browser, which is what left crawlers looking at a spinner.
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMarketingMetadata({
+    path: "/channel/instagram",
+    slug: "instagram",
+    fallbackTitle: "Instagram DM Automation & Comment Triggers",
+    fallbackDescription: "Convert Instagram comments and story mentions into automated DM chats, product catalog shares, discount codes, and active sales pipelines.",
+  });
+}
+
 export default async function InstagramChannelPage() {
   const pageData = await getCmsPageBySlug("instagram");
 

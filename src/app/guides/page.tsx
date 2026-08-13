@@ -1,7 +1,20 @@
+import type { Metadata } from "next";
 import Header from "@/src/components/landing/Header";
 import GuideContainer from "@/src/components/guide/GuideContainer";
 import LightThemeShell from "@/src/components/landing/LightThemeShell";
 import { getPublicGuides } from "@/src/lib/cms.server";
+import { buildMarketingMetadata } from "@/src/lib/seo";
+
+// Description is GuideContainer's own empty-state copy ("browse_guides_desc"),
+// which is the page's existing description of itself rather than a new claim.
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMarketingMetadata({
+    path: "/guides",
+    fallbackTitle: "WhatsApp CRM Guides & Setup Documentation",
+    fallbackDescription:
+      "Browse comprehensive guides to learn how to set up and optimize your WhatsApp CRM experience.",
+  });
+}
 
 // Server component. This page previously gated its whole tree on
 // `if (isLoading || !isSettingsLoaded) return <Loading />`, using a landing-page
