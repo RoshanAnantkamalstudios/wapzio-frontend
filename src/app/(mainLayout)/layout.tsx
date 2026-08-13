@@ -1,6 +1,12 @@
 "use client";
 
+import { AntdRegistry } from "@ant-design/nextjs-registry";
 import ContactImportProgressPopup from "@/src/components/contact/ContactImportProgressPopup";
+import SocketProvider from "@/src/components/providers/SocketProvider";
+import FacebookSDKProvider from "@/src/app/FacebookSDKProvider";
+import SubscriptionGuard from "@/src/shared/SubscriptionGuard";
+import RoleGuard from "@/src/shared/RoleGuard";
+import FeatureGuard from "@/src/shared/FeatureGuard";
 import Header from "@/src/components/layouts/Header";
 import ImpersonationBanner from "@/src/components/layouts/ImpersonationBanner";
 import Sidebar from "@/src/components/layouts/Sidebar";
@@ -21,7 +27,31 @@ import React, { useEffect, useRef } from "react";
 import HeaderBanner from "@/src/components/layouts/HeaderBanner";
 import AnnouncementModal from "@/src/components/shared/AnnouncementModal";
 
+// Providers relocated here from the root layout. Each of these either blocks
+// rendering until client-side auth state resolves (SubscriptionGuard, RoleGuard,
+// FeatureGuard) or is only ever needed by the authenticated app (SocketProvider,
+// FacebookSDKProvider, AntdRegistry). Mounting them at the root meant every
+// public marketing page server-rendered as an empty shell. They are unchanged
+// internally — only where they mount has moved.
 const Layout = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <SocketProvider>
+      <FacebookSDKProvider>
+        <AntdRegistry>
+          <SubscriptionGuard>
+            <RoleGuard>
+              <FeatureGuard>
+                <DashboardShell>{children}</DashboardShell>
+              </FeatureGuard>
+            </RoleGuard>
+          </SubscriptionGuard>
+        </AntdRegistry>
+      </FacebookSDKProvider>
+    </SocketProvider>
+  );
+};
+
+const DashboardShell = ({ children }: { children: React.ReactNode }) => {
   useContactImportProgress();
   const router = useRouter();
   const pathname = usePathname();

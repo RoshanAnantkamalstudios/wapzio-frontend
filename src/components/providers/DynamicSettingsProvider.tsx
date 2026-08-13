@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { ROUTES } from "@/src/constants";
+import { ROUTES, ownsItsMetadata } from "@/src/constants";
 import { DEFAULT_FAVICON } from "@/src/data/product";
 import { useGetAuthPageSetupQuery } from "@/src/redux/api/authApi";
 import { useGetSettingsQuery } from "@/src/redux/api/settingsApi";
@@ -167,8 +167,16 @@ const DynamicSettingsProvider = ({ children }: DynamicSettingsProviderProps) => 
       faviconHref = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
     }
 
-    // Title update
-    if (isSettingsLoaded) {
+    // Title / description update.
+    //
+    // Skipped on routes that ship their own server-rendered metadata. This block
+    // runs on every route and always resolves to the same white-label string
+    // ("{app_name} | All-in-One WhatsApp Marketing & Automation Platform") when
+    // no pageTitle is set, so leaving it enabled on the marketing pages would
+    // overwrite each page's unique title and description a moment after load —
+    // undoing the per-page metadata work entirely. The favicon below is branding
+    // rather than SEO copy, so it still applies everywhere.
+    if (isSettingsLoaded && !ownsItsMetadata(pathname)) {
       const baseTitle = app_name || t("app_name");
       const fullTitle = pageTitle ? `${pageTitle} | ${baseTitle}` : `${baseTitle} | All-in-One WhatsApp Marketing & Automation Platform`;
 

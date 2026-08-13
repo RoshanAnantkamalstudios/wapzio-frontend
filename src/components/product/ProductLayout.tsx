@@ -7,12 +7,11 @@ import Footer from "../landing/Footer";
 import TapTop from "../landing/TapTop";
 import { useTheme } from "next-themes";
 import { useGetLandingPageQuery } from "../../redux/api/landingPageApi";
-import Loading from "@/src/app/loading";
 
 import { useAppSelector } from "../../redux/hooks";
 
 const ProductLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { data: landingData, isLoading } = useGetLandingPageQuery();
+  const { data: landingData } = useGetLandingPageQuery();
   const { landing_page_enabled, isSettingsLoaded } = useAppSelector((state) => state.setting);
   const { theme, setTheme } = useTheme();
 
@@ -26,9 +25,16 @@ const ProductLayout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     };
   }, [setTheme, theme]);
 
-  if (isLoading || !isSettingsLoaded) return <Loading />;
-
-  if (landing_page_enabled === false) return null;
+  // Only the footer needs landingData, and it tolerates an empty object, so we
+  // no longer block the whole tree on it. Blocking here meant every /product/*
+  // and /channel/* page server-rendered as a spinner — the layout discarded its
+  // children before the server ever saw them, so no amount of server-side data
+  // fetching in the page itself could put content in the HTML.
+  //
+  // The disabled-landing-page check still applies, but only once settings have
+  // actually loaded: treating "not loaded yet" as "disabled" would blank the
+  // server-rendered HTML again.
+  if (isSettingsLoaded && landing_page_enabled === false) return null;
 
   return (
     <div className="bg-[var(--soft-white)] text-slate-900 relative">

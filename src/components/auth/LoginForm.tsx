@@ -6,6 +6,7 @@ import { Input } from "@/src/elements/ui/input";
 import { useGetIsDemoModeQuery, useGetRolesQuery, useInitiateLoginMutation, useResendLoginOtpMutation } from "@/src/redux/api/authApi";
 import { useLazyGetWorkspacesQuery } from "@/src/redux/api/workspaceApi";
 import { useAppSelector } from "@/src/redux/hooks";
+import { useHydrated } from "@/src/hooks/useHydrated";
 import { getStorage } from "@/src/utils";
 import { getRecaptchaToken } from "@/src/utils/recaptcha";
 import { Label } from "@radix-ui/react-label";
@@ -50,6 +51,7 @@ export const LoginPage = () => {
   const isDemoMode = demoModeRes?.is_demo_mode ?? false;
   const { authRedirectField } = useAppSelector((state) => state.auth);
   const { allow_user_signup } = useAppSelector((state) => state.setting);
+  const hydrated = useHydrated();
 
   const { data: rolesRes } = useGetRolesQuery();
   const roles = rolesRes?.data?.roles || [];
@@ -350,7 +352,11 @@ export const LoginPage = () => {
                   })}
               </div>
 
-              {content.side_panel.footer.length > 0 && (
+              {/* content.side_panel.footer comes from authPageSetup, which redux
+                  receives from DynamicSettingsProvider's effect — same pre-hydration
+                  timing hazard as allow_user_signup below, and it adds/removes a
+                  grid rather than swapping text, so it needs the same guard. */}
+              {hydrated && content.side_panel.footer.length > 0 && (
                 <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/10">
                   {content.side_panel.footer.map((item, index) => (
                     <div key={index} className="space-y-1">
@@ -515,7 +521,9 @@ export const LoginPage = () => {
                   )}
                 </Button>
 
-                {isDemoMode && (
+                {/* isDemoMode resolves from an RTK Query result, so it is false in
+                    the server HTML and may flip before this subtree hydrates. */}
+                {hydrated && isDemoMode && (
                   <>
                     <div className="relative my-8">
                       <div className="absolute inset-0 flex items-center">
@@ -537,7 +545,11 @@ export const LoginPage = () => {
                 )}
               </form>
 
-              {allow_user_signup && (
+              {/* Gated on hydration as well as the setting: allow_user_signup is
+                  false until settings load, so this block is absent from the
+                  server HTML and present on the client, which changes the DOM
+                  structure rather than just its text and trips hydration. */}
+              {hydrated && allow_user_signup && (
                 <div className="mt-8 text-center">
                   <div className="text-slate-600 dark:text-slate-400">
                     {isAuthSetupLoading ? <Skeleton className="h-4 w-32 inline-block mr-2" /> : content.signup_text}{" "}

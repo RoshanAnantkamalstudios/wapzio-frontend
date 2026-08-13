@@ -18,9 +18,21 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: '*',
         allow: [
           '/$',
+          // Kept crawlable even though it 308s to "/": crawlers must be able to
+          // fetch it to follow the redirect for any inbound link still using it.
           '/landing',
           '/product/',
           '/page/',
+          '/channel/',
+          '/free-tools/',
+          '/guides',
+          '/help_center',
+          // Legal pages are their own server-rendered routes, not CMS /page/* entries.
+          '/privacy-policy',
+          '/terms-and-conditions',
+          '/refund-policy',
+          '/cookie-policy',
+          '/delete-account',
           '/auth/login',
           '/auth/register',
           '/assets/',
@@ -29,7 +41,9 @@ export default function robots(): MetadataRoute.Robots {
           '/favicon.ico',
           '/manifest.json',
         ],
-        disallow: '/',
+        // The catch-all already covers these; listed explicitly so the intent
+        // survives anyone loosening the whitelist above.
+        disallow: ['/', '/api/', '/workspace', '/instagram-callback'],
       },
     ],
     sitemap: `${BASE}/sitemap.xml`,
