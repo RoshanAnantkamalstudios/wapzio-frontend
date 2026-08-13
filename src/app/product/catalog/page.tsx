@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import JsonLd from "@/src/components/seo/JsonLd";
+import { breadcrumbSchema, faqSchema } from "@/src/lib/structured-data";
+import { ROUTE_LABELS } from "@/src/constants/cms-canonical";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 import CatalogPage from "@/src/components/product/catalog/CatalogPage";
 import { getCmsPageBySlug } from "@/src/lib/cms.server";
@@ -26,5 +29,21 @@ export default async function CatalogContainer() {
 
   const pageData = catalog ?? productCatalog;
 
-  return <CatalogPage pageData={pageData} />;
+  // Built from the exact array CatalogPage renders; omitted when the CMS has none.
+  const faqItems = pageData?.data?.dynamic_content?.faqs?.items;
+
+  return (
+    <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: ROUTE_LABELS["catalog"], path: "/product/catalog" },
+        ])}
+      />
+      {Array.isArray(faqItems) && faqItems.length > 0 && (
+        <JsonLd data={faqSchema(faqItems)} />
+      )}
+      <CatalogPage pageData={pageData} />
+    </>
+  );
 }

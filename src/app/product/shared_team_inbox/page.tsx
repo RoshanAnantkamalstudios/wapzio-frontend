@@ -1,3 +1,6 @@
+import JsonLd from "@/src/components/seo/JsonLd";
+import { breadcrumbSchema, faqSchema } from "@/src/lib/structured-data";
+import { ROUTE_LABELS } from "@/src/constants/cms-canonical";
 import type { Metadata } from "next";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 import SharedInboxPage from "@/src/components/product/shared_team_inbox/SharedInboxPage";
@@ -20,9 +23,27 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SharedTeamInboxContainer() {
   const pageData = await getCmsPageBySlug("shared_team_inbox");
 
+  // FAQ markup is built from dynamic_content.faqs.items — the exact array the
+  // page renders. When the CMS supplies none the component falls back to its own
+  // hardcoded list, and no FAQPage is emitted rather than risk markup that does
+  // not match what a visitor sees.
+  const faqItems = pageData?.data?.dynamic_content?.faqs?.items;
+
+
   return (
-    <ProductLayout>
-      <SharedInboxPage pageData={pageData} />
-    </ProductLayout>
+    <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: ROUTE_LABELS["shared_team_inbox"], path: "/product/shared_team_inbox" },
+        ])}
+      />
+      {Array.isArray(faqItems) && faqItems.length > 0 && (
+        <JsonLd data={faqSchema(faqItems)} />
+      )}
+      <ProductLayout>
+        <SharedInboxPage pageData={pageData} />
+      </ProductLayout>
+    </>
   );
 }

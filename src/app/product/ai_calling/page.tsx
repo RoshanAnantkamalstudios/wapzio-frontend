@@ -1,3 +1,6 @@
+import JsonLd from "@/src/components/seo/JsonLd";
+import { breadcrumbSchema, faqSchema } from "@/src/lib/structured-data";
+import { ROUTE_LABELS } from "@/src/constants/cms-canonical";
 import type { Metadata } from "next";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 import React from "react";
@@ -21,5 +24,25 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AICallingContainer() {
   const pageData = await getCmsPageBySlug("ai_calling");
 
-  return <AICallingPage pageData={pageData} />;
+  // FAQ markup is built from dynamic_content.faqs.items — the exact array the
+  // page renders. When the CMS supplies none the component falls back to its own
+  // hardcoded list, and no FAQPage is emitted rather than risk markup that does
+  // not match what a visitor sees.
+  const faqItems = pageData?.data?.dynamic_content?.faqs?.items;
+
+
+  return (
+    <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: ROUTE_LABELS["ai_calling"], path: "/product/ai_calling" },
+        ])}
+      />
+      {Array.isArray(faqItems) && faqItems.length > 0 && (
+        <JsonLd data={faqSchema(faqItems)} />
+      )}
+      <AICallingPage pageData={pageData} />
+    </>
+  );
 }

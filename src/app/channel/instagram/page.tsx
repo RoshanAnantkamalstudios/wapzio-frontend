@@ -1,3 +1,6 @@
+import JsonLd from "@/src/components/seo/JsonLd";
+import { breadcrumbSchema } from "@/src/lib/structured-data";
+import { ROUTE_LABELS } from "@/src/constants/cms-canonical";
 import type { Metadata } from "next";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 import InstagramPage from "@/src/components/channel/instagram/InstagramPage";
@@ -20,9 +23,18 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function InstagramChannelPage() {
   const pageData = await getCmsPageBySlug("instagram");
 
+
   return (
-    <ProductLayout>
-      <InstagramPage pageData={pageData} />
-    </ProductLayout>
+    <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: ROUTE_LABELS["instagram"], path: "/channel/instagram" },
+        ])}
+      />
+      <ProductLayout>
+        <InstagramPage pageData={pageData} />
+      </ProductLayout>
+    </>
   );
 }

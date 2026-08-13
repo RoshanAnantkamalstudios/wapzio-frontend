@@ -19,6 +19,8 @@ import "./globals.css";
 import I18nProvider from "./I18nProvider";
 import ReduxProvider from "./ReduxProvider";
 import { ThemeProvider } from "./ThemeProvider";
+import JsonLd from "../components/seo/JsonLd";
+import { organizationSchema, websiteSchema } from "../lib/structured-data";
 
 const geistSans = Mona_Sans({
   variable: "--font-mona-sans",
@@ -44,6 +46,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <link rel="apple-touch-icon" href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/assets/logos/app.png`} />
       </head>
       <body className={`${geistSans.variable} antialiased h-full custom-scrollbar`} suppressHydrationWarning>
+        {/* Site-wide identity. Page-specific schema (BreadcrumbList, FAQPage,
+            SoftwareApplication) is emitted by the pages themselves. */}
+        <JsonLd data={organizationSchema()} />
+        <JsonLd data={websiteSchema()} />
         {/*
           Only providers that render their children on the very first pass live
           here, because this layout wraps every route including the public

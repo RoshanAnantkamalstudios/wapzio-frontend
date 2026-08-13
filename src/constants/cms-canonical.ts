@@ -47,3 +47,24 @@ export const CMS_CANONICAL_PATHS: Record<string, string> = {
  */
 export const canonicalPathForCmsSlug = (slug: string): string =>
   CMS_CANONICAL_PATHS[slug] ?? `/page/${slug}`;
+
+/**
+ * Short human labels for breadcrumbs. The full page titles are marketing sentences
+ * ("Turn Facebook & Instagram Ads into Live WhatsApp Chats"), which read badly as a
+ * breadcrumb crumb — these are the names the site's own nav uses for each entry.
+ */
+export const ROUTE_LABELS: Record<string, string> = {
+  ai_calling: "AI Voice Calling",
+  ai_support_agent: "AI Support Agent",
+  appointment_booking: "Appointment Booking",
+  automation_builder: "Automation Builder",
+  broadcast_bulk_messages: "Broadcast Campaigns",
+  catalog: "Product Catalog",
+  ctwa: "Click to WhatsApp Ads",
+  shared_team_inbox: "Shared Team Inbox",
+  whatsapp_forms: "WhatsApp Forms",
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  telegram: "Telegram",
+  facebook: "Facebook",
+};

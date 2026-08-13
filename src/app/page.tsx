@@ -1,14 +1,51 @@
+import type { Metadata } from "next";
 import Landing from "@/src/components/landing";
 import SmoothScrollProvider from "@/src/components/providers/SmoothScrollProvider";
+import JsonLd from "@/src/components/seo/JsonLd";
+import { softwareApplicationSchema } from "@/src/lib/structured-data";
+import { getPublicPricing } from "@/src/lib/cms.server";
+import { buildMarketingMetadata } from "@/src/lib/seo";
 
 // The landing page is served at the site root, so visitors land on "/" rather than
 // being bounced to "/landing". The old path 308-redirects here (see next.config.ts)
 // so existing links and bookmarks keep working, and search engines see one canonical URL.
-const page = () => {
+//
+// SoftwareApplication rather than Product: the page positions Wapzio as a platform
+// you sign into. Its offers come from the same plans the pricing section renders,
+// so the markup cannot advertise a price the visitor does not see — and if the
+// pricing fetch fails, offers is omitted rather than invented.
+// The homepage had no <title> at all — the root layout only ever set a description,
+// so the single most important page on the site gave search engines nothing to show.
+// Title and description are the landing hero's own copy.
+export async function generateMetadata(): Promise<Metadata> {
+  const { description } = await getPublicPricing();
+
+  return buildMarketingMetadata({
+    path: "/",
+    fallbackTitle: "WhatsApp, Instagram & Facebook Business Automation",
+    fallbackDescription:
+      description ||
+      "Automate business chats, deploy AI voice call agents, run broadcast campaigns, and sync order updates across WhatsApp, Instagram and Facebook.",
+  });
+}
+
+const page = async () => {
+  const { description, plans } = await getPublicPricing();
+
   return (
-    <SmoothScrollProvider>
-      <Landing />
-    </SmoothScrollProvider>
+    <>
+      <JsonLd
+        data={softwareApplicationSchema({
+          description:
+            description ||
+            "Automate business chats, deploy AI voice call agents, run broadcast campaigns, and sync order updates across WhatsApp, Instagram and Facebook.",
+          plans,
+        })}
+      />
+      <SmoothScrollProvider>
+        <Landing />
+      </SmoothScrollProvider>
+    </>
   );
 };
 

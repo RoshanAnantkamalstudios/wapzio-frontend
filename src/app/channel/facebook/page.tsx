@@ -1,3 +1,6 @@
+import JsonLd from "@/src/components/seo/JsonLd";
+import { breadcrumbSchema } from "@/src/lib/structured-data";
+import { ROUTE_LABELS } from "@/src/constants/cms-canonical";
 import type { Metadata } from "next";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 import FacebookPage from "@/src/components/channel/facebook/FacebookPage";
@@ -20,9 +23,18 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function FacebookChannelPage() {
   const pageData = await getCmsPageBySlug("facebook");
 
+
   return (
-    <ProductLayout>
-      <FacebookPage pageData={pageData} />
-    </ProductLayout>
+    <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: ROUTE_LABELS["facebook"], path: "/channel/facebook" },
+        ])}
+      />
+      <ProductLayout>
+        <FacebookPage pageData={pageData} />
+      </ProductLayout>
+    </>
   );
 }
