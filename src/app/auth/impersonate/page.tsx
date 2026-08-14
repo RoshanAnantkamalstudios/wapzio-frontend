@@ -2,7 +2,7 @@
 
 import { signIn, signOut } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ROUTES } from "@/src/constants";
 import { useAppDispatch } from "@/src/redux/hooks";
@@ -11,7 +11,7 @@ import { clearWorkspace } from "@/src/redux/reducers/workspaceSlice";
 import { resetChatState } from "@/src/redux/reducers/messenger/chatSlice";
 import { getUrlWithBasePath } from "@/src/utils";
 
-export default function ImpersonatePage() {
+function ImpersonateHandler() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const searchParams = useSearchParams();
@@ -86,5 +86,27 @@ export default function ImpersonatePage() {
         <p className="mt-2 text-slate-500 dark:text-slate-400">{error || "Please wait while we set up your session"}</p>
       </div>
     </div>
+  );
+}
+
+// useSearchParams() opts a client component out of prerendering unless it sits
+// inside a Suspense boundary. Nothing here noticed while the root layout read the
+// session and forced every route to render per request; now that the app
+// prerenders again, the boundary is required or the build fails on this route.
+// The fallback is the same spinner the handler shows on its first pass.
+export default function ImpersonatePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
+          <div className="text-center">
+            <div className="mb-4 h-12 w-12 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto"></div>
+            <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Starting...</h1>
+          </div>
+        </div>
+      }
+    >
+      <ImpersonateHandler />
+    </Suspense>
   );
 }

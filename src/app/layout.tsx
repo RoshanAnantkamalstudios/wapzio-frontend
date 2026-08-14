@@ -1,6 +1,5 @@
 import "@xyflow/react/dist/style.css";
 import type { Metadata } from "next";
-import { getServerSession } from "next-auth";
 import { Mona_Sans } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import { ReactNode } from "react";
@@ -14,7 +13,6 @@ import CookieConsent from "../components/shared/CookieConsent";
 import FloatingWidget from "../components/shared/FloatingWidget";
 import { TooltipProvider } from "../elements/ui/tooltip";
 import SessionWrapper from "../shared/SessionWrapper";
-import { authoption } from "./api/auth/[...nextauth]/authOption";
 import "./globals.css";
 import I18nProvider from "./I18nProvider";
 import ReduxProvider from "./ReduxProvider";
@@ -50,9 +48,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({ children }: { children: ReactNode }) {
-  const session = await getServerSession(authoption);
-
+// Deliberately synchronous, and deliberately not calling getServerSession().
+// Reading the session here touches cookies, which opts *every* route in the app
+// out of static rendering — including the marketing pages, whose CMS fetches are
+// written for ISR (revalidate 3600) and whose help-centre route has
+// generateStaticParams. Every visit was re-rendering the whole tree in the single
+// Next process, and any failure inside next-auth (a missing or rotated
+// NEXTAUTH_SECRET after a deploy, for one) turned into a 500 on public pages that
+// have nothing to do with auth. SessionProvider resolves the session in the
+// browser instead; the dashboard guards already render <Loading /> while it does.
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
       <head>
@@ -79,7 +84,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <ThemeProvider>
           <TooltipProvider>
             <ReduxProvider>
-              <SessionWrapper session={session}>
+              <SessionWrapper>
                 <I18nProvider>
                   <DynamicSettingsProvider>
                     <MaintenanceGuard>

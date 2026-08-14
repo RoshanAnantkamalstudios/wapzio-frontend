@@ -11,7 +11,7 @@ import { Label } from "@radix-ui/react-label";
 import { useFormik } from "formik";
 import { Building2, CheckCircle2, Globe, Rocket } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import React, { useEffect, useMemo } from "react";
+import React, { Suspense, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import * as Yup from "yup";
@@ -72,7 +72,7 @@ const BusinessRegistrationSchema = Yup.object({
   timezone: Yup.string().required("Timezone is required"),
 });
 
-export const BusinessRegistrationPage = () => {
+const BusinessRegistrationFormInner = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -356,3 +356,12 @@ export const BusinessRegistrationPage = () => {
     </div>
   );
 };
+
+// Reached from the onboarding email with the tenant id in the query string, so it
+// reads useSearchParams() — which needs a Suspense boundary above it or the route
+// cannot be prerendered. See the same note in ResetPassword.tsx.
+export const BusinessRegistrationPage = () => (
+  <Suspense fallback={<div className="min-h-screen" />}>
+    <BusinessRegistrationFormInner />
+  </Suspense>
+);

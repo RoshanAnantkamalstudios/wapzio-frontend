@@ -4,7 +4,7 @@
 import { useAppSelector } from "@/src/redux/hooks";
 import { usePathname, useRouter } from "next/navigation";
 import React, { useEffect, useMemo, useState } from "react";
-import Loading from "../app/loading";
+import Loading from "../components/shared/Loading";
 import { ROUTES } from "../constants";
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
 

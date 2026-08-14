@@ -1,6 +1,6 @@
 "use client";
 
-import Loading from "@/src/app/loading";
+import Loading from "@/src/components/shared/Loading";
 import Footer from "@/src/components/landing/Footer";
 import Header from "@/src/components/landing/Header";
 import PageContent from "@/src/components/landing/PageContent";

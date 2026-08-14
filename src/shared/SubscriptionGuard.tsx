@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useGetUserSettingsQuery } from "@/src/redux/api/settingsApi";
 import { CreditCard, Rocket, ShieldAlert } from "lucide-react";
 import { usePathname } from "next/navigation";
-import Loading from "../app/loading";
+import Loading from "../components/shared/Loading";
 import { useAppSelector } from "../redux/hooks";
 import { ROUTES } from "../constants";
 import { getUrlWithBasePath } from "../utils";

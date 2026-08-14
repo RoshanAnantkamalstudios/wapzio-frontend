@@ -13,7 +13,7 @@ import Testimonial from "./Testimonial";
 import { useGetLandingPageQuery } from "../../redux/api/landingPageApi";
 import { useEffect } from "react";
 import { useTheme } from "next-themes";
-import Loading from "@/src/app/loading";
+import Loading from "@/src/components/shared/Loading";
 import { useAppSelector } from "../../redux/hooks";
 import { useRouter } from "next/navigation";
 import { ROUTES } from "@/src/constants";

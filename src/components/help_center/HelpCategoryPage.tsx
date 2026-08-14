@@ -1,20 +1,32 @@
 "use client";
 
-import { HELP_CATEGORIES, HelpCategory } from "@/src/data/HelpCenterData";
+import { HELP_CATEGORIES } from "@/src/data/HelpCenterData";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
 
-const HelpCategoryPage: React.FC<{ category: HelpCategory }> = ({ category }) => {
+// Takes the slug rather than the category object. Each category carries its
+// lucide icon as a component, and a component is a function — passing the whole
+// object across the server/client boundary makes the route unserialisable
+// ("Functions cannot be passed directly to Client Components") and the build
+// cannot prerender it. The list is a static import this component already had,
+// so looking the category up here costs nothing and keeps the icon intact.
+const HelpCategoryPage: React.FC<{ slug: string }> = ({ slug }) => {
+  const category = HELP_CATEGORIES.find((c) => c.slug === slug)!;
   const [query, setQuery] = useState("");
-  const [openArticle, setOpenArticle] = useState<string | null>(category.articles[0]?.slug ?? null);
+  const [openArticle, setOpenArticle] = useState<string | null>(category?.articles[0]?.slug ?? null);
 
   const filteredArticles = useMemo(() => {
+    const articles = category?.articles ?? [];
     const q = query.trim().toLowerCase();
-    if (!q) return category.articles;
-    return category.articles.filter((a) => a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q));
-  }, [query, category.articles]);
+    if (!q) return articles;
+    return articles.filter((a) => a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q));
+  }, [query, category]);
+
+  // The route calls notFound() for an unknown slug before this ever renders, so
+  // this only guards against a caller that skips that check.
+  if (!category) return null;
 
   const otherCategories = HELP_CATEGORIES.filter((c) => c.slug !== category.slug);
   const Icon = category.icon;

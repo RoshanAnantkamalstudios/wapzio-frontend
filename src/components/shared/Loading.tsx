@@ -4,6 +4,14 @@ import { useAppSelector } from "@/src/redux/hooks";
 import { useHydrated } from "@/src/hooks/useHydrated";
 import { AnimatePresence, motion } from "framer-motion";
 
+/**
+ * The app's branded loader. It used to live at src/app/loading.tsx, but that path
+ * is a routing convention, not just a file location: it wraps the whole app in a
+ * Suspense boundary, so Next flushed the shell — and with it a 200 status — before
+ * any page could call notFound(). Every missing page on the site answered 200 with
+ * the 404 UI, which is a soft 404 to a crawler. It is an ordinary component now,
+ * imported by the guards that actually show it.
+ */
 const Loading = () => {
   const { app_name, app_loader, isSettingsLoaded } = useAppSelector((state) => state.setting);
   const hydrated = useHydrated();
@@ -21,7 +29,7 @@ const Loading = () => {
       </div>
     );
   }
-  
+
   return (
     <div className="fixed inset-0 z-100 bg-sidebar dark:bg-dark-body flex items-center justify-center font-sans overflow-hidden">
       <AnimatePresence>

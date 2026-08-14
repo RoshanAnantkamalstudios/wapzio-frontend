@@ -4,7 +4,7 @@
 import { useAppSelector } from "@/src/redux/hooks";
 import { usePathname, useRouter } from "next/navigation";
 import React, { useEffect, useMemo, useState } from "react";
-import Loading from "../app/loading";
+import Loading from "../components/shared/Loading";
 import { usePermissions } from "../hooks/usePermissions";
 import { useGetMyPermissionsQuery } from "../redux/api/authApi";
 import { useAppDispatch } from "../redux/hooks";

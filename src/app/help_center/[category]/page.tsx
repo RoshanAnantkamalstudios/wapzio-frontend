@@ -27,9 +27,12 @@ export default async function HelpCenterCategoryRoute({
     notFound();
   }
 
+  // Only the slug crosses into the client component. The category object carries
+  // a lucide icon component, and a function prop makes the route unserialisable
+  // — HelpCategoryPage imports the same static list and resolves it there.
   return (
     <ProductLayout>
-      <HelpCategoryPage category={category} />
+      <HelpCategoryPage slug={category.slug} />
     </ProductLayout>
   );
 }

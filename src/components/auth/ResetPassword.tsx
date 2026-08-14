@@ -10,13 +10,13 @@ import { Label } from "@radix-ui/react-label";
 import { useFormik } from "formik";
 import { CheckCircle2, Eye, EyeOff, Lock, ShieldCheck, Sparkles } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { DynamicLogo } from "./common/DynamicLogo";
 import { AuthControls } from "./common/AuthControls";
 
-export const ResetPasswordPage = () => {
+const ResetPasswordForm = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
@@ -324,3 +324,14 @@ export const ResetPasswordPage = () => {
     </div>
   );
 };
+
+// The reset link carries its token in the query string, so this screen reads
+// useSearchParams(), which bails a client component out of prerendering unless a
+// Suspense boundary sits above it. Nothing caught it while the root layout read
+// the session and forced every route to render per request; the boundary is
+// required now that the app prerenders again.
+export const ResetPasswordPage = () => (
+  <Suspense fallback={<div className="min-h-screen" />}>
+    <ResetPasswordForm />
+  </Suspense>
+);
