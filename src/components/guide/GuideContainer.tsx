@@ -98,10 +98,17 @@ const GuideContainer = ({ initialGuides }: { initialGuides?: Guide[] }) => {
             <X size={16} />
           </Button>
 
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+          {/* The page's <h1>. It lives here rather than in the main column because
+              this is the only heading that is always rendered — an effect selects
+              the first guide right after hydration, so the main column's heading is
+              whichever guide the visitor happens to be reading, not the page's
+              subject. /guides is a single URL whose body swaps client-side, so the
+              stable library title is the honest h1 and the guide title below is an
+              h2 under it. */}
+          <h1 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
             <HelpCircle className="w-5 h-5 text-primary" />
-            {t("user_guide", "User Guide")}
-          </h2>
+            {t("whatsapp_crm_guides", "WhatsApp CRM Guides")}
+          </h1>
           <div className="relative group">
             <Search className="absolute ltr:left-3 rtl:right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors" />
             <Input placeholder={t("search_help_topics", "Search help topics...")} className="ltr:pl-10 rtl:pr-10 h-11 rounded-xl bg-white dark:bg-(--dark-body) border-gray-200 dark:border-white/10 focus:ring-primary/20 transition-all shadow-sm" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
@@ -111,7 +118,7 @@ const GuideContainer = ({ initialGuides }: { initialGuides?: Guide[] }) => {
         <nav className="flex-1 overflow-y-auto px-4 pb-8 space-y-6 custom-scrollbar">
           {Object.entries(groupedGuides).map(([category, categoryGuides]) => (
             <div key={category} className="space-y-1">
-              <h3 className="px-3 py-2 text-sm font-black text-slate-400 dark:text-gray-500">{category}</h3>
+              <h2 className="px-3 py-2 text-sm font-black text-slate-400 dark:text-gray-500">{category}</h2>
               <div className="space-y-0.5">
                 {categoryGuides.map((guide) => (
                   <Button key={guide._id} onClick={() => handleGuideSelect(guide)} className={`w-full text-left px-4 py-3 rounded-lg transition-all duration-300 flex items-center justify-between group ${selectedGuide?._id === guide._id ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-gray-600 bg-[unset]! dark:text-gray-400 hover:bg-white dark:hover:bg-white/5 ltr:hover:translate-x-1 rtl:hover:-translate-x-1"}`}>
@@ -153,7 +160,7 @@ const GuideContainer = ({ initialGuides }: { initialGuides?: Guide[] }) => {
                   <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{t("last_updated", "Last updated")}: {formatDate(selectedGuide.updated_at)}</span>
                 </div>
 
-                <h1 className="text-4xl font-bold text-slate-900 dark:text-white mb-4 tracking-tight">{selectedGuide.title}</h1>
+                <h2 className="text-4xl font-bold text-slate-900 dark:text-white mb-4 tracking-tight">{selectedGuide.title}</h2>
 
                 {selectedGuide.sub_title && <p className="text-xl text-slate-500 dark:text-slate-400 font-medium leading-relaxed">{selectedGuide.sub_title}</p>}
               </header>
@@ -169,10 +176,10 @@ const GuideContainer = ({ initialGuides }: { initialGuides?: Guide[] }) => {
                   <article key={idx} className="relative m-0!">
                     <div className="absolute ltr:-left-12 rtl:-right-12 top-0 hidden xl:flex items-center justify-center w-8 h-8 rounded-full bg-primary/5 text-primary text-xs font-black">{idx + 1}</div>
 
-                    <h2 className="text-2xl font-bold text-slate-900 dark:text-white sm:mb-6 mb-4 tracking-tight flex items-center gap-4 xl:gap-0">
+                    <h3 className="text-2xl font-bold text-slate-900 dark:text-white sm:mb-6 mb-4 tracking-tight flex items-center gap-4 xl:gap-0">
                       <span className="xl:hidden flex items-center justify-center w-8 h-8 rounded-lg bg-primary/5 text-primary text-sm font-black shrink-0">{idx + 1}</span>
                       {section.title}
-                    </h2>
+                    </h3>
 
                     <div className="prose prose-slate dark:prose-invert max-w-none ck-content mb-10 text-slate-600 dark:text-slate-300 leading-relaxed" dangerouslySetInnerHTML={{ __html: section.content }} />
 

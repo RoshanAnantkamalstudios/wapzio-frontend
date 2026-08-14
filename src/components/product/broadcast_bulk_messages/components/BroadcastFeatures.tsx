@@ -39,9 +39,9 @@ export default function BroadcastFeatures({
               >
                 {FEATURE_ICONS[idx % FEATURE_ICONS.length]}
               </div>
-              <h4 className="text-md font-black text-slate-800">
+              <h3 className="text-md font-black text-slate-800">
                 {feat.title}
-              </h4>
+              </h3>
               <p className="text-[15px] font-medium text-slate-500 mt-3 leading-relaxed">
                 {feat.description}
               </p>

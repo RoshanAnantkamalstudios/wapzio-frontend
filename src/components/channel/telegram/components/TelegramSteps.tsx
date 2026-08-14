@@ -70,9 +70,9 @@ export default function TelegramSteps({
                   >
                     {getStepIcon(idx)}
                   </div>
-                  <h4 className="text-[17px] font-black text-slate-900 mb-2 leading-tight">
+                  <h3 className="text-[17px] font-black text-slate-900 mb-2 leading-tight">
                     {step.title}
-                  </h4>
+                  </h3>
                   <p className="text-[13px] font-medium text-slate-500 leading-relaxed">
                     {step.description}
                   </p>

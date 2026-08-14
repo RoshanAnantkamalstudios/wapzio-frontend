@@ -81,7 +81,7 @@ export default function AutomationCatalog({ flowNodes, primaryColor }: Automatio
                         {node.type || node.category}
                       </span>
                     </div>
-                    <h4 className="text-md font-black text-slate-800">{node.name}</h4>
+                    <h3 className="text-md font-black text-slate-800">{node.name}</h3>
                     <p className="text-[14.5px] font-medium text-slate-500 mt-2.5 leading-relaxed font-sans">
                       {node.description}
                     </p>
