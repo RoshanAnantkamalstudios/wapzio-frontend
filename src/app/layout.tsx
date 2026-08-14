@@ -1,4 +1,3 @@
-import { AntdRegistry } from "@ant-design/nextjs-registry";
 import "@xyflow/react/dist/style.css";
 import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
@@ -9,22 +8,19 @@ import { Toaster } from "sonner";
 import InternetConnectionWrapper from "../components/layouts/InternetConnectionWrapper";
 import DynamicSettingsProvider from "../components/providers/DynamicSettingsProvider";
 import MaintenanceGuard from "../components/providers/MaintenanceGuard";
-import SocketProvider from "../components/providers/SocketProvider";
 import { ToastManager } from "../components/providers/ToastManager";
 import ImagePreviewModal from "../components/shared/ImagePreviewModal";
 import CookieConsent from "../components/shared/CookieConsent";
 import FloatingWidget from "../components/shared/FloatingWidget";
 import { TooltipProvider } from "../elements/ui/tooltip";
-import FeatureGuard from "../shared/FeatureGuard";
-import RoleGuard from "../shared/RoleGuard";
 import SessionWrapper from "../shared/SessionWrapper";
-import SubscriptionGuard from "../shared/SubscriptionGuard";
 import { authoption } from "./api/auth/[...nextauth]/authOption";
-import FacebookSDKProvider from "./FacebookSDKProvider";
 import "./globals.css";
 import I18nProvider from "./I18nProvider";
 import ReduxProvider from "./ReduxProvider";
 import { ThemeProvider } from "./ThemeProvider";
+import JsonLd from "../components/seo/JsonLd";
+import { organizationSchema, websiteSchema } from "../lib/structured-data";
 
 const geistSans = Mona_Sans({
   variable: "--font-mona-sans",
@@ -50,28 +46,33 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <link rel="apple-touch-icon" href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/assets/logos/app.png`} />
       </head>
       <body className={`${geistSans.variable} antialiased h-full custom-scrollbar`} suppressHydrationWarning>
+        {/* Site-wide identity. Page-specific schema (BreadcrumbList, FAQPage,
+            SoftwareApplication) is emitted by the pages themselves. */}
+        <JsonLd data={organizationSchema()} />
+        <JsonLd data={websiteSchema()} />
+        {/*
+          Only providers that render their children on the very first pass live
+          here, because this layout wraps every route including the public
+          marketing pages. SubscriptionGuard, RoleGuard and FeatureGuard all
+          return <Loading /> until client-side auth/permission state resolves,
+          which meant the server-rendered HTML for the whole site was an empty
+          shell. They are dashboard concerns, so they now wrap
+          (mainLayout)/layout.tsx instead — unchanged internally. SocketProvider,
+          FacebookSDKProvider and AntdRegistry moved with them: none of them are
+          used by any marketing route (antd has exactly one consumer, a
+          working-hours input in the dashboard) and the socket client has no
+          business loading for anonymous visitors.
+        */}
         <ThemeProvider>
           <TooltipProvider>
             <ReduxProvider>
               <SessionWrapper session={session}>
                 <I18nProvider>
-                  <SocketProvider>
-                    <DynamicSettingsProvider>
-                      <AntdRegistry>
-                        <MaintenanceGuard>
-                          <InternetConnectionWrapper>
-                            <FacebookSDKProvider>
-                              <SubscriptionGuard>
-                                <RoleGuard>
-                                  <FeatureGuard>{children}</FeatureGuard>
-                                </RoleGuard>
-                              </SubscriptionGuard>
-                            </FacebookSDKProvider>
-                          </InternetConnectionWrapper>
-                        </MaintenanceGuard>
-                      </AntdRegistry>
-                    </DynamicSettingsProvider>
-                  </SocketProvider>
+                  <DynamicSettingsProvider>
+                    <MaintenanceGuard>
+                      <InternetConnectionWrapper>{children}</InternetConnectionWrapper>
+                    </MaintenanceGuard>
+                  </DynamicSettingsProvider>
                 </I18nProvider>
               </SessionWrapper>
                <ImagePreviewModal />

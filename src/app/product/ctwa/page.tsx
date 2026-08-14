@@ -1,23 +1,46 @@
-"use client";
-
+import JsonLd from "@/src/components/seo/JsonLd";
+import { breadcrumbSchema, faqSchema } from "@/src/lib/structured-data";
+import { ROUTE_LABELS } from "@/src/constants/cms-canonical";
+import type { Metadata } from "next";
+import { buildMarketingMetadata } from "@/src/lib/seo";
 import CtwaPage from "@/src/components/product/ctwa/CtwaPage";
-import ProductLayout from "@/src/components/product/ProductLayout";
-import { useGetPublicPageBySlugQuery } from "@/src/redux/api/pageApi";
+import { getCmsPageBySlug } from "@/src/lib/cms.server";
 
-export default function CtwaContainer() {
-  const { data: pageData, isLoading } = useGetPublicPageBySlugQuery("ctwa");
+// Server component: CMS content is fetched during render so the copy ships in the
+// initial HTML. The presentational tree stays a client component — it still needs
+// hooks for its CTA and animations — but receives the data as props instead of
+// fetching it in the browser, which is what left crawlers looking at a spinner.
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMarketingMetadata({
+    path: "/product/ctwa",
+    slug: "ctwa",
+    fallbackTitle: "Turn Facebook & Instagram Ads into Live WhatsApp Chats",
+    fallbackDescription: "Create, manage, and optimize Facebook & Instagram ad campaigns that drive users directly into WhatsApp conversations.",
+  });
+}
 
-  if (isLoading) {
-    return (
-      <ProductLayout>
-        <div className="min-h-[70vh] flex items-center justify-center">
-          <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-        </div>
-      </ProductLayout>
-    );
-  }
+export default async function CtwaContainer() {
+  const pageData = await getCmsPageBySlug("ctwa");
+
+  // FAQ markup is built from dynamic_content.faqs.items — the exact array the
+  // page renders. When the CMS supplies none the component falls back to its own
+  // hardcoded list, and no FAQPage is emitted rather than risk markup that does
+  // not match what a visitor sees.
+  const faqItems = pageData?.data?.dynamic_content?.faqs?.items;
+
 
   return (
-    <CtwaPage pageData={pageData} />
+    <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: ROUTE_LABELS["ctwa"], path: "/product/ctwa" },
+        ])}
+      />
+      {Array.isArray(faqItems) && faqItems.length > 0 && (
+        <JsonLd data={faqSchema(faqItems)} />
+      )}
+      <CtwaPage pageData={pageData} />
+    </>
   );
 }

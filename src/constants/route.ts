@@ -138,6 +138,35 @@ export const GUEST_ALLOWED_PATHS: string[] = [
   "/register",
 ];
 
+// Public marketing routes that render their own <title>/<meta description> via
+// Next's Metadata API. DynamicSettingsProvider rewrites document.title and the
+// description meta after mount for white-label branding, which would silently
+// clobber that server-rendered metadata on every page load — so it skips these
+// paths. Any new route that exports generateMetadata belongs in this list.
+const SSR_METADATA_PREFIXES = [
+  "/product",
+  "/channel",
+  "/free-tools",
+  "/guides",
+  "/help_center",
+  "/page",
+];
+
+const SSR_METADATA_EXACT = [
+  "/",
+  "/landing",
+  ROUTES.Terms,
+  ROUTES.Privacy,
+  ROUTES.Refund,
+  ROUTES.Cookies,
+];
+
+export const ownsItsMetadata = (pathname: string): boolean =>
+  SSR_METADATA_EXACT.includes(pathname) ||
+  SSR_METADATA_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export const PUBLIC_API_URL = process.env.NEXT_PUBLIC_API_URL;

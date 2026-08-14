@@ -1,25 +1,40 @@
-"use client";
-
+import JsonLd from "@/src/components/seo/JsonLd";
+import { breadcrumbSchema } from "@/src/lib/structured-data";
+import { ROUTE_LABELS } from "@/src/constants/cms-canonical";
+import type { Metadata } from "next";
+import { buildMarketingMetadata } from "@/src/lib/seo";
 import InstagramPage from "@/src/components/channel/instagram/InstagramPage";
 import ProductLayout from "@/src/components/product/ProductLayout";
-import { useGetPublicPageBySlugQuery } from "@/src/redux/api/pageApi";
+import { getCmsPageBySlug } from "@/src/lib/cms.server";
 
-export default function InstagramChannelPage() {
-  const { data: pageData, isLoading } = useGetPublicPageBySlugQuery("instagram");
+// Server component: CMS content is fetched during render so the copy ships in the
+// initial HTML. The presentational tree stays a client component — it still needs
+// hooks for its CTA and animations — but receives the data as props instead of
+// fetching it in the browser, which is what left crawlers looking at a spinner.
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMarketingMetadata({
+    path: "/channel/instagram",
+    slug: "instagram",
+    fallbackTitle: "Instagram DM Automation & Comment Triggers",
+    fallbackDescription: "Convert Instagram comments and story mentions into automated DM chats, product catalog shares, discount codes, and active sales pipelines.",
+  });
+}
 
-  if (isLoading) {
-    return (
-      <ProductLayout>
-        <div className="min-h-[70vh] flex items-center justify-center">
-          <div className="w-10 h-10 border-4 border-[#E1306C] border-t-transparent rounded-full animate-spin" />
-        </div>
-      </ProductLayout>
-    );
-  }
+export default async function InstagramChannelPage() {
+  const pageData = await getCmsPageBySlug("instagram");
+
 
   return (
-    <ProductLayout>
-      <InstagramPage pageData={pageData} />
-    </ProductLayout>
+    <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: ROUTE_LABELS["instagram"], path: "/channel/instagram" },
+        ])}
+      />
+      <ProductLayout>
+        <InstagramPage pageData={pageData} />
+      </ProductLayout>
+    </>
   );
 }

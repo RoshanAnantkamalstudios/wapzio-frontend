@@ -1,4 +1,19 @@
 import type { NextConfig } from "next";
+import { CMS_CANONICAL_PATHS } from "./src/constants/cms-canonical";
+
+// Every CMS topic was reachable at two URLs: the purpose-built route and the
+// /page/{slug} the CMS serves it from. Both rendered the same record, so Google
+// had to guess which to rank and split the signal between them. The /page/* twin
+// now redirects permanently to the canonical route. The CMS records are untouched
+// — /product/* and /channel/* still read them — only the duplicate URL retires.
+// Slugs an admin adds later have no entry here and keep working at /page/{slug}.
+const cmsDuplicateRedirects = Object.entries(CMS_CANONICAL_PATHS).map(
+  ([slug, destination]) => ({
+    source: `/page/${slug}`,
+    destination,
+    permanent: true,
+  })
+);
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -41,6 +56,7 @@ const nextConfig: NextConfig = {
           destination: "/",
           permanent: true,
         },
+        ...cmsDuplicateRedirects,
         ...catalogueMoves,
       ];
     }
@@ -50,6 +66,7 @@ const nextConfig: NextConfig = {
         destination: "/",
         permanent: true,
       },
+      ...cmsDuplicateRedirects,
       ...catalogueMoves,
     ];
   },

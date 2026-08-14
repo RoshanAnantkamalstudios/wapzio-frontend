@@ -8,15 +8,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import CodeBlock from "./CodeBlock";
-
-// The base URL shown to integrators. NEXT_PUBLIC_API_BASE_URL is a relative "/api" in the
-// browser build, so fall back to the production host rather than printing something a
-// customer cannot paste into their own CRM.
-const PUBLIC_API_BASE_URL = (() => {
-  const configured = process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (configured && /^https?:\/\//i.test(configured)) return configured.replace(/\/+$/, "");
-  return "https://api.wapzio.com";
-})();
+import { PUBLIC_API_BASE_URL } from "./apiMeta";
 
 const SAMPLE_CURL = `curl -X POST ${PUBLIC_API_BASE_URL}/api/wapzio/sendtemplatemessage \\
   -H 'Content-Type: application/json' \\

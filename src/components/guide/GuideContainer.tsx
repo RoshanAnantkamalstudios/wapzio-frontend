@@ -14,7 +14,10 @@ import { useEffect, useMemo, useState } from "react";
 import { GuideSkeleton } from "./GuideSkeleton";
 import { useTranslation } from "react-i18next";
 
-const GuideContainer = () => {
+// initialGuides is fetched on the server by the /guides page so the guide list and
+// the first guide's body are in the server-rendered HTML. The client query still
+// runs and takes over once it resolves, keeping the content fresh.
+const GuideContainer = ({ initialGuides }: { initialGuides?: Guide[] }) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const { data: guideResponse, isLoading } = useGetPublicGuidesQuery();
@@ -41,9 +44,9 @@ const GuideContainer = () => {
   };
 
   const guides = useMemo(() => {
-    if (!guideResponse) return [];
+    if (!guideResponse) return initialGuides ?? [];
     return Array.isArray(guideResponse.data) ? guideResponse.data : [];
-  }, [guideResponse]);
+  }, [guideResponse, initialGuides]);
 
   useEffect(() => {
     if (guides.length > 0 && !selectedGuide) {
@@ -69,7 +72,10 @@ const GuideContainer = () => {
     setSidebarOpen(false);
   };
 
-  if (isLoading) {
+  // Only show the skeleton when there is genuinely nothing to render. With server
+  // -supplied guides the real content renders immediately, which is the whole point
+  // of fetching them on the server.
+  if (isLoading && guides.length === 0) {
     return <GuideSkeleton />;
   }
 

@@ -1,30 +1,40 @@
-"use client";
-
-import React from "react";
+import JsonLd from "@/src/components/seo/JsonLd";
+import { breadcrumbSchema } from "@/src/lib/structured-data";
+import { ROUTE_LABELS } from "@/src/constants/cms-canonical";
+import type { Metadata } from "next";
+import { buildMarketingMetadata } from "@/src/lib/seo";
 import TelegramPage from "@/src/components/channel/telegram/TelegramPage";
 import ProductLayout from "@/src/components/product/ProductLayout";
-import { useGetPublicPageBySlugQuery } from "@/src/redux/api/pageApi";
+import { getCmsPageBySlug } from "@/src/lib/cms.server";
 
-export default function TelegramChannelPage() {
-  const { data: pageData, isLoading } = useGetPublicPageBySlugQuery("telegram");
+// Server component: CMS content is fetched during render so the copy ships in the
+// initial HTML. The presentational tree stays a client component — it still needs
+// hooks for its CTA and animations — but receives the data as props instead of
+// fetching it in the browser, which is what left crawlers looking at a spinner.
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMarketingMetadata({
+    path: "/channel/telegram",
+    slug: "telegram",
+    fallbackTitle: "Telegram Customer Chat & Bot Automation",
+    fallbackDescription: "Link your Telegram support chat, set up automatic keyword reply rules, schedule messages, and view all histories in one simple dashboard.",
+  });
+}
 
-  const page = pageData?.data;
-  const colorConfig = page?.color_config || {};
-  const primaryColor = colorConfig.primary_color || "#0088cc";
+export default async function TelegramChannelPage() {
+  const pageData = await getCmsPageBySlug("telegram");
 
-  if (isLoading) {
-    return (
-      <ProductLayout>
-        <div className="min-h-[70vh] flex items-center justify-center">
-          <div className="w-10 h-10 border-4 border-t-transparent rounded-full animate-spin" style={{ borderColor: primaryColor, borderTopColor: 'transparent' }} />
-        </div>
-      </ProductLayout>
-    );
-  }
 
   return (
-    <ProductLayout>
-      <TelegramPage pageData={pageData} />
-    </ProductLayout>
+    <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: ROUTE_LABELS["telegram"], path: "/channel/telegram" },
+        ])}
+      />
+      <ProductLayout>
+        <TelegramPage pageData={pageData} />
+      </ProductLayout>
+    </>
   );
 }

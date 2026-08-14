@@ -1,12 +1,18 @@
 "use client";
 
 import { useAppSelector } from "@/src/redux/hooks";
+import { useHydrated } from "@/src/hooks/useHydrated";
 import { AnimatePresence, motion } from "framer-motion";
 
 const Loading = () => {
   const { app_name, app_loader, isSettingsLoaded } = useAppSelector((state) => state.setting);
-  
-  if (!isSettingsLoaded) {
+  const hydrated = useHydrated();
+
+  // The branded variant below depends on settings that are never loaded during
+  // SSR, so rendering it before hydration completes produces a server/client
+  // mismatch. A loader has no SEO value and is on screen for a moment, so it
+  // always starts as the neutral spinner and upgrades once settings arrive.
+  if (!hydrated || !isSettingsLoaded) {
     return (
       <div className="fixed inset-0 z-100 bg-white dark:bg-dark-body flex items-center justify-center font-sans">
         <div className="flex flex-col items-center gap-4">
