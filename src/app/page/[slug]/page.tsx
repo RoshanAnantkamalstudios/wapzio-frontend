@@ -2,6 +2,7 @@ import DynamicPageClient from "@/src/components/landing/DynamicPageClient";
 import { Metadata } from "next";
 import { store } from "@/src/redux/store";
 import { pageApi } from "@/src/redux/api/pageApi";
+import { defaultOgImage } from "@/src/lib/seo";
 
 const STORAGE_URL = process.env.NEXT_PUBLIC_STORAGE_URL || "";
 
@@ -31,6 +32,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     const title = page.title;
     const description = page.meta_description || "WhatsApp CRM Dynamic Page";
     const image = resolveUrl(page.meta_image);
+    // No CMS page sets meta_image, so an empty images array meant every share of a
+    // CMS page rendered as a bare link. Fall back to the site card.
+    const ogImage = image ? { url: image } : defaultOgImage();
 
     return {
       title,
@@ -38,14 +42,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       openGraph: {
         title,
         description,
-        images: image ? [{ url: image }] : [],
+        images: [ogImage],
         type: "website",
       },
       twitter: {
         card: "summary_large_image",
         title,
         description,
-        images: image ? [image] : [],
+        images: [ogImage.url],
       },
     };
   } catch (error) {

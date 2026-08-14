@@ -16,13 +16,24 @@ const TITLE_LIMIT = 60;
 const DESCRIPTION_LIMIT = 155;
 
 /**
- * No CMS page currently sets meta_image, so every page shares this one. It is the
- * product screenshot already used as the landing hero — real, and recognisably
- * Wapzio — but it is 1920x1130 (~1.7:1) rather than the 1200x630 (1.91:1) that
- * Facebook, LinkedIn and X expect, so it will be letterboxed slightly. Per-page
- * images at the correct ratio are worth commissioning.
+ * No CMS page sets meta_image, so every page shares this one.
+ *
+ * It used to be /assets/images/home.png, which is not a screenshot — it is the
+ * landing hero's *background layer*: a dark green gradient with a faint grid and
+ * nothing else. Every WhatsApp, LinkedIn and X share of any marketing page showed
+ * a blank green rectangle. This card is that same gradient with the wordmark and
+ * the site's own headline on it, at the 1200x630 the crawlers expect.
  */
-const FALLBACK_OG_IMAGE = "/assets/images/home.png";
+const FALLBACK_OG_IMAGE = "/assets/images/og-default.png";
+const OG_IMAGE_WIDTH = 1200;
+const OG_IMAGE_HEIGHT = 630;
+
+/** The same card, for routes that build their metadata without buildMarketingMetadata. */
+export const defaultOgImage = () => ({
+  url: absoluteUrl(FALLBACK_OG_IMAGE),
+  width: OG_IMAGE_WIDTH,
+  height: OG_IMAGE_HEIGHT,
+});
 
 export const absoluteUrl = (path: string): string =>
   `${BASE}${path.startsWith("/") ? path : `/${path}`}`;
@@ -120,6 +131,9 @@ export async function buildMarketingMetadata({
       : cmsDescription;
   const url = absoluteUrl(path);
   const imageUrl = image.startsWith("http") ? image : absoluteUrl(image);
+  // Dimensions only describe the shipped card. A CMS meta_image can be any size,
+  // so declaring 1200x630 for it would lie to the crawler.
+  const isDefaultImage = image === FALLBACK_OG_IMAGE;
 
   return {
     title: finalTitle,
@@ -131,7 +145,11 @@ export async function buildMarketingMetadata({
       url,
       siteName: SITE_NAME,
       type: "website",
-      images: [{ url: imageUrl }],
+      images: [
+        isDefaultImage
+          ? { url: imageUrl, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, alt: finalTitle }
+          : { url: imageUrl, alt: finalTitle },
+      ],
     },
     twitter: {
       card: "summary_large_image",

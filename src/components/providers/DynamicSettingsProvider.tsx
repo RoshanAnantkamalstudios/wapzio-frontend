@@ -155,16 +155,19 @@ const DynamicSettingsProvider = ({ children }: DynamicSettingsProviderProps) => 
   useEffect(() => {
     if (!mounted) return;
 
+    // Only ever swap in a real icon.
+    //
+    // While settings were loading — and again if they never arrived — this used to
+    // set a 1x1 transparent PNG, which wiped the brand icon the document already
+    // carried and left a blank tab until the response landed. The icon in the HTML
+    // is correct for the default install, so leaving it alone is always better than
+    // erasing it. An admin-uploaded favicon still replaces it once known.
     let faviconHref = "";
     if (isSettingsLoaded) {
       const resolved = resolveUrl(favicon_url);
       faviconHref = resolved ? getUrlWithBasePath(resolved) : getUrlWithBasePath(DEFAULT_FAVICON);
-    } else if (isLoading) {
-      faviconHref = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
     } else if (isError) {
       faviconHref = getUrlWithBasePath(DEFAULT_FAVICON);
-    } else {
-      faviconHref = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
     }
 
     // Title / description update.
@@ -203,7 +206,7 @@ const DynamicSettingsProvider = ({ children }: DynamicSettingsProviderProps) => 
     if (faviconHref) {
       applyFavicon(faviconHref);
     }
-  }, [app_name, app_description, favicon_url, pathname, mounted, pageTitle, pageDescription, t, isSettingsLoaded, isLoading, isError]);
+  }, [app_name, app_description, favicon_url, pathname, mounted, pageTitle, pageDescription, t, isSettingsLoaded, isError]);
 
   return <>{children}</>;
 };

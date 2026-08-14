@@ -32,8 +32,22 @@ const geistSans = Mona_Sans({
 //   subsets: ["latin"],
 // });
 
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 export const metadata: Metadata = {
   description: "All-in-One WhatsApp Marketing & Automation Platform with CRM, Campaigns, Live Chat, Lead Generation, Business API SaaS Platform",
+  // Declared here rather than left to app/favicon.ico, so every icon a crawler,
+  // browser or phone can ask for comes from the one brand set in /public.
+  // favicon.svg is deliberately not listed: it is a 1.9 MB embedded raster, and a
+  // browser that prefers SVG would download that instead of the 32px .ico.
+  icons: {
+    icon: [
+      { url: `${BASE_PATH}/favicon.ico`, sizes: "32x32", type: "image/x-icon" },
+      { url: `${BASE_PATH}/favicon-96x96.png`, sizes: "96x96", type: "image/png" },
+    ],
+    shortcut: [{ url: `${BASE_PATH}/favicon.ico` }],
+    apple: [{ url: `${BASE_PATH}/apple-touch-icon.png`, sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -42,8 +56,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
       <head>
-        <link rel="manifest" href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/manifest.json`} />
-        <link rel="apple-touch-icon" href={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/assets/logos/app.png`} />
+        <link rel="manifest" href={`${BASE_PATH}/manifest.json`} />
       </head>
       <body className={`${geistSans.variable} antialiased h-full custom-scrollbar`} suppressHydrationWarning>
         {/* Site-wide identity. Page-specific schema (BreadcrumbList, FAQPage,
