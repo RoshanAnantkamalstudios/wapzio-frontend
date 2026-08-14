@@ -15,6 +15,14 @@ const instagramRedirectUri = () =>
 // would otherwise race to spend the same code off the URL.
 let redirectResultConsumed = false;
 
+// How the callback popup reaches this tab once Meta's COOP header has severed
+// window.opener and postMessage is no longer an option.
+export const INSTAGRAM_AUTH_RESULT_KEY = "wapzio_instagram_auth_result";
+
+// Every tab on this origin gets the same storage event, and both components
+// mounting this hook get it too. Keyed on the code so a later attempt still runs.
+let lastHandledAuthCode: string | null = null;
+
 export const useInstagramLogin = (onFinish?: (data: any) => void) => {
   const [isConnecting, setIsConnecting] = useState(false);
   const [connectChannel] = useConnectChannelMutation();
@@ -76,6 +84,43 @@ export const useInstagramLogin = (onFinish?: (data: any) => void) => {
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
+  }, [exchangeCode]);
+
+  // Path 1b — the popup survived but Meta's COOP header severed window.opener,
+  // so it could not postMessage and instead left the result in localStorage
+  // before closing itself. This is the normal desktop outcome, not an edge case.
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== INSTAGRAM_AUTH_RESULT_KEY || !event.newValue) return;
+
+      let result: { code?: string; state?: string; error?: string; error_reason?: string; ts?: number };
+      try {
+        result = JSON.parse(event.newValue);
+      } catch {
+        return;
+      }
+
+      try {
+        localStorage.removeItem(INSTAGRAM_AUTH_RESULT_KEY);
+      } catch {
+        // Best effort — the freshness check below is what actually guards replay.
+      }
+
+      // A leftover entry from an abandoned attempt must not spend a stale code.
+      if (!result?.ts || Date.now() - result.ts > 2 * 60 * 1000) return;
+
+      if (result.code) {
+        if (result.code === lastHandledAuthCode) return;
+        lastHandledAuthCode = result.code;
+        exchangeCode(result.code, result.state ?? null);
+      } else if (result.error) {
+        setIsConnecting(false);
+        toast.error(`Instagram login failed: ${result.error_reason || result.error}`);
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, [exchangeCode]);
 
   // Path 2 — window.opener came back null, so the callback page redirected the

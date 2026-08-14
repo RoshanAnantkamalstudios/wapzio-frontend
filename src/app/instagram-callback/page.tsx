@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { getUrlWithBasePath } from "@/src/utils";
 import { ROUTES } from "@/src/constants";
+import { INSTAGRAM_AUTH_RESULT_KEY } from "@/src/utils/hooks/useInstagramLogin";
 
 let isDispatched = false;
 
@@ -50,15 +51,36 @@ export default function InstagramCallback() {
       }, 500);
     } else {
       // No opener: Meta's COOP header severs it, and mobile/in-app browsers run
-      // the whole flow in one tab. Hand the result to the Instagram connect
-      // page, which consumes ig_code via useInstagramLogin. This used to point
-      // at /connect_channel — a route that stopped existing when the hub was
-      // split into per-channel pages, so every non-popup login dead-ended on a
-      // 404 with a valid code in the address bar.
+      // the whole flow in one tab.
+      //
+      // Same-origin storage is the one channel left to a popup whose opener was
+      // severed — the tab that started the flow hears the `storage` event. Write
+      // the result, then close. Without this the popup navigated itself to the
+      // connect page and the user was left staring at the whole app rendered in
+      // a 600x700 window while the real tab sat there untouched.
+      try {
+        localStorage.setItem(
+          INSTAGRAM_AUTH_RESULT_KEY,
+          JSON.stringify({ code, state, error, error_reason, ts: Date.now() })
+        );
+      } catch {
+        // Storage can be blocked (private mode, third-party restrictions); the
+        // redirect below still gets the user through.
+      }
+
+      window.close();
+
+      // close() is a no-op for a window the script did not open, which is the
+      // single-tab mobile flow — fall through to the redirect there. This used
+      // to point at /connect_channel, a route that stopped existing when the hub
+      // was split into per-channel pages, so every non-popup login dead-ended on
+      // a 404 with a valid code in the address bar.
       const target = code
         ? `${ROUTES.InstagramConnect}?ig_code=${encodeURIComponent(code)}&state=${encodeURIComponent(state || "")}`
         : `${ROUTES.InstagramConnect}?ig_error=true`;
-      window.location.href = getUrlWithBasePath(target);
+      setTimeout(() => {
+        if (!window.closed) window.location.href = getUrlWithBasePath(target);
+      }, 400);
     }
   }, []);
 
