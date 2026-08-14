@@ -23,6 +23,13 @@ jobs:
       # repository Variables (Settings > Secrets and variables > Actions > Variables)
       - name: Build
         env:
+          # Marks this build as non-production so src/proxy.ts can serve
+          # X-Robots-Tag: noindex on the test deployment. Hardcoded rather than
+          # read from vars/secrets so it cannot be changed without a code review,
+          # and deliberately absent from deploy-prod.yml — a production build has
+          # no way to acquire it. It is only half the check: the host must also be
+          # on the allowlist in src/lib/staging.ts before anything is noindexed.
+          NEXT_PUBLIC_IS_STAGING: "true"
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
           NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL }}
           NEXT_PUBLIC_STORAGE_URL: ${{ vars.NEXT_PUBLIC_STORAGE_URL }}
