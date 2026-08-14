@@ -29,6 +29,12 @@ import {
   type Connection,
   type Node,
 } from "@xyflow/react";
+// Lives here rather than in the root layout, where it was render-blocking CSS on
+// every public marketing page for a dashboard-only canvas. This is the only
+// <ReactFlow> in the app — both automation_builder/builder pages render through
+// it — so importing alongside the component that needs it covers every use, the
+// same pattern the leaflet map components already follow.
+import "@xyflow/react/dist/style.css";
 import {
   ChevronLeft,
   ChevronRight,

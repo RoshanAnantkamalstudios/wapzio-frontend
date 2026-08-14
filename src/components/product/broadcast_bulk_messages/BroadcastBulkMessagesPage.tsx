@@ -17,6 +17,7 @@ import { BroadcastBulkMessagesPageProps } from "@/src/types/product";
 import BroadcastFAQs from "./components/BroadcastFAQs";
 import BroadcastFeatures from "./components/BroadcastFeatures";
 import BroadcastTemplates from "./components/BroadcastTemplates";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 const BroadcastBulkMessagesPage = ({
   pageData,
@@ -169,6 +170,8 @@ const BroadcastBulkMessagesPage = ({
         templateTypes={templateTypes}
         getResolvedImageUrl={getResolvedImageUrl}
       />
+
+      <RelatedPages slug="broadcast_bulk_messages" />
 
       <BroadcastFAQs faqs={faqs} />
     </div>

@@ -18,6 +18,7 @@ import { AutomationPageProps } from "@/src/types/product";
 import AutomationCatalog from "./components/AutomationCatalog";
 import AutomationFAQs from "./components/AutomationFAQs";
 import AutomationUseCases from "./components/AutomationUseCases";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 export default function AutomationPage({ pageData }: AutomationPageProps) {
   const router = useRouter();
@@ -193,6 +194,8 @@ export default function AutomationPage({ pageData }: AutomationPageProps) {
         <AutomationCatalog flowNodes={flowNodes} primaryColor={primaryColor} />
 
         <AutomationUseCases useCases={useCases} primaryColor={primaryColor} />
+
+        <RelatedPages slug="automation_builder" />
 
         <AutomationFAQs faqs={faqs} primaryColor={primaryColor} />
       </div>

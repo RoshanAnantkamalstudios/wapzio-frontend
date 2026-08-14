@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import TelegramFeatures from "./components/TelegramFeatures";
 import TelegramSalesCTA from "./components/TelegramSalesCTA";
 import TelegramSteps from "./components/TelegramSteps";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 const TelegramPage = ({ pageData }: TelegramPageProps) => {
   const router = useRouter();
@@ -205,6 +206,8 @@ const TelegramPage = ({ pageData }: TelegramPageProps) => {
         primaryColor={primaryColor}
         tgGradient={tgGradient}
       />
+
+      <RelatedPages slug="telegram" />
 
       <TelegramSalesCTA
         sales={sales}

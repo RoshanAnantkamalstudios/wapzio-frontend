@@ -1,4 +1,3 @@
-import "@xyflow/react/dist/style.css";
 import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
 import { Mona_Sans } from "next/font/google";

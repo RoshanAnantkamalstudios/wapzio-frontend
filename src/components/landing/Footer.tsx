@@ -137,7 +137,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
           {/* Navigation Links */}
           <div className={`lg:col-span-6 ${publicPages.length > 0 ? "grid-cols-4" : "grid-cols-3"} grid gap-8`}>
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Sections</h4>
+              <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Sections</h3>
               <div className="space-y-4">
                 {FOOTEROPTIONS.map((col, i) => {
                   if (col.toLowerCase() === "support") {
@@ -166,7 +166,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </div>
             </div>
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Resources</h4>
+              <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Resources</h3>
               <div className="space-y-4">
                 <a
                   href="https://support.anantkamalsoftwarelabs.com/"
@@ -192,7 +192,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </div>
             </div>
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">FREE Tools</h4>
+              <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">FREE Tools</h3>
               <div className="space-y-4">
                 <Link href={ROUTES.FreeToolsWidget} className="block text-sm text-white/70 hover:text-primary transition-colors">
                   WhatsApp Button
@@ -207,7 +207,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
             </div>
             {publicPages.length > 0 && (
               <div>
-                <h4 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Pages</h4>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Pages</h3>
                 <div className="space-y-4">
                   {publicPages.map((page) => (
                     <Link
@@ -225,7 +225,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
 
           {/* CTA Buttons */}
           <div className="lg:col-span-3">
-            <h4 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Get Started</h4>
+            <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Get Started</h3>
             <div className="flex flex-col gap-3">
               {data.cta_buttons?.map((btn, idx) => (
                 <Button

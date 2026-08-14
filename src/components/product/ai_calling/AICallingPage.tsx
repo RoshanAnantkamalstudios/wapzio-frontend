@@ -13,6 +13,7 @@ import { AICallingPageProps } from "@/src/types/product";
 import AICallingCapabilities from "./components/AICallingCapabilities";
 import AICallingFAQs from "./components/AICallingFAQs";
 import { Button } from "@/src/elements/ui/button";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 
 export default function AICallingPage({ pageData }: AICallingPageProps) {
@@ -160,6 +161,8 @@ export default function AICallingPage({ pageData }: AICallingPageProps) {
           capabilities={capabilities}
           primaryColor={primaryColor}
         />
+
+        <RelatedPages slug="ai_calling" />
 
         <AICallingFAQs faqs={faqs} primaryColor={primaryColor} />
       </div>

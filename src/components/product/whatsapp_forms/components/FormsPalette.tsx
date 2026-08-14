@@ -56,9 +56,9 @@ export default function FormsPalette({
                   >
                     <IconComponent size={18} />
                   </div>
-                  <h4 className="text-[14px] font-bold text-slate-900 break-all whitespace-normal line-clamp-4">
+                  <h3 className="text-[14px] font-bold text-slate-900 break-all whitespace-normal line-clamp-4">
                     {item.label}
-                  </h4>
+                  </h3>
                   <p className="text-[12px] text-slate-600 font-semibold mt-0.5 font-sans break-all whitespace-normal line-clamp-5">
                     {item.desc || item.description}
                   </p>

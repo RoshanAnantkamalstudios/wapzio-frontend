@@ -20,6 +20,7 @@ import FormsCapabilities from "./components/FormsCapabilities";
 import FormsFAQs from "./components/FormsFAQs";
 import FormsPalette from "./components/FormsPalette";
 import FormsWorkflow from "./components/FormsWorkflow";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 export default function FormsPage({ pageData }: FormsPageProps) {
   const router = useRouter();
@@ -204,6 +205,8 @@ export default function FormsPage({ pageData }: FormsPageProps) {
           componentsSection={componentsSection}
           primaryColor={primaryColor}
         />
+
+        <RelatedPages slug="whatsapp_forms" />
 
         <FormsFAQs faqs={faqs} primaryColor={primaryColor} />
       </div>

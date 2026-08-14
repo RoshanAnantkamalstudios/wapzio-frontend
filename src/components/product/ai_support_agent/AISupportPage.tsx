@@ -4,6 +4,7 @@ import HomeImg from "@/public/assets/images/home.png";
 import PlatformImg from "@/public/assets/images/platform.png";
 import ProductLayout from "@/src/components/product/ProductLayout";
 import ProductPageTemplate from "@/src/components/product/ProductPageTemplate";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 import { ROUTES } from "@/src/constants";
 import { useAppSelector } from "@/src/redux/hooks";
 import { BrainCircuit, Headphones, Sparkles } from "lucide-react";
@@ -61,6 +62,8 @@ const AISupportPage = () => {
           buttonLink: "/register",
         }}
       />
+
+      <RelatedPages slug="ai_support_agent" />
     </ProductLayout>
   );
 };

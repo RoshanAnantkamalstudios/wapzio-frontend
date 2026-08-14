@@ -58,9 +58,9 @@ export default function TelegramFeatures({
                       {feat.badge}
                     </span>
                   )}
-                  <h4 className="text-[20px] xl:text-[24px] font-bold leading-tight mb-4">
+                  <h3 className="text-[20px] xl:text-[24px] font-bold leading-tight mb-4">
                     {feat.title}
-                  </h4>
+                  </h3>
                   <p className="text-[14px] font-semibold text-slate-600 leading-relaxed">
                     {feat.description}
                   </p>
