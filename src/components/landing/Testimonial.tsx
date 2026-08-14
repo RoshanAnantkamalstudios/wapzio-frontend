@@ -137,7 +137,7 @@ const TestimonialCard = ({ item }: { item: typeof defaultIndianTestimonialsRow1[
         unoptimized
       />
       <div className="min-w-0">
-        <h4 className="font-bold text-slate-900 text-sm leading-tight truncate">{item.name}</h4>
+        <h3 className="font-bold text-slate-900 text-sm leading-tight truncate">{item.name}</h3>
         <p className="text-xs text-slate-500 font-medium truncate">{item.role}</p>
       </div>
     </div>
