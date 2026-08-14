@@ -108,7 +108,9 @@ const attachGlobalListener = () => {
       if (payload.type !== "WA_EMBEDDED_SIGNUP") return;
 
       if (payload.event === "FINISH" || payload.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING") {
-        writeStash({ data: payload.data });
+        // The event name rides along: the backend's isCoexistenceSignup checks
+        // signupData.event, and payload.data alone never carried it.
+        writeStash({ data: { ...payload.data, event: payload.event } });
         settle();
         notifyProgress();
       } else if (payload.event === "FINISH_ONLY_WABA") {
