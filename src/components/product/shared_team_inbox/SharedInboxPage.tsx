@@ -16,6 +16,7 @@ import InboxCounter from "./components/InboxCounter";
 import InboxFAQs from "./components/InboxFAQs";
 import { SharedInboxPageProps } from "@/src/types/product";
 import { inboxCard, inboxCounter, inboxTeam } from "@/src/data/product";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 
 
@@ -159,6 +160,8 @@ const SharedInboxPage = ({ pageData }: SharedInboxPageProps) => {
       <InboxTeam team={team} primaryColor={primaryColor} />
 
       <InboxCounter counter={counter} primaryColor={primaryColor} />
+
+      <RelatedPages slug="shared_team_inbox" />
 
       <InboxFAQs faqs={faqs} primaryColor={primaryColor} />
 

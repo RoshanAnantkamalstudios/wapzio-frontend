@@ -74,9 +74,9 @@ export default function InboxFeatures({
                 >
                   <IconComp size={22} className={idx === 0 ? "" : textClass} />
                 </div>
-                <h4 className="text-lg font-black text-slate-800">
+                <h3 className="text-lg font-black text-slate-800">
                   {card.title}
-                </h4>
+                </h3>
                 <p className="text-[15px] font-medium text-slate-600 mt-3 leading-relaxed">
                   {card.description}
                 </p>

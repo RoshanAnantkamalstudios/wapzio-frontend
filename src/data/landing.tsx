@@ -33,6 +33,9 @@ export const defaultMenuItems: MenuItem[] = [
         { title: "Click To WhatsApp Ads", link_type: "Link", path: "/product/ctwa", description: "Drive instant conversations with ads", status: true, icon: "Sparkles" },
         { title: "Automation Builder", link_type: "Link", path: "/product/automation_builder", description: "AI-powered, human-like chatbots for every use case", status: true, icon: "GitBranch" },
         { title: "WhatsApp Forms", link_type: "Link", path: "/product/whatsapp_forms", description: "Create and share forms that collect responses", status: true, icon: "FileText" },
+        // Was missing from every menu, so /product/ai_support_agent had no internal
+        // link pointing at it anywhere on the site.
+        { title: "AI Support Agent", link_type: "Link", path: "/product/ai_support_agent", description: "Train an AI agent on your documents to answer support chats", status: true, icon: "Bot" },
       ],
     },
     {

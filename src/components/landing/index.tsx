@@ -18,11 +18,18 @@ import { useAppSelector } from "../../redux/hooks";
 import { useRouter } from "next/navigation";
 import { ROUTES } from "@/src/constants";
 
-const Landing = () => {
+// initialData is the landing document fetched on the server by app/page.tsx, so the
+// homepage's copy, headings and — the point of Phase 6 — its links to every product
+// and channel page are in the server-rendered HTML. The client query still runs and
+// takes over once it resolves, keeping the content fresh.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const Landing = ({ initialData }: { initialData?: any }) => {
   const { data: landingData, isLoading, error } = useGetLandingPageQuery();
   const { theme, setTheme } = useTheme();
   const router = useRouter();
   const { landing_page_enabled, isSettingsLoaded } = useAppSelector((state) => state.setting);
+
+  const data = landingData?.data ?? initialData ?? null;
 
   useEffect(() => {
     if (isSettingsLoaded && landing_page_enabled === false) {
@@ -64,24 +71,31 @@ const Landing = () => {
     }
   }, [isLoading, isSettingsLoaded, landingData]);
 
-  if (isLoading || !isSettingsLoaded) {
+  // Only the spinner when there is genuinely nothing to show. This used to also
+  // wait on isLoading and isSettingsLoaded, neither of which can ever be resolved
+  // on the server, so the server always rendered the spinner and the homepage
+  // shipped as an empty shell.
+  if (!data) {
+    if (isLoading) return <Loading />;
+
+    if (error) {
+      return (
+        <div className="min-h-screen flex flex-col items-center justify-center bg-landing-card-dark text-white">
+          <h2 className="text-2xl font-bold mb-4">Oops! Something went wrong.</h2>
+          <p className="text-gray-400">Failed to load the landing page. Please try again later.</p>
+        </div>
+      );
+    }
+
     return <Loading />;
   }
 
-  if (landing_page_enabled === false) {
+  // Treat "settings not loaded yet" as enabled rather than disabled — the reverse
+  // would blank the server HTML again. The effect above still redirects once
+  // settings arrive and say the landing page is off.
+  if (isSettingsLoaded && landing_page_enabled === false) {
     return null;
   }
-
-  if (error || !landingData?.data) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-landing-card-dark text-white">
-        <h2 className="text-2xl font-bold mb-4">Oops! Something went wrong.</h2>
-        <p className="text-gray-400">Failed to load the landing page. Please try again later.</p>
-      </div>
-    );
-  }
-
-  const data = landingData.data;
 
   return (
     <div>

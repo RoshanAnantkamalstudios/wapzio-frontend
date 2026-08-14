@@ -32,6 +32,7 @@ import FeatureShowcase from "./components/FeatureShowcase";
 import SalesCTA from "./components/SalesCTA";
 import StepTimeline from "./components/StepTimeline";
 import Image from "next/image";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 
 export default function WhatsAppPage({ pageData }: WhatsAppPageProps) {
@@ -334,6 +335,8 @@ export default function WhatsAppPage({ pageData }: WhatsAppPageProps) {
       />
 
       <StepTimeline stepsSection={stepsSection} primaryColor={primaryColor} />
+
+      <RelatedPages slug="whatsapp" />
 
       <SalesCTA
         sales={sales}

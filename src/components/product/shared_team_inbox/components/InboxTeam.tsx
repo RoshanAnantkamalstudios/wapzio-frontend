@@ -42,9 +42,9 @@ export default function InboxTeam({ team, primaryColor }: InboxTeamProps) {
               </span>
             </div>
 
-            <h3 className="text-[calc(20px+8*((100vw-320px)/1600))] font-black text-slate-900 tracking-tight leading-[1.1] mb-6">
+            <h2 className="text-[calc(20px+8*((100vw-320px)/1600))] font-black text-slate-900 tracking-tight leading-[1.1] mb-6">
               {team.title || "Build Better Collaborations Behind the Scenes"}
-            </h3>
+            </h2>
 
             {team.description && (
               <p className="text-[15px] font-medium text-slate-600 leading-relaxed mb-[calc(16px+(32-16)*((100vw-320px)/(1920-320)))]">

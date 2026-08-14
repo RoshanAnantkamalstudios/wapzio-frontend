@@ -3,6 +3,26 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { GUEST_ALLOWED_PATHS, ROUTES } from "./constants";
 import { getUrlWithBasePath } from "./utils";
+import { NOINDEX_VALUE, shouldNoindex } from "./lib/staging";
+
+/**
+ * Marks a response noindex when — and only when — this deployment is a test one.
+ * See src/lib/staging.ts for why it takes both a build flag and a host match.
+ *
+ * Applied here rather than through next.config's headers() because that cannot
+ * see the request's Host, and the host half of the check is the part that
+ * protects production from a misdirected build.
+ *
+ * Every return path in proxy() goes through this, redirects included: an
+ * unauthenticated visitor to a test page is bounced to the landing page, and
+ * that 307 should carry the header too.
+ */
+function withNoindex(res: NextResponse, req: NextRequest): NextResponse {
+  if (shouldNoindex(req.headers.get("host"))) {
+    res.headers.set("X-Robots-Tag", NOINDEX_VALUE);
+  }
+  return res;
+}
 
 export async function proxy(req: NextRequest) {
   const token = await getToken({ req });
@@ -15,9 +35,12 @@ export async function proxy(req: NextRequest) {
   // bouncing to a sub-path.
   if (pathname === "/") {
     if (isAuthenticated) {
-      return NextResponse.redirect(new URL(getUrlWithBasePath(ROUTES.Dashboard), req.url));
+      return withNoindex(
+        NextResponse.redirect(new URL(getUrlWithBasePath(ROUTES.Dashboard), req.url)),
+        req
+      );
     }
-    return NextResponse.next();
+    return withNoindex(NextResponse.next(), req);
   }
 
   const isAuthPage = pathname.startsWith("/auth");
@@ -27,8 +50,9 @@ export async function proxy(req: NextRequest) {
   const isBusinessRegistration = pathname === ROUTES.BusinessRegistration;
 
   if (isAuthPage && !isImpersonate && !isBusinessRegistration && isAuthenticated) {
-    return NextResponse.redirect(
-      new URL(getUrlWithBasePath(ROUTES.Dashboard), req.url)
+    return withNoindex(
+      NextResponse.redirect(new URL(getUrlWithBasePath(ROUTES.Dashboard), req.url)),
+      req
     );
   }
 
@@ -37,12 +61,13 @@ export async function proxy(req: NextRequest) {
   );
 
   if (!isAuthenticated && !isGuestAllowed) {
-    return NextResponse.redirect(
-      new URL(getUrlWithBasePath(ROUTES.Landing), req.url)
+    return withNoindex(
+      NextResponse.redirect(new URL(getUrlWithBasePath(ROUTES.Landing), req.url)),
+      req
     );
   }
 
-  return NextResponse.next();
+  return withNoindex(NextResponse.next(), req);
 }
 
 export const config = {

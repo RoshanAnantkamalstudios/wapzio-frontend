@@ -55,9 +55,9 @@ export default function BookingCapabilities({
                 >
                   {getArchIcon(idx)}
                 </div>
-                <h4 className="text-md font-black text-slate-805">
+                <h3 className="text-md font-black text-slate-805">
                   {step.title}
-                </h4>
+                </h3>
                 <p className="text-[15px] font-medium text-slate-500 mt-3 leading-relaxed font-sans">
                   {step.description}
                 </p>

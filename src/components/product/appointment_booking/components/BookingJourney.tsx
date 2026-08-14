@@ -69,12 +69,12 @@ export default function BookingJourney({
 
                 {/* Content */}
                 <div className="sm:p-6 p-4 pt-5 flex-1">
-                  <h4
+                  <h3
                     className="text-[17px] font-black text-slate-900 transition-colors duration-300 group-hover:text-rose-650"
                     style={{ color: primaryColor }}
                   >
                     {step.title}
-                  </h4>
+                  </h3>
                   <p className="text-[15px] font-semibold text-slate-600 mt-2.5 leading-relaxed font-sans">
                     {step.description}
                   </p>

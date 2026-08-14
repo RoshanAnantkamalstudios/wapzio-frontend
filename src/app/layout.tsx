@@ -1,4 +1,3 @@
-import "@xyflow/react/dist/style.css";
 import type { Metadata } from "next";
 import { Mona_Sans } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";

@@ -29,6 +29,11 @@ jobs:
 
       # NEXT_PUBLIC_* values are baked into the build here — set them under
       # Settings > Environments > production > Environment variables
+      #
+      # DO NOT add NEXT_PUBLIC_IS_STAGING here. Its absence is what guarantees a
+      # production build can never serve X-Robots-Tag: noindex. deploy-test.yml
+      # sets it to "true"; this workflow must never set it to anything at all,
+      # including "false" — leaving it undefined is the safer state.
       - name: Build
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}

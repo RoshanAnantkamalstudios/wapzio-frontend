@@ -15,24 +15,37 @@ export function generateStaticParams() {
 // and reading params on the server replaces the useParams hook this route
 // previously needed a client boundary for. The breadcrumb JSON-LD and the page
 // metadata live in layout.tsx — see the note there about notFound() boundaries.
+//
+// Only the slug crosses into the client component. Passing the whole category
+// object threw "Functions cannot be passed directly to Client Components" on
+// every request: each entry carries `icon: Rocket`, a lucide-react component,
+// and React cannot serialise a function across the server/client boundary.
+//
+// The failure was quiet in a way that made it hard to spot. The response had
+// already begun streaming, so the status stayed 200 and curl reported success —
+// but serialisation aborted partway, leaving HTML with no headings, no copy and
+// no links, and a browser trying to hydrate that stream showed "This page
+// couldn't load. A server error occurred."
+//
+// HelpCategoryPage already imports HELP_CATEGORIES itself, so looking the
+// category up there costs nothing — and it stops the whole article tree being
+// serialised into the RSC payload when it is already in the client bundle.
 export default async function HelpCenterCategoryRoute({
   params,
 }: {
   params: Promise<{ category: string }>;
 }) {
   const { category: slug } = await params;
-  const category = getHelpCategoryBySlug(slug);
 
-  if (!category) {
+  // Still validated here so an unknown slug 404s on the server rather than
+  // rendering an empty shell.
+  if (!getHelpCategoryBySlug(slug)) {
     notFound();
   }
 
-  // Only the slug crosses into the client component. The category object carries
-  // a lucide icon component, and a function prop makes the route unserialisable
-  // — HelpCategoryPage imports the same static list and resolves it there.
   return (
     <ProductLayout>
-      <HelpCategoryPage slug={category.slug} />
+      <HelpCategoryPage categorySlug={slug} />
     </ProductLayout>
   );
 }

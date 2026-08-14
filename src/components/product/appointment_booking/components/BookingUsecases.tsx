@@ -56,12 +56,12 @@ export default function BookingUsecases({
                 >
                   {getUsecaseIcon(idx)}
                 </div>
-                <h4
+                <h3
                   className="text-[17px] font-black text-slate-900 transition-colors"
                   style={{ color: primaryColor }}
                 >
                   {ex.title}
-                </h4>
+                </h3>
               </div>
               <p className="text-[14.5px] text-slate-500 leading-relaxed font-medium font-sans">
                 {ex.description}

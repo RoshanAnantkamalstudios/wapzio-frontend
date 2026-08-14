@@ -1,31 +1,38 @@
 "use client";
 
-import { HELP_CATEGORIES } from "@/src/data/HelpCenterData";
+import { getHelpCategoryBySlug, HELP_CATEGORIES } from "@/src/data/HelpCenterData";
 import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
 
-// Takes the slug rather than the category object. Each category carries its
-// lucide icon as a component, and a component is a function — passing the whole
-// object across the server/client boundary makes the route unserialisable
-// ("Functions cannot be passed directly to Client Components") and the build
-// cannot prerender it. The list is a static import this component already had,
-// so looking the category up here costs nothing and keeps the icon intact.
-const HelpCategoryPage: React.FC<{ slug: string }> = ({ slug }) => {
-  const category = HELP_CATEGORIES.find((c) => c.slug === slug)!;
+/**
+ * Takes the slug rather than the category object. Each category carries an `icon`
+ * that is a lucide-react component, and a function cannot cross the server/client
+ * boundary as a prop — passing the object threw on every request and left the page
+ * with no rendered content. See the note in app/help_center/[category]/page.tsx.
+ *
+ * The lookup is free: this module already imports HELP_CATEGORIES for the "other
+ * categories" list, so the data is in the client bundle either way.
+ */
+const HelpCategoryPage: React.FC<{ categorySlug: string }> = ({ categorySlug }) => {
+  const category = getHelpCategoryBySlug(categorySlug);
+
   const [query, setQuery] = useState("");
   const [openArticle, setOpenArticle] = useState<string | null>(category?.articles[0]?.slug ?? null);
 
+  const articles = category?.articles;
+
   const filteredArticles = useMemo(() => {
-    const articles = category?.articles ?? [];
+    if (!articles) return [];
     const q = query.trim().toLowerCase();
     if (!q) return articles;
     return articles.filter((a) => a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q));
-  }, [query, category]);
+  }, [query, articles]);
 
-  // The route calls notFound() for an unknown slug before this ever renders, so
-  // this only guards against a caller that skips that check.
+  // Unreachable in practice — the route 404s an unknown slug before rendering —
+  // but the lookup is typed as optional, and this keeps the hooks above it
+  // unconditional, which the rules of hooks require.
   if (!category) return null;
 
   const otherCategories = HELP_CATEGORIES.filter((c) => c.slug !== category.slug);

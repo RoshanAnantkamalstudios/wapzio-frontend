@@ -48,9 +48,9 @@ export default function InstagramSteps({ stepsSection }: InstagramStepsProps) {
                 >
                   {idx < 9 ? `0${idx + 1}` : idx + 1}
                 </div>
-                <h4 className="text-[16px] font-bold text-slate-900 mb-2">
+                <h3 className="text-[16px] font-bold text-slate-900 mb-2">
                   {step.title}
-                </h4>
+                </h3>
                 <p className="text-[13px] font-medium text-slate-500 leading-relaxed">
                   {step.description}
                 </p>

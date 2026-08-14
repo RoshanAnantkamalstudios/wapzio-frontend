@@ -14,6 +14,7 @@ import InstagramFeatures from "./components/InstagramFeatures";
 import InstagramPlayground from "./components/InstagramPlayground";
 import InstagramSalesCTA from "./components/InstagramSalesCTA";
 import InstagramSteps from "./components/InstagramSteps";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 const InstagramPage = ({ pageData }: InstagramPageProps) => {
   const router = useRouter();
@@ -184,6 +185,8 @@ const InstagramPage = ({ pageData }: InstagramPageProps) => {
       />
 
       <InstagramSteps stepsSection={stepsSection} />
+
+      <RelatedPages slug="instagram" />
 
       <InstagramSalesCTA
         sales={sales}

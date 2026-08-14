@@ -20,6 +20,7 @@ import CtwaFAQs from "./components/CtwaFAQs";
 import CtwaFeatures from "./components/CtwaFeatures";
 import CtwaStructure from "./components/CtwaStructure";
 import CtwaWizard from "./components/CtwaWizard";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 export default function CtwaPage({ pageData }: CtwaPageProps) {
   const router = useRouter();
@@ -188,6 +189,8 @@ export default function CtwaPage({ pageData }: CtwaPageProps) {
         <CtwaFeatures features={features} primaryColor={primaryColor} />
 
         <CtwaWizard stepsLaunch={stepsLaunch} primaryColor={primaryColor} />
+
+        <RelatedPages slug="ctwa" />
 
         <CtwaFAQs faqs={faqs} primaryColor={primaryColor} />
       </div>

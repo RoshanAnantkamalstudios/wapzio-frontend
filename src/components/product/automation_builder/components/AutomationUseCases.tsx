@@ -57,9 +57,9 @@ export default function AutomationUseCases({
               >
                 {tab.sub_title}
               </p>
-              <h4 className="text-sm font-medium text-slate-800 mt-1 w-full truncate">
+              <h3 className="text-sm font-medium text-slate-800 mt-1 w-full truncate">
                 {tab.title}
-              </h4>
+              </h3>
             </Button>
           ))}
         </div>
@@ -71,9 +71,9 @@ export default function AutomationUseCases({
           >
             {/* Steps */}
             <div className="flex flex-col gap-4">
-              <h4 className="text-md font-black text-slate-800 mb-2">
+              <h3 className="text-md font-black text-slate-800 mb-2">
                 Visual Logic Map:
-              </h4>
+              </h3>
               <div className="space-y-4">
                 {activeSteps.map((step, sIdx) => (
                   <React.Fragment key={sIdx}>

@@ -229,10 +229,10 @@ export default function CatalogPlayground({
           {/* Left Panel: Catalog Inventory Editor */}
           <div className="bg-white rounded-lg border border-slate-200/80 sm:p-6 p-4 shadow-sm flex flex-col gap-6 text-left h-[680px]">
             <div className="shrink-0">
-              <h4 className="text-md font-black text-slate-800 flex items-center gap-2">
+              <h3 className="text-md font-black text-slate-800 flex items-center gap-2">
                 <Store style={{ color: primaryColor }} size={18} />{" "}
                 {sandbox.card_title || "Store Inventory Manager"}
-              </h4>
+              </h3>
               <p className="text-[15px] font-medium text-slate-600 mt-1">
                 {sandbox.card_description ||
                   "Modify values dynamically to preview changes inside the phone simulator."}
@@ -366,9 +366,9 @@ export default function CatalogPlayground({
                   CS
                 </div>
                 <div className="text-left">
-                  <h4 className="text-xs font-black tracking-wide">
+                  <h3 className="text-xs font-black tracking-wide">
                     WAPI Live Shop
-                  </h4>
+                  </h3>
                   <p className="text-[10px] text-emerald-300 font-bold">
                     Online storefront catalog
                   </p>
@@ -531,9 +531,9 @@ export default function CatalogPlayground({
                                   {prod.emoji}
                                 </span>
                                 <div className="flex-1 min-w-0">
-                                  <h5 className="font-bold break-all whitespace-normal line-clamp-1 text-slate-800 text-sm leading-tight">
+                                  <h4 className="font-bold break-all whitespace-normal line-clamp-1 text-slate-800 text-sm leading-tight">
                                     {prod.name}
-                                  </h5>
+                                  </h4>
                                   <p className="text-xs text-slate-400 font-medium truncate mt-0.5 font-sans">
                                     {prod.description}
                                   </p>

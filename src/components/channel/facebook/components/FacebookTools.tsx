@@ -44,7 +44,7 @@ export default function FacebookTools({ toolsSection, fbGradient, fbGradientLigh
                 {getToolIcon(tool.icon)}
               </div>
               <div>
-                <h4 className="text-[16px] font-bold text-slate-900 mb-1 leading-tight">{tool.title}</h4>
+                <h3 className="text-[16px] font-bold text-slate-900 mb-1 leading-tight">{tool.title}</h3>
                 <p className="text-[14px] font-medium text-slate-500 leading-normal">{tool.description}</p>
               </div>
             </div>

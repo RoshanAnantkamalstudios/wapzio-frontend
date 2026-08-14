@@ -31,9 +31,9 @@ export default function BroadcastTemplates({
             <span className="text-sm font-bold text-primary font-mono inline-block bg-emerald-100 px-4 py-1.5 rounded-full uppercase tracking-wide">
               {templateTypes.badge || "Template Builder"}
             </span>
-            <h3 className="text-[calc(20px+8*((100vw-320px)/1600))] font-black text-slate-900 tracking-tight mt-2.5 mb-1">
+            <h2 className="text-[calc(20px+8*((100vw-320px)/1600))] font-black text-slate-900 tracking-tight mt-2.5 mb-1">
               {templateTypes.title}
-            </h3>
+            </h2>
             {templateTypes.description && (
               <p className="text-[17px] font-semibold text-slate-600 leading-relaxed max-w-xl mx-auto">
                 {templateTypes.description}
@@ -61,11 +61,11 @@ export default function BroadcastTemplates({
                       {ICON_MAP[type.icon] || <Tag size={18} />}
                     </div>
                     <div>
-                      <h4
+                      <h3
                         className={`text-[16px] font-black ${selectedType === idx ? "text-primary" : "text-slate-800"}`}
                       >
                         {type.title}
-                      </h4>
+                      </h3>
                       <p className="text-[13px] font-medium text-slate-500 mt-0.5 break-all whitespace-normal line-clamp-3">
                         {type.description}
                       </p>

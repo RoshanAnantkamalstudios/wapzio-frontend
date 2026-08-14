@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "leaflet/dist/leaflet.css";
 @import "tw-animate-css";
 
 @import "swiper/css";
@@ -8,7 +7,24 @@
 @import "swiper/css/effect-coverflow";
 @import "swiper/css/effect-fade";
 
-@import "antd/dist/antd.css";
+/*
+  Two vendor stylesheets used to be imported here and are deliberately gone.
+  globals.css is loaded by the root layout, so anything in it is render-blocking
+  CSS on every public marketing page — this file was shipping 1.5 MB of it.
+
+  - leaflet/dist/leaflet.css: redundant. All four map components already import it
+    themselves (bot-flow/nodes/InteractiveMap, chat/LocationPickerModal,
+    facebook/wizard/GeoLocationSelector, response-resources/.../LeafletMapInner),
+    so the maps keep their styling without the global copy.
+
+  - antd/dist/antd.css: ~1 MB of legacy stylesheet that antd 6 does not use. v5+
+    is CSS-in-JS — components inject their own styles, and AntdRegistry in
+    (mainLayout)/layout.tsx extracts them per render. The one antd consumer,
+    working-hours/TimeInput, drives it through ConfigProvider tokens.
+
+  The team-authored .ant-picker overrides further down this file are ours, not
+  antd's, and are untouched — they style the TimePicker popup and still apply.
+*/
 
 /* @custom-variant dark (&:is(.dark *)); */
 @custom-variant dark (&:where(.dark, .dark *));

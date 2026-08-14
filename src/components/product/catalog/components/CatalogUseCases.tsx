@@ -76,9 +76,9 @@ export default function CatalogUseCases({
                 className="grid grid-cols-1 md:grid-cols-[1.1fr_0.9fr] gap-[calc(16px+(40-16)*((100vw-320px)/(1920-320)))] items-center"
               >
                 <div>
-                  <h4 className="text-xl font-black text-slate-900 leading-tight">
+                  <h3 className="text-xl font-black text-slate-900 leading-tight">
                     {activeTab.title}
-                  </h4>
+                  </h3>
                   <p className="text-sm text-slate-600 leading-relaxed mt-4 font-semibold font-sans">
                     {activeTab.description}
                   </p>
