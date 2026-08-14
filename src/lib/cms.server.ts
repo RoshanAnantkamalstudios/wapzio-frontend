@@ -48,6 +48,36 @@ export async function getCmsPageBySlug(slug: string): Promise<CmsPageResponse | 
   }
 }
 
+/**
+ * The whole landing-page document, for rendering the homepage on the server.
+ *
+ * The homepage had the same bug the /product and /channel pages had — its tree was
+ * gated on `if (isLoading || !isSettingsLoaded) return <Loading />` against a
+ * client-side RTK query, so the server HTML for the most important URL on the site
+ * was a spinner with no copy, no headings and no links. This returns the document
+ * so the page can hand it to <Landing /> as initial data.
+ *
+ * Returns null on any failure; Landing falls back to the client query, so a CMS
+ * outage degrades to the old client-rendered behaviour rather than an error page.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function getLandingPage(): Promise<any | null> {
+  try {
+    const res = await fetch(`${API_URL}/landing-page`, {
+      next: { revalidate: REVALIDATE_SECONDS, tags: ["landing-page"] },
+      signal: AbortSignal.timeout(5000),
+    });
+
+    if (!res.ok) return null;
+
+    const json = await res.json();
+    return json?.data ?? null;
+  } catch (error) {
+    console.error("Failed to fetch landing page for SSR:", error);
+    return null;
+  }
+}
+
 export interface PublicPricing {
   description: string;
   plans: { name: string; price: number; currency: string }[];

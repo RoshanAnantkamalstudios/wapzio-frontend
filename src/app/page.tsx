@@ -3,7 +3,7 @@ import Landing from "@/src/components/landing";
 import SmoothScrollProvider from "@/src/components/providers/SmoothScrollProvider";
 import JsonLd from "@/src/components/seo/JsonLd";
 import { softwareApplicationSchema } from "@/src/lib/structured-data";
-import { getPublicPricing } from "@/src/lib/cms.server";
+import { getPublicPricing, getLandingPage } from "@/src/lib/cms.server";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 
 // The landing page is served at the site root, so visitors land on "/" rather than
@@ -30,7 +30,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const page = async () => {
-  const { description, plans } = await getPublicPricing();
+  const [{ description, plans }, landingData] = await Promise.all([
+    getPublicPricing(),
+    getLandingPage(),
+  ]);
 
   return (
     <>
@@ -43,7 +46,7 @@ const page = async () => {
         })}
       />
       <SmoothScrollProvider>
-        <Landing />
+        <Landing initialData={landingData} />
       </SmoothScrollProvider>
     </>
   );

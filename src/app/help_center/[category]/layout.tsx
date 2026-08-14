@@ -14,6 +14,25 @@ import { getHelpCategoryBySlug } from "@/src/data/HelpCenterData";
  * This also gives the help centre categories the title and description they were
  * missing: they are in the sitemap and crawlable, but every one of them rendered
  * with no <title> at all.
+ *
+ * Known limitation — do not spend more time on this. Moving the JSON-LD up here
+ * did not actually fix it: the boundary Next builds for notFound() wraps the whole
+ * segment, layout included, so the breadcrumb still ships as escaped text in the
+ * flight payload rather than as a <script> tag. Three fixes have been tried and
+ * ruled out: moving it to this layout, adding generateStaticParams, and swapping
+ * notFound() for `dynamicParams = false` (that one also broke the 404 — unknown
+ * slugs started returning 200).
+ *
+ * They all fail for the same reason. Every one of them needs the route to be
+ * statically generated, and nothing in this app can be: the root layout calls
+ * getServerSession(), which reads cookies, so all routes are marked ƒ (dynamic).
+ * Escaping this properly means getting getServerSession() out of the root layout —
+ * a global auth change, not an SEO one.
+ *
+ * The cost of leaving it is small. Google executes JS and picks the breadcrumb up
+ * from the rendered DOM; only crawlers that read raw HTML miss it. The product and
+ * channel pages emit theirs into the HTML correctly because they have no
+ * notFound() in the segment.
  */
 export async function generateMetadata({
   params,
