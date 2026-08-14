@@ -2,6 +2,18 @@ import React from "react";
 import Header from "@/src/components/landing/Header";
 import LandingFooter from "@/src/components/landing/LandingFooter";
 import { Info, Shield, ShieldAlert, CheckCircle2, FileText, AlertTriangle, Settings, Lock, Eye, CheckCircle, Cookie } from "lucide-react";
+import type { Metadata } from "next";
+import { buildMarketingMetadata } from "@/src/lib/seo";
+
+/** See privacy-policy/page.tsx — same reason, same rule: h1 and opening paragraph. */
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMarketingMetadata({
+    path: "/cookie-policy",
+    fallbackTitle: "Cookie Policy",
+    fallbackDescription:
+      "This Cookie Policy explains what cookies are, why Wapzio uses them, and your rights to control our use of them.",
+  });
+}
 
 export default function CookiePolicyPage() {
   return (
