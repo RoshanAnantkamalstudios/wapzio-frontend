@@ -14,6 +14,7 @@ import {
   Settings,
   Terminal,
   Users,
+  Webhook,
 } from "lucide-react";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -66,6 +67,12 @@ const IntegrationToolsSidebar: React.FC<IntegrationToolsSidebarData> = ({
       title: t("api_keys"),
       desc: t("api_keys_desc"),
       icon: <LayoutDashboard size={20} />,
+    },
+    {
+      id: "webhooks",
+      title: t("outbound_webhooks", "Outbound Webhooks"),
+      desc: t("outbound_webhooks_desc", "Receive WhatsApp events on your server"),
+      icon: <Webhook size={20} />,
     },
     {
       id: "postman",

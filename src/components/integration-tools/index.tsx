@@ -10,6 +10,7 @@ import DeveloperSidebar from "./IntegrationToolsSidebar";
 import ApiKeyManager from "./ApiKeyManager";
 import ApiDocViewer from "./ApiDocViewer";
 import PostmanCollection from "./PostmanCollection";
+import WebhookManager from "./WebhookManager";
 import { Button } from "@/src/elements/ui/button";
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
 
@@ -101,6 +102,8 @@ const IntegrationTools = () => {
         <div className="flex-1 overflow-hidden">
           {activeTab === "dashboard" ? (
             <ApiKeyManager />
+          ) : activeTab === "webhooks" ? (
+            <WebhookManager />
           ) : activeTab === "postman" ? (
             <PostmanCollection />
           ) : (
