@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ManualConnectionKeys from "./ManualConnectionKeys";
 import PinVerificationModal from "./PinVerificationModal";
+import TwoStepPinModal from "../waba/TwoStepPinModal";
 import QRCodeConnection from "./QRCodeConnection";
 import WabaSetupGuide from "./WabaSetupGuide";
 import WebhookConfiguration from "./WebhookConfiguration";
@@ -30,6 +31,9 @@ const ConnectWABA = () => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [pinPhoneId, setPinPhoneId] = useState<string | null>(null);
+  // Returned exactly once by the signup response — see TwoStepPinModal.
+  const [newPin, setNewPin] = useState<string | null>(null);
+  const [newPinNumber, setNewPinNumber] = useState<string | null>(null);
   const [connection] = useConnectionMutation();
   const { selectedWorkspace } = useAppSelector((state: any) => state.workspace);
   const { data: workspacesData, refetch: refetchWorkspaces } =
@@ -102,6 +106,10 @@ const ConnectWABA = () => {
           if (response.data?.registration?.status === "pin_required") {
             setPinPhoneId(response.data.phone_id);
           }
+          if (response.data?.two_step_pin) {
+            setNewPin(response.data.two_step_pin);
+            setNewPinNumber(response.data.display_phone_number || null);
+          }
         }
       } finally {
         setIsLoading(false);
@@ -110,6 +118,8 @@ const ConnectWABA = () => {
     [connection, selectedWorkspace, refetchWorkspaces, dispatch],
   );
 
+  // Priority 1 — the Apply modal (priority 2) wins the claim when both are mounted;
+  // this instance is the safety net that catches a signup whose modal was closed.
   const { startSignup, fbReady } = useEmbeddedSignup(handleFinish);
 
   const manualSectionRef = useRef<HTMLDivElement>(null);
@@ -303,6 +313,8 @@ const ConnectWABA = () => {
         phoneId={pinPhoneId || ""}
         onSuccess={() => refetchWorkspaces()}
       />
+
+      <TwoStepPinModal pin={newPin} phoneNumber={newPinNumber} onClose={() => setNewPin(null)} />
     </div>
   );
 };

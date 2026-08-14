@@ -149,11 +149,16 @@ export const useEmbeddedSignup = (
   const { setting } = useAppSelector((state) => state.setting);
 
   // Refs so the registered claimer always sees the latest callbacks without
-  // re-registering (re-registering mid-flow would lose claim ordering).
+  // re-registering (re-registering mid-flow would lose claim ordering). Synced in an
+  // effect declared BEFORE the registration effect, so a claim settled at mount
+  // already reads the current values.
   const onFinishRef = useRef(onFinish);
-  onFinishRef.current = onFinish;
   const pathRef = useRef(path);
-  pathRef.current = path;
+
+  useEffect(() => {
+    onFinishRef.current = onFinish;
+    pathRef.current = path;
+  });
 
   useEffect(() => {
     attachGlobalListener();

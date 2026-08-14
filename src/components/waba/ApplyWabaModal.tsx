@@ -2,6 +2,7 @@
 "use client";
 
 import PinVerificationModal from "@/src/components/connect-waba/PinVerificationModal";
+import TwoStepPinModal from "@/src/components/waba/TwoStepPinModal";
 import { ROUTES } from "@/src/constants";
 import { Button } from "@/src/elements/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/src/elements/ui/dialog";
@@ -36,6 +37,9 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [pinPhoneId, setPinPhoneId] = useState<string | null>(null);
+  // Returned exactly once by the signup response — see TwoStepPinModal.
+  const [newPin, setNewPin] = useState<string | null>(null);
+  const [newPinNumber, setNewPinNumber] = useState<string | null>(null);
   const [playWabaVideo, setPlayWabaVideo] = useState(false);
   // Onboarding path — 'coexistence' is the default and produces the exact pre-existing
   // flow. 'migrate' omits featureType so Meta shows its BSP-transfer flow.
@@ -79,6 +83,10 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
           onOpenChange(false);
           if (response.data?.registration?.status === "pin_required") {
             setPinPhoneId(response.data.phone_id);
+          }
+          if (response.data?.two_step_pin) {
+            setNewPin(response.data.two_step_pin);
+            setNewPinNumber(response.data.display_phone_number || null);
           }
         }
       } finally {
@@ -239,6 +247,8 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
       </Dialog>
 
       <PinVerificationModal isOpen={!!pinPhoneId} onClose={() => setPinPhoneId(null)} phoneId={pinPhoneId || ""} onSuccess={() => refetchWorkspaces()} />
+
+      <TwoStepPinModal pin={newPin} phoneNumber={newPinNumber} onClose={() => setNewPin(null)} />
     </>
   );
 };
