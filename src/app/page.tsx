@@ -22,7 +22,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return buildMarketingMetadata({
     path: "/",
-    fallbackTitle: "WhatsApp, Instagram & Facebook Business Automation",
+    // Leads with the brand, unlike every other page, which ends with "| Wapzio".
+    // Deliberate: Google currently autocorrects a search for "wapzio" to a
+    // similarly-named established brand, and the homepage title is the strongest
+    // single place to assert the name. buildTitle drops its usual brand suffix
+    // when a title already opens with the brand, so this does not become
+    // "Wapzio – … | Wapzio". No other page's title changes.
+    fallbackTitle: "Wapzio – WhatsApp Marketing & Automation Platform",
     fallbackDescription:
       description ||
       "Automate business chats, deploy AI voice call agents, run broadcast campaigns, and sync order updates across WhatsApp, Instagram and Facebook.",

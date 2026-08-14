@@ -48,6 +48,18 @@ export const absoluteUrl = (path: string): string =>
  */
 export const buildTitle = (rawTitle: string): string => {
   const title = rawTitle.trim();
+
+  // A title that already opens with the brand does not need it appended as well:
+  // "Wapzio – WhatsApp Marketing & Automation Platform | Wapzio" reads like a bug
+  // and burns nine of the ~60 characters Google shows. Only the homepage leads
+  // with the brand today; every other page keeps the "… | Wapzio" suffix, which
+  // is the pattern the rest of the site has always used.
+  if (new RegExp(`^${SITE_NAME}\\b`, "i").test(title)) {
+    if (title.length <= TITLE_LIMIT) return title;
+    const clipped = title.slice(0, TITLE_LIMIT);
+    return (clipped.slice(0, clipped.lastIndexOf(" ")) || clipped).trim();
+  }
+
   if (`${title}${BRAND_SUFFIX}`.length <= TITLE_LIMIT) return `${title}${BRAND_SUFFIX}`;
 
   const leadSegment = title.split(/\s[–—-]\s/)[0].trim();
