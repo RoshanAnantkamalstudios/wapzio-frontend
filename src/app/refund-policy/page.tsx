@@ -2,6 +2,18 @@ import React from "react";
 import Header from "@/src/components/landing/Header";
 import LandingFooter from "@/src/components/landing/LandingFooter";
 import { Info, Shield, ShieldAlert, CheckCircle2, XCircle, Clock, AlertTriangle } from "lucide-react";
+import type { Metadata } from "next";
+import { buildMarketingMetadata } from "@/src/lib/seo";
+
+/** See privacy-policy/page.tsx — same reason, same rule: h1 and opening paragraph. */
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMarketingMetadata({
+    path: "/refund-policy",
+    fallbackTitle: "Refund Policy",
+    fallbackDescription:
+      "Wapzio offers a comprehensive 21-Day Money-Back Guarantee for eligible subscriptions purchased directly through the Wapzio platform.",
+  });
+}
 
 export default function RefundPolicyPage() {
   return (

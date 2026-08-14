@@ -2,6 +2,22 @@ import React from "react";
 import Header from "@/src/components/landing/Header";
 import LandingFooter from "@/src/components/landing/LandingFooter";
 import { Info, Shield, ShieldAlert, Lock, CheckCircle2 } from "lucide-react";
+import type { Metadata } from "next";
+import { buildMarketingMetadata } from "@/src/lib/seo";
+
+/**
+ * The legal routes are in ownsItsMetadata(), so DynamicSettingsProvider no longer
+ * writes a title for them client-side — they need their own. Title is the page h1;
+ * the description is its opening paragraph.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMarketingMetadata({
+    path: "/privacy-policy",
+    fallbackTitle: "Privacy Policy",
+    fallbackDescription:
+      "Anantkamal Software Labs values your privacy and is committed to protecting the information of our customers and users. We build Wapzio with a privacy-first mindset.",
+  });
+}
 
 export default function PrivacyPolicyPage() {
   return (
