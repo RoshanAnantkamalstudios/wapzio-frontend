@@ -20,6 +20,7 @@ import BookingCapabilities from "./components/BookingCapabilities";
 import BookingFAQs from "./components/BookingFAQs";
 import BookingJourney from "./components/BookingJourney";
 import BookingUsecases from "./components/BookingUsecases";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 export default function BookingPage({ pageData }: BookingPageProps) {
   const router = useRouter();
@@ -191,6 +192,8 @@ export default function BookingPage({ pageData }: BookingPageProps) {
           architecture={architecture}
           primaryColor={primaryColor}
         />
+
+        <RelatedPages slug="appointment_booking" />
 
         <BookingFAQs faqs={faqs} primaryColor={primaryColor} />
       </div>

@@ -20,6 +20,7 @@ import {
   cataloguesCapabilitiesFeatures,
   cataloguesFaqItems,
 } from "@/src/data/product";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 export default function CatalogPage({ pageData }: CatalogPageProps) {
   const { t } = useTranslation();
@@ -225,6 +226,8 @@ export default function CatalogPage({ pageData }: CatalogPageProps) {
           capabilities={capabilities}
           primaryColor={primaryColor}
         />
+
+        <RelatedPages slug="catalog" />
 
         <CatalogFAQs faqs={faqs} primaryColor={primaryColor} />
       </div>

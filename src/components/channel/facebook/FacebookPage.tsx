@@ -17,6 +17,7 @@ import FacebookFeatures from "./components/FacebookFeatures";
 import FacebookSalesCTA from "./components/FacebookSalesCTA";
 import FacebookSteps from "./components/FacebookSteps";
 import FacebookTools from "./components/FacebookTools";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 const FacebookPage = ({ pageData }: FacebookPageProps) => {
   const router = useRouter();
@@ -220,6 +221,8 @@ const FacebookPage = ({ pageData }: FacebookPageProps) => {
       />
 
       <FacebookSteps stepsSection={stepsSection} fbGradient={fbGradient} />
+
+      <RelatedPages slug="facebook" />
 
       <FacebookSalesCTA
         sales={sales}
