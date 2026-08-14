@@ -88,7 +88,9 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
     [connection, selectedWorkspace, refetchWorkspaces, dispatch, onOpenChange]
   );
 
-  const { startSignup, fbReady } = useEmbeddedSignup(handleFinish, onboardingPath);
+  // Priority 2: when this modal AND the connect page underneath both have the hook
+  // mounted, the modal (which launched the popup) claims the finished signup.
+  const { startSignup, fbReady, signupInFlight } = useEmbeddedSignup(handleFinish, onboardingPath, 2);
 
   const handleContinueWithFacebook = useCallback(() => {
     if (showEmbedded && fbReady) {
@@ -107,8 +109,24 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
 
   return (
     <>
-      <Dialog open={open} onOpenChange={(o) => !o && onOpenChange(false)}>
-        <DialogContent className="sm:max-w-lg! max-w-[calc(100%-2rem)]! gap-0! p-0! border-none bg-white dark:bg-(--card-color) rounded-2xl overflow-hidden">
+      {/* While the Meta popup is open, closing this dialog unmounts the launch context —
+          block every dismissal path (overlay click, ESC, X) until the flow resolves. */}
+      <Dialog
+        open={open}
+        onOpenChange={(o) => {
+          if (!o && (signupInFlight || isLoading)) return;
+          if (!o) onOpenChange(false);
+        }}
+      >
+        <DialogContent
+          className="sm:max-w-lg! max-w-[calc(100%-2rem)]! gap-0! p-0! border-none bg-white dark:bg-(--card-color) rounded-2xl overflow-hidden"
+          onInteractOutside={(e) => {
+            if (signupInFlight || isLoading) e.preventDefault();
+          }}
+          onEscapeKeyDown={(e) => {
+            if (signupInFlight || isLoading) e.preventDefault();
+          }}
+        >
           <DialogHeader className="sm:p-6 p-4 pb-0!">
             <DialogTitle className="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-2">
               <Rocket className="text-primary animate-bounce" size={24} />
@@ -197,14 +215,25 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
               </div>
           </div>
 
-          <div className="bg-slate-50 dark:bg-(--card-color) p-4 flex flex-col sm:flex-row justify-end gap-3 border-t border-slate-100 dark:border-(--card-border-color)">
-            <Button variant="outline" onClick={handleMigrate} className="px-4 py-2 text-sm font-bold" disabled={isLoading}>
-              {t("apply_waba_manual", "Use manual API credentials")}
-            </Button>
-            <Button onClick={handleContinueWithFacebook} disabled={isLoading} className="px-4 py-2 text-sm font-bold text-white bg-[#1877F2]! hover:bg-[#166FE5]!">
-              <Facebook className="mr-2" size={16} />
-              {isLoading ? t("connecting", "Connecting...") : t("continue_with_facebook", "Continue With Facebook")}
-            </Button>
+          <div className="bg-slate-50 dark:bg-(--card-color) p-4 border-t border-slate-100 dark:border-(--card-border-color)">
+            {signupInFlight && (
+              <p className="text-xs text-amber-600 dark:text-amber-400 font-semibold mb-3 text-center">
+                {t("apply_waba_keep_open", "Complete the Facebook window — keep this dialog open until it finishes.")}
+              </p>
+            )}
+            <div className="flex flex-col sm:flex-row justify-end gap-3">
+              <Button variant="outline" onClick={handleMigrate} className="px-4 py-2 text-sm font-bold" disabled={isLoading || signupInFlight}>
+                {t("apply_waba_manual", "Use manual API credentials")}
+              </Button>
+              <Button onClick={handleContinueWithFacebook} disabled={isLoading || signupInFlight} className="px-4 py-2 text-sm font-bold text-white bg-[#1877F2]! hover:bg-[#166FE5]!">
+                <Facebook className="mr-2" size={16} />
+                {isLoading
+                  ? t("connecting", "Connecting...")
+                  : signupInFlight
+                    ? t("apply_waba_waiting", "Waiting for Facebook...")
+                    : t("continue_with_facebook", "Continue With Facebook")}
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
