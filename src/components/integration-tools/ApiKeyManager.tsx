@@ -10,7 +10,7 @@ import ConfirmModal from "@/src/shared/ConfirmModal";
 import { DataTable } from "@/src/shared/DataTable";
 import { Column } from "@/src/types/shared";
 import { formatDate } from "@/src/utils";
-import { AlertTriangle, Check, Clock, Copy, Key, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Clock, Copy, Key, PlugZap, Plus, Server, Trash2 } from "lucide-react";
 import Can from "../shared/Can";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +18,11 @@ import { toast } from "sonner";
 import { maskSensitiveData } from "@/src/utils/masking";
 import { useAppSelector } from "@/src/redux/hooks";
 import { Label } from "@/src/elements/ui/label";
+import { useRouter } from "next/navigation";
+import { ROUTES } from "@/src/constants";
+import { useWabaConnection } from "@/src/hooks/useWabaConnection";
+import ApplyWabaModal from "@/src/components/waba/ApplyWabaModal";
+import { PUBLIC_API_FULL_BASE, PUBLIC_API_VERSION } from "./apiMeta";
 
 const ApiKeyManager = () => {
   const { t } = useTranslation();
@@ -33,7 +38,16 @@ const ApiKeyManager = () => {
   // keeps only a sha256 hash, so once this modal closes nothing can recover it.
   const [newlyCreatedKey, setNewlyCreatedKey] = useState<string | null>(null);
   const [hasCopiedNewKey, setHasCopiedNewKey] = useState(false);
+  const [applyWabaOpen, setApplyWabaOpen] = useState(false);
   const { is_demo_mode } = useAppSelector((state) => state.setting);
+  const router = useRouter();
+
+  // Key creation is NOT gated on this. A key is account-scoped credentials for the CRM
+  // API, and the contact endpoints (getContacts / makeContact / updateContact) are fully
+  // usable with no WhatsApp sender at all — an integrator is meant to wire and test them
+  // while the WABA application is still in review. What a missing sender breaks is only
+  // the two send endpoints, which answer 404 NO_SENDER_NUMBER. So warn, never block.
+  const { status: wabaStatus } = useWabaConnection();
 
   const {
     data: result,
@@ -211,6 +225,43 @@ const ApiKeyManager = () => {
         onBulkDelete={() => setBulkConfirmOpen(true)}
       />
 
+      {/* Sending needs a connected sender number; the rest of the API does not. Saying so
+          here is the difference between "the key I just made is broken" and "sends unlock
+          when WhatsApp connects". */}
+      {wabaStatus !== "live" && (
+        <div className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10 p-5">
+          <div className="flex items-start gap-3">
+            <div className="w-9 h-9 shrink-0 rounded-lg bg-white dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <PlugZap size={18} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-slate-900 dark:text-white">
+                {wabaStatus === "expired"
+                  ? t("api_keys_waba_expired_title", "WhatsApp connection expired")
+                  : t("api_keys_waba_pending_title", "WhatsApp Business API not connected yet")}
+              </p>
+              <p className="text-sm text-slate-600 dark:text-gray-400 mt-1 leading-relaxed">
+                {wabaStatus === "expired"
+                  ? t(
+                    "api_keys_waba_expired_desc",
+                    "Your keys stay valid, but every send fails until the access token is renewed. Reconnect WhatsApp to resume sending."
+                  )
+                  : t(
+                    "api_keys_waba_pending_desc",
+                    "Keys you generate now are valid and work for the contact endpoints, so your developer can build and test the integration today. The send endpoints (sendtemplatemessage, sendmessage) answer 404 NO_SENDER_NUMBER until a WhatsApp sender number is connected to this account."
+                  )}
+              </p>
+              <Button
+                onClick={() => (wabaStatus === "expired" ? router.push(ROUTES.WABAConnection) : setApplyWabaOpen(true))}
+                className="mt-4 h-10 px-5 rounded-lg text-white font-semibold"
+              >
+                {wabaStatus === "expired" ? t("reconnect_whatsapp", "Reconnect") : t("apply_now", "Apply Now")}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <DataTable
         data={filteredData}
         columns={columns}
@@ -230,6 +281,36 @@ const ApiKeyManager = () => {
         getRowId={(item) => item.id}
         emptyMessage={searchTerm ? t("no_keys_found_matching", { searchTerm }) : t("no_keys_found_desc")}
       />
+
+      {/* What a key is actually pointed at. Version and base URL come from the shared
+          apiMeta module, so this can never disagree with the docs or Postman tabs. */}
+      <div className="rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--card-color) p-5">
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 shrink-0 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-primary flex items-center justify-center">
+            <Server size={18} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-semibold text-slate-900 dark:text-white">{t("api_version_title", "API version")}</p>
+              <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/10 text-primary text-[11px] font-bold uppercase tracking-wider border border-emerald-100 dark:border-emerald-500/20">
+                {PUBLIC_API_VERSION}
+              </span>
+            </div>
+            <p className="text-sm text-slate-600 dark:text-gray-400 mt-1">
+              {t("api_version_desc", "These keys authenticate against the Wapzio CRM REST API at:")}
+            </p>
+            <code className="inline-block mt-3 text-xs font-mono bg-slate-50 dark:bg-(--dark-body) border border-slate-200 dark:border-(--card-border-color) text-slate-700 dark:text-emerald-400 px-3 py-1.5 rounded-lg break-all">
+              {PUBLIC_API_FULL_BASE}
+            </code>
+            <p className="text-xs text-slate-500 dark:text-gray-500 mt-3 leading-relaxed">
+              {t(
+                "api_version_auth_hint",
+                'Send the key as the x-api-key header, as Authorization: ApiKey <key>, or as "token" in the request body.'
+              )}
+            </p>
+          </div>
+        </div>
+      </div>
 
       <Dialog
         open={isCreateModalOpen}
@@ -336,6 +417,8 @@ const ApiKeyManager = () => {
       />
 
       <ConfirmModal isOpen={bulkConfirmOpen} onClose={() => setBulkConfirmOpen(false)} onConfirm={() => handleDelete(selectedIds)} isLoading={isDeleting} title={t("bulk_delete_keys_title")} subtitle={t("bulk_delete_confirm")} confirmText={t("delete_all")} variant="danger" />
+
+      <ApplyWabaModal open={applyWabaOpen} onOpenChange={setApplyWabaOpen} />
     </div>
   );
 };
