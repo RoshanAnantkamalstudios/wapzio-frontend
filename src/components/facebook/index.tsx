@@ -26,9 +26,11 @@ const FacebookAccountList: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"pages" | "ads">("pages");
   const [sortBy, setSortBy] = useState("created_at");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
-  // Ad accounts default to the tenant's own business; an agency Facebook profile
-  // can see dozens of client accounts that have nothing to do with this tenant.
+  // Both tabs default to the tenant's own business; an agency Facebook profile
+  // can see dozens of client pages and ad accounts that have nothing to do with
+  // this tenant, and Meta hands us every one of them.
   const [showAllAccounts, setShowAllAccounts] = useState(false);
+  const [showAllPages, setShowAllPages] = useState(false);
 
   const debouncedSearch = useDebounce(searchTerm, 500);
 
@@ -49,11 +51,29 @@ const FacebookAccountList: React.FC = () => {
     workspaceId,
   };
 
-  const { data: pagesData, isLoading: isLoadingPages, isFetching: isFetchingPages, refetch: refetchPages } = useGetFacebookPagesQuery(activeTab === "pages" ? queryParams : undefined, { skip: activeTab !== "pages" });
+  const { data: pagesData, isLoading: isLoadingPages, isFetching: isFetchingPages, refetch: refetchPages } = useGetFacebookPagesQuery(activeTab === "pages" ? { ...queryParams, all: showAllPages } : undefined, { skip: activeTab !== "pages" });
   const { data: adsData, isLoading: isLoadingAds, isFetching: isFetchingAds, refetch: refetchAds } = useGetFacebookAdAccountsQuery(activeTab === "ads" ? { ...queryParams, all: showAllAccounts } : undefined, { skip: activeTab !== "ads" });
 
-  const adAccountScope = adsData as (typeof adsData & { business_filter_applied?: boolean; business_name?: string | null; total_available?: number }) | undefined;
+  type BusinessScope = { business_filter_applied?: boolean; business_name?: string | null; facebook_profile_name?: string | null; total_available?: number };
+  const adAccountScope = adsData as (typeof adsData & BusinessScope) | undefined;
   const isBusinessFiltered = !!adAccountScope?.business_filter_applied;
+
+  const pageScope = pagesData as (typeof pagesData & BusinessScope) | undefined;
+  const isPagesBusinessFiltered = !!pageScope?.business_filter_applied;
+
+  // Three things the tenant may need told: the list is filtered to their own
+  // business, the filter is off, or — the confusing one — not a single page the
+  // connected profile can see belongs to them, so the list is somebody else's.
+  const pagesScopeNotice = useMemo(() => {
+    if (activeTab !== "pages") return null;
+    const profile = pageScope?.facebook_profile_name || t("the_connected_profile");
+    if (isPagesBusinessFiltered) return t("pages_filtered_by_business", { business: pageScope?.business_name || t("your_business") });
+    if (showAllPages) return t("pages_showing_all", { profile });
+    if (pageScope?.business_name && (pageScope?.data?.length || 0) > 0) {
+      return t("pages_no_business_match", { business: pageScope.business_name, profile });
+    }
+    return null;
+  }, [activeTab, isPagesBusinessFiltered, showAllPages, pageScope, t]);
 
   const [syncPages, { isLoading: isSyncingPages }] = useSyncFacebookPagesMutation();
   const [syncAds, { isLoading: isSyncingAds }] = useSyncFacebookAdAccountsMutation();
@@ -204,6 +224,27 @@ const FacebookAccountList: React.FC = () => {
       </CommonHeader>
 
       <div className="bg-white dark:bg-(--card-color) rounded-lg border border-slate-200/60 dark:border-(--card-border-color) overflow-hidden">
+        {activeTab === "pages" && pagesScopeNotice && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)">
+            <span className="text-xs text-slate-500 dark:text-slate-400">{pagesScopeNotice}</span>
+            {/* Only offered when it changes something: with no page of the
+                tenant's own business to fall back to, the list is already
+                everything the profile can see. */}
+            {(isPagesBusinessFiltered || showAllPages) && (
+              <Button
+                onClick={() => {
+                  setShowAllPages((prev) => !prev);
+                  setPage(1);
+                }}
+                variant="outline"
+                className="h-8! px-3! text-xs! font-medium rounded-md! border-slate-200 dark:border-(--card-border-color)"
+              >
+                {showAllPages ? t("show_my_business_pages") : t("show_all_pages")}
+              </Button>
+            )}
+          </div>
+        )}
+
         {activeTab === "pages" && (
           <DataTable
             data={pagesData?.data || []}

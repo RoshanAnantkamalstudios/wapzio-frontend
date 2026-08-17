@@ -49,6 +49,14 @@ export const getPageColumns = (
       cell: (item) => <code className="text-xs bg-slate-100 dark:bg-(--dark-body) px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400">{item.page_id}</code>,
     },
     {
+      // Whose page this is. An agency Facebook profile lists its clients' pages
+      // alongside the tenant's own, and they are otherwise indistinguishable.
+      header: t("business"),
+      className: "min-w-[180px] [@media(max-width:1755px)]:min-w-[200px]",
+      accessorKey: "business_name",
+      cell: (item) => <span className="text-sm font-medium text-slate-600 dark:text-slate-400 break-all whitespace-normal">{item.business_name || "-"}</span>,
+    },
+    {
       header: t("instagram_connected"),
       className: "min-w-[140px] [@media(max-width:1755px)]:min-w-[220px]",
       accessorKey: "is_instagram_connected",

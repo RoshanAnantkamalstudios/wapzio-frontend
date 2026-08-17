@@ -50,7 +50,9 @@ const FacebookLeads = () => {
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [formIdToDelete, setFormIdToDelete] = useState<string | null>(null);
 
-  const { data: pagesResult, isLoading: isPagesLoading } = useGetFacebookPagesQuery();
+  // A page picker needs every connected page, so it opts out of both the list
+  // screen's paging and its own-business filter.
+  const { data: pagesResult, isLoading: isPagesLoading } = useGetFacebookPagesQuery({ limit: 100, all: true });
   const pages: FacebookPage[] = pagesResult?.data || [];
 
   useEffect(() => {

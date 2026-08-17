@@ -185,7 +185,8 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
   const isRetriggerEnabled = isFeatureEnabled(platform === "facebook" ? "fb_retrigger" : "ig_retrigger");
 
   // Fetch Facebook Pages if platform is facebook
-  const { data: pagesResult, isLoading: isPagesLoading } = useGetFacebookPagesQuery(undefined, {
+  // Page picker: every connected page, unpaged and unfiltered by business.
+  const { data: pagesResult, isLoading: isPagesLoading } = useGetFacebookPagesQuery({ limit: 100, all: true }, {
     skip: platform !== "facebook",
   });
   const pages = pagesResult?.data || [];

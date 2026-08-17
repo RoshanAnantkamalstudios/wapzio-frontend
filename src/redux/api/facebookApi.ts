@@ -4,7 +4,7 @@ import { baseApi } from "./baseApi";
 
 export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPage", "FacebookAdAccount", "FacebookAdCampaign", "FacebookAdSet", "FacebookAd", "FacebookLeadForm"] }).injectEndpoints({
   endpoints: (builder) => ({
-    getFacebookPages: builder.query<ApiResponse, { page?: number; limit?: number; search?: string; sortBy?: string; sortOrder?: string; workspaceId?: string } | void>({
+    getFacebookPages: builder.query<ApiResponse, { page?: number; limit?: number; search?: string; sortBy?: string; sortOrder?: string; workspaceId?: string; all?: boolean } | void>({
       query: (params) => ({
         url: "facebook/pages",
         params: params || {},
