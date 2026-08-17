@@ -314,6 +314,19 @@ const ChatSidebar = () => {
     connectedChannelsResult,
   ]);
 
+  // The selected account id is persisted, so after an account is reconnected
+  // (Instagram mints new ids) the remembered one no longer exists. Asking for
+  // its chats 404s; wait until the id is one the current channel still lists.
+  const isSelectedAccountKnown = useMemo(() => {
+    if (!selectedPhoneNumberId) return false;
+    if (selectedChannel === "whatsapp") {
+      if (phoneNumbersData === undefined) return true;
+      return phoneNumbers.some((p: any) => String(p.id) === String(selectedPhoneNumberId));
+    }
+    if (connectedChannelsResult === undefined) return true;
+    return omnichannelConnections.some((c: any) => String(c.id) === String(selectedPhoneNumberId));
+  }, [selectedPhoneNumberId, selectedChannel, phoneNumbers, phoneNumbersData, omnichannelConnections, connectedChannelsResult]);
+
   const {
     data: chatsData,
     isLoading,
@@ -338,7 +351,7 @@ const ChatSidebar = () => {
             : undefined,
     },
     {
-      skip: !selectedPhoneNumberId,
+      skip: !selectedPhoneNumberId || !isSelectedAccountKnown,
     },
   );
 
