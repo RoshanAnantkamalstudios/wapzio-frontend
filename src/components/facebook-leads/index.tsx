@@ -21,6 +21,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import ConnectFormModal from "./ConnectFormModal";
+import LeadFormsEmptyState from "./LeadFormsEmptyState";
 
 const FacebookLeads = () => {
   const { t } = useTranslation();
@@ -58,11 +59,11 @@ const FacebookLeads = () => {
     }
   }, [pages, selectedPageId]);
 
-  const { data: formsResult, isLoading: isFormsLoading, isFetching: isFormsFetching, refetch: refetchForms } = useGetFacebookLeadFormsQuery({ page_id: selectedPageId }, { skip: !selectedPageId || activeTab !== "instant" });
+  const { data: formsResult, isLoading: isFormsLoading, isFetching: isFormsFetching, refetch: refetchForms, error: formsError } = useGetFacebookLeadFormsQuery({ page_id: selectedPageId }, { skip: !selectedPageId || activeTab !== "instant" });
 
   const [connectLeadForm, { isLoading: isConnectingForm }] = useConnectLeadFormMutation();
 
-  const { data: connectedFormsResult, isLoading: isConnectedFormsLoading, isFetching: isConnectedFormsFetching, refetch: refetchConnected } = useGetConnectedFacebookLeadFormsQuery(undefined, { skip: activeTab !== "connected" });
+  const { data: connectedFormsResult, isLoading: isConnectedFormsLoading, isFetching: isConnectedFormsFetching, refetch: refetchConnected, error: connectedFormsError } = useGetConnectedFacebookLeadFormsQuery(undefined, { skip: activeTab !== "connected" });
 
   const [disconnectForm, { isLoading: isDisconnecting }] = useDisconnectFacebookLeadFormMutation();
 
@@ -221,6 +222,33 @@ const FacebookLeads = () => {
     toast.success("Data refreshed");
   };
 
+  const selectedPage = pages.find((p) => p.page_id === selectedPageId);
+  const isBusy = activeTab === "instant"
+    ? isFormsLoading || isFormsFetching || isPagesLoading
+    : isConnectedFormsLoading || isConnectedFormsFetching;
+
+  const loadError: any = activeTab === "instant" ? formsError : connectedFormsError;
+  const loadErrorMessage = loadError
+    ? loadError?.data?.error || loadError?.data?.message || loadError?.error || "Facebook did not return the forms."
+    : "";
+
+  // Which "nothing here" this is — a request that failed, a page that was never
+  // connected, a page with no forms built yet, forms that exist but are not
+  // connected, or a search that matched none of them. Each one needs a different
+  // next step, so the table is replaced by the matching guide rather than one
+  // generic line of grey text. A failed request in particular must never read as
+  // "you have no forms".
+  const emptyKind = useMemo(() => {
+    if (isBusy || currentData.length > 0) return null;
+    if (loadError) return "load_failed" as const;
+    if (searchTerm) return "no_search_match" as const;
+    if (activeTab === "instant") {
+      if (pages.length === 0) return "no_page" as const;
+      return "no_instant_forms" as const;
+    }
+    return "no_connected_forms" as const;
+  }, [isBusy, currentData.length, loadError, searchTerm, activeTab, pages.length]);
+
   const handleConnectForm = async (formData: { form_name: string; tag_ids: string[] }) => {
     if (!selectedFormForConnect || !selectedPageId) return;
 
@@ -339,7 +367,28 @@ const FacebookLeads = () => {
       />
 
       <div className="bg-white dark:bg-(--card-color) rounded-lg border border-slate-200/60 dark:border-(--card-border-color) overflow-hidden">
-        {activeTab === "instant" && (
+        {emptyKind && (
+          <LeadFormsEmptyState
+            kind={emptyKind}
+            pageId={selectedPageId}
+            pageName={selectedPage?.page_name}
+            searchTerm={searchTerm}
+            errorMessage={loadErrorMessage}
+            onRefresh={handleRefresh}
+            onClearSearch={() => {
+              setSearchTerm("");
+              setPage(1);
+            }}
+            onConnectFacebook={() => router.push(ROUTES.FacebookConnect)}
+            onGoToInstantForms={() => {
+              setActiveTab("instant");
+              setPage(1);
+              router.push(`${ROUTES.FacebookLead}?tab=instant`);
+            }}
+          />
+        )}
+
+        {!emptyKind && activeTab === "instant" && (
           <DataTable
             data={paginatedData as FacebookLeadForm[]}
             columns={instantColumns}
@@ -360,7 +409,7 @@ const FacebookLeads = () => {
           />
         )}
 
-        {activeTab === "connected" && (
+        {!emptyKind && activeTab === "connected" && (
           <DataTable
             data={paginatedData as ConnectedFacebookLeadForm[]}
             columns={connectedColumns}
