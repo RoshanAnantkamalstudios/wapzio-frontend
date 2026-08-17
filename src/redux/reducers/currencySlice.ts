@@ -3,7 +3,7 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 const STORAGE_KEY = "selected_currency";
 
-const getPersistedCurrency = (): Currency | null => {
+export const getPersistedCurrency = (): Currency | null => {
   if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -17,8 +17,10 @@ interface CurrencyState {
   selectedCurrency: Currency | null;
 }
 
+// Always null on the initial render so the client's first paint matches the
+// server HTML. The persisted value is applied after mount via hydrateSelectedCurrency.
 const initialState: CurrencyState = {
-  selectedCurrency: getPersistedCurrency(),
+  selectedCurrency: null,
 };
 
 const currencySlice = createSlice({
@@ -35,6 +37,9 @@ const currencySlice = createSlice({
         }
       }
     },
+    hydrateSelectedCurrency: (state, action: PayloadAction<Currency | null>) => {
+      state.selectedCurrency = action.payload;
+    },
     clearSelectedCurrency: (state) => {
       state.selectedCurrency = null;
       if (typeof window !== "undefined") {
@@ -44,5 +49,5 @@ const currencySlice = createSlice({
   },
 });
 
-export const { setSelectedCurrency, clearSelectedCurrency } = currencySlice.actions;
+export const { setSelectedCurrency, hydrateSelectedCurrency, clearSelectedCurrency } = currencySlice.actions;
 export default currencySlice.reducer;

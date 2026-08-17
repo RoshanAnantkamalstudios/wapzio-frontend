@@ -184,7 +184,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
         `}
       >
         <Link href="/" className="flex items-center gap-2 shrink-0">
-          <Images src={logoUrl} alt={`${app_name || t("app_name")} logo`} width={100} height={40} unoptimized className="h-7.75 object-contain" />
+          <Images src={logoUrl} alt={`${app_name || t("app_name")} logo`} width={100} height={40} unoptimized className="h-7.75 w-auto object-contain" />
         </Link>
 
         {/* ─── Desktop navigation ─── */}
@@ -281,7 +281,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
           {/* Drawer header */}
           <div className="flex items-center justify-between px-5 pt-5 pb-6 border-b border-white/10">
             <Link href="/" onClick={() => setIsMenuOpen(false)}>
-              <Images src={logoUrl} alt={`${app_name || t("app_name")} logo`} width={90} height={34} unoptimized className="h-7.75 object-contain" />
+              <Images src={logoUrl} alt={`${app_name || t("app_name")} logo`} width={90} height={34} unoptimized className="h-7.75 w-auto object-contain" />
             </Link>
             <Button aria-label="Close menu" className="text-white! p-2! bg-[unset]! hover:bg-white-opacity-10! rounded-lg! transition-colors" onClick={() => setIsMenuOpen(false)}>
               <X size={22} />
