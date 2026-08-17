@@ -231,6 +231,9 @@ const FacebookLeads = () => {
   const loadErrorMessage = loadError
     ? loadError?.data?.error || loadError?.data?.message || loadError?.error || "Facebook did not return the forms."
     : "";
+  // The backend tags the refusals a tenant can fix themselves — a page Facebook
+  // never granted, or a connection that has expired.
+  const loadErrorCode: string | undefined = loadError?.data?.code;
 
   // Which "nothing here" this is — a request that failed, a page that was never
   // connected, a page with no forms built yet, forms that exist but are not
@@ -374,6 +377,7 @@ const FacebookLeads = () => {
             pageName={selectedPage?.page_name}
             searchTerm={searchTerm}
             errorMessage={loadErrorMessage}
+            errorCode={loadErrorCode}
             onRefresh={handleRefresh}
             onClearSearch={() => {
               setSearchTerm("");
