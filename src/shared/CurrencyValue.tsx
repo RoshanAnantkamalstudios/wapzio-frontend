@@ -9,17 +9,19 @@ interface CurrencyValueProps {
   fromCode: string;
   className?: string;
   fallbackSymbol?: string;
+  /**
+   * Overrides the currency's own decimal_number. Pass 0 where a clean headline
+   * price is wanted (e.g. the landing pricing cards) without changing the
+   * currency setting that invoices and billing rely on.
+   */
+  decimals?: number;
 }
 
-const CurrencyValue: React.FC<CurrencyValueProps> = ({ amount, fromCode, className, fallbackSymbol }) => {
+const CurrencyValue: React.FC<CurrencyValueProps> = ({ amount, fromCode, className, fallbackSymbol, decimals }) => {
   const { selectedCurrency, rate, isLoading } = useExchangeRate(fromCode);
 
   if (!selectedCurrency) {
-    return (
-      <span className={className}>
-        {fallbackSymbol || ""} {amount}
-      </span>
-    );
+    return <span className={className}>{formatCurrencyValue(amount, fallbackSymbol || "", decimals ?? 2)}</span>;
   }
 
   if (isLoading || rate === null) {
@@ -28,7 +30,7 @@ const CurrencyValue: React.FC<CurrencyValueProps> = ({ amount, fromCode, classNa
 
   const converted = amount * rate;
 
-  return <span className={className}>{formatCurrencyValue(converted, selectedCurrency.symbol, selectedCurrency.decimal_number)}</span>;
+  return <span className={className}>{formatCurrencyValue(converted, selectedCurrency.symbol, decimals ?? selectedCurrency.decimal_number)}</span>;
 };
 
 export default CurrencyValue;

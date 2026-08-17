@@ -63,6 +63,8 @@ export interface PlanPopulated {
   price: number;
   currency: any;
   billing_cycle: string;
+  trial_days?: number;
+  sort_order?: number;
   features: Record<string, any>;
   enabled_features?: Record<string, boolean>;
   is_featured: boolean;
