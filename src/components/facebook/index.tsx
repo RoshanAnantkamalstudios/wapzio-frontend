@@ -26,6 +26,9 @@ const FacebookAccountList: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"pages" | "ads">("pages");
   const [sortBy, setSortBy] = useState("created_at");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  // Ad accounts default to the tenant's own business; an agency Facebook profile
+  // can see dozens of client accounts that have nothing to do with this tenant.
+  const [showAllAccounts, setShowAllAccounts] = useState(false);
 
   const debouncedSearch = useDebounce(searchTerm, 500);
 
@@ -47,7 +50,10 @@ const FacebookAccountList: React.FC = () => {
   };
 
   const { data: pagesData, isLoading: isLoadingPages, isFetching: isFetchingPages, refetch: refetchPages } = useGetFacebookPagesQuery(activeTab === "pages" ? queryParams : undefined, { skip: activeTab !== "pages" });
-  const { data: adsData, isLoading: isLoadingAds, isFetching: isFetchingAds, refetch: refetchAds } = useGetFacebookAdAccountsQuery(activeTab === "ads" ? queryParams : undefined, { skip: activeTab !== "ads" });
+  const { data: adsData, isLoading: isLoadingAds, isFetching: isFetchingAds, refetch: refetchAds } = useGetFacebookAdAccountsQuery(activeTab === "ads" ? { ...queryParams, all: showAllAccounts } : undefined, { skip: activeTab !== "ads" });
+
+  const adAccountScope = adsData as (typeof adsData & { business_filter_applied?: boolean; business_name?: string | null; total_available?: number }) | undefined;
+  const isBusinessFiltered = !!adAccountScope?.business_filter_applied;
 
   const [syncPages, { isLoading: isSyncingPages }] = useSyncFacebookPagesMutation();
   const [syncAds, { isLoading: isSyncingAds }] = useSyncFacebookAdAccountsMutation();
@@ -219,6 +225,26 @@ const FacebookAccountList: React.FC = () => {
             emptyMessage={searchTerm ? t("no_results_for", { searchTerm }) : t("facebook_account_no_pages")}
             actionPermission={["update.waba_configuration"]}
           />
+        )}
+
+        {activeTab === "ads" && (isBusinessFiltered || showAllAccounts) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              {isBusinessFiltered
+                ? t("ads_filtered_by_business", { business: adAccountScope?.business_name || t("your_business") })
+                : t("ads_showing_all_accounts")}
+            </span>
+            <Button
+              onClick={() => {
+                setShowAllAccounts((prev) => !prev);
+                setPage(1);
+              }}
+              variant="outline"
+              className="h-8! px-3! text-xs! font-medium rounded-md! border-slate-200 dark:border-(--card-border-color)"
+            >
+              {showAllAccounts ? t("show_my_business_ad_accounts") : t("show_all_ad_accounts")}
+            </Button>
+          </div>
         )}
 
         {activeTab === "ads" && (

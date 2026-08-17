@@ -138,11 +138,20 @@ export const getAdAccountColumns = (t: any, router: AppRouterInstance): Column<a
           <Facebook size={20} />
         </div>
         <div className="flex flex-col gap-0.5">
-          <span className="font-bold text-slate-700 dark:text-slate-200 break-all whitespace-normal">{item.name}</span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-bold text-slate-700 dark:text-slate-200 break-all whitespace-normal">{item.name}</span>
+            {item.can_advertise === false && <Badge className="bg-slate-500/10 text-slate-500 border-slate-500/20 px-2 py-0 text-[10px] font-bold">{t("read_only")}</Badge>}
+          </div>
           <div className="text-[10px] text-slate-400 font-medium uppercase tracking-wider break-all whitespace-normal">{item.currency} Account</div>
         </div>
       </div>
     ),
+  },
+  {
+    header: t("business"),
+    className: "min-w-[180px] [@media(max-width:1755px)]:min-w-[200px]",
+    accessorKey: "business_name",
+    cell: (item) => <span className="text-sm font-medium text-slate-600 dark:text-slate-400 break-all whitespace-normal">{item.business_name || "-"}</span>,
   },
   {
     header: t("account_id"),

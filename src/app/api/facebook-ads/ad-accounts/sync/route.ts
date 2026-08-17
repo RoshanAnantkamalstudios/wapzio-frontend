@@ -1,9 +1,9 @@
 import { PUBLIC_API_URL } from "@/src/constants/route";
 import { getServerSession } from "next-auth/next";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { authoption } from "../../../auth/[...nextauth]/authOption";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authoption);
     const token = session?.accessToken as string | undefined;
@@ -13,6 +13,7 @@ export async function POST() {
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(request.headers.get("x-workspace-id") ? { "x-workspace-id": request.headers.get("x-workspace-id") as string } : {}),
       },
     });
 

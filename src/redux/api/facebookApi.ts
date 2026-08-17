@@ -18,7 +18,7 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
       }),
       invalidatesTags: ["FacebookPage"],
     }),
-    getFacebookAdAccounts: builder.query<ApiResponse, { page?: number; limit?: number; search?: string; sortBy?: string; sortOrder?: string; workspaceId?: string } | void>({
+    getFacebookAdAccounts: builder.query<ApiResponse, { page?: number; limit?: number; search?: string; sortBy?: string; sortOrder?: string; workspaceId?: string; all?: boolean } | void>({
       query: (params) => ({
         url: "/facebook-ads/ad-accounts",
         params: params || {},
