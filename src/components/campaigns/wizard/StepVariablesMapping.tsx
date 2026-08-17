@@ -18,6 +18,7 @@ import { CampaignCard, CarouselProduct } from "@/src/types/campaign";
 import { CONTACT_SYSTEM_FIELDS } from "@/src/data/campaign";
 import { MediaHeaderEditor } from "./components/MediaHeaderEditor";
 import { LivePreviewSection } from "./components/LivePreviewSection";
+import { getResolvedImageUrl } from "@/src/utils/image";
 import { useTranslation } from "react-i18next";
 
 const StepVariablesMapping = ({ formik }: { formik: FormikProps<CampaignFormValues> }) => {
@@ -51,7 +52,9 @@ const StepVariablesMapping = ({ formik }: { formik: FormikProps<CampaignFormValu
       const headerComp = tCard.components?.find((c) => c.type === "header");
       const buttonsComp = tCard.components?.find((c) => c.type === "buttons");
       return {
-        header: { type: headerComp?.format || "image", link: "" },
+        // The template already carries an image per card — start from it instead of
+        // making the sender pick the same media again.
+        header: { type: headerComp?.format || "image", link: headerComp?.media_url ? getResolvedImageUrl(headerComp.media_url) : "" },
         body: "",
         buttons: (buttonsComp?.buttons || []).map((b) => ({
           type: b.type,

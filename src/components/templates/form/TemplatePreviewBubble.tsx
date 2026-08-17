@@ -20,6 +20,26 @@ import {
   StickyNote,
 } from "lucide-react";
 import Image from "next/image";
+import { useEffect, useMemo } from "react";
+import { getResolvedImageUrl } from "@/src/utils/image";
+
+/** One object URL per picked card file, revoked when the files change or unmount. */
+const useCardObjectUrls = (mediaCards: any[]) => {
+  const fileKey = mediaCards.map((c) => (c.file ? `${c.id}:${c.file.name}:${c.file.size}` : "")).join("|");
+
+  const urls = useMemo(() => {
+    const created: Record<string, string> = {};
+    mediaCards.forEach((card) => {
+      if (card.file) created[card.id] = URL.createObjectURL(card.file);
+    });
+    return created;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fileKey]);
+
+  useEffect(() => () => Object.values(urls).forEach((url) => URL.revokeObjectURL(url)), [urls]);
+
+  return urls;
+};
 
 export const TemplatePreviewBubble = ({
   templateType,
@@ -32,11 +52,13 @@ export const TemplatePreviewBubble = ({
   offerText,
   productCards = [],
   mediaCards = [],
+  mediaButtonTemplates = [],
   authData,
   platform = "whatsapp",
 }: TemplatePreviewBubbleProps) => {
   const productScroll = useDraggableScroll();
   const mediaScroll = useDraggableScroll();
+  const cardObjectUrls = useCardObjectUrls(mediaCards);
 
   const isLimitedTimeOffer = marketingType === "limited_time_offer";
   const isCarouselProduct = marketingType === "carousel_product";
@@ -521,16 +543,21 @@ export const TemplatePreviewBubble = ({
           className={`mt-2 flex gap-2 overflow-x-auto custom-scrollbar pb-1 max-w-[95%] cursor-grab active:cursor-grabbing select-none ${carouselIndentClass}`}
         >
           {mediaCards.map((card, idx) => {
-            const cardUrl = card.file
-              ? URL.createObjectURL(card.file)
-              : card.media_url || null;
+            const cardUrl = cardObjectUrls[card.id] || (card.media_url ? getResolvedImageUrl(card.media_url) : null);
+            const isVideoCard = card.media_format === "video" || card.file?.type?.startsWith("video/");
             return (
               <div
                 key={card.id || idx}
                 className="shrink-0 w-full bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden pointer-events-none"
               >
                 <div className="h-40 bg-slate-100 dark:bg-slate-900 flex items-center justify-center overflow-hidden relative">
-                  {cardUrl ? (
+                  {cardUrl && isVideoCard ? (
+                    <video
+                      src={cardUrl}
+                      className="w-full h-full object-cover"
+                      muted
+                    />
+                  ) : cardUrl ? (
                     <Image
                       src={cardUrl}
                       alt="Card"
@@ -538,6 +565,11 @@ export const TemplatePreviewBubble = ({
                       width={144}
                       height={80}
                       unoptimized
+                    />
+                  ) : isVideoCard ? (
+                    <Video
+                      size={20}
+                      className="text-slate-300 dark:text-slate-700"
                     />
                   ) : (
                     <ImageIcon
@@ -552,17 +584,28 @@ export const TemplatePreviewBubble = ({
                 {(card.buttons || card.buttonValues || []).length > 0 && (
                   <div className="border-t border-slate-100 dark:border-slate-700">
                     {(card.buttons || card.buttonValues || []).map(
-                      (btn: any, bIdx: number) => (
-                        <div
-                          key={btn.id || bIdx}
-                          className="text-[10px] py-2 font-bold text-sky-500 dark:text-sky-400 text-center flex items-center justify-center gap-1 border-b border-slate-50 dark:border-slate-700/50"
-                        >
-                          {btn.type === "url" || btn.url ? (
-                            <Link size={9} />
-                          ) : null}
-                          {btn.text || `Button ${bIdx + 1}`}
-                        </div>
-                      ),
+                      (btn: any, bIdx: number) => {
+                        // Form state keeps the type on the shared structure, saved templates
+                        // keep it on the button itself.
+                        const btnType =
+                          btn.type ||
+                          mediaButtonTemplates?.find(
+                            (t: any) => t.id === btn.templateId,
+                          )?.type;
+                        return (
+                          <div
+                            key={btn.id || btn.templateId || bIdx}
+                            className="text-[10px] py-2 font-bold text-sky-500 dark:text-sky-400 text-center flex items-center justify-center gap-1 border-b border-slate-50 dark:border-slate-700/50"
+                          >
+                            {btnType === "url" || btn.url ? (
+                              <Link size={9} />
+                            ) : btnType === "phone_number" ? (
+                              <Phone size={9} />
+                            ) : null}
+                            {btn.text || `Button ${bIdx + 1}`}
+                          </div>
+                        );
+                      },
                     )}
                   </div>
                 )}

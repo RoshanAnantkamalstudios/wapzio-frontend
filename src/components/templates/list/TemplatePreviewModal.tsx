@@ -64,7 +64,8 @@ export const TemplatePreviewModal = ({ isOpen, onClose, template }: TemplatePrev
         return {
           id: `card-${idx}`,
           body_text: body?.text || "",
-          media_url: header?.media_url || header?.handle || null,
+          media_format: (header?.format || "image").toLowerCase(),
+          media_url: header?.media_url || null,
           buttons: buttons.map((b: any, bIdx: number) => ({
             id: `btn-${bIdx}`,
             type: b.type === "url" ? "url" : "quick_reply",

@@ -47,6 +47,8 @@ export interface BodySectionProps {
   setEditor: (editor: any) => void;
   variables_example: { key: string; example: string }[];
   updateVariable: (index: number, value: string) => void;
+  /** Carousel bubbles cap at 1024 characters; everything else keeps the 1600 default. */
+  maxLength?: number;
 }
 
 export interface ButtonSectionProps {
@@ -60,33 +62,73 @@ export interface ButtonSectionProps {
   isLimitedTimeOffer?: boolean;
 }
 
+export type CarouselButtonType = "url" | "quick_reply" | "phone_number";
+
+export type CarouselMediaType = "image" | "video";
+
 export interface ButtonTemplate {
   id: string;
-  type: "url" | "quick_reply";
+  type: CarouselButtonType;
 }
 
 export interface CardButtonValue {
   templateId: string;
   text: string;
   url?: string;
+  /** Sample value Meta needs when the URL contains a variable. */
+  url_example?: string;
+  phone_number?: string;
+}
+
+export interface CardVariable {
+  key: string;
+  example: string;
 }
 
 export interface MediaCard {
   id: string;
   body_text: string;
   file: File | null;
+  /** Image/video already stored for this card (edit mode). */
+  media_url?: string;
+  /** Meta upload handle kept from a previous submission so edits don't lose the media. */
+  media_handle?: string;
+  variables?: CardVariable[];
   buttonValues: CardButtonValue[];
+}
+
+/** Field-level problems for one card, keyed so the section can render them inline. */
+export interface MediaCardErrors {
+  media?: string;
+  body?: string;
+  variables?: Record<string, string>;
+  buttons?: Record<string, string>;
+}
+
+export interface CarouselMediaErrors {
+  cards: Record<string, MediaCardErrors>;
+  general: string[];
+  count: number;
 }
 
 export interface CarouselMediaSectionProps {
   buttonTemplates: ButtonTemplate[];
   cards: MediaCard[];
-  onAddButtonTemplate: (type: "url" | "quick_reply") => void;
+  mediaType: CarouselMediaType;
+  setMediaType: (type: CarouselMediaType) => void;
+  errors: CarouselMediaErrors;
+  showErrors: boolean;
+  onAddButtonTemplate: (type: CarouselButtonType) => void;
   onRemoveButtonTemplate: (id: string) => void;
   onMoveButtonTemplate?: (id: string, direction: "up" | "down") => void;
   onAddCard: () => void;
   onRemoveCard: (id: string) => void;
+  onDuplicateCard?: (id: string) => void;
+  onMoveCard?: (id: string, direction: "up" | "down") => void;
   onUpdateCard: (id: string, updates: Partial<MediaCard>) => void;
+  onUpdateCardBody: (id: string, text: string) => void;
+  onUpdateCardVariable: (cardId: string, key: string, example: string) => void;
+  onAddCardVariable: (cardId: string) => void;
   onUpdateCardButtonValue: (cardId: string, templateId: string, updates: Partial<CardButtonValue>) => void;
 }
 

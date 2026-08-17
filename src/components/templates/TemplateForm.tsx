@@ -19,6 +19,7 @@ import { HeaderSection } from "./form/sections/HeaderSection";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/src/elements/ui/dialog";
 import { useTranslation } from "react-i18next";
+import { CAROUSEL_LIMITS } from "./form/carouselMedia";
 
 const getPlatformColor = (platform?: string) => {
   switch (platform) {
@@ -36,10 +37,12 @@ const getPlatformColor = (platform?: string) => {
 
 const TemplateForm = ({ wabaId, templateId, adminTemplateId }: TemplateFormProps) => {
   const { t } = useTranslation()
-  const { router, isCreating, isEditing, isAIModalOpen, setIsAIModalOpen, formData, setFormData, authData, setAuthData, productCards, mediaCards, mediaButtonTemplates, isMarketingCarousel, isLimitedTimeOffer, isCouponCode, isCatalog, isCallPermission, hideHeaderFooter, headerFile, setHeaderFile, handleBodyChange, addVariable, updateVariable, addButton, removeButton, updateButton, addProductCard, removeProductCard, updateProductCard, addMediaCard, removeMediaCard, updateMediaCard, addMediaButtonTemplate, removeMediaButtonTemplate, updateMediaCardButtonValue, handleAISuccess, onSubmit, setEditor, platform } = useTemplateForm({ wabaId, templateId, adminTemplateId });
+  const { router, isCreating, isEditing, isAIModalOpen, setIsAIModalOpen, formData, setFormData, authData, setAuthData, productCards, mediaCards, mediaButtonTemplates, isMarketingCarousel, isLimitedTimeOffer, isCouponCode, isCatalog, isCallPermission, hideHeaderFooter, headerFile, setHeaderFile, handleBodyChange, addVariable, updateVariable, addButton, removeButton, updateButton, addProductCard, removeProductCard, updateProductCard, addMediaCard, removeMediaCard, updateMediaCard, updateMediaCardBody, updateMediaCardVariable, addMediaCardVariable, duplicateMediaCard, moveMediaCard, moveMediaButtonTemplate, addMediaButtonTemplate, removeMediaButtonTemplate, updateMediaCardButtonValue, carouselMediaType, setCarouselMediaType, carouselErrors, showCarouselErrors, handleAISuccess, onSubmit, setEditor, platform } = useTemplateForm({ wabaId, templateId, adminTemplateId });
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const isAuth = formData.category === "AUTHENTICATION";
+
+  const isCarouselMedia = formData.marketing_type === "carousel_media";
 
   const isInvalidButtons = Boolean(
     formData.buttons?.some((btn: any) => {
@@ -47,16 +50,13 @@ const TemplateForm = ({ wabaId, templateId, adminTemplateId }: TemplateFormProps
       if ((btn.type === "url" || btn.type === "website") && !(btn.url?.trim() || btn.website_url?.trim())) return true;
       if (btn.type === "phone_call" && !btn.phone_number?.trim()) return true;
       return false;
-    }) ||
-    (formData.marketing_type === "carousel_media" && mediaCards?.some((card: any) =>
-      card.buttonValues?.some((val: any) => {
-        const tmpl = mediaButtonTemplates?.find((t: any) => t.id === val.templateId);
-        if (!val.text || !val.text.trim()) return true;
-        if (tmpl?.type === "url" && (!val.url || !val.url.trim())) return true;
-        return false;
-      })
-    ))
+    })
   );
+
+  // Publishing sends the carousel to Meta, so it has to be complete; a draft can be saved
+  // half-built. The publish button stays clickable — onSubmit reveals the inline errors
+  // instead of leaving the user with a dead button and no explanation.
+  const carouselIssueCount = isCarouselMedia ? carouselErrors.count : 0;
 
   const previewProps = {
     templateType: isAuth ? ("none" as const) : formData.template_type,
@@ -70,7 +70,7 @@ const TemplateForm = ({ wabaId, templateId, adminTemplateId }: TemplateFormProps
     marketingType: isAuth ? ("authentication" as any) : formData.marketing_type,
     offerText: formData.offer_text,
     productCards,
-    mediaCards,
+    mediaCards: isCarouselMedia ? mediaCards.map((card) => ({ ...card, media_format: carouselMediaType })) : mediaCards,
     mediaButtonTemplates,
     authData: isAuth ? authData : undefined,
     platform,
@@ -131,13 +131,13 @@ const TemplateForm = ({ wabaId, templateId, adminTemplateId }: TemplateFormProps
               <div className="space-y-10">
                 {!hideHeaderFooter && <HeaderSection templateType={formData.template_type} setTemplateType={(val) => setFormData((p: any) => ({ ...p, template_type: val, header_url: "" }))} headerText={formData.header_text} setHeaderText={(val) => setFormData((p: any) => ({ ...p, header_text: val }))} templateTypes={TEMPLATE_TYPES} setHeaderFile={setHeaderFile} headerFile={headerFile} mediaUrl={formData.header_url} />}
 
-                <BodySection messageBody={formData.message_body} handleBodyChange={handleBodyChange} addVariable={addVariable} setEditor={setEditor} variables_example={formData.variables_example} updateVariable={updateVariable} />
+                <BodySection messageBody={formData.message_body} handleBodyChange={handleBodyChange} addVariable={addVariable} setEditor={setEditor} variables_example={formData.variables_example} updateVariable={updateVariable} maxLength={isCarouselMedia ? CAROUSEL_LIMITS.bubbleBodyChars : undefined} />
 
                 {!hideHeaderFooter && <FooterSection footerText={formData.footer_text} setFooterText={(val) => setFormData((p: any) => ({ ...p, footer_text: val }))} />}
 
                 {formData.marketing_type === "carousel_product" && <CarouselProductSection cards={productCards} onAddCard={addProductCard} onRemoveCard={removeProductCard} onUpdateCard={updateProductCard} />}
 
-                {formData.marketing_type === "carousel_media" && <CarouselMediaSection buttonTemplates={mediaButtonTemplates} cards={mediaCards} onAddButtonTemplate={addMediaButtonTemplate} onRemoveButtonTemplate={removeMediaButtonTemplate} onAddCard={addMediaCard} onRemoveCard={removeMediaCard} onUpdateCard={updateMediaCard} onUpdateCardButtonValue={updateMediaCardButtonValue} />}
+                {isCarouselMedia && <CarouselMediaSection buttonTemplates={mediaButtonTemplates} cards={mediaCards} mediaType={carouselMediaType} setMediaType={setCarouselMediaType} errors={carouselErrors} showErrors={showCarouselErrors} onAddButtonTemplate={addMediaButtonTemplate} onRemoveButtonTemplate={removeMediaButtonTemplate} onMoveButtonTemplate={moveMediaButtonTemplate} onAddCard={addMediaCard} onRemoveCard={removeMediaCard} onDuplicateCard={duplicateMediaCard} onMoveCard={moveMediaCard} onUpdateCard={updateMediaCard} onUpdateCardBody={updateMediaCardBody} onUpdateCardVariable={updateMediaCardVariable} onAddCardVariable={addMediaCardVariable} onUpdateCardButtonValue={updateMediaCardButtonValue} />}
 
                 {isCallPermission && (
                   <div className="bg-white dark:bg-(--card-color) p-6 rounded-lg border border-slate-200 dark:border-(--card-border-color) shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
@@ -160,6 +160,11 @@ const TemplateForm = ({ wabaId, templateId, adminTemplateId }: TemplateFormProps
             )}
 
             <div className="flex flex-wrap items-center justify-end gap-4 pt-6 border-t border-slate-200 dark:border-(--card-border-color)">
+              {showCarouselErrors && carouselIssueCount > 0 && (
+                <p className="mr-auto text-xs font-bold text-rose-500">
+                  {carouselIssueCount} carousel {carouselIssueCount === 1 ? "field needs" : "fields need"} attention — you can still save as draft.
+                </p>
+              )}
               <Button variant="ghost" onClick={() => router.back()} className="px-8 h-12 rounded-lg font-bold text-slate-500 transition-all dark:hover:bg-(--table-hover) dark:bg-(--card-color) bg-gray-100 dark:text-amber-50 dark:hover:text-amber-50 hover:bg-slate-100">
                 Discard Changes
               </Button>

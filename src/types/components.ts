@@ -233,8 +233,11 @@ export interface TemplateCarouselCard {
   components: {
     type: string;
     format?: string;
+    text?: string;
     buttons?: { type: string; text: string; example?: string[] }[];
     example?: { header_handle?: string[] };
+    /** Card media stored by Wapzio when the template was built. */
+    media_url?: string;
   }[];
 }
 

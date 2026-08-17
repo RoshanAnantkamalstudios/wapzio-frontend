@@ -5,19 +5,83 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useMemo } from "react";
 import { toast } from "sonner";
 import TurndownService from "turndown";
-import { AuthFormData, ButtonTemplate, CardButtonValue, MarketingType, MediaCard, ProductCard, UseTemplateFormProps } from "@/src/types/components/template";
+import { AuthFormData, ButtonTemplate, CarouselButtonType, CarouselMediaType, CardButtonValue, MarketingType, MediaCard, ProductCard, UseTemplateFormProps } from "@/src/types/components/template";
 import { ROUTES } from "@/src/constants";
+import { CAROUSEL_LIMITS, extractCardVariables, validateCarouselMedia } from "../carouselMedia";
 
 export const makeId = () => Math.random().toString(36).substr(2, 9);
 
 export const defaultProductCard = (): ProductCard => ({ id: makeId(), button_text: "View" });
 
+const defaultButtonValue = (tmpl: ButtonTemplate): CardButtonValue => ({
+  templateId: tmpl.id,
+  text: "",
+  url: tmpl.type === "url" ? "" : undefined,
+  phone_number: tmpl.type === "phone_number" ? "" : undefined,
+});
+
 export const defaultMediaCard = (buttonTemplates: ButtonTemplate[]): MediaCard => ({
   id: makeId(),
   body_text: "",
   file: null,
-  buttonValues: buttonTemplates.map((t) => ({ templateId: t.id, text: "", url: t.type === "url" ? "" : undefined })),
+  media_url: "",
+  media_handle: "",
+  variables: [],
+  buttonValues: buttonTemplates.map(defaultButtonValue),
 });
+
+const normalizeCarouselButtonType = (type: string): CarouselButtonType => {
+  const t = (type || "").toLowerCase();
+  if (t === "url" || t === "website") return "url";
+  if (t === "phone_number" || t === "phone_call") return "phone_number";
+  return "quick_reply";
+};
+
+/**
+ * Rebuilds the editor state from a stored template. Card media lives on the header
+ * component (media_url for the preview, header_handle so an edit that doesn't touch
+ * the image keeps the one Meta already approved).
+ */
+const mapCarouselMediaCards = (template: any): { buttons: ButtonTemplate[]; cards: MediaCard[]; mediaType: CarouselMediaType } => {
+  const storedCards = Array.isArray(template.carousel_cards) ? template.carousel_cards : [];
+  const findComp = (card: any, type: string) => (card?.components || []).find((c: any) => (c.type || "").toLowerCase() === type);
+
+  const firstHeader = findComp(storedCards[0], "header");
+  const mediaType: CarouselMediaType = (firstHeader?.format || "").toLowerCase() === "video" ? "video" : "image";
+
+  const buttons: ButtonTemplate[] = ((findComp(storedCards[0], "buttons")?.buttons) || []).map((btn: any) => ({
+    id: makeId(),
+    type: normalizeCarouselButtonType(btn.type),
+  }));
+
+  const cards: MediaCard[] = storedCards.map((card: any) => {
+    const bodyComp = findComp(card, "body");
+    const headerComp = findComp(card, "header");
+    const cardButtons = findComp(card, "buttons")?.buttons || [];
+    const storedExamples: string[] = bodyComp?.example?.body_text?.[0] || [];
+
+    return {
+      id: makeId(),
+      body_text: bodyComp?.text || "",
+      file: null,
+      media_url: headerComp?.media_url || "",
+      media_handle: headerComp?.example?.header_handle?.[0] || "",
+      variables: extractCardVariables(bodyComp?.text || "").map((key, idx) => ({ key, example: storedExamples[idx] || "" })),
+      buttonValues: buttons.map((tmpl, idx) => {
+        const btnVal = cardButtons[idx] || {};
+        return {
+          templateId: tmpl.id,
+          text: btnVal.text || "",
+          url: tmpl.type === "url" ? btnVal.url || "" : undefined,
+          url_example: tmpl.type === "url" ? (Array.isArray(btnVal.example) ? btnVal.example[0] : "") || "" : undefined,
+          phone_number: tmpl.type === "phone_number" ? btnVal.phone_number || "" : undefined,
+        };
+      }),
+    };
+  });
+
+  return { buttons, cards, mediaType };
+};
 
 export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemplateFormProps) => {
   const router = useRouter();
@@ -54,8 +118,12 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
 
   // Carousel card states
   const [productCards, setProductCards] = useState<ProductCard[]>([defaultProductCard(), defaultProductCard()]);
-  const [mediaButtonTemplates, setMediaButtonTemplates] = useState<ButtonTemplate[]>([]);
-  const [mediaCards, setMediaCards] = useState<MediaCard[]>([defaultMediaCard([]), defaultMediaCard([])]);
+  const defaultMediaButton: ButtonTemplate = useMemo(() => ({ id: makeId(), type: "url" }), []);
+  const [mediaButtonTemplates, setMediaButtonTemplates] = useState<ButtonTemplate[]>([defaultMediaButton]);
+  const [mediaCards, setMediaCards] = useState<MediaCard[]>([defaultMediaCard([defaultMediaButton]), defaultMediaCard([defaultMediaButton])]);
+  const [carouselMediaType, setCarouselMediaType] = useState<CarouselMediaType>("image");
+  // Errors stay hidden until the first save attempt so a fresh form isn't red all over.
+  const [showCarouselErrors, setShowCarouselErrors] = useState(false);
 
   // Authentication form state
   const [authData, setAuthData] = useState<AuthFormData>({
@@ -147,37 +215,11 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
         );
       }
 
-      if (mapped.marketing_type === "carousel_media" && template.carousel_cards) {
-        // Extract button templates from the first card
-        const firstCard = template.carousel_cards[0];
-        const buttonsComp = firstCard.components?.find((comp: any) => comp.type === "buttons");
-        const buttons = (buttonsComp?.buttons || []).map((btn: any) => ({
-          id: makeId(),
-          type: btn.type === "url" ? "url" : "quick_reply",
-        }));
-
+      if (mapped.marketing_type === "carousel_media" && template.carousel_cards?.length) {
+        const { buttons, cards, mediaType } = mapCarouselMediaCards(template);
         setMediaButtonTemplates(buttons);
-
-        setMediaCards(
-          template.carousel_cards.map((c: any) => {
-            const bodyComp = c.components?.find((comp: any) => comp.type === "body");
-            const cardButtonsComp = c.components?.find((comp: any) => comp.type === "buttons");
-
-            return {
-              id: makeId(),
-              body_text: bodyComp?.text || "",
-              file: null,
-              buttonValues: buttons.map((tmpl: any, idx: number) => {
-                const btnVal = cardButtonsComp?.buttons?.[idx];
-                return {
-                  templateId: tmpl.id,
-                  text: btnVal?.text || "",
-                  url: tmpl.type === "url" ? btnVal?.url || "" : undefined,
-                };
-              }),
-            };
-          })
-        );
+        if (cards.length) setMediaCards(cards);
+        setCarouselMediaType(mediaType);
       }
 
       // Populate auth data if editing an AUTHENTICATION template
@@ -227,36 +269,11 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
         if (cards.length > 0) setProductCards(cards);
       }
 
-      if (mappedFormData.marketing_type === "carousel_media" && template.carousel_cards) {
-        // Extract button templates from the first card's components
-        const firstCard = template.carousel_cards[0];
-        const buttonsComp = firstCard.components?.find((comp: any) => comp.type === "buttons");
-        const buttons = (buttonsComp?.buttons || []).map((btn: any) => ({
-          id: makeId(),
-          type: btn.type === "url" ? "url" : "quick_reply",
-        }));
-
+      if (mappedFormData.marketing_type === "carousel_media" && template.carousel_cards?.length) {
+        const { buttons, cards, mediaType } = mapCarouselMediaCards(template);
         setMediaButtonTemplates(buttons);
-
-        const cards = template.carousel_cards.map((c: any) => {
-          const bodyComp = c.components?.find((comp: any) => comp.type === "body");
-          const cardButtonsComp = c.components?.find((comp: any) => comp.type === "buttons");
-
-          return {
-            id: makeId(),
-            body_text: bodyComp?.text || "",
-            file: null,
-            buttonValues: buttons.map((tmpl: any, idx: number) => {
-              const btnVal = cardButtonsComp?.buttons?.[idx];
-              return {
-                templateId: tmpl.id,
-                text: btnVal?.text || "",
-                url: tmpl.type === "url" ? btnVal?.url || "" : undefined,
-              };
-            }),
-          };
-        });
         if (cards.length > 0) setMediaCards(cards);
+        setCarouselMediaType(mediaType);
       }
 
       if (template.category === "AUTHENTICATION") {
@@ -379,19 +396,78 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
   const updateProductCard = (id: string, updates: Partial<ProductCard>) => setProductCards((p) => p.map((c) => (c.id === id ? { ...c, ...updates } : c)));
 
   // Media card / button template
-  const addMediaCard = () => setMediaCards((p) => [...p, defaultMediaCard(mediaButtonTemplates)]);
-  const removeMediaCard = (id: string) => setMediaCards((p) => p.filter((c) => c.id !== id));
+  const addMediaCard = () => {
+    if (mediaCards.length >= CAROUSEL_LIMITS.maxCards) return toast.error(`A carousel can hold at most ${CAROUSEL_LIMITS.maxCards} cards.`);
+    setMediaCards((p) => [...p, defaultMediaCard(mediaButtonTemplates)]);
+  };
+
+  const removeMediaCard = (id: string) => {
+    if (mediaCards.length <= CAROUSEL_LIMITS.minCards) return toast.error(`A carousel needs at least ${CAROUSEL_LIMITS.minCards} cards.`);
+    setMediaCards((p) => p.filter((c) => c.id !== id));
+  };
+
   const updateMediaCard = (id: string, updates: Partial<MediaCard>) => setMediaCards((p) => p.map((c) => (c.id === id ? { ...c, ...updates } : c)));
 
-  const addMediaButtonTemplate = (type: "url" | "quick_reply") => {
+  /** Body edits re-sync the card's variable list so every {{n}} keeps an example slot. */
+  const updateMediaCardBody = (id: string, text: string) => {
+    setMediaCards((p) =>
+      p.map((c) => {
+        if (c.id !== id) return c;
+        const keys = extractCardVariables(text);
+        return { ...c, body_text: text, variables: keys.map((key) => (c.variables || []).find((v) => v.key === key) || { key, example: "" }) };
+      })
+    );
+  };
+
+  const updateMediaCardVariable = (cardId: string, key: string, example: string) => {
+    setMediaCards((p) => p.map((c) => (c.id === cardId ? { ...c, variables: (c.variables || []).map((v) => (v.key === key ? { ...v, example } : v)) } : c)));
+  };
+
+  const addMediaCardVariable = (cardId: string) => {
+    const card = mediaCards.find((c) => c.id === cardId);
+    if (!card) return;
+    const nextKey = String(extractCardVariables(card.body_text).length + 1);
+    const nextBody = `${card.body_text || ""}{{${nextKey}}}`;
+    if (nextBody.length > CAROUSEL_LIMITS.cardBodyChars) return toast.error(`Card body must stay within ${CAROUSEL_LIMITS.cardBodyChars} characters.`);
+    updateMediaCardBody(cardId, nextBody);
+  };
+
+  const duplicateMediaCard = (id: string) => {
+    if (mediaCards.length >= CAROUSEL_LIMITS.maxCards) return toast.error(`A carousel can hold at most ${CAROUSEL_LIMITS.maxCards} cards.`);
+    setMediaCards((p) => {
+      const idx = p.findIndex((c) => c.id === id);
+      if (idx === -1) return p;
+      const source = p[idx];
+      // The media handle is tied to the original card at Meta — a copy re-uploads its own.
+      const copy: MediaCard = {
+        ...source,
+        id: makeId(),
+        media_handle: "",
+        variables: (source.variables || []).map((v) => ({ ...v })),
+        buttonValues: source.buttonValues.map((v) => ({ ...v })),
+      };
+      return [...p.slice(0, idx + 1), copy, ...p.slice(idx + 1)];
+    });
+  };
+
+  const moveInList = <T,>(list: T[], index: number, direction: "up" | "down") => {
+    const target = direction === "up" ? index - 1 : index + 1;
+    if (index === -1 || target < 0 || target >= list.length) return list;
+    const next = [...list];
+    [next[index], next[target]] = [next[target], next[index]];
+    return next;
+  };
+
+  const moveMediaCard = (id: string, direction: "up" | "down") => setMediaCards((p) => moveInList(p, p.findIndex((c) => c.id === id), direction));
+
+  const moveMediaButtonTemplate = (id: string, direction: "up" | "down") => setMediaButtonTemplates((p) => moveInList(p, p.findIndex((t) => t.id === id), direction));
+
+  const addMediaButtonTemplate = (type: CarouselButtonType) => {
+    if (mediaButtonTemplates.length >= CAROUSEL_LIMITS.maxButtons) return toast.error(`Meta allows a maximum of ${CAROUSEL_LIMITS.maxButtons} buttons per carousel card.`);
+    if (type === "phone_number" && mediaButtonTemplates.some((t) => t.type === "phone_number")) return toast.error("Only one phone number button is allowed per card.");
     const newTmpl: ButtonTemplate = { id: makeId(), type };
     setMediaButtonTemplates((p) => [...p, newTmpl]);
-    setMediaCards((p) =>
-      p.map((c) => ({
-        ...c,
-        buttonValues: [...c.buttonValues, { templateId: newTmpl.id, text: "", url: type === "url" ? "" : undefined }],
-      }))
-    );
+    setMediaCards((p) => p.map((c) => ({ ...c, buttonValues: [...c.buttonValues, defaultButtonValue(newTmpl)] })));
   };
 
   const removeMediaButtonTemplate = (tmplId: string) => {
@@ -402,6 +478,11 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
   const updateMediaCardButtonValue = (cardId: string, tmplId: string, updates: Partial<CardButtonValue>) => {
     setMediaCards((p) => p.map((c) => (c.id === cardId ? { ...c, buttonValues: c.buttonValues.map((v) => (v.templateId === tmplId ? { ...v, ...updates } : v)) } : c)));
   };
+
+  const carouselErrors = useMemo(
+    () => validateCarouselMedia(mediaCards, mediaButtonTemplates, carouselMediaType),
+    [mediaCards, mediaButtonTemplates, carouselMediaType]
+  );
 
   // AI success handler
   const handleAISuccess = (aiData: any) => {
@@ -429,7 +510,25 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
     if (formData.category === "AUTHENTICATION" && !authData.message_body) return toast.error("Message body is required");
     if (isLimitedTimeOffer && !formData.offer_text) return toast.error("Offer text is required");
     if (formData.marketing_type === "carousel_product" && productCards.length < 2) return toast.error("At least 2 product cards required");
-    if (formData.marketing_type === "carousel_media" && mediaCards.length < 2) return toast.error("At least 2 media cards required");
+
+    if (formData.marketing_type === "carousel_media") {
+      if (mediaCards.length < CAROUSEL_LIMITS.minCards || mediaCards.length > CAROUSEL_LIMITS.maxCards) {
+        setShowCarouselErrors(true);
+        return toast.error(`A carousel needs between ${CAROUSEL_LIMITS.minCards} and ${CAROUSEL_LIMITS.maxCards} cards`);
+      }
+      // Drafts are allowed to be incomplete; Meta only sees the template on publish.
+      if (!isDraft) {
+        const plainBody = (formData.message_body || "").replace(/<[^>]*>/g, "").trim();
+        if (plainBody.length > CAROUSEL_LIMITS.bubbleBodyChars) {
+          return toast.error(`Message body must stay within ${CAROUSEL_LIMITS.bubbleBodyChars} characters for carousel templates`);
+        }
+        if (carouselErrors.count > 0) {
+          setShowCarouselErrors(true);
+          return toast.error(carouselErrors.general[0] || `Fix ${carouselErrors.count} carousel ${carouselErrors.count === 1 ? "issue" : "issues"} before publishing`);
+        }
+      }
+      setShowCarouselErrors(false);
+    }
 
     const messageBody = turndownService.turndown(formData.message_body);
 
@@ -527,7 +626,7 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
         category: "MARKETING",
         template_type: "carousel_product",
         message_body: messageBody,
-        variable_examples: formData.variables_example?.[0] || undefined,
+        variable_examples: formData.variables_example?.length ? formData.variables_example : undefined,
         carousel_cards: productCards.map((card) => ({
           components: [
             { type: "header", format: "product" },
@@ -560,26 +659,56 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
       payload.append("message_body", messageBody);
       payload.append("save_as_draft", String(isDraft));
       payload.append("should_update_on_meta", String(!isDraft));
-      if (formData.variables_example?.[0]) payload.append("variable_examples", JSON.stringify(formData.variables_example[0]));
+      if (formData.variables_example?.length) payload.append("variable_examples", JSON.stringify(formData.variables_example));
 
-      const cardsPayload = mediaCards.map((card) => ({
-        components: [
-          { type: "header", format: "image" },
-          ...(card.body_text ? [{ type: "body", text: card.body_text }] : []),
-          {
-            type: "buttons",
-            buttons: mediaButtonTemplates.map((tmpl) => {
-              const val = card.buttonValues.find((v) => v.templateId === tmpl.id);
-              if (tmpl.type === "url") return { type: "url", text: val?.text || "", url: val?.url || "" };
-              return { type: "quick_reply", text: val?.text || "" };
-            }),
-          },
-        ],
-      }));
-      payload.append("carousel_cards", JSON.stringify(cardsPayload));
-      mediaCards.forEach((card) => {
-        if (card.file) payload.append("card_media", card.file);
+      const cardsPayload = mediaCards.map((card) => {
+        const header: any = { type: "header", format: carouselMediaType };
+        // No new upload for this card: carry the stored media so an edit doesn't blank it.
+        // Nothing at all means the tenant removed it on purpose — say so, or the server
+        // would helpfully put the old media back.
+        if (!card.file) {
+          if (card.media_handle) header.example = { header_handle: [card.media_handle] };
+          if (card.media_url) header.media_url = card.media_url;
+          if (!card.media_handle && !card.media_url) header.media_cleared = true;
+        }
+
+        const variables = (card.variables || []).filter((v) => extractCardVariables(card.body_text).includes(v.key));
+        const body: any = { type: "body", text: card.body_text || "" };
+        if (variables.length) body.example = { body_text: [variables.map((v) => v.example || "example")] };
+
+        return {
+          components: [
+            header,
+            ...(card.body_text ? [body] : []),
+            {
+              type: "buttons",
+              buttons: mediaButtonTemplates.map((tmpl) => {
+                const val = card.buttonValues.find((v) => v.templateId === tmpl.id);
+                if (tmpl.type === "url") {
+                  const url = (val?.url || "").trim();
+                  const btn: any = { type: "url", text: val?.text || "", url };
+                  if (url.includes("{{") && val?.url_example) btn.example = [val.url_example];
+                  return btn;
+                }
+                if (tmpl.type === "phone_number") return { type: "phone_number", text: val?.text || "", phone_number: (val?.phone_number || "").trim() };
+                return { type: "quick_reply", text: val?.text || "" };
+              }),
+            },
+          ],
+        };
       });
+      payload.append("carousel_cards", JSON.stringify(cardsPayload));
+
+      // Files are only appended for cards the user touched, so the card each file belongs
+      // to travels with it — positional matching would attach card 3's image to card 1.
+      const cardMediaIndexes: number[] = [];
+      mediaCards.forEach((card, idx) => {
+        if (card.file) {
+          payload.append("card_media", card.file);
+          cardMediaIndexes.push(idx);
+        }
+      });
+      payload.append("card_media_indexes", JSON.stringify(cardMediaIndexes));
       try {
         if (templateId) await updateTemplate({ id: templateId, data: payload }).unwrap();
         else await createTemplate(payload).unwrap();
@@ -691,9 +820,19 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
     addMediaCard,
     removeMediaCard,
     updateMediaCard,
+    updateMediaCardBody,
+    updateMediaCardVariable,
+    addMediaCardVariable,
+    duplicateMediaCard,
+    moveMediaCard,
+    moveMediaButtonTemplate,
     addMediaButtonTemplate,
     removeMediaButtonTemplate,
     updateMediaCardButtonValue,
+    carouselMediaType,
+    setCarouselMediaType,
+    carouselErrors,
+    showCarouselErrors,
     handleAISuccess,
     onSubmit,
     setEditor,

@@ -8,7 +8,7 @@ import { Plus } from "lucide-react";
 import CharacterCountWrapper from "@/src/shared/CharacterCountWrapper";
 import { Button } from "@/src/elements/ui/button";
 
-export const BodySection = ({ messageBody, handleBodyChange, addVariable, setEditor, variables_example, updateVariable }: BodySectionProps) => {
+export const BodySection = ({ messageBody, handleBodyChange, addVariable, setEditor, variables_example, updateVariable, maxLength = 1600 }: BodySectionProps) => {
   return (
     <div className="bg-white dark:bg-(--card-color) sm:p-6 p-4 rounded-lg border border-slate-200 dark:border-(--card-border-color) shadow-sm space-y-8">
       <div className="flex flex-col gap-2 mb-3">
@@ -18,7 +18,7 @@ export const BodySection = ({ messageBody, handleBodyChange, addVariable, setEdi
       </div>
 
       <div className="space-y-4">
-        <CharacterCountWrapper current={messageBody?.replace(/<[^>]*>/g, "")?.length || 0} max={1600}>
+        <CharacterCountWrapper current={messageBody?.replace(/<[^>]*>/g, "")?.length || 0} max={maxLength}>
           <div className="relative group rounded-lg overflow-hidden border-2 border-slate-100 dark:border-(--card-border-color) focus-within:border-emerald-500/30 transition-all shadow-sm">
             <CkEditor value={messageBody} onChange={handleBodyChange} onReady={setEditor} placeholder="Type your message here..." minHeight="200px" />
             <div className="p-3 bg-slate-50/50 dark:bg-(--table-hover) border-t border-slate-100 dark:border-(--card-border-color) flex flex-wrap gap-3 sm:gap-0 items-center justify-between">
