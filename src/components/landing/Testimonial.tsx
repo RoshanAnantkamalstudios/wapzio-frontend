@@ -5,118 +5,38 @@ import React from "react";
 import Images from "../../shared/Image";
 import { TestimonialProps } from "../../types/landingPage";
 
-const GoogleIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
-    <path d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z" fill="#4285F4"/>
-    <path d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.27v3.13C3.25 21.3 7.31 24 12 24z" fill="#34A853"/>
-    <path d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.6H1.27C.46 8.23 0 10.06 0 12s.46 3.77 1.27 5.4l4.01-3.13z" fill="#FBBC05"/>
-    <path d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.7 1.27 6.6l4.01 3.13c.95-2.83 3.6-4.98 6.72-4.98z" fill="#EA4335"/>
-  </svg>
-);
+/**
+ * Every testimonial rendered here comes from Testimonial Management in the admin
+ * panel, via landing_page.testimonials_section.testimonials.
+ *
+ * There is deliberately no fallback array. This section previously shipped twelve
+ * hardcoded testimonials written for an apartment/society management product
+ * ("gate pass management", "society's finances", roles like Society Secretary),
+ * illustrated with Unsplash stock portraits attributed to named individuals and
+ * badged as Google Reviews. None of it was real, none of it was about Wapzio, and
+ * it rendered on the homepage whether or not the CMS had any content. If there
+ * are no testimonials to show, the section renders nothing.
+ */
+interface TestimonialItem {
+  name: string;
+  role: string;
+  rating: number;
+  avatar: string;
+  comment: string;
+}
 
-const defaultIndianTestimonialsRow1 = [
-  {
-    name: "Priya Patel",
-    role: "Resident",
-    rating: 5,
-    avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80",
-    comment: "I love how user-friendly this app is! Managing visitors from my phone is so smooth and I feel much more secure."
-  },
-  {
-    name: "Amit Kumar",
-    role: "Security Head",
-    rating: 5,
-    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
-    comment: "The gate pass management feature is brilliant. It makes our job at the main gate 10x faster and eliminates paperwork entirely."
-  },
-  {
-    name: "Sneha Desai",
-    role: "Treasurer",
-    rating: 5,
-    avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80",
-    comment: "Real-time accounting has brought so much transparency to our society's finances. Highly recommend this platform to all!"
-  },
-  {
-    name: "Vikram Singh",
-    role: "Resident",
-    rating: 5,
-    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
-    comment: "Raising complaints is finally simple. The committee actually responds now because everything is tracked digitally."
-  },
-  {
-    name: "Rahul Sharma",
-    role: "Society Secretary",
-    rating: 5,
-    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80",
-    comment: "This app has been a lifesaver! Managing maintenance bills and visitor logs used to take hours, but now it's completely automated."
-  },
-  {
-    name: "Pooja Sharma",
-    role: "Resident",
-    rating: 5,
-    avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80",
-    comment: "I love how easy it is to receive notices. Approving visitors is super fast and convenient!"
-  }
-];
-
-const defaultIndianTestimonialsRow2 = [
-  {
-    name: "Anjali Mehta",
-    role: "Homeowner",
-    rating: 5,
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
-    comment: "Paying maintenance bills used to be a hassle. Now it takes 2 minutes. The UI is very clean and easy to use."
-  },
-  {
-    name: "Neha Gupta",
-    role: "Committee Member",
-    rating: 5,
-    avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150&auto=format&fit=crop&q=80",
-    comment: "We tried other apps before, but this one is by far the best. Intuitive, fast, and covers every single society need."
-  },
-  {
-    name: "Arjun Verma",
-    role: "Resident",
-    rating: 5,
-    avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80",
-    comment: "It's made scheduling amenities and checking notices a breeze. Absolutely love it. Best app for societies."
-  },
-  {
-    name: "Kavita Rao",
-    role: "Society Chairman",
-    rating: 5,
-    avatar: "https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=150&auto=format&fit=crop&q=80",
-    comment: "Simple yet so powerful! I love how I can easily oversee the entire society operations at a glance from anywhere."
-  },
-  {
-    name: "Suresh Raina",
-    role: "Estate Manager",
-    rating: 5,
-    avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80",
-    comment: "Efficient and reliable. The automation features have cut our manual work by 70%. Best investment for our complex."
-  },
-  {
-    name: "Rohan Sharma",
-    role: "Homeowner",
-    rating: 5,
-    avatar: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150&auto=format&fit=crop&q=80",
-    comment: "Paying maintenance bills is hassle-free. Now it's 100% clean and fast. Very happy with the service."
-  }
-];
-
-const TestimonialCard = ({ item }: { item: typeof defaultIndianTestimonialsRow1[0] }) => (
+const TestimonialCard = ({ item }: { item: TestimonialItem }) => (
   <div className="w-[340px] sm:w-[380px] shrink-0 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all duration-300 flex flex-col justify-between select-none mx-3">
     <div>
-      {/* Top Bar: Stars + Google Badge */}
+      {/* Stars only. The "Google Review" badge that sat here was a hardcoded
+          string with a Google logo — nothing in this codebase reads the Google
+          Business Profile API, so it attributed every quote to a review platform
+          it never came from. */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-1 text-amber-400">
           {[...Array(item.rating || 5)].map((_, i) => (
             <Star key={i} size={16} className="fill-amber-400 text-amber-400" />
           ))}
-        </div>
-        <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-600">
-          <GoogleIcon />
-          <span>Google Review</span>
         </div>
       </div>
 
@@ -128,14 +48,25 @@ const TestimonialCard = ({ item }: { item: typeof defaultIndianTestimonialsRow1[
 
     {/* User Profile */}
     <div className="flex items-center gap-3 pt-4 border-t border-slate-100">
-      <Images
-        src={item.avatar}
-        alt={item.name}
-        className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200"
-        width={40}
-        height={40}
-        unoptimized
-      />
+      {item.avatar ? (
+        <Images
+          src={item.avatar}
+          alt={item.name}
+          className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200"
+          width={40}
+          height={40}
+          unoptimized
+        />
+      ) : (
+        // Same 40×40 slot, so the card keeps its shape when a testimonial has no
+        // photo — rather than borrowing a stranger's face from a stock library.
+        <span
+          aria-hidden
+          className="w-10 h-10 rounded-full shrink-0 border border-slate-200 bg-slate-100 flex items-center justify-center text-sm font-bold text-slate-500"
+        >
+          {item.name.trim().charAt(0).toUpperCase()}
+        </span>
+      )}
       <div className="min-w-0">
         <h3 className="font-bold text-slate-900 text-sm leading-tight truncate">{item.name}</h3>
         <p className="text-xs text-slate-500 font-medium truncate">{item.role}</p>
@@ -145,23 +76,43 @@ const TestimonialCard = ({ item }: { item: typeof defaultIndianTestimonialsRow1[
 );
 
 const Testimonial: React.FC<TestimonialProps> = ({ data }) => {
-  // Combine custom seeded data if provided with default Indian testimonials
-  const seededTestimonials = (data?.testimonials || [])
+  const testimonials: TestimonialItem[] = (data?.testimonials || [])
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .map((item: any) => item._id)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .filter((item: any) => !!item && typeof item === "object")
+    // Unlike the plans populate, the landing-page controller puts no `match` on
+    // testimonials, so a testimonial switched off in Testimonial Management still
+    // arrives here if Landing Page Setup references it. `status` is selected, so
+    // honour it on this side.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .filter((item: any) => item.status !== false)
+    // A testimonial with no quote and no name is not a testimonial. The old
+    // defaults here ("Verified Customer", "Excellent product and service!")
+    // invented an endorsement for an empty record.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .filter((item: any) => item.description && item.user_name)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .map((item: any) => ({
-      name: item.user_name || "Verified Customer",
-      role: item.user_post || "Business User",
+      name: item.user_name,
+      role: item.user_post || "",
       rating: Math.round(item.rating || 5),
-      avatar: item.user_image || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
-      comment: item.description || "Excellent product and service!"
+      // No stock-photo fallback: attaching an Unsplash portrait to a named
+      // customer with a job title misrepresents a real person.
+      avatar: item.user_image || "",
+      comment: item.description,
     }));
 
-  const row1Data = seededTestimonials.length > 0
-    ? [...seededTestimonials, ...defaultIndianTestimonialsRow1]
-    : defaultIndianTestimonialsRow1;
+  // Nothing real to show — render nothing rather than filling the space.
+  if (testimonials.length === 0) return null;
 
-  const row2Data = defaultIndianTestimonialsRow2;
+  // Split across the two marquee rows so both stay populated from real content.
+  // With only a handful of testimonials a single row is used, so the second row
+  // is never just a duplicate of the first.
+  const useTwoRows = testimonials.length >= 4;
+  const splitAt = Math.ceil(testimonials.length / 2);
+  const row1Data = useTwoRows ? testimonials.slice(0, splitAt) : testimonials;
+  const row2Data = useTwoRows ? testimonials.slice(splitAt) : [];
 
   // Duplicate arrays for seamless marquee infinite loop
   const marqueeRow1 = [...row1Data, ...row1Data, ...row1Data];
@@ -173,10 +124,15 @@ const Testimonial: React.FC<TestimonialProps> = ({ data }) => {
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[350px] bg-emerald-500/5 blur-[120px] pointer-events-none rounded-full" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 text-center relative z-10">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100/70 border border-emerald-200/60 text-emerald-800 text-xs font-bold mb-4 shadow-2xs">
-          <GoogleIcon />
-          <span>4.9 / 5 Rating on Google Reviews</span>
-        </div>
+        {/* Was a hardcoded "4.9 / 5 Rating on Google Reviews" badge. Nothing
+            computed that score and nothing verified it against Google, so it is
+            replaced by the section's own CMS badge (Landing Page Setup →
+            Testimonials → badge). */}
+        {data?.badge && (
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-100/70 border border-emerald-200/60 text-emerald-800 text-xs font-bold mb-4 shadow-2xs">
+            <span>{data.badge}</span>
+          </div>
+        )}
         <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
           {data?.title || "See what our users say about us"}
         </h2>
@@ -191,14 +147,18 @@ const Testimonial: React.FC<TestimonialProps> = ({ data }) => {
         </div>
       </div>
 
-      {/* Marquee Container Row 2 (Scrolling Right) */}
-      <div className="relative w-full overflow-hidden py-2">
-        <div className="flex animate-marquee-right hover:[animation-play-state:paused] pointer-events-auto">
-          {marqueeRow2.map((item, idx) => (
-            <TestimonialCard key={`row2-${idx}`} item={item} />
-          ))}
+      {/* Marquee Container Row 2 (Scrolling Right) — omitted entirely below four
+          testimonials, so the section does not reserve vertical space for an
+          empty second strip. */}
+      {marqueeRow2.length > 0 && (
+        <div className="relative w-full overflow-hidden py-2">
+          <div className="flex animate-marquee-right hover:[animation-play-state:paused] pointer-events-auto">
+            {marqueeRow2.map((item, idx) => (
+              <TestimonialCard key={`row2-${idx}`} item={item} />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 };
