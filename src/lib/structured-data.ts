@@ -114,7 +114,49 @@ interface PublicPlan {
   name: string;
   price: number;
   currency: string;
+  /** Raw billing_cycle from the plan document: monthly | yearly | lifetime | free Trial. */
+  billingCycle?: string;
+  /** Only meaningful for trial cycles; drives the trial's billingDuration. */
+  trialDays?: number;
 }
+
+/**
+ * UN/CEFACT unit codes, which is what UnitPriceSpecification.unitCode expects.
+ * A recurring price stated without its period is ambiguous: "18000 INR" alongside
+ * a page that reads "₹18,000 / Year" is a mismatch Google can flag, so every
+ * recurring offer carries its period explicitly.
+ */
+const BILLING_UNIT_CODE: Record<string, string> = {
+  monthly: "MON",
+  month: "MON",
+  quarterly: "MON",
+  yearly: "ANN",
+  year: "ANN",
+};
+
+const priceSpecificationFor = (plan: PublicPlan) => {
+  const cycle = (plan.billingCycle || "").toLowerCase().trim();
+  const base = {
+    "@type": "UnitPriceSpecification",
+    price: String(plan.price),
+    priceCurrency: plan.currency,
+  };
+
+  // A trial is priced per its length ("free for 7 days"), not per a recurring period.
+  if ((cycle.includes("trial") || cycle === "free") && plan.trialDays) {
+    return { ...base, unitCode: "DAY", billingDuration: plan.trialDays };
+  }
+
+  const unitCode = BILLING_UNIT_CODE[cycle];
+  if (!unitCode) return null; // lifetime / one-time: a flat price, no period to state.
+
+  return {
+    ...base,
+    unitCode,
+    billingDuration: cycle === "quarterly" ? 3 : 1,
+    billingIncrement: 1,
+  };
+};
 
 /**
  * SoftwareApplication rather than Product: the landing page positions Wapzio as a
@@ -132,12 +174,17 @@ export const softwareApplicationSchema = ({
 }) => {
   const offers = plans
     .filter((plan) => plan.name && Number.isFinite(plan.price) && plan.currency)
-    .map((plan) => ({
-      "@type": "Offer",
-      name: plan.name,
-      price: String(plan.price),
-      priceCurrency: plan.currency,
-    }));
+    .map((plan) => {
+      const priceSpecification = priceSpecificationFor(plan);
+      return {
+        "@type": "Offer",
+        name: plan.name,
+        price: String(plan.price),
+        priceCurrency: plan.currency,
+        category: "subscription",
+        ...(priceSpecification ? { priceSpecification } : {}),
+      };
+    });
 
   return {
     "@context": "https://schema.org",

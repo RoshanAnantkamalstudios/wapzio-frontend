@@ -80,7 +80,13 @@ export async function getLandingPage(): Promise<any | null> {
 
 export interface PublicPricing {
   description: string;
-  plans: { name: string; price: number; currency: string }[];
+  plans: {
+    name: string;
+    price: number;
+    currency: string;
+    billingCycle: string;
+    trialDays: number;
+  }[];
 }
 
 /**
@@ -117,6 +123,10 @@ export async function getPublicPricing(): Promise<PublicPricing> {
           name: plan.name,
           price: plan.price,
           currency: plan.currency?.code || "",
+          // Carried through so the Offer can state its billing period. Without
+          // it the markup says "18000 INR" while the card says "/ Year".
+          billingCycle: plan.billing_cycle || "",
+          trialDays: typeof plan.trial_days === "number" ? plan.trial_days : 0,
         })),
     };
   } catch (error) {
