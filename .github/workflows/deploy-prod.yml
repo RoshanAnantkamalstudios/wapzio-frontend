@@ -16,6 +16,10 @@ jobs:
     # NEXT_PUBLIC_* below resolve to that environment's Variables, so the build
     # is baked against api.wapzio.com and not the test API.
     environment: production
+    env:
+      # Single source of truth: the first rsync attempt and its retry both read
+      # this, so the exclude list can never drift between the two.
+      RSYNC_SWITCHES: -avzr --delete --exclude=node_modules --exclude=.env --exclude=.env.local --exclude=.git --exclude=.next-prev --exclude=.user.ini --exclude=.well-known --exclude=.htaccess
     steps:
       - uses: actions/checkout@v4
 
@@ -46,6 +50,37 @@ jobs:
           NEXTAUTH_SECRET: ${{ secrets.NEXTAUTH_SECRET }}
         run: npm run build
 
+      # The box stops accepting SSH for a while after a burst of connections
+      # (aaPanel brute-force protection). The first deploy of a batch gets in and
+      # every one after it dies with "unable to authenticate, attempted methods
+      # [none]" before doing any work. Wait for the door to reopen instead of
+      # failing the run and making someone click "Re-run failed jobs".
+      - name: Wait for SSH to accept connections
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/preflight_key
+          chmod 600 ~/.ssh/preflight_key
+          for attempt in $(seq 1 10); do
+            if ssh -i ~/.ssh/preflight_key -p "$SSH_PORT" \
+                 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+                 -o BatchMode=yes -o ConnectTimeout=20 \
+                 "$SSH_USER@$SSH_HOST" true; then
+              echo "SSH accepted on attempt $attempt"
+              rm -f ~/.ssh/preflight_key
+              exit 0
+            fi
+            echo "SSH refused (attempt $attempt/10) — waiting 30s"
+            sleep 30
+          done
+          rm -f ~/.ssh/preflight_key
+          echo "::error::SSH still refusing connections after 5 minutes"
+          exit 1
+
       # Keep the live build aside so a failed release can be put back instantly.
       - name: Snapshot current build
         uses: appleboy/ssh-action@v1.2.0
@@ -61,11 +96,31 @@ jobs:
             if [ -d .next ]; then cp -a .next .next-prev; fi
 
       - name: Sync files to server
+        id: rsync
+        continue-on-error: true
         uses: burnett01/rsync-deployments@7.0.2
         with:
           # ships the built .next folder; keeps server-side .env, node_modules and
           # the rollback snapshot (.next-prev would otherwise be removed by --delete)
-          switches: -avzr --delete --exclude=node_modules --exclude=.env --exclude=.env.local --exclude=.git --exclude=.next-prev --exclude=.user.ini --exclude=.well-known --exclude=.htaccess
+          switches: ${{ env.RSYNC_SWITCHES }}
+          path: ./
+          remote_path: /www/wwwroot/wapzio.com/
+          remote_host: ${{ secrets.SSH_HOST }}
+          remote_port: ${{ secrets.SSH_PORT }}
+          remote_user: ${{ secrets.SSH_USER }}
+          remote_key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      # The throttle can also land mid-run. rsync repeats itself safely, so one
+      # backed-off retry costs nothing and saves a manual re-run.
+      - name: Wait before rsync retry
+        if: steps.rsync.outcome == 'failure'
+        run: sleep 45
+
+      - name: Sync files to server (retry)
+        if: steps.rsync.outcome == 'failure'
+        uses: burnett01/rsync-deployments@7.0.2
+        with:
+          switches: ${{ env.RSYNC_SWITCHES }}
           path: ./
           remote_path: /www/wwwroot/wapzio.com/
           remote_host: ${{ secrets.SSH_HOST }}
