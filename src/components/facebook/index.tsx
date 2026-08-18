@@ -56,24 +56,58 @@ const FacebookAccountList: React.FC = () => {
 
   type BusinessScope = { business_filter_applied?: boolean; business_name?: string | null; facebook_profile_name?: string | null; total_available?: number };
   const adAccountScope = adsData as (typeof adsData & BusinessScope) | undefined;
-  const isBusinessFiltered = !!adAccountScope?.business_filter_applied;
 
   const pageScope = pagesData as (typeof pagesData & BusinessScope) | undefined;
   const isPagesBusinessFiltered = !!pageScope?.business_filter_applied;
 
-  // Three things the tenant may need told: the list is filtered to their own
-  // business, the filter is off, or — the confusing one — not a single page the
-  // connected profile can see belongs to them, so the list is somebody else's.
-  const pagesScopeNotice = useMemo(() => {
-    if (activeTab !== "pages") return null;
-    const profile = pageScope?.facebook_profile_name || t("the_connected_profile");
-    if (isPagesBusinessFiltered) return t("pages_filtered_by_business", { business: pageScope?.business_name || t("your_business") });
-    if (showAllPages) return t("pages_showing_all", { profile });
-    if (pageScope?.business_name && (pageScope?.data?.length || 0) > 0) {
-      return t("pages_no_business_match", { business: pageScope.business_name, profile });
-    }
-    return null;
-  }, [activeTab, isPagesBusinessFiltered, showAllPages, pageScope, t]);
+  // Four things the tenant may need told: the list is filtered to their own
+  // business, some rows were held back by that filter, the filter is off, or —
+  // the one that used to go unsaid — nothing the connected Facebook profile can
+  // reach belongs to them, so the list is empty on purpose. That last state is
+  // why a client tenant used to be looking at the tech provider's ad accounts:
+  // the filter quietly gave up and showed everything instead of saying this.
+  const buildScopeNotice = useCallback(
+    (scope: BusinessScope | undefined, shown: number, showAll: boolean, keys: { all: string; filtered: string; filteredHidden: string; noMatch: string }) => {
+      const profile = scope?.facebook_profile_name || t("the_connected_profile");
+      const business = scope?.business_name || t("your_business");
+      const total = scope?.total_available || 0;
+
+      if (showAll) return t(keys.all, { profile });
+      if (!scope?.business_filter_applied) return null;
+      // A search that matches nothing is not the same as owning nothing.
+      if (shown === 0 && !debouncedSearch) return t(keys.noMatch, { business, profile, count: total });
+
+      const hidden = debouncedSearch ? 0 : Math.max(0, total - shown);
+      return hidden > 0
+        ? t(keys.filteredHidden, { business, profile, hidden })
+        : t(keys.filtered, { business });
+    },
+    [t, debouncedSearch]
+  );
+
+  const pagesScopeNotice = useMemo(
+    () => activeTab === "pages"
+      ? buildScopeNotice(pageScope, pagesData?.totalCount || 0, showAllPages, {
+        all: "pages_showing_all",
+        filtered: "pages_filtered_by_business",
+        filteredHidden: "pages_filtered_by_business_hidden",
+        noMatch: "pages_no_business_match",
+      })
+      : null,
+    [activeTab, pageScope, pagesData, showAllPages, buildScopeNotice]
+  );
+
+  const adsScopeNotice = useMemo(
+    () => activeTab === "ads"
+      ? buildScopeNotice(adAccountScope, adsData?.totalCount || 0, showAllAccounts, {
+        all: "ads_showing_all_accounts",
+        filtered: "ads_filtered_by_business",
+        filteredHidden: "ads_filtered_by_business_hidden",
+        noMatch: "ads_no_business_match",
+      })
+      : null,
+    [activeTab, adAccountScope, adsData, showAllAccounts, buildScopeNotice]
+  );
 
   const [syncPages, { isLoading: isSyncingPages }] = useSyncFacebookPagesMutation();
   const [syncAds, { isLoading: isSyncingAds }] = useSyncFacebookAdAccountsMutation();
@@ -227,9 +261,9 @@ const FacebookAccountList: React.FC = () => {
         {activeTab === "pages" && pagesScopeNotice && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)">
             <span className="text-xs text-slate-500 dark:text-slate-400">{pagesScopeNotice}</span>
-            {/* Only offered when it changes something: with no page of the
-                tenant's own business to fall back to, the list is already
-                everything the profile can see. */}
+            {/* Always offered while a filter decision was made — including the
+                empty-list case, where it is the tenant's only way to see the
+                pages the filter is holding back. */}
             {(isPagesBusinessFiltered || showAllPages) && (
               <Button
                 onClick={() => {
@@ -268,13 +302,9 @@ const FacebookAccountList: React.FC = () => {
           />
         )}
 
-        {activeTab === "ads" && (isBusinessFiltered || showAllAccounts) && (
+        {activeTab === "ads" && adsScopeNotice && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)">
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              {isBusinessFiltered
-                ? t("ads_filtered_by_business", { business: adAccountScope?.business_name || t("your_business") })
-                : t("ads_showing_all_accounts")}
-            </span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{adsScopeNotice}</span>
             <Button
               onClick={() => {
                 setShowAllAccounts((prev) => !prev);
