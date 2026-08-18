@@ -579,9 +579,11 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
         variant="primary"
       />
 
-      {platform === "instagram" && (
+      {/* Mounted only while open so each open starts from clean state and re-checks
+          eligibility, rather than resetting stale state from inside the modal. */}
+      {platform === "instagram" && isCreatePostOpen && (
         <CreateInstagramPostModal
-          open={isCreatePostOpen}
+          open
           onOpenChange={setIsCreatePostOpen}
           workspaceId={workspaceId}
           onPublished={() => loadMedia(selectedPageId)}
