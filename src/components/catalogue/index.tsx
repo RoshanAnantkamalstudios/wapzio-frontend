@@ -11,9 +11,8 @@ import { useAppSelector } from "@/src/redux/hooks";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
 import WabaRequired from "@/src/shared/WabaRequired";
-import ManualCatalogueModal from "./ManualCatalogueModal";
 import { AvailableCatalogue } from "@/src/types/components/catalogue";
-import { CheckCircle2, Link2, Package, PlusCircle, ShoppingBag } from "lucide-react";
+import { CheckCircle2, Link2, Package, ShoppingBag } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,7 +25,6 @@ const CataloguePage = () => {
   const selectedWabaId = selectedWorkspace?.waba_id;
 
   const [linkCatalogId, setLinkCatalogId] = useState<string | null>(null);
-  const [isManualOpen, setIsManualOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [linkCatalog, { isLoading: isLinking }] = useLinkCatalogToWABAMutation();
   const [syncCatalogs, { isLoading: isSyncing }] = useSyncCatalogsMutation();
@@ -116,16 +114,6 @@ const CataloguePage = () => {
         isLoading={isCatalogsLoading || isLinkedLoading || isSyncing}
         rightContent={
           <div className="flex items-center gap-3 flex-wrap ml-auto sm:ml-0 rtl:mr-auto rtl:ml-0">
-            <Can permission="update.ecommerce_catalogs">
-              <Button
-                onClick={() => setIsManualOpen(true)}
-                variant="outline"
-                className="flex items-center gap-2 px-5 h-12 rounded-lg font-bold transition-all active:scale-95"
-              >
-                <PlusCircle size={18} />
-                <span>{t("add_catalogue_manually", "Add Manually")}</span>
-              </Button>
-            </Can>
             <Can permission="update.ecommerce_catalogs">
               <Button onClick={handleManageProducts} disabled={linkedCatalogs.length === 0} className="flex ml-auto rtl:mr-auto rtl:ml-0 sm:ml-0 items-center gap-2 px-5 bg-primary text-white h-12 rounded-lg font-bold transition-all active:scale-95 group">
                 <Package size={18} className="group-hover:scale-110 transition-transform" />
@@ -259,16 +247,6 @@ const CataloguePage = () => {
           )}
         </div>
       )}
-
-      <ManualCatalogueModal
-        isOpen={isManualOpen}
-        onClose={() => setIsManualOpen(false)}
-        wabaId={selectedWabaId}
-        onSaved={() => {
-          refetchCatalogs();
-          refetchLinked();
-        }}
-      />
 
       <ConfirmModal isOpen={!!linkCatalogId} onClose={() => setLinkCatalogId(null)} onConfirm={handleLink} isLoading={isLinking} title={t("link_catalogue_title")} subtitle={t("link_catalogue_desc")} confirmText={t("confirm_link")} variant="primary" />
     </div>
