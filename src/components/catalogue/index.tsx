@@ -6,13 +6,13 @@ import { Badge } from "@/src/elements/ui/badge";
 import { Button } from "@/src/elements/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/src/elements/ui/card";
 import { Skeleton } from "@/src/elements/ui/skeleton";
-import { useGetLinkedCatalogsQuery, useGetWABACatalogsQuery, useLinkCatalogToWABAMutation, useSyncCatalogsMutation } from "@/src/redux/api/catalogueApi";
+import { useDeleteCatalogMutation, useGetLinkedCatalogsQuery, useGetWABACatalogsQuery, useLinkCatalogToWABAMutation, useSyncCatalogsMutation } from "@/src/redux/api/catalogueApi";
 import { useAppSelector } from "@/src/redux/hooks";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
 import WabaRequired from "@/src/shared/WabaRequired";
 import { AvailableCatalogue } from "@/src/types/components/catalogue";
-import { CheckCircle2, Link2, Package, ShoppingBag } from "lucide-react";
+import { CheckCircle2, Link2, Package, ShoppingBag, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -25,9 +25,11 @@ const CataloguePage = () => {
   const selectedWabaId = selectedWorkspace?.waba_id;
 
   const [linkCatalogId, setLinkCatalogId] = useState<string | null>(null);
+  const [removeCatalogId, setRemoveCatalogId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [linkCatalog, { isLoading: isLinking }] = useLinkCatalogToWABAMutation();
   const [syncCatalogs, { isLoading: isSyncing }] = useSyncCatalogsMutation();
+  const [deleteCatalog, { isLoading: isRemoving }] = useDeleteCatalogMutation();
 
   const { data: catalogsResult, isLoading: isCatalogsLoading, refetch: refetchCatalogs, error: catalystsError } = useGetWABACatalogsQuery({ waba_id: selectedWabaId || "" }, { skip: !selectedWabaId });
   const availableCatalogs = useMemo(() => catalogsResult?.data?.data || [], [catalogsResult?.data?.data]);
@@ -71,6 +73,20 @@ const CataloguePage = () => {
     if (linkedCatalogs.length > 0) {
       const catalogDbId = linkedCatalogs[0]?._id;
       router.push(`${ROUTES.CataloguesManage}?catalog_id=${catalogDbId}`);
+    }
+  };
+
+  const handleRemoveCatalog = async () => {
+    if (!removeCatalogId) return;
+    try {
+      const res = await deleteCatalog({ catalog_db_id: removeCatalogId }).unwrap();
+      toast.success(res.message || t("catalogue_removed", "Catalogue removed"));
+      setRemoveCatalogId(null);
+      refetchCatalogs();
+      refetchLinked();
+    } catch (error: unknown) {
+      const fetchError = error as { data?: { error?: string; message?: string } };
+      toast.error(fetchError?.data?.error || fetchError?.data?.message || t("catalogue_remove_failed", "Could not remove the catalogue"));
     }
   };
 
@@ -200,7 +216,17 @@ const CataloguePage = () => {
                   </div>
                 </CardContent>
 
-                <CardFooter className="p-5 pt-0">
+                <CardFooter className="p-5 pt-0 gap-2">
+                  <Can permission="update.ecommerce_catalogs">
+                    <Button
+                      variant="outline"
+                      title={t("remove_catalogue_hint", "Removes it from Wapzio only — Commerce Manager is untouched")}
+                      onClick={() => setRemoveCatalogId(catalog._id)}
+                      className="h-11 w-11 shrink-0 rounded-lg border-slate-200 p-0 text-slate-400 transition-all hover:border-red-200 hover:bg-red-50 hover:text-red-500 active:scale-[0.98] dark:border-none"
+                    >
+                      <Trash2 size={17} />
+                    </Button>
+                  </Can>
                   <Can permission="update.ecommerce_catalogs">
                     <Button variant={isLinked ? "secondary" : "outline"} className={`w-full h-11 gap-2.5 rounded-lg font-semibold transition-all duration-300 ${isLinked ? "bg-slate-100 dark:bg-(--table-hover) dark:text-gray-400 text-slate-400 cursor-default border-none hover:bg-slate-100" : "border-slate-200 dark:border-none hover:bg-primary hover:text-white hover:border-primary active:scale-[0.98]"}`} onClick={() => !isLinked && setLinkCatalogId(catalog._id)} disabled={isLinked}>
                       {isLinked ? (
@@ -247,6 +273,17 @@ const CataloguePage = () => {
           )}
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={!!removeCatalogId}
+        onClose={() => setRemoveCatalogId(null)}
+        onConfirm={handleRemoveCatalog}
+        isLoading={isRemoving}
+        title={t("remove_catalogue_title", "Remove this catalogue?")}
+        subtitle={t("remove_catalogue_desc", "It is removed from Wapzio along with its products. Your Meta Commerce Manager catalogue is not touched, and a sync brings it back.")}
+        confirmText={t("remove", "Remove")}
+        variant="danger"
+      />
 
       <ConfirmModal isOpen={!!linkCatalogId} onClose={() => setLinkCatalogId(null)} onConfirm={handleLink} isLoading={isLinking} title={t("link_catalogue_title")} subtitle={t("link_catalogue_desc")} confirmText={t("confirm_link")} variant="primary" />
     </div>
