@@ -104,9 +104,11 @@ const CreateInstagramPostModal: React.FC<CreateInstagramPostModalProps> = ({
       // Instagram never receives bytes from us — it fetches image_url from its own
       // servers. So the file has to land in our media storage and become a public
       // URL before the container can be created.
+      // The field name must be "attachments": the route is registered as
+      // uploadFiles('attachments', 'attachments'), so multer rejects any other
+      // field as LIMIT_UNEXPECTED_FILE, which surfaces as "Too many files".
       const formData = new FormData();
-      formData.append("files", image.file);
-      formData.append("folder", "instagram-posts");
+      formData.append("attachments", image.file);
 
       const uploaded: any = await uploadAttachment(formData).unwrap();
       const imageUrl = uploaded?.data?.[0]?.fileUrl;
