@@ -17,6 +17,16 @@ export const catalogueApi = baseApi.enhanceEndpoints({ addTagTypes: ["Catalogue"
       }),
       invalidatesTags: ["Catalogue"],
     }),
+    // Local removal: clears the catalogue and its products from Wapzio without
+    // touching Commerce Manager. The echoed id is the backend's confirmation guard.
+    deleteCatalog: builder.mutation<{ success: boolean; message: string }, { catalog_db_id: string }>({
+      query: ({ catalog_db_id }) => ({
+        url: `/catalogue/catalog/${catalog_db_id}`,
+        method: "DELETE",
+        body: { confirm_local_removal: catalog_db_id },
+      }),
+      invalidatesTags: ["Catalogue", "Product"],
+    }),
     linkCatalogToWABA: builder.mutation<{ success: boolean; message: string; data: Catalogue }, { waba_id: string; catalog_id: string }>({
       query: (data) => ({
         url: "/catalogue/link-catalog",
@@ -78,4 +88,4 @@ export const catalogueApi = baseApi.enhanceEndpoints({ addTagTypes: ["Catalogue"
   }),
 });
 
-export const { useGetWABACatalogsQuery, useSyncCatalogsMutation, useLinkCatalogToWABAMutation, useGetLinkedCatalogsQuery, useGetProductsFromCatalogQuery, useCreateProductInCatalogMutation, useUpdateProductInCatalogMutation, useDeleteProductFromCatalogMutation, useGetUserProductsQuery } = catalogueApi;
+export const { useGetWABACatalogsQuery, useSyncCatalogsMutation, useDeleteCatalogMutation, useLinkCatalogToWABAMutation, useGetLinkedCatalogsQuery, useGetProductsFromCatalogQuery, useCreateProductInCatalogMutation, useUpdateProductInCatalogMutation, useDeleteProductFromCatalogMutation, useGetUserProductsQuery } = catalogueApi;
