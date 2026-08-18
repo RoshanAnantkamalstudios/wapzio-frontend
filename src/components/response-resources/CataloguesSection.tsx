@@ -71,13 +71,15 @@ const CataloguesSection: React.FC<CataloguesSectionProps> = ({ wabaId, onToggleS
   const handleSyncCatalogs = async () => {
     if (!wabaId) return;
     try {
-      await syncCatalogs({ waba_id: wabaId }).unwrap();
-      toast.success("Catalogs synced successfully");
+      const res = await syncCatalogs({ waba_id: wabaId }).unwrap();
+      const partial = Boolean(res?.data?.source_errors?.length || res?.data?.product_count_errors?.length);
+      if (partial && res?.message) toast.warning(res.message);
+      else toast.success("Catalogs synced successfully");
       refetchCatalogs();
       refetchLinked();
     } catch (error: unknown) {
-      const fetchError = error as { data?: { message?: string } };
-      toast.error(fetchError?.data?.message || "Failed to sync catalogs");
+      const fetchError = error as { data?: { error?: string; message?: string } };
+      toast.error(fetchError?.data?.error || fetchError?.data?.message || "Failed to sync catalogs");
     }
   };
 

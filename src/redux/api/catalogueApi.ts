@@ -7,7 +7,10 @@ export const catalogueApi = baseApi.enhanceEndpoints({ addTagTypes: ["Catalogue"
       query: ({ waba_id }) => `/catalogue/waba/${waba_id}/catalogs`,
       providesTags: ["Catalogue"],
     }),
-    syncCatalogs: builder.mutation<{ success: boolean; message: string }, { waba_id: string }>({
+    syncCatalogs: builder.mutation<
+      { success: boolean; message: string; data?: { synced_count: number; source_errors?: string[]; product_count_errors?: string[] } },
+      { waba_id: string }
+    >({
       query: ({ waba_id }) => ({
         url: `/catalogue/waba/${waba_id}/sync-catalogs`,
         method: "POST",
