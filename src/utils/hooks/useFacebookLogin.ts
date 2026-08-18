@@ -48,6 +48,11 @@ export const useFacebookLogin = (onFinish?: (data: any) => void) => {
       {
         scope: "email,public_profile,business_management,catalog_management,instagram_basic,ads_management,ads_read,leads_retrieval,pages_manage_ads,pages_manage_metadata,pages_read_engagement,pages_show_list,pages_manage_engagement,whatsapp_business_management,whatsapp_business_messaging",
         return_scopes: true,
+        // Without this, Facebook silently re-issues the EXISTING grant: a user
+        // who left a page unticked the first time is never shown the page
+        // selector again, so "Sync & Reconnect" hands back a token with the same
+        // page set and the missing page can never be added from here.
+        auth_type: "rerequest",
       }
     );
   }, [fbReady, connectFacebook, onFinish]);
