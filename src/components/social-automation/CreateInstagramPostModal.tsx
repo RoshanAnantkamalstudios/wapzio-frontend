@@ -38,8 +38,10 @@ const CreateInstagramPostModal: React.FC<CreateInstagramPostModalProps> = ({
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // File and preview URL are one unit: the URL is created when the file is picked
+  // rather than in an effect, so there is no render where one exists without the
+  // other and no synchronous setState during an effect.
+  const [image, setImage] = useState<{ file: File; url: string } | null>(null);
   const [caption, setCaption] = useState("");
   const [eligibility, setEligibility] = useState<any>(null);
   const [isPublishing, setIsPublishing] = useState(false);
@@ -48,36 +50,36 @@ const CreateInstagramPostModal: React.FC<CreateInstagramPostModalProps> = ({
   const [uploadAttachment] = useCreateAttachmentMutation();
   const [publishImage] = usePublishInstagramImageMutation();
 
-  // Object URLs leak until revoked, and the preview is replaced on every pick.
+  // Object URLs leak until revoked; this releases the previous one whenever the
+  // selection changes and the last one when the modal unmounts.
   useEffect(() => {
-    if (!file) {
-      setPreviewUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    if (!image) return;
+    return () => URL.revokeObjectURL(image.url);
+  }, [image]);
 
+  // The parent mounts this component only while it is open, so state starts clean
+  // on every open and no reset is needed here.
   useEffect(() => {
-    if (!open) return;
-
-    setFile(null);
-    setCaption("");
-    setEligibility(null);
-
     if (!workspaceId) return;
 
     fetchEligibility({ workspace_id: workspaceId })
       .unwrap()
       .then((res) => setEligibility(res))
-      .catch((err: any) =>
+      .catch((err: any) => {
+        // Middlewares reject with `message` while controllers reject with `error`;
+        // reading only one of them turns a precise reason ("Role permission
+        // missing") into a misleading "reconnect your account".
+        const reason = err?.data?.error || err?.data?.message;
+        const status = err?.status ? ` (HTTP ${err.status})` : "";
+
         setEligibility({
           can_publish: false,
-          error: err?.data?.error || t("Could not check the Instagram account. Try reconnecting it."),
-        })
-      );
-  }, [open, workspaceId, fetchEligibility, t]);
+          error: reason
+            ? `${reason}${status}`
+            : `${t("Could not reach the publishing service.")}${status}`,
+        });
+      });
+  }, [workspaceId, fetchEligibility, t]);
 
   const handleFilePick = (picked: File | undefined) => {
     if (!picked) return;
@@ -91,11 +93,11 @@ const CreateInstagramPostModal: React.FC<CreateInstagramPostModalProps> = ({
       return;
     }
 
-    setFile(picked);
+    setImage({ file: picked, url: URL.createObjectURL(picked) });
   };
 
   const handlePublish = async () => {
-    if (!file || !workspaceId) return;
+    if (!image || !workspaceId) return;
 
     setIsPublishing(true);
     try {
@@ -103,7 +105,7 @@ const CreateInstagramPostModal: React.FC<CreateInstagramPostModalProps> = ({
       // servers. So the file has to land in our media storage and become a public
       // URL before the container can be created.
       const formData = new FormData();
-      formData.append("files", file);
+      formData.append("files", image.file);
       formData.append("folder", "instagram-posts");
 
       const uploaded: any = await uploadAttachment(formData).unwrap();
@@ -132,7 +134,8 @@ const CreateInstagramPostModal: React.FC<CreateInstagramPostModalProps> = ({
       // err.message here would replace it with "Request failed".
       const data = err?.data;
       const detail = data?.meta_error?.code ? ` (Meta code ${data.meta_error.code})` : "";
-      toast.error(`${data?.error || t("Failed to publish to Instagram.")}${detail}`);
+      const reason = data?.error || data?.message || t("Failed to publish to Instagram.");
+      toast.error(`${reason}${detail}`);
     } finally {
       setIsPublishing(false);
     }
@@ -140,7 +143,7 @@ const CreateInstagramPostModal: React.FC<CreateInstagramPostModalProps> = ({
 
   const blocked = eligibility && eligibility.can_publish === false;
   const quota = eligibility?.quota;
-  const canSubmit = !!file && !!workspaceId && !blocked && !isPublishing;
+  const canSubmit = !!image && !!workspaceId && !blocked && !isPublishing;
 
   return (
     <Dialog open={open} onOpenChange={(next) => !isPublishing && onOpenChange(next)}>
@@ -177,10 +180,10 @@ const CreateInstagramPostModal: React.FC<CreateInstagramPostModalProps> = ({
           <div className="space-y-2">
             <Label className="text-slate-700 dark:text-gray-300">{t("Image")}</Label>
 
-            {previewUrl ? (
+            {image ? (
               <div className="relative rounded-lg overflow-hidden border border-slate-200 dark:border-(--card-border-color)">
                 <Image
-                  src={previewUrl}
+                  src={image.url}
                   alt={t("Selected image preview")}
                   width={512}
                   height={512}
@@ -189,7 +192,7 @@ const CreateInstagramPostModal: React.FC<CreateInstagramPostModalProps> = ({
                 />
                 <button
                   type="button"
-                  onClick={() => setFile(null)}
+                  onClick={() => setImage(null)}
                   disabled={isPublishing}
                   aria-label={t("Remove image")}
                   className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80 transition-colors disabled:opacity-50"
