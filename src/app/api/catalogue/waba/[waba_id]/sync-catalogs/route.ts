@@ -18,7 +18,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ waba_id
       },
     });
 
-    const data = await response.json();
+    const raw = await response.text();
+    let data: Record<string, unknown>;
+    try {
+      data = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      // aaPanel and Cloudflare replace gateway-class bodies with an HTML page. Parsing
+      // that threw, and the catch below turned every such failure into the same opaque
+      // "Internal server error" — so keep the status and show what actually came back.
+      return NextResponse.json(
+        { message: `Backend returned ${response.status} with a non-JSON body: ${raw.slice(0, 300)}` },
+        { status: response.status === 200 ? 502 : response.status },
+      );
+    }
 
     if (!response.ok) {
       return NextResponse.json(
@@ -33,6 +45,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ waba_id
     return NextResponse.json(data, { status: 200 });
   } catch (error: unknown) {
     console.error("Sync catalogs API error:", error);
-    return NextResponse.json({ message: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { message: `Could not reach the backend: ${error instanceof Error ? error.message : String(error)}` },
+      { status: 500 },
+    );
   }
 }
