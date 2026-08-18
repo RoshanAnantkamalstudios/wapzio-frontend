@@ -1,3 +1,4 @@
+"use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ROUTES } from "@/src/constants/route";
 import { Button } from "@/src/elements/ui/button";
