@@ -54,7 +54,7 @@ const FacebookAccountList: React.FC = () => {
   const { data: pagesData, isLoading: isLoadingPages, isFetching: isFetchingPages, refetch: refetchPages } = useGetFacebookPagesQuery(activeTab === "pages" ? { ...queryParams, all: showAllPages } : undefined, { skip: activeTab !== "pages" });
   const { data: adsData, isLoading: isLoadingAds, isFetching: isFetchingAds, refetch: refetchAds } = useGetFacebookAdAccountsQuery(activeTab === "ads" ? { ...queryParams, all: showAllAccounts } : undefined, { skip: activeTab !== "ads" });
 
-  type BusinessScope = { business_filter_applied?: boolean; business_name?: string | null; facebook_profile_name?: string | null; total_available?: number };
+  type BusinessScope = { business_filter_applied?: boolean; business_name?: string | null; facebook_profile_name?: string | null; total_available?: number; can_show_all?: boolean };
   const adAccountScope = adsData as (typeof adsData & BusinessScope) | undefined;
 
   const pageScope = pagesData as (typeof pagesData & BusinessScope) | undefined;
@@ -67,17 +67,26 @@ const FacebookAccountList: React.FC = () => {
   // why a client tenant used to be looking at the tech provider's ad accounts:
   // the filter quietly gave up and showed everything instead of saying this.
   const buildScopeNotice = useCallback(
-    (scope: BusinessScope | undefined, shown: number, showAll: boolean, keys: { all: string; filtered: string; filteredHidden: string; noMatch: string }) => {
+    (scope: BusinessScope | undefined, shown: number, showAll: boolean, keys: { all: string; filtered: string; filteredHidden: string; noMatch: string; noMatchOwner: string }) => {
       const profile = scope?.facebook_profile_name || t("the_connected_profile");
       const business = scope?.business_name || t("your_business");
       const total = scope?.total_available || 0;
 
       if (showAll) return t(keys.all, { profile });
       if (!scope?.business_filter_applied) return null;
-      // A search that matches nothing is not the same as owning nothing.
-      if (shown === 0 && !debouncedSearch) return t(keys.noMatch, { business, profile, count: total });
 
-      const hidden = debouncedSearch ? 0 : Math.max(0, total - shown);
+      // A client tenant is not told how many of somebody else's assets are
+      // behind the filter, and is not pointed at a button it does not have.
+      const owner = !!scope?.can_show_all;
+
+      // A search that matches nothing is not the same as owning nothing.
+      if (shown === 0 && !debouncedSearch) {
+        return owner
+          ? t(keys.noMatchOwner, { business, profile, count: total })
+          : t(keys.noMatch, { business, profile });
+      }
+
+      const hidden = owner && !debouncedSearch ? Math.max(0, total - shown) : 0;
       return hidden > 0
         ? t(keys.filteredHidden, { business, profile, hidden })
         : t(keys.filtered, { business });
@@ -92,6 +101,7 @@ const FacebookAccountList: React.FC = () => {
         filtered: "pages_filtered_by_business",
         filteredHidden: "pages_filtered_by_business_hidden",
         noMatch: "pages_no_business_match",
+        noMatchOwner: "pages_no_business_match_owner",
       })
       : null,
     [activeTab, pageScope, pagesData, showAllPages, buildScopeNotice]
@@ -104,6 +114,7 @@ const FacebookAccountList: React.FC = () => {
         filtered: "ads_filtered_by_business",
         filteredHidden: "ads_filtered_by_business_hidden",
         noMatch: "ads_no_business_match",
+        noMatchOwner: "ads_no_business_match_owner",
       })
       : null,
     [activeTab, adAccountScope, adsData, showAllAccounts, buildScopeNotice]
@@ -264,7 +275,7 @@ const FacebookAccountList: React.FC = () => {
             {/* Always offered while a filter decision was made — including the
                 empty-list case, where it is the tenant's only way to see the
                 pages the filter is holding back. */}
-            {(isPagesBusinessFiltered || showAllPages) && (
+            {pageScope?.can_show_all && (isPagesBusinessFiltered || showAllPages) && (
               <Button
                 onClick={() => {
                   setShowAllPages((prev) => !prev);
@@ -305,16 +316,22 @@ const FacebookAccountList: React.FC = () => {
         {activeTab === "ads" && adsScopeNotice && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)">
             <span className="text-xs text-slate-500 dark:text-slate-400">{adsScopeNotice}</span>
-            <Button
-              onClick={() => {
-                setShowAllAccounts((prev) => !prev);
-                setPage(1);
-              }}
-              variant="outline"
-              className="h-8! px-3! text-xs! font-medium rounded-md! border-slate-200 dark:border-(--card-border-color)"
-            >
-              {showAllAccounts ? t("show_my_business_ad_accounts") : t("show_all_ad_accounts")}
-            </Button>
+            {/* Owner only. Seeing every account the connected profile can reach
+                means seeing the provider's other clients, so a client tenant is
+                never offered it — and the server refuses `all=true` from them
+                whether or not this button is on screen. */}
+            {adAccountScope?.can_show_all && (
+              <Button
+                onClick={() => {
+                  setShowAllAccounts((prev) => !prev);
+                  setPage(1);
+                }}
+                variant="outline"
+                className="h-8! px-3! text-xs! font-medium rounded-md! border-slate-200 dark:border-(--card-border-color)"
+              >
+                {showAllAccounts ? t("show_my_business_ad_accounts") : t("show_all_ad_accounts")}
+              </Button>
+            )}
           </div>
         )}
 

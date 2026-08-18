@@ -337,8 +337,6 @@ const FacebookLeads = () => {
         <span className="max-w-md text-xs text-slate-500 dark:text-slate-400">
           {t("pages_none_for_business_picker", {
             business: pageScope?.business_name || t("your_business"),
-            profile: pageScope?.facebook_profile_name || t("the_connected_profile"),
-            count: hiddenPages,
           })}
         </span>
       )}
