@@ -9,6 +9,7 @@ import { useFetchSocialMediaMutation, useDeleteSocialAutomationMutation, useRetr
 import { useAppSelector } from "@/src/redux/hooks";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
+import CreateInstagramPostModal from "./CreateInstagramPostModal";
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
 import {
   AlertCircle,
@@ -182,6 +183,7 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
   const [retriggerComments, { isLoading: isRetriggering }] = useRetriggerCommentsMutation();
   const [isRetriggerConfirmOpen, setIsRetriggerConfirmOpen] = useState(false);
   const [selectedMediaId, setSelectedMediaId] = useState("");
+  const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
   const isRetriggerEnabled = isFeatureEnabled(platform === "facebook" ? "fb_retrigger" : "ig_retrigger");
 
   // Fetch Facebook Pages if platform is facebook
@@ -324,6 +326,21 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
     </div>
   ) : null;
 
+  // Publishing is an Instagram-only capability, and the modal always creates a
+  // single image feed post regardless of which automation page opened it — the
+  // page's mediaType describes what is being automated, not what gets published.
+  const createPostAction =
+    platform === "instagram" ? (
+      <Button
+        onClick={() => setIsCreatePostOpen(true)}
+        variant="outline"
+        className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
+      >
+        <Plus className="w-4 h-4 text-slate-400 dark:text-amber-50" />
+        <span className="inline text-sm">{t("Create Post")}</span>
+      </Button>
+    ) : null;
+
   return (
     <div className="p-4 sm:p-8 space-y-6 pt-0! bg-(--page-body-bg) dark:bg-(--dark-body)">
       <CommonHeader
@@ -335,6 +352,7 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
         onRefresh={() => loadMedia(selectedPageId)}
         isLoading={isLoading || isPagesLoading}
         rightContent={rightContent}
+        extraActions={createPostAction}
       />
 
       {isLoading ? (
@@ -560,6 +578,15 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
         confirmText="Retrigger"
         variant="primary"
       />
+
+      {platform === "instagram" && (
+        <CreateInstagramPostModal
+          open={isCreatePostOpen}
+          onOpenChange={setIsCreatePostOpen}
+          workspaceId={workspaceId}
+          onPublished={() => loadMedia(selectedPageId)}
+        />
+      )}
     </div>
   );
 };
