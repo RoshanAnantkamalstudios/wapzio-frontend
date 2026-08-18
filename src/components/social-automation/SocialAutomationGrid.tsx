@@ -9,7 +9,7 @@ import { useFetchSocialMediaMutation, useDeleteSocialAutomationMutation, useRetr
 import { useAppSelector } from "@/src/redux/hooks";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
-import CreateInstagramPostModal from "./CreateInstagramPostModal";
+import CreateInstagramMediaModal, { type InstagramPublishMode } from "./CreateInstagramMediaModal";
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
 import {
   AlertCircle,
@@ -342,9 +342,12 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
     </div>
   ) : null;
 
-  // Publishing is an Instagram-only capability, and the modal always creates a
-  // single image feed post regardless of which automation page opened it — the
-  // page's mediaType describes what is being automated, not what gets published.
+  // Publishing is Instagram-only. The page's own mediaType decides what gets
+  // created, so the Reels page publishes a video reel and the Posts and Stories
+  // pages publish an image feed post — Stories included, because the API has no
+  // separate story publish and an image post is the closest working equivalent.
+  const publishMode: InstagramPublishMode = mediaType === "reel" ? "reel" : "post";
+
   const createPostAction =
     platform === "instagram" ? (
       <Button
@@ -353,7 +356,7 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
         className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
       >
         <Plus className="w-4 h-4 text-slate-400 dark:text-amber-50" />
-        <span className="inline text-sm">{t("Create Post")}</span>
+        <span className="inline text-sm">{publishMode === "reel" ? t("Create Reel") : t("Create Post")}</span>
       </Button>
     ) : null;
 
@@ -598,8 +601,9 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
       {/* Mounted only while open so each open starts from clean state and re-checks
           eligibility, rather than resetting stale state from inside the modal. */}
       {platform === "instagram" && isCreatePostOpen && (
-        <CreateInstagramPostModal
+        <CreateInstagramMediaModal
           open
+          mode={publishMode}
           onOpenChange={setIsCreatePostOpen}
           workspaceId={workspaceId}
           onPublished={() => loadMedia(selectedPageId)}
