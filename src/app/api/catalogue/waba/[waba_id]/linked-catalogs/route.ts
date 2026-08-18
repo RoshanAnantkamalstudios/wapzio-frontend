@@ -23,7 +23,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ waba_id:
     const data = await response.json();
 
     if (!response.ok) {
-      return NextResponse.json({ message: data.message || "Failed to fetch linked catalogs" }, { status: response.status });
+      return NextResponse.json(
+        // Pass the backend body straight through. It carries `error` and `details`
+        // (Meta's own wording); rebuilding the body around `message` — a key the
+        // backend never sends — replaced every reason with this fallback.
+        { ...data, message: data.error || data.message || "Failed to fetch linked catalogs" },
+        { status: response.status },
+      );
     }
 
     return NextResponse.json(data, { status: 200 });

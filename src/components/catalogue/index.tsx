@@ -77,13 +77,18 @@ const CataloguePage = () => {
   const handleSyncCatalogs = async () => {
     if (!selectedWabaId) return;
     try {
-      await syncCatalogs({ waba_id: selectedWabaId }).unwrap();
-      toast.success(t("catalogs_synced_success"));
+      const res = await syncCatalogs({ waba_id: selectedWabaId }).unwrap();
+      // A sync can succeed on one Graph edge and be refused on the other — nothing
+      // was listed because the token cannot read that business, say. Reporting a
+      // flat "synced" there hid the reason an expected catalogue never appeared.
+      const partial = Boolean(res?.data?.source_errors?.length || res?.data?.product_count_errors?.length);
+      if (partial && res?.message) toast.warning(res.message);
+      else toast.success(t("catalogs_synced_success"));
       refetchCatalogs();
       refetchLinked();
     } catch (error: unknown) {
-      const fetchError = error as { data?: { message?: string } };
-      toast.error(fetchError?.data?.message || t("catalogs_sync_failed"));
+      const fetchError = error as { data?: { error?: string; message?: string } };
+      toast.error(fetchError?.data?.error || fetchError?.data?.message || t("catalogs_sync_failed"));
     }
   };
 
