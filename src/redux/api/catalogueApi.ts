@@ -17,6 +17,31 @@ export const catalogueApi = baseApi.enhanceEndpoints({ addTagTypes: ["Catalogue"
       }),
       invalidatesTags: ["Catalogue"],
     }),
+    // Manual registration path: Meta refuses catalogue discovery unless the app holds
+    // catalog_management over that business, but sending a product list needs only the
+    // ids — so they can be entered by hand and the feature still works.
+    createManualCatalog: builder.mutation<
+      { success: boolean; message: string; data: Catalogue },
+      { waba_id: string; catalog_id: string; name: string; currency?: string; country?: string }
+    >({
+      query: ({ waba_id, ...body }) => ({
+        url: `/catalogue/waba/${waba_id}/manual-catalog`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Catalogue"],
+    }),
+    createManualProducts: builder.mutation<
+      { success: boolean; message: string; data: { created: number; updated: number; rejected: string[] } },
+      { catalog_db_id: string; products: { retailer_id: string; name: string; price?: string; image_url?: string }[] }
+    >({
+      query: ({ catalog_db_id, products }) => ({
+        url: `/catalogue/catalog/${catalog_db_id}/manual-products`,
+        method: "POST",
+        body: { products },
+      }),
+      invalidatesTags: ["Catalogue", "Product"],
+    }),
     linkCatalogToWABA: builder.mutation<{ success: boolean; message: string; data: Catalogue }, { waba_id: string; catalog_id: string }>({
       query: (data) => ({
         url: "/catalogue/link-catalog",
@@ -78,4 +103,4 @@ export const catalogueApi = baseApi.enhanceEndpoints({ addTagTypes: ["Catalogue"
   }),
 });
 
-export const { useGetWABACatalogsQuery, useSyncCatalogsMutation, useLinkCatalogToWABAMutation, useGetLinkedCatalogsQuery, useGetProductsFromCatalogQuery, useCreateProductInCatalogMutation, useUpdateProductInCatalogMutation, useDeleteProductFromCatalogMutation, useGetUserProductsQuery } = catalogueApi;
+export const { useGetWABACatalogsQuery, useSyncCatalogsMutation, useCreateManualCatalogMutation, useCreateManualProductsMutation, useLinkCatalogToWABAMutation, useGetLinkedCatalogsQuery, useGetProductsFromCatalogQuery, useCreateProductInCatalogMutation, useUpdateProductInCatalogMutation, useDeleteProductFromCatalogMutation, useGetUserProductsQuery } = catalogueApi;
