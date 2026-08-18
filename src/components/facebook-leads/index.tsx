@@ -50,9 +50,10 @@ const FacebookLeads = () => {
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
   const [formIdToDelete, setFormIdToDelete] = useState<string | null>(null);
 
-  // A page picker needs every connected page, so it opts out of both the list
-  // screen's paging and its own-business filter.
-  const { data: pagesResult, isLoading: isPagesLoading } = useGetFacebookPagesQuery({ limit: 100, all: true });
+  // Unpaged, but NOT unfiltered. `all: true` here is what put another business'
+  // page in this picker: the connected Facebook profile can be an agency's, and
+  // every page it can reach was offered as if it were the tenant's own.
+  const { data: pagesResult, isLoading: isPagesLoading } = useGetFacebookPagesQuery({ limit: 100 });
   const pages: FacebookPage[] = pagesResult?.data || [];
 
   useEffect(() => {
@@ -225,6 +226,11 @@ const FacebookLeads = () => {
   };
 
   const selectedPage = pages.find((p) => p.page_id === selectedPageId);
+
+  // Same as the automation grids: an empty picker under a business filter needs
+  // to say whose pages were held back, not just show nothing.
+  const pageScope = pagesResult as (typeof pagesResult & { business_filter_applied?: boolean; business_name?: string | null; facebook_profile_name?: string | null; total_available?: number }) | undefined;
+  const hiddenPages = pageScope?.business_filter_applied && pages.length === 0 ? pageScope?.total_available || 0 : 0;
   const isBusy = activeTab === "instant"
     ? isFormsLoading || isFormsFetching || isPagesLoading
     : isConnectedFormsLoading || isConnectedFormsFetching;
@@ -327,7 +333,17 @@ const FacebookLeads = () => {
         </Button>
       </div>
 
-      {activeTab === "instant" && (
+      {activeTab === "instant" && hiddenPages > 0 && (
+        <span className="max-w-md text-xs text-slate-500 dark:text-slate-400">
+          {t("pages_none_for_business_picker", {
+            business: pageScope?.business_name || t("your_business"),
+            profile: pageScope?.facebook_profile_name || t("the_connected_profile"),
+            count: hiddenPages,
+          })}
+        </span>
+      )}
+
+      {activeTab === "instant" && hiddenPages === 0 && (
         <div className="w-64">
           <Select
             value={selectedPageId}

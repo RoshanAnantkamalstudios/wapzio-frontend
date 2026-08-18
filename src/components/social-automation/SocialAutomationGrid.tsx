@@ -187,8 +187,9 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
   const isRetriggerEnabled = isFeatureEnabled(platform === "facebook" ? "fb_retrigger" : "ig_retrigger");
 
   // Fetch Facebook Pages if platform is facebook
-  // Page picker: every connected page, unpaged and unfiltered by business.
-  const { data: pagesResult, isLoading: isPagesLoading } = useGetFacebookPagesQuery({ limit: 100, all: true }, {
+  // Page picker: unpaged, but scoped to the tenant's own business like every
+  // other page list. `all: true` here listed the agency's pages to its client.
+  const { data: pagesResult, isLoading: isPagesLoading } = useGetFacebookPagesQuery({ limit: 100 }, {
     skip: platform !== "facebook",
   });
   const pages = pagesResult?.data || [];
@@ -206,8 +207,11 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
 
   const loadMedia = async (pageIdToUse = selectedPageId) => {
     if (!workspaceId) return;
-    // For Facebook, wait for page selection
-    if (platform === "facebook" && pages.length > 0 && !pageIdToUse) return;
+    // A Facebook grid is always about one page. Without a page id the backend
+    // fans out over every page on the connection — which, on an agency profile,
+    // means loading another business' posts into this tenant's screen. The old
+    // `pages.length > 0` let exactly that through whenever the picker was empty.
+    if (platform === "facebook" && !pageIdToUse) return;
 
     try {
       const res = await fetchMedia({
@@ -301,7 +305,21 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
     }
   };
 
-  const rightContent = platform === "facebook" && pages.length > 0 ? (
+  // The picker is scoped to the tenant's business, so it can legitimately come
+  // back empty while the connected profile still reaches pages — say which, and
+  // where the escape hatch is, instead of rendering nothing at all.
+  const pageScope = pagesResult as (typeof pagesResult & { business_filter_applied?: boolean; business_name?: string | null; facebook_profile_name?: string | null; total_available?: number }) | undefined;
+  const hiddenPages = pageScope?.business_filter_applied && pages.length === 0 ? pageScope?.total_available || 0 : 0;
+
+  const rightContent = platform === "facebook" && hiddenPages > 0 ? (
+    <span className="max-w-md text-xs text-slate-500 dark:text-slate-400">
+      {t("pages_none_for_business_picker", {
+        business: pageScope?.business_name || t("your_business"),
+        profile: pageScope?.facebook_profile_name || t("the_connected_profile"),
+        count: hiddenPages,
+      })}
+    </span>
+  ) : platform === "facebook" && pages.length > 0 ? (
     <div className="w-64">
       <Select
         value={selectedPageId}

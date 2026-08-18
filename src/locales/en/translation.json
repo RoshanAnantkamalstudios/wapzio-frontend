@@ -371,6 +371,7 @@
   "pages_filtered_by_business_hidden": "Showing pages owned by {{business}}. {{hidden}} more that {{profile}} can access belong to other businesses and are hidden.",
   "pages_showing_all": "Showing every page {{profile}} can access, other businesses' pages included.",
   "pages_no_business_match": "None of the {{count}} pages {{profile}} can access belong to {{business}} — they are other businesses' pages. Reconnect with the Facebook profile that manages your own page, or use Show all pages to see them anyway.",
+  "pages_none_for_business_picker": "No {{business}} page is connected. The {{count}} page(s) {{profile}} can reach belong to other businesses — open Click To WhatsApp Ads → Pages → Show all pages to see them, or sync after granting access to your own page.",
   "show_all_pages": "Show all pages",
   "show_my_business_pages": "Show only my business",
   "sync_success": "Pages synchronized successfully!",
