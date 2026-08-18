@@ -362,7 +362,7 @@
   "your_business": "your business",
   "ads_filtered_by_business": "Showing ad accounts owned by {{business}}.",
   "ads_filtered_by_business_hidden": "Showing ad accounts owned by {{business}}. {{hidden}} more that {{profile}} can access belong to other businesses and are hidden.",
-  "ads_no_business_match": "None of the {{count}} ad accounts {{profile}} can access belong to {{business}} — they are other businesses' accounts. Reconnect with the Facebook profile that manages your own ad account, or use Show all accounts if you advertise from one outside {{business}}.",
+  "ads_no_business_match": "None of the {{count}} ad accounts {{profile}} can access belong to {{business}} — they are other businesses' accounts. Add an ad account to {{business}} in Meta Business Settings, or connect the Facebook profile that already manages one. Show all accounts lists everything {{profile}} can reach.",
   "ads_showing_all_accounts": "Showing every ad account {{profile}} can access, other businesses' accounts included.",
   "show_all_ad_accounts": "Show all accounts",
   "show_my_business_ad_accounts": "Show only my business",
