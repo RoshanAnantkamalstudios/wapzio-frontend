@@ -18,6 +18,13 @@ const SITE_URL = (
 // Public URLs must carry the basePath when the app is deployed under one
 const BASE = `${SITE_URL}${process.env.NEXT_PUBLIC_BASE_PATH || ''}`;
 
+// These pages are defined in code, not the CMS, so the closest honest "last
+// modified" signal is when this build shipped. Evaluated once at module load so
+// every static entry in one sitemap render reports the same timestamp rather
+// than drifting mid-response. Google ignores changefreq/priority entirely and
+// reads only lastmod, so this is the sole recrawl hint these URLs carry.
+const BUILD_TIME = new Date().toISOString();
+
 // Slug lists live in src/constants/cms-canonical.ts so the sitemap, the duplicate
 // redirects in next.config.ts and the footer links cannot drift apart.
 const PRODUCT_ROUTES = PRODUCT_SLUGS;
@@ -44,16 +51,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: `${BASE}/`,
+      lastModified: BUILD_TIME,
       changeFrequency: 'weekly',
       priority: 1.0,
     },
     ...PRODUCT_ROUTES.map((slug) => ({
       url: `${BASE}/product/${slug}`,
+      lastModified: BUILD_TIME,
       changeFrequency: 'monthly' as const,
       priority: 0.8,
     })),
     ...CHANNEL_ROUTES.map((slug) => ({
       url: `${BASE}/channel/${slug}`,
+      lastModified: BUILD_TIME,
       changeFrequency: 'monthly' as const,
       priority: 0.8,
     })),
@@ -61,16 +71,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // inbound links, so they rank above the product pages in priority.
     ...FREE_TOOL_ROUTES.map((slug) => ({
       url: `${BASE}/free-tools/${slug}`,
+      lastModified: BUILD_TIME,
       changeFrequency: 'monthly' as const,
       priority: 0.9,
     })),
     {
       url: `${BASE}/guides`,
+      lastModified: BUILD_TIME,
       changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
       url: `${BASE}/help_center`,
+      lastModified: BUILD_TIME,
       changeFrequency: 'weekly',
       priority: 0.7,
     },
@@ -78,6 +91,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // its own entry rather than relying on the parent alone.
     ...HELP_CATEGORIES.map((category) => ({
       url: `${BASE}/help_center/${category.slug}`,
+      lastModified: BUILD_TIME,
       changeFrequency: 'monthly' as const,
       priority: 0.6,
     })),
@@ -85,18 +99,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // recheck pages that go untouched for years.
     ...LEGAL_ROUTES.map((slug) => ({
       url: `${BASE}/${slug}`,
+      lastModified: BUILD_TIME,
       changeFrequency: 'yearly' as const,
       priority: 0.3,
     })),
+    // Register is a real entry point people search for by brand; /auth/login is
+    // deliberately absent. A sitemap states which pages are worth indexing, and
+    // a bare login form is thin content that only dilutes that signal. It stays
+    // allowed in robots.txt so crawlers can still follow links to it.
     {
       url: `${BASE}/auth/register`,
+      lastModified: BUILD_TIME,
       changeFrequency: 'yearly',
       priority: 0.5,
-    },
-    {
-      url: `${BASE}/auth/login`,
-      changeFrequency: 'yearly',
-      priority: 0.3,
     },
   ];
 
