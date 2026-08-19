@@ -1,10 +1,14 @@
+/**
+ * The shape the catalogue endpoints actually return. It previously declared `total`
+ * and `perPage`, which no catalogue endpoint has ever sent — so the table read
+ * `pagination.total`, got undefined, and typecheck confirmed a field that does not
+ * exist. `hasNextPage` / `hasPreviousPage` were never sent either.
+ */
 export interface Pagination {
-  total: number;
+  totalItems: number;
   totalPages: number;
   currentPage: number;
-  perPage: number;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
+  itemsPerPage: number;
 }
 
 export interface AvailableCatalogue {
@@ -68,6 +72,13 @@ export interface Product {
   updatedAt: string;
   __v: number;
   variants: Product[];
+  // Mirrored from Meta. WhatsApp only shows a product that is published AND has
+  // passed commerce review, which is why a catalogue can list five items here and
+  // show one on the phone. null means Meta has not told us yet — not "fine".
+  visibility?: string | null;
+  review_status?: string | null;
+  shows_on_whatsapp?: boolean | null;
+  whatsapp_visibility_reason?: string | null;
 }
 
 export interface ProductPayload {

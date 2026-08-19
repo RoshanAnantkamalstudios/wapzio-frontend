@@ -12,7 +12,7 @@ import { DataTable } from "@/src/shared/DataTable";
 import { Product } from "@/src/types/components/catalogue";
 import { Column } from "@/src/types/shared";
 import useDebounce from "@/src/utils/hooks/useDebounce";
-import { Edit2, Package, Trash2 } from "lucide-react";
+import { AlertTriangle, Edit2, EyeOff, Package, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -60,7 +60,15 @@ const ManageProducts = () => {
   const [deleteProduct, { isLoading: isDeleting }] = useDeleteProductFromCatalogMutation();
 
   const products: Product[] = productsResult?.data?.products || [];
-  const totalCount = productsResult?.data?.pagination?.total || 0;
+  // The backend sends `totalItems`; reading `total` made this 0 on every response, so
+  // the table footer rendered "Showing to of results" with the numbers missing and the
+  // pager never offered a second page.
+  const totalCount = productsResult?.data?.pagination?.totalItems || 0;
+  const refreshError = productsResult?.data?.refresh_error || null;
+
+  // Counted over the current page only, which is what the table shows — claiming a
+  // catalogue-wide number from one page of rows would be a guess.
+  const hiddenOnWhatsapp = products.filter((product) => product.shows_on_whatsapp === false);
 
   const columns: Column<Product>[] = [
     {
@@ -93,11 +101,22 @@ const ManageProducts = () => {
       header: t("status"),
       accessorKey: "availability",
       cell: (row) => (
-        <div className="flex items-center gap-2">
-          <div className={`h-1.5 w-1.5 rounded-full ${row.availability === "in stock" ? "bg-emerald-500 animate-pulse" : "bg-slate-300"}`} />
-          <Badge variant="outline" className={`capitalize text-[10px] font-bold border-none px-2 py-0 h-5 ${row.availability === "in stock" ? "bg-emerald-50 text-primary dark:bg-emerald-900/20 dark:text-emerald-400" : "bg-slate-100 text-slate-600 dark:bg-(--dark-body) dark:text-gray-500"}`}>
-            {row.availability}
-          </Badge>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-2">
+            <div className={`h-1.5 w-1.5 rounded-full ${row.availability === "in stock" ? "bg-emerald-500 animate-pulse" : "bg-slate-300"}`} />
+            <Badge variant="outline" className={`capitalize text-[10px] font-bold border-none px-2 py-0 h-5 ${row.availability === "in stock" ? "bg-emerald-50 text-primary dark:bg-emerald-900/20 dark:text-emerald-400" : "bg-slate-100 text-slate-600 dark:bg-(--dark-body) dark:text-gray-500"}`}>
+              {row.availability}
+            </Badge>
+          </div>
+
+          {/* "In stock" says nothing about whether WhatsApp will show the item. Without
+              this the page claimed five sellable products while the phone showed one. */}
+          {row.shows_on_whatsapp === false && (
+            <div className="flex items-start gap-1 max-w-45" title={row.whatsapp_visibility_reason || undefined}>
+              <EyeOff size={11} className="mt-0.5 min-w-3 text-amber-500" />
+              <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 leading-tight line-clamp-2">{row.whatsapp_visibility_reason || t("not_visible_on_whatsapp")}</span>
+            </div>
+          )}
         </div>
       ),
     },
@@ -184,6 +203,29 @@ const ManageProducts = () => {
         isLoading={isLoading}
         backBtn
       />
+
+      {/* A refused refresh used to take the whole page down with a 500. It is now
+          best-effort, but showing the saved rows silently would let a dead sync
+          masquerade as live data — so say it, without blocking the table. */}
+      {refreshError && (
+        <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-900/40 dark:bg-amber-900/10">
+          <AlertTriangle size={16} className="mt-0.5 min-w-4 text-amber-500" />
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs font-bold text-amber-800 dark:text-amber-300">{t("showing_saved_products")}</span>
+            <span className="text-[11px] text-amber-700 dark:text-amber-400/80">{refreshError}</span>
+          </div>
+        </div>
+      )}
+
+      {hiddenOnWhatsapp.length > 0 && (
+        <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-900/40 dark:bg-amber-900/10">
+          <EyeOff size={16} className="mt-0.5 min-w-4 text-amber-500" />
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs font-bold text-amber-800 dark:text-amber-300">{t("products_hidden_on_whatsapp", { count: hiddenOnWhatsapp.length })}</span>
+            <span className="text-[11px] text-amber-700 dark:text-amber-400/80">{t("products_hidden_on_whatsapp_desc")}</span>
+          </div>
+        </div>
+      )}
 
       <div className="bg-white rounded-lg border border-gray-100 shadow-sm overflow-hidden dark:bg-(--card-color) dark:border-(--card-border-color)">
         <DataTable data={products} columns={columns} isLoading={isLoading} isFetching={isFetching} totalCount={totalCount} page={page} limit={limit} onPageChange={setPage} onLimitChange={setLimit} getRowId={(item) => item._id} emptyMessage={searchTerm ? t("no_products_found_matching", { searchTerm }) : t("no_products_desc")} className="border-none shadow-none rounded-none" />

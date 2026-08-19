@@ -42,7 +42,7 @@ export const catalogueApi = baseApi.enhanceEndpoints({ addTagTypes: ["Catalogue"
       }),
       providesTags: ["Catalogue"],
     }),
-    getProductsFromCatalog: builder.query<{ success: boolean; data: { products: Product[]; pagination: Pagination } }, { catalog_id: string; search?: string; page?: number; limit?: number }>({
+    getProductsFromCatalog: builder.query<{ success: boolean; data: { products: Product[]; pagination: Pagination; refresh_error?: string | null } }, { catalog_id: string; search?: string; page?: number; limit?: number }>({
       query: ({ catalog_id, ...params }) => ({
         url: `/catalogue/catalog/${catalog_id}/products`,
         params,
