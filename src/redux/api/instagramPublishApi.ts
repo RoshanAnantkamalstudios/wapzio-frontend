@@ -28,6 +28,31 @@ export const instagramPublishApi = baseApi.enhanceEndpoints({ addTagTypes: ["Soc
         body,
       }),
     }),
+    // A carousel is created in two calls: the item containers first, then the parent
+    // once the browser has seen every child finish processing.
+    startInstagramCarousel: builder.mutation({
+      query: (body) => ({
+        url: "/instagram-publish/carousel",
+        method: "POST",
+        body,
+      }),
+    }),
+    finalizeInstagramCarousel: builder.mutation({
+      query: (body) => ({
+        url: "/instagram-publish/carousel/finalize",
+        method: "POST",
+        body,
+      }),
+    }),
+    // Stories are their own media type, published through the same poll-then-publish
+    // pair as reels rather than as a feed post.
+    startInstagramStory: builder.mutation({
+      query: (body) => ({
+        url: "/instagram-publish/story",
+        method: "POST",
+        body,
+      }),
+    }),
     getInstagramContainerStatus: builder.query({
       query: (params) => ({
         url: "/instagram-publish/container-status",
@@ -48,6 +73,9 @@ export const instagramPublishApi = baseApi.enhanceEndpoints({ addTagTypes: ["Soc
 export const {
   useLazyGetInstagramPublishEligibilityQuery,
   usePublishInstagramImageMutation,
+  useStartInstagramCarouselMutation,
+  useFinalizeInstagramCarouselMutation,
+  useStartInstagramStoryMutation,
   useStartInstagramReelMutation,
   useLazyGetInstagramContainerStatusQuery,
   usePublishInstagramContainerMutation,
