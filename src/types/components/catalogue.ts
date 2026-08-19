@@ -11,6 +11,27 @@ export interface Pagination {
   itemsPerPage: number;
 }
 
+/**
+ * The stored outcome of the last catalogue sync. `status` is the closed set the page
+ * switches on; it is computed from the last sync result and never from a live Meta call
+ * at render time, so a reload cannot turn a failure back into a blank empty state.
+ */
+export interface CatalogueConnection {
+  status: "never_synced" | "connected" | "no_catalog" | "needs_permission" | "error";
+  message: string;
+  sync_in_progress: boolean;
+  sync_started_at: string | null;
+  last_synced_at: string | null;
+  last_successful_sync_at: string | null;
+  product_count: number | null;
+  catalog_ids: string[];
+  // Meta's raw wording. For the operator — the merchant reads `message`.
+  last_sync_error: string | null;
+  last_sync_error_details: string[];
+  credential_label: string | null;
+  platform_token_configured: boolean;
+}
+
 export interface AvailableCatalogue {
   id: string;
   _id: string;
