@@ -343,10 +343,10 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
   ) : null;
 
   // Publishing is Instagram-only. The page's own mediaType decides what gets
-  // created, so the Reels page publishes a video reel and the Posts and Stories
-  // pages publish an image feed post — Stories included, because the API has no
-  // separate story publish and an image post is the closest working equivalent.
-  const publishMode: InstagramPublishMode = mediaType === "reel" ? "reel" : "post";
+  // created: the Reels page publishes a reel, the Stories page publishes a real
+  // media_type=STORIES story, and the Posts page publishes a photo, a video or a
+  // carousel depending on how many files were picked.
+  const publishMode: InstagramPublishMode = mediaType;
 
   const createPostAction =
     platform === "instagram" ? (
@@ -356,7 +356,9 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
         className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
       >
         <Plus className="w-4 h-4 text-slate-400 dark:text-amber-50" />
-        <span className="inline text-sm">{publishMode === "reel" ? t("Create Reel") : t("Create Post")}</span>
+        <span className="inline text-sm">
+          {publishMode === "reel" ? t("Create Reel") : publishMode === "story" ? t("Create Story") : t("Create Post")}
+        </span>
       </Button>
     ) : null;
 
