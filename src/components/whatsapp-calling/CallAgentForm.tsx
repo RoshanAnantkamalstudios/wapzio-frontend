@@ -19,6 +19,18 @@ import StepVoiceSTT from "./steps/StepVoiceSTT";
 
 
 
+const DEFAULT_CALL_MODEL = "gemini-3.5-flash-lite";
+
+// Models Google has withdrawn. An agent saved on one of these keeps failing every
+// turn until its id is rewritten, and the Model Engine field is read-only, so the
+// user has no way to correct it by hand — opening the form has to do it for them.
+const RETIRED_MODELS: Record<string, string> = {
+  "gemini-2.5-flash-lite": DEFAULT_CALL_MODEL,
+  "gemini-2.5-flash": "gemini-3.5-flash",
+  "gemini-2.0-flash": "gemini-3.5-flash",
+  "gemini-2.0-flash-lite": DEFAULT_CALL_MODEL,
+};
+
 const CallAgentForm: React.FC<CallAgentFormProps> = ({ agent, onSave, isLoading }) => {
   const { t } = useTranslation();
   const router = useRouter();
@@ -50,7 +62,10 @@ const CallAgentForm: React.FC<CallAgentFormProps> = ({ agent, onSave, isLoading 
       name: agent?.name || "",
       welcome_message: agent?.welcome_message || "",
       ai_config: {
-        model_id: agent?.ai_config?.model_id || "gemini-2.5-flash-lite",
+        // Google retired gemini-2.5-* for new keys — the API answers 404 and the
+        // assistant goes silent mid-call, since a failed generate has no spoken
+        // fallback. RETIRED_MODELS above rewrites agents saved on the old id.
+        model_id: RETIRED_MODELS[agent?.ai_config?.model_id as string] || agent?.ai_config?.model_id || DEFAULT_CALL_MODEL,
         api_key: agent?.ai_config?.api_key || "",
         prompt: agent?.ai_config?.prompt || "",
         training_url: agent?.ai_config?.training_url || "",
