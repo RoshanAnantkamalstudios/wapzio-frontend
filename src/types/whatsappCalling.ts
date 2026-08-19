@@ -14,6 +14,8 @@ export interface WhatsappCallAgent {
     stt_provider: string;
     tts_provider: string;
     api_key: string;
+    voice_id?: string;
+    tts_model_id?: string;
   };
   recording_config: {
     enable_agent_recording: boolean;

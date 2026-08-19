@@ -4,15 +4,26 @@
 import { Badge } from "@/src/elements/ui/badge";
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/elements/ui/select";
 import { useFormikContext } from "formik";
 import { History, Mic } from "lucide-react";
 import InfoModal from "../../common/InfoModal";
 
 import { useTranslation } from "react-i18next";
 
+// Run scripts/voice-options.js on the server to list what this ElevenLabs account
+// actually offers — an unknown id here falls back to the English-only model rather
+// than failing the call outright.
+const TTS_MODELS = [
+  { id: "eleven_flash_v2_5", label: "Flash v2.5 — multilingual, fastest (recommended for calls)" },
+  { id: "eleven_turbo_v2_5", label: "Turbo v2.5 — multilingual, higher quality" },
+  { id: "eleven_multilingual_v2", label: "Multilingual v2 — best quality, slower" },
+  { id: "eleven_turbo_v2", label: "Turbo v2 — English only" },
+];
+
 const StepVoiceSTT = () => {
   const { t } = useTranslation();
-  const { values, getFieldProps } = useFormikContext<any>();
+  const { values, getFieldProps, setFieldValue } = useFormikContext<any>();
   const STEPVOICESTTLIST = [
     { label: t("stt_provider", "Speech-to-Text Provider"), value: values.voice_config.stt_provider, badge: t("deep_analysis", "Deep Analysis") },
     { label: t("tts_provider", "Text-to-Speech Provider"), value: values.voice_config.tts_provider, badge: t("crystal_clear", "Crystal Clear") },
@@ -37,6 +48,33 @@ const StepVoiceSTT = () => {
             <Label className="text-sm font-semibold">{t("elevenlabs_api_key", "ElevenLabs API Key")}</Label>
             <Input type="password" placeholder="••••••••••••••••" {...getFieldProps("voice_config.api_key")} className="h-11 rounded-lg shadow-inner bg-slate-50/50" />
             <p className="text-[11px] text-slate-500">{t("secure_key_tts_desc", "Your secure key for text-to-speech generation.")}</p>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold">{t("voice_id_label", "Voice")}</Label>
+            <Input placeholder={t("voice_id_placeholder", "Paste a Voice ID, e.g. 21m00Tcm4TlvDq8ikWAM")} {...getFieldProps("voice_config.voice_id")} className="h-11 rounded-lg" />
+            <p className="text-[11px] text-slate-500">
+              {t("voice_id_help", "Copy a Voice ID from elevenlabs.io — your Voices page, or the Voice Library. Leave empty to use the built-in default voice.")}
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold">{t("voice_model_label", "Voice Model")}</Label>
+            <Select value={values.voice_config.tts_model_id} onValueChange={(val) => setFieldValue("voice_config.tts_model_id", val)}>
+              <SelectTrigger className="h-11 rounded-lg w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TTS_MODELS.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-[11px] text-slate-500">
+              {t("voice_model_help", "Choose a multilingual model to speak Hindi or any non-English language. English-only models mispronounce everything else.")}
+            </p>
           </div>
 
           <div className="flex items-center gap-4 sm:p-5 p-2 bg-amber-50 dark:bg-amber-950/20 rounded-lg border border-amber-100 dark:border-amber-900/50">

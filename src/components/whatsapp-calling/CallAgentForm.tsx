@@ -21,6 +21,11 @@ import StepVoiceSTT from "./steps/StepVoiceSTT";
 
 const DEFAULT_CALL_MODEL = "gemini-3.5-flash-lite";
 
+// eleven_turbo_v2 speaks English only, so a Hindi reply came out with English
+// pronunciation. The flash family is multilingual and built for low latency, which
+// is what a phone call needs.
+const DEFAULT_TTS_MODEL = "eleven_flash_v2_5";
+
 // Models Google has withdrawn. An agent saved on one of these keeps failing every
 // turn until its id is rewritten, and the Model Engine field is read-only, so the
 // user has no way to correct it by hand — opening the form has to do it for them.
@@ -75,6 +80,8 @@ const CallAgentForm: React.FC<CallAgentFormProps> = ({ agent, onSave, isLoading 
         stt_provider: agent?.voice_config?.stt_provider || "elevenlabs",
         tts_provider: agent?.voice_config?.tts_provider || "elevenlabs",
         api_key: agent?.voice_config?.api_key || "",
+        voice_id: agent?.voice_config?.voice_id || "",
+        tts_model_id: agent?.voice_config?.tts_model_id || DEFAULT_TTS_MODEL,
       },
       recording_config: {
         enable_agent_recording: agent?.recording_config?.enable_agent_recording ?? true,
