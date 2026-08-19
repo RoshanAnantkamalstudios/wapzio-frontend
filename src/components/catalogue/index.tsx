@@ -6,15 +6,16 @@ import { Badge } from "@/src/elements/ui/badge";
 import { Button } from "@/src/elements/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/src/elements/ui/card";
 import { Skeleton } from "@/src/elements/ui/skeleton";
-import { useDeleteCatalogMutation, useGetLinkedCatalogsQuery, useGetWABACatalogsQuery, useLinkCatalogToWABAMutation, useSyncCatalogsMutation } from "@/src/redux/api/catalogueApi";
+import { useDeleteCatalogMutation, useGetCatalogueConnectionQuery, useGetLinkedCatalogsQuery, useGetWABACatalogsQuery, useLinkCatalogToWABAMutation, useSyncCatalogsMutation } from "@/src/redux/api/catalogueApi";
 import { useAppSelector } from "@/src/redux/hooks";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
 import WabaRequired from "@/src/shared/WabaRequired";
 import { AvailableCatalogue } from "@/src/types/components/catalogue";
+import CatalogueConnectionBanner from "./CatalogueConnectionBanner";
 import { CheckCircle2, Link2, Package, ShoppingBag, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -35,6 +36,22 @@ const CataloguePage = () => {
   const availableCatalogs = useMemo(() => catalogsResult?.data?.data || [], [catalogsResult?.data?.data]);
 
   const { data: linkedCatalogsResult, isLoading: isLinkedLoading, refetch: refetchLinked, error: linkedError } = useGetLinkedCatalogsQuery({ waba_id: selectedWabaId || "" }, { skip: !selectedWabaId });
+
+  // Sync runs on a worker now, so the outcome arrives after the request has returned and
+  // has to be polled for. Derived from the server rather than mirrored into local state:
+  // the backend records the sync as started before it answers 202, so one read of the
+  // connection is enough to start polling, and a local copy would only be a second
+  // source of truth to keep in step.
+  const { data: connectionResult, refetch: refetchConnection } = useGetCatalogueConnectionQuery({ waba_id: selectedWabaId || "" }, { skip: !selectedWabaId });
+  const connection = connectionResult?.data;
+  const syncRunning = Boolean(connection?.sync_in_progress);
+
+  // Second subscription to the SAME query. RTK Query keys its cache on endpoint + args,
+  // so this shares one cache entry with the read above rather than doubling the traffic —
+  // it exists only to attach the polling interval, which has to be decided before the
+  // response that says whether to poll. Poll only while a sync is in flight: a permanent
+  // 4s poll on an idle page would be one pointless request per tenant every 4 seconds.
+  useGetCatalogueConnectionQuery({ waba_id: selectedWabaId || "" }, { skip: !selectedWabaId || !syncRunning, pollingInterval: 4000 });
   const linkedCatalogs = linkedCatalogsResult?.data?.catalogs || [];
   const linkedCatalogIds = new Set(linkedCatalogs.map((c) => c._id));
 
@@ -43,6 +60,32 @@ const CataloguePage = () => {
     const lowerSearch = searchTerm.toLowerCase();
     return availableCatalogs.filter((c: AvailableCatalogue) => c.name.toLowerCase().includes(lowerSearch) || c.id.toLowerCase().includes(lowerSearch));
   }, [availableCatalogs, searchTerm]);
+
+  // A ref, not state: this only has to remember whether a sync was running last time
+  // round so the finish can be detected. Holding it in state would set state from inside
+  // an effect and re-render the page for a value nothing renders.
+  const wasSyncRunning = useRef(false);
+
+  // Reacts to the running -> finished transition only, so a page that merely loads while
+  // idle does not announce a sync nobody started. Catching it on mount matters too: the
+  // hourly cron or another browser tab can start a sync this page did not, and without
+  // this the page would sit through it and then show stale rows with no explanation.
+  useEffect(() => {
+    if (syncRunning) {
+      wasSyncRunning.current = true;
+      return;
+    }
+
+    if (!wasSyncRunning.current || !connection) return;
+    wasSyncRunning.current = false;
+
+    refetchCatalogs();
+    refetchLinked();
+
+    if (connection.status === "connected" && !connection.last_sync_error) toast.success(t("catalogs_synced_success"));
+    else if (connection.last_sync_error) toast.warning(connection.last_sync_error);
+    else toast.info(connection.message);
+  }, [syncRunning, connection, refetchCatalogs, refetchLinked, t]);
 
   useEffect(() => {
     if (catalystsError || linkedError) {
@@ -94,9 +137,22 @@ const CataloguePage = () => {
     if (!selectedWabaId) return;
     try {
       const res = await syncCatalogs({ waba_id: selectedWabaId }).unwrap();
-      // A sync can succeed on one Graph edge and be refused on the other — nothing
-      // was listed because the token cannot read that business, say. Reporting a
-      // flat "synced" there hid the reason an expected catalogue never appeared.
+
+      // The backend answers 202 with sync_in_progress when the job was queued: the work
+      // has been accepted, not done. Treating that as a finished sync is what would make
+      // the page claim success and then show nothing.
+      if (res?.data?.sync_in_progress) {
+        // The backend has already recorded the sync as started, so one read of the
+        // connection is all it takes for the derived flag to flip and polling to begin.
+        refetchConnection();
+        toast.info(res.message || t("catalogue_sync_started"));
+        return;
+      }
+
+      // The in-process path (no Redis) still returns the finished result. A sync can
+      // succeed on one Graph edge and be refused on the other — nothing was listed
+      // because the token cannot read that business, say. Reporting a flat "synced"
+      // there hid the reason an expected catalogue never appeared.
       const partial = Boolean(res?.data?.source_errors?.length || res?.data?.product_count_errors?.length);
       if (partial && res?.message) toast.warning(res.message);
       else toast.success(t("catalogs_synced_success"));
@@ -127,7 +183,7 @@ const CataloguePage = () => {
         }}
         onSync={handleSyncCatalogs}
         syncPermission="update.ecommerce_catalogs"
-        isLoading={isCatalogsLoading || isLinkedLoading || isSyncing}
+        isLoading={isCatalogsLoading || isLinkedLoading || isSyncing || syncRunning}
         rightContent={
           <div className="flex items-center gap-3 flex-wrap ml-auto sm:ml-0 rtl:mr-auto rtl:ml-0">
             <Can permission="update.ecommerce_catalogs">
@@ -139,6 +195,8 @@ const CataloguePage = () => {
           </div>
         }
       />
+
+      <CatalogueConnectionBanner connection={connection} hasCatalogues={availableCatalogs.length > 0} />
 
       {isCatalogsLoading || isLinkedLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-6 animate-pulse">

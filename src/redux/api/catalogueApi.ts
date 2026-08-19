@@ -1,21 +1,27 @@
-import { AvailableCatalogue, Catalogue, Pagination, Product } from "@/src/types/components/catalogue";
+import { AvailableCatalogue, Catalogue, CatalogueConnection, Pagination, Product } from "@/src/types/components/catalogue";
 import { baseApi } from "./baseApi";
 
-export const catalogueApi = baseApi.enhanceEndpoints({ addTagTypes: ["Catalogue", "Product"] }).injectEndpoints({
+export const catalogueApi = baseApi.enhanceEndpoints({ addTagTypes: ["Catalogue", "Product", "CatalogueConnection"] }).injectEndpoints({
   endpoints: (builder) => ({
     getWABACatalogs: builder.query<{ success: boolean; data: { data: AvailableCatalogue[]; paging?: { cursors: { before: string; after: string } } } }, { waba_id: string }>({
       query: ({ waba_id }) => `/catalogue/waba/${waba_id}/catalogs`,
       providesTags: ["Catalogue"],
     }),
+    // The stored outcome of the last sync. Polled while one runs, so the page can show
+    // a spinner and then explain itself without calling Meta at render time.
+    getCatalogueConnection: builder.query<{ success: boolean; data: CatalogueConnection }, { waba_id: string }>({
+      query: ({ waba_id }) => `/catalogue/waba/${waba_id}/connection`,
+      providesTags: ["CatalogueConnection"],
+    }),
     syncCatalogs: builder.mutation<
-      { success: boolean; message: string; data?: { synced_count: number; source_errors?: string[]; product_count_errors?: string[] } },
+      { success: boolean; message: string; data?: { synced_count?: number; source_errors?: string[]; product_count_errors?: string[]; status?: string; sync_in_progress?: boolean; queued?: boolean } },
       { waba_id: string }
     >({
       query: ({ waba_id }) => ({
         url: `/catalogue/waba/${waba_id}/sync-catalogs`,
         method: "POST",
       }),
-      invalidatesTags: ["Catalogue"],
+      invalidatesTags: ["Catalogue", "CatalogueConnection"],
     }),
     // Local removal: clears the catalogue and its products from Wapzio without
     // touching Commerce Manager. The echoed id is the backend's confirmation guard.
@@ -88,4 +94,4 @@ export const catalogueApi = baseApi.enhanceEndpoints({ addTagTypes: ["Catalogue"
   }),
 });
 
-export const { useGetWABACatalogsQuery, useSyncCatalogsMutation, useDeleteCatalogMutation, useLinkCatalogToWABAMutation, useGetLinkedCatalogsQuery, useGetProductsFromCatalogQuery, useCreateProductInCatalogMutation, useUpdateProductInCatalogMutation, useDeleteProductFromCatalogMutation, useGetUserProductsQuery } = catalogueApi;
+export const { useGetWABACatalogsQuery, useGetCatalogueConnectionQuery, useSyncCatalogsMutation, useDeleteCatalogMutation, useLinkCatalogToWABAMutation, useGetLinkedCatalogsQuery, useGetProductsFromCatalogQuery, useCreateProductInCatalogMutation, useUpdateProductInCatalogMutation, useDeleteProductFromCatalogMutation, useGetUserProductsQuery } = catalogueApi;
