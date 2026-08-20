@@ -3,6 +3,7 @@
 
 import { Button } from "@/src/elements/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/src/elements/ui/dialog";
+import { Input } from "@/src/elements/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/src/elements/ui/popover";
 import { Switch } from "@/src/elements/ui/switch";
 import { Textarea } from "@/src/elements/ui/textarea";
@@ -14,12 +15,14 @@ import {
   useFinalizeInstagramCarouselMutation,
   useStartInstagramStoryMutation,
   useStartInstagramReelMutation,
+  useScheduleInstagramPostMutation,
   useLazyGetInstagramContainerStatusQuery,
   usePublishInstagramContainerMutation,
 } from "@/src/redux/api/instagramPublishApi";
 import EmojiPickerReact, { Theme } from "emoji-picker-react";
 import {
   AlertCircle,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
   Hash,
@@ -27,9 +30,12 @@ import {
   Info,
   Loader2,
   Megaphone,
+  Pencil,
   Play,
   Send,
   Smile,
+  Sparkles,
+  Users,
   X,
 } from "lucide-react";
 import Image from "next/image";
@@ -39,6 +45,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import InstagramComposerPreview, { type ComposerMode } from "./InstagramComposerPreview";
+import InstagramLocationPicker, { type ComposerLocation } from "./InstagramLocationPicker";
+import InstagramMediaItemEditor, { type PeopleTag } from "./InstagramMediaItemEditor";
 
 export type InstagramPublishMode = ComposerMode;
 
@@ -48,6 +56,7 @@ const IMAGE_TYPES = ["image/jpeg", "image/jpg"];
 const VIDEO_TYPES = ["video/mp4", "video/quicktime"];
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_CAPTION = 2200;
+const MAX_COLLABORATORS = 3;
 
 // A carousel is Instagram's own limit, and reels and stories are single-media by
 // definition — the picker enforces it so the API never has to reject the extra file.
@@ -67,9 +76,22 @@ interface CreateInstagramMediaModalProps {
   onPublished?: () => void;
 }
 
-type Media = { id: string; file: File; url: string; isVideo: boolean };
+type Media = {
+  id: string;
+  file: File;
+  url: string;
+  isVideo: boolean;
+  altText: string;
+  tags: PeopleTag[];
+};
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** `datetime-local` wants a local-time string with no zone, trimmed to minutes. */
+const toLocalInputValue = (date: Date) => {
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+};
 
 const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   open,
@@ -81,6 +103,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const { t } = useTranslation();
   const { resolvedTheme } = useTheme();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
   const captionRef = useRef<HTMLTextAreaElement>(null);
   const dragFrom = useRef<number | null>(null);
   // Picking the same file twice is legitimate, so identity cannot come from the file
@@ -92,8 +115,18 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const maxItems = MAX_ITEMS_BY_MODE[mode];
 
   const [media, setMedia] = useState<Media[]>([]);
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
   const [caption, setCaption] = useState("");
+  const [collaborators, setCollaborators] = useState<string[]>([]);
+  const [collaboratorDraft, setCollaboratorDraft] = useState("");
+  const [location, setLocation] = useState<ComposerLocation | null>(null);
+  const [isPaidPartnership, setIsPaidPartnership] = useState(false);
+  const [isAiGenerated, setIsAiGenerated] = useState(false);
   const [shareToFeed, setShareToFeed] = useState(true);
+  const [cover, setCover] = useState<{ file: File; url: string } | null>(null);
+  const [thumbSeconds, setThumbSeconds] = useState("");
+  const [scheduleOn, setScheduleOn] = useState(false);
+  const [scheduleAt, setScheduleAt] = useState("");
   const [eligibility, setEligibility] = useState<any>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const [stage, setStage] = useState("");
@@ -106,6 +139,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const [finalizeCarousel] = useFinalizeInstagramCarouselMutation();
   const [startStory] = useStartInstagramStoryMutation();
   const [startReel] = useStartInstagramReelMutation();
+  const [schedulePost] = useScheduleInstagramPostMutation();
   const [fetchContainerStatus] = useLazyGetInstagramContainerStatusQuery();
   const [publishContainer] = usePublishInstagramContainerMutation();
 
@@ -136,9 +170,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
       });
   }, [workspaceId, fetchEligibility, t]);
 
-  const acceptAttr = isReel
-    ? VIDEO_TYPES.join(",")
-    : [...IMAGE_TYPES, ...VIDEO_TYPES].join(",");
+  const acceptAttr = isReel ? VIDEO_TYPES.join(",") : [...IMAGE_TYPES, ...VIDEO_TYPES].join(",");
 
   const addFiles = (picked: FileList | null) => {
     if (!picked?.length) return;
@@ -185,14 +217,14 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
         file,
         url: URL.createObjectURL(file),
         isVideo,
+        altText: "",
+        tags: [],
       });
     }
 
     if (Array.from(picked).length > room && !rejected) {
       toast.error(
-        maxItems === 1
-          ? t("Only one file can be published here.")
-          : `${t("Only 10 items can be published in one post.")}`
+        maxItems === 1 ? t("Only one file can be published here.") : t("Only 10 items can be published in one post.")
       );
     }
 
@@ -202,7 +234,10 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const removeAt = (index: number) => {
     setMedia((prev) => {
       const removed = prev[index];
-      if (removed) URL.revokeObjectURL(removed.url);
+      if (removed) {
+        URL.revokeObjectURL(removed.url);
+        if (removed.id === activeItemId) setActiveItemId(null);
+      }
       return prev.filter((_, i) => i !== index);
     });
   };
@@ -217,6 +252,27 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
       next.splice(to, 0, item);
       return next;
     });
+  };
+
+  const updateItem = (id: string, patch: Partial<Media>) =>
+    setMedia((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+
+  const addCollaborator = () => {
+    const handle = collaboratorDraft.replace(/^@/, "").trim();
+    if (!handle) return;
+
+    if (collaborators.length >= MAX_COLLABORATORS) {
+      toast.error(t("Instagram allows up to 3 collaborators."));
+      return;
+    }
+
+    if (collaborators.includes(handle)) {
+      setCollaboratorDraft("");
+      return;
+    }
+
+    setCollaborators((prev) => [...prev, handle]);
+    setCollaboratorDraft("");
   };
 
   const insertAtCursor = (text: string) => {
@@ -280,24 +336,45 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
     throw new Error(t("Instagram did not finish processing the media within 5 minutes."));
   };
 
-  const uploadAll = async (): Promise<{ url: string; type: "image" | "video" }[]> => {
-    const uploaded: { url: string; type: "image" | "video" }[] = [];
+  type UploadedItem = { url: string; type: "image" | "video"; alt_text?: string; user_tags?: PeopleTag[] };
+
+  const uploadAll = async (): Promise<UploadedItem[]> => {
+    const uploaded: UploadedItem[] = [];
 
     for (const [i, item] of media.entries()) {
-      setStage(
-        media.length > 1
-          ? `${t("Uploading media")} ${i + 1}/${media.length}…`
-          : t("Uploading media…")
-      );
+      setStage(media.length > 1 ? `${t("Uploading media")} ${i + 1}/${media.length}…` : t("Uploading media…"));
 
-      uploaded.push({ url: await uploadMedia(item.file), type: item.isVideo ? "video" : "image" });
+      uploaded.push({
+        url: await uploadMedia(item.file),
+        type: item.isVideo ? "video" : "image",
+        alt_text: item.altText.trim() || undefined,
+        user_tags: item.tags.length ? item.tags : undefined,
+      });
     }
 
     return uploaded;
   };
 
-  const handlePublish = async () => {
+  /** The fields that describe the post rather than one photo, shared by every path. */
+  const postFields = () => ({
+    collaborators: collaborators.length ? collaborators : undefined,
+    location_id: location?.id,
+    is_paid_partnership: isPaidPartnership || undefined,
+    is_ai_generated: isAiGenerated || undefined,
+  });
+
+  const thumbOffsetMs = () => {
+    const seconds = Number(thumbSeconds);
+    return Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : undefined;
+  };
+
+  const handleSubmit = async () => {
     if (!media.length || !workspaceId) return;
+
+    if (scheduleOn && !scheduleAt) {
+      toast.error(t("Pick the date and time to publish."));
+      return;
+    }
 
     setIsPublishing(true);
     try {
@@ -305,11 +382,41 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
       const trimmedCaption = caption.trim() || undefined;
       const single = uploaded[0];
 
+      // The reel cover is a separate image Instagram fetches like any other, so it is
+      // uploaded alongside the video rather than sent as bytes.
+      let coverUrl: string | undefined;
+      if (cover && (isReel || single.type === "video")) {
+        setStage(t("Uploading cover…"));
+        coverUrl = await uploadMedia(cover.file);
+      }
+
+      if (scheduleOn) {
+        setStage(t("Scheduling…"));
+        await schedulePost({
+          workspace_id: workspaceId,
+          mode,
+          items: uploaded,
+          caption: trimmedCaption,
+          scheduled_at: new Date(scheduleAt).toISOString(),
+          share_to_feed: isReel ? shareToFeed : true,
+          cover_url: coverUrl,
+          thumb_offset: coverUrl ? undefined : thumbOffsetMs(),
+          location_name: location?.name,
+          ...postFields(),
+        }).unwrap();
+
+        toast.success(`${t("Scheduled for")} ${new Date(scheduleAt).toLocaleString()}`);
+        onOpenChange(false);
+        onPublished?.();
+        return;
+      }
+
       if (isStory) {
         setStage(t("Sending to Instagram…"));
         const started: any = await startStory({
           workspace_id: workspaceId,
           ...(single.type === "video" ? { video_url: single.url } : { image_url: single.url }),
+          user_tags: single.user_tags,
         }).unwrap();
 
         if (!started?.container_id) throw new Error(t("Instagram did not return an upload id."));
@@ -333,6 +440,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
           workspace_id: workspaceId,
           children,
           caption: trimmedCaption,
+          ...postFields(),
         }).unwrap();
 
         if (!parent?.container_id) throw new Error(t("Instagram did not return an upload id."));
@@ -348,7 +456,11 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
           workspace_id: workspaceId,
           video_url: single.url,
           caption: trimmedCaption,
+          cover_url: coverUrl,
+          thumb_offset: coverUrl ? undefined : thumbOffsetMs(),
           share_to_feed: isReel ? shareToFeed : true,
+          user_tags: single.user_tags,
+          ...postFields(),
         }).unwrap();
 
         if (!started?.container_id) throw new Error(t("Instagram did not return an upload id."));
@@ -362,6 +474,9 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
           workspace_id: workspaceId,
           image_url: single.url,
           caption: trimmedCaption,
+          alt_text: single.alt_text,
+          user_tags: single.user_tags,
+          ...postFields(),
         }).unwrap();
       }
 
@@ -391,12 +506,18 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const quota = eligibility?.quota;
   const username = eligibility?.username || t("Instagram Business account");
   const avatarUrl = eligibility?.profile_picture_url || null;
+  const canTagLocation = eligibility?.features?.location_search === true;
   const singleVideoInPost = mode === "post" && media.length === 1 && media[0]?.isVideo;
+  const hasVideo = media.some((item) => item.isVideo);
+  const activeIndex = media.findIndex((item) => item.id === activeItemId);
+  const activeItem = activeIndex >= 0 ? media[activeIndex] : null;
   const canSubmit = media.length > 0 && !!workspaceId && !blocked && !isPublishing;
 
   const title = isReel ? t("Create reel") : isStory ? t("Create story") : t("Create post");
   const cardClass =
     "rounded-xl border border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--card-color) p-4";
+  const headingClass = "text-sm font-semibold text-slate-800 dark:text-gray-100";
+  const hintClass = "text-xs text-slate-500 dark:text-gray-400";
 
   return (
     <Dialog open={open} onOpenChange={(next) => !isPublishing && onOpenChange(next)}>
@@ -441,10 +562,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
                   <p className="text-sm font-medium text-slate-800 dark:text-gray-100">
                     {t("Want to promote this post?")}
                   </p>
-                  <Link
-                    href="/instagram_campaigns"
-                    className="text-xs font-medium text-primary hover:underline"
-                  >
+                  <Link href="/instagram_campaigns" className="text-xs font-medium text-primary hover:underline">
                     {t("Create an Instagram campaign")}
                   </Link>
                 </div>
@@ -460,7 +578,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
             )}
 
             <div className={cardClass}>
-              <h3 className="text-sm font-semibold text-slate-800 dark:text-gray-100 mb-2.5">{t("Post to")}</h3>
+              <h3 className={`${headingClass} mb-2.5`}>{t("Post to")}</h3>
               <div className="flex items-center gap-3 h-11 px-3 rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--page-body-bg)">
                 <span className="w-7 h-7 rounded-full p-[2px] bg-linear-to-tr from-amber-500 via-pink-600 to-purple-600 shrink-0">
                   {avatarUrl ? (
@@ -483,8 +601,8 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
             </div>
 
             <div className={cardClass}>
-              <h3 className="text-sm font-semibold text-slate-800 dark:text-gray-100">{t("Media")}</h3>
-              <p className="text-xs text-slate-500 dark:text-gray-400 mt-1 mb-3">
+              <h3 className={headingClass}>{t("Media")}</h3>
+              <p className={`${hintClass} mt-1 mb-3`}>
                 {isReel
                   ? t("Share a video. MP4 or MOV.")
                   : isStory
@@ -505,7 +623,11 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
                         dragFrom.current = null;
                       }}
                       title={media.length > 1 ? t("Drag to reorder") : undefined}
-                      className="group relative aspect-square rounded-lg overflow-hidden border border-slate-200 dark:border-(--card-border-color) bg-slate-100 dark:bg-(--page-body-bg)"
+                      className={`group relative aspect-square rounded-lg overflow-hidden border bg-slate-100 dark:bg-(--page-body-bg) ${
+                        item.id === activeItemId
+                          ? "border-primary ring-2 ring-primary/30"
+                          : "border-slate-200 dark:border-(--card-border-color)"
+                      }`}
                     >
                       {item.isVideo ? (
                         <>
@@ -539,8 +661,8 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
                         <X className="w-3 h-3" />
                       </button>
 
-                      {media.length > 1 && (
-                        <div className="absolute inset-x-0 bottom-0 hidden group-hover:flex justify-between bg-black/45 px-0.5 py-0.5">
+                      <div className="absolute inset-x-0 bottom-0 hidden group-hover:flex items-center justify-between bg-black/45 px-0.5 py-0.5">
+                        {media.length > 1 ? (
                           <button
                             type="button"
                             onClick={() => moveItem(index, index - 1)}
@@ -550,6 +672,22 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
                           >
                             <ChevronLeft className="w-3.5 h-3.5" />
                           </button>
+                        ) : (
+                          <span />
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => setActiveItemId(item.id === activeItemId ? null : item.id)}
+                          disabled={isPublishing}
+                          aria-label={t("Edit details")}
+                          title={t("Alt text and tagged people")}
+                          className="text-white disabled:opacity-30 cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </button>
+
+                        {media.length > 1 ? (
                           <button
                             type="button"
                             onClick={() => moveItem(index, index + 1)}
@@ -559,7 +697,15 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
                           >
                             <ChevronRight className="w-3.5 h-3.5" />
                           </button>
-                        </div>
+                        ) : (
+                          <span />
+                        )}
+                      </div>
+
+                      {(item.altText || item.tags.length > 0) && (
+                        <span className="absolute bottom-1 left-1 text-[9px] font-medium text-white bg-black/60 rounded px-1">
+                          {item.tags.length ? `@${item.tags.length}` : t("ALT")}
+                        </span>
                       )}
                     </div>
                   ))}
@@ -586,17 +732,32 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
               </div>
 
               {media.length > 1 && (
-                <p className="flex items-start gap-1.5 text-xs text-slate-500 dark:text-gray-400 mt-2.5">
+                <p className={`flex items-start gap-1.5 ${hintClass} mt-2.5`}>
                   <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
                   {t("Published as a carousel. Drag to change the order they are swiped through.")}
                 </p>
               )}
 
               {singleVideoInPost && (
-                <p className="flex items-start gap-1.5 text-xs text-slate-500 dark:text-gray-400 mt-2.5">
+                <p className={`flex items-start gap-1.5 ${hintClass} mt-2.5`}>
                   <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
                   {t("A single video is published as a reel and shared to your feed — that is how Instagram handles feed video.")}
                 </p>
+              )}
+
+              {activeItem && (
+                <InstagramMediaItemEditor
+                  url={activeItem.url}
+                  isVideo={activeItem.isVideo}
+                  index={activeIndex}
+                  total={media.length}
+                  altText={activeItem.altText}
+                  tags={activeItem.tags}
+                  disabled={isPublishing}
+                  onAltTextChange={(next) => updateItem(activeItem.id, { altText: next })}
+                  onTagsChange={(next) => updateItem(activeItem.id, { tags: next })}
+                  onClose={() => setActiveItemId(null)}
+                />
               )}
 
               <input
@@ -616,9 +777,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
             {/* A story carries no caption: Instagram's STORIES container ignores one. */}
             {!isStory && (
               <div className={cardClass}>
-                <h3 className="text-sm font-semibold text-slate-800 dark:text-gray-100 mb-2.5">
-                  {isReel ? t("Reel details") : t("Post details")}
-                </h3>
+                <h3 className={`${headingClass} mb-2.5`}>{isReel ? t("Reel details") : t("Post details")}</h3>
 
                 {/* The shared Textarea caps itself at max-h-25, which would crush a
                     2200 character caption into four visible lines. */}
@@ -627,9 +786,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
                   ref={captionRef}
                   value={caption}
                   onChange={(e) => setCaption(e.target.value.slice(0, MAX_CAPTION))}
-                  placeholder={
-                    isReel ? t("Let viewers know what your reel is about") : t("Write a caption…")
-                  }
+                  placeholder={isReel ? t("Let viewers know what your reel is about") : t("Write a caption…")}
                   rows={6}
                   disabled={blocked || isPublishing}
                   className="resize-none min-h-36 max-h-none bg-(--input-color) dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color)"
@@ -687,13 +844,170 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
               </div>
             )}
 
+            {/* Collaborators appear as co-authors on the post; Instagram rejects them
+                on a story, so the card is hidden there. */}
+            {!isStory && (
+              <div className={cardClass}>
+                <h3 className={headingClass}>{t("Invite collaborators")}</h3>
+                <p className={`${hintClass} mt-1 mb-3`}>
+                  {t("Up to 3 accounts. They appear as co-authors once they accept.")}
+                </p>
+
+                {collaborators.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-2.5">
+                    {collaborators.map((handle) => (
+                      <span
+                        key={handle}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-700 dark:text-gray-200 bg-slate-100 dark:bg-(--page-body-bg) rounded-full ps-2.5 pe-1.5 py-1"
+                      >
+                        @{handle}
+                        <button
+                          type="button"
+                          onClick={() => setCollaborators((prev) => prev.filter((item) => item !== handle))}
+                          disabled={isPublishing}
+                          aria-label={t("Remove")}
+                          className="text-slate-400 hover:text-red-600 cursor-pointer disabled:opacity-50"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Users className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                    <Input
+                      value={collaboratorDraft}
+                      onChange={(event) => setCollaboratorDraft(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          addCollaborator();
+                        }
+                      }}
+                      placeholder={t("username")}
+                      disabled={blocked || isPublishing || collaborators.length >= MAX_COLLABORATORS}
+                      className="h-10 ps-9 bg-(--input-color) dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color)"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={addCollaborator}
+                    disabled={!collaboratorDraft.trim() || isPublishing || collaborators.length >= MAX_COLLABORATORS}
+                    className="h-10 rounded-lg cursor-pointer"
+                  >
+                    {t("Add")}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Tagging a place needs Pages Search, which an Instagram Login token
+                cannot reach — eligibility says so and the card stays hidden. */}
+            {canTagLocation && !isStory && (
+              <div className={cardClass}>
+                <h3 className={`${headingClass} mb-2.5`}>{t("Add location")}</h3>
+                <InstagramLocationPicker
+                  workspaceId={workspaceId}
+                  value={location}
+                  disabled={blocked || isPublishing}
+                  onChange={setLocation}
+                />
+              </div>
+            )}
+
+            {(isReel || (mode === "post" && hasVideo)) && (
+              <div className={cardClass}>
+                <h3 className={headingClass}>{t("Cover")}</h3>
+                <p className={`${hintClass} mt-1 mb-3`}>{t("The still shown before the video plays. JPEG.")}</p>
+
+                <div className="flex items-center gap-3">
+                  {cover ? (
+                    <div className="relative w-16 h-24 rounded-lg overflow-hidden border border-slate-200 dark:border-(--card-border-color)">
+                      <Image
+                        src={cover.url}
+                        alt={t("Cover")}
+                        width={160}
+                        height={240}
+                        unoptimized
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          URL.revokeObjectURL(cover.url);
+                          setCover(null);
+                        }}
+                        disabled={isPublishing}
+                        aria-label={t("Remove")}
+                        className="absolute top-1 right-1 w-4.5 h-4.5 rounded-full bg-black/60 hover:bg-red-600 text-white flex items-center justify-center cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ) : null}
+
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => coverInputRef.current?.click()}
+                      disabled={blocked || isPublishing}
+                      className="h-10 rounded-lg cursor-pointer"
+                    >
+                      {cover ? t("Replace cover") : t("Upload cover")}
+                    </Button>
+
+                    {/* cover_url wins over thumb_offset at Meta's end, so the frame
+                        picker is only useful while no cover image is chosen. */}
+                    {!cover && (
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          min={0}
+                          step={0.5}
+                          value={thumbSeconds}
+                          onChange={(event) => setThumbSeconds(event.target.value)}
+                          placeholder="0"
+                          disabled={blocked || isPublishing}
+                          className="h-9 w-24 bg-(--input-color) dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color)"
+                        />
+                        <span className={hintClass}>{t("or use the frame at this second")}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/jpeg"
+                  hidden
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+
+                    if (!IMAGE_TYPES.includes(file.type)) {
+                      toast.error(t("The cover must be a JPEG image."));
+                      return;
+                    }
+
+                    if (cover) URL.revokeObjectURL(cover.url);
+                    setCover({ file, url: URL.createObjectURL(file) });
+                  }}
+                />
+              </div>
+            )}
+
             {isReel && (
               <div className={`${cardClass} flex items-center gap-3`}>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-slate-800 dark:text-gray-100">{t("Share to feed")}</p>
-                  <p className="text-xs text-slate-500 dark:text-gray-400 mt-0.5">
-                    {t("Also show this reel on your profile grid.")}
-                  </p>
+                  <p className={headingClass}>{t("Share to feed")}</p>
+                  <p className={`${hintClass} mt-0.5`}>{t("Also show this reel on your profile grid.")}</p>
                 </div>
                 <Switch
                   checked={shareToFeed}
@@ -704,14 +1018,79 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
               </div>
             )}
 
-            {isStory && (
-              <div className={`${cardClass} flex gap-2.5`}>
-                <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
-                <p className="text-xs text-slate-500 dark:text-gray-400">
-                  {t("Stories have no caption and disappear after 24 hours. Replies arrive in WA Chat if story automation is set up.")}
-                </p>
+            {!isStory && (
+              <div className={`${cardClass} space-y-3`}>
+                <h3 className={headingClass}>{t("Labels")}</h3>
+
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-slate-800 dark:text-gray-100">{t("Paid partnership")}</p>
+                    <p className={`${hintClass} mt-0.5`}>{t("Shows the paid partnership label on the post.")}</p>
+                  </div>
+                  <Switch
+                    checked={isPaidPartnership}
+                    onCheckedChange={setIsPaidPartnership}
+                    disabled={blocked || isPublishing}
+                    aria-label={t("Paid partnership")}
+                  />
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-1.5 text-sm text-slate-800 dark:text-gray-100">
+                      <Sparkles className="w-3.5 h-3.5 text-slate-400" />
+                      {t("AI generated content")}
+                    </p>
+                    <p className={`${hintClass} mt-0.5`}>{t("Declares that this media was made with AI.")}</p>
+                  </div>
+                  <Switch
+                    checked={isAiGenerated}
+                    onCheckedChange={setIsAiGenerated}
+                    disabled={blocked || isPublishing}
+                    aria-label={t("AI generated content")}
+                  />
+                </div>
               </div>
             )}
+
+            <div className={cardClass}>
+              <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <h3 className={`flex items-center gap-1.5 ${headingClass}`}>
+                    <CalendarClock className="w-4 h-4 text-slate-400" />
+                    {t("Schedule")}
+                  </h3>
+                  <p className={`${hintClass} mt-0.5`}>{t("Set date and time")}</p>
+                </div>
+                <Switch
+                  checked={scheduleOn}
+                  onCheckedChange={(next) => {
+                    setScheduleOn(next);
+                    // An hour out is the default that needs one edit rather than four.
+                    if (next && !scheduleAt) setScheduleAt(toLocalInputValue(new Date(Date.now() + 60 * 60_000)));
+                  }}
+                  disabled={blocked || isPublishing}
+                  aria-label={t("Schedule")}
+                />
+              </div>
+
+              {scheduleOn && (
+                <>
+                  <Input
+                    type="datetime-local"
+                    value={scheduleAt}
+                    min={toLocalInputValue(new Date())}
+                    onChange={(event) => setScheduleAt(event.target.value)}
+                    disabled={blocked || isPublishing}
+                    className="mt-3 h-11 bg-(--input-color) dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color)"
+                  />
+                  <p className={`flex items-start gap-1.5 ${hintClass} mt-2`}>
+                    <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
+                    {t("Uses your device's time zone. Wapzio publishes it — Instagram's API cannot schedule.")}
+                  </p>
+                </>
+              )}
+            </div>
           </div>
 
           {/* Right: live preview, as Business Suite shows alongside the composer */}
@@ -722,6 +1101,9 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
               caption={caption}
               username={username}
               avatarUrl={avatarUrl}
+              locationName={location?.name}
+              collaborators={collaborators}
+              isPaidPartnership={isPaidPartnership}
             />
           </div>
         </div>
@@ -751,12 +1133,24 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
               {t("Cancel")}
             </Button>
             <Button
-              onClick={handlePublish}
+              onClick={handleSubmit}
               disabled={!canSubmit}
               className="h-10 rounded-lg bg-primary text-white font-medium cursor-pointer gap-2 px-6"
             >
-              {isPublishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              {isPublishing ? t("Publishing…") : t("Publish")}
+              {isPublishing ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : scheduleOn ? (
+                <CalendarClock className="w-4 h-4" />
+              ) : (
+                <Send className="w-4 h-4" />
+              )}
+              {isPublishing
+                ? scheduleOn
+                  ? t("Scheduling…")
+                  : t("Publishing…")
+                : scheduleOn
+                  ? t("Schedule")
+                  : t("Publish")}
             </Button>
           </div>
         </div>

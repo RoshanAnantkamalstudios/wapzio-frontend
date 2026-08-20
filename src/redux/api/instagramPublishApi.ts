@@ -1,6 +1,6 @@
 import { baseApi } from "./baseApi";
 
-export const instagramPublishApi = baseApi.enhanceEndpoints({ addTagTypes: ["SocialMedia"] }).injectEndpoints({
+export const instagramPublishApi = baseApi.enhanceEndpoints({ addTagTypes: ["SocialMedia", "InstagramScheduled"] }).injectEndpoints({
   endpoints: (builder) => ({
     // Account type and remaining daily quota, resolved before the user picks
     // media so a Creator account or an exhausted quota is reported up front.
@@ -53,6 +53,38 @@ export const instagramPublishApi = baseApi.enhanceEndpoints({ addTagTypes: ["Soc
         body,
       }),
     }),
+    // Location tagging needs the Facebook Page id of the place; the backend answers
+    // supported:false rather than an error when the tenant's token cannot search.
+    searchInstagramLocations: builder.query({
+      query: (params) => ({
+        url: "/instagram-publish/locations",
+        params,
+      }),
+    }),
+    // Instagram's API cannot schedule, so a scheduled post is stored on our side and
+    // published by a cron when it is due.
+    scheduleInstagramPost: builder.mutation({
+      query: (body) => ({
+        url: "/instagram-publish/schedule",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["InstagramScheduled"],
+    }),
+    getScheduledInstagramPosts: builder.query({
+      query: (params) => ({
+        url: "/instagram-publish/scheduled",
+        params,
+      }),
+      providesTags: ["InstagramScheduled"],
+    }),
+    cancelScheduledInstagramPost: builder.mutation({
+      query: (id) => ({
+        url: `/instagram-publish/scheduled/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["InstagramScheduled"],
+    }),
     getInstagramContainerStatus: builder.query({
       query: (params) => ({
         url: "/instagram-publish/container-status",
@@ -77,6 +109,10 @@ export const {
   useFinalizeInstagramCarouselMutation,
   useStartInstagramStoryMutation,
   useStartInstagramReelMutation,
+  useLazySearchInstagramLocationsQuery,
+  useScheduleInstagramPostMutation,
+  useGetScheduledInstagramPostsQuery,
+  useCancelScheduledInstagramPostMutation,
   useLazyGetInstagramContainerStatusQuery,
   usePublishInstagramContainerMutation,
 } = instagramPublishApi;
