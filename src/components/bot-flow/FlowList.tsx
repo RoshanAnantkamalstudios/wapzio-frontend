@@ -18,6 +18,7 @@ import {
 } from "@/src/redux/api/automationApi";
 import { useAppSelector } from "@/src/redux/hooks";
 import CommonHeader from "@/src/shared/CommonHeader";
+import { countVisibleFlowNodes } from "@/src/utils/flowNodes";
 import ConfirmModal from "@/src/shared/ConfirmModal";
 import { DataTable } from "@/src/shared/DataTable";
 import { Column } from "@/src/types/shared";
@@ -233,7 +234,8 @@ export default function FlowList() {
       sortKey: "nodes",
       cell: (flow) => (
         <div className="text-sm text-gray-600">
-          {flow.nodes?.length || 0} nodes
+          {/* Router nodes the save step adds are not part of what was drawn. */}
+          {countVisibleFlowNodes(flow.nodes)} nodes
         </div>
       ),
     },
