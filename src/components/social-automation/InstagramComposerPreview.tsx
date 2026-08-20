@@ -32,6 +32,9 @@ interface InstagramComposerPreviewProps {
   caption: string;
   username: string;
   avatarUrl?: string | null;
+  locationName?: string;
+  collaborators?: string[];
+  isPaidPartnership?: boolean;
 }
 
 const Avatar: React.FC<{ url?: string | null; username: string; size: number }> = ({ url, username, size }) => {
@@ -171,6 +174,9 @@ const InstagramComposerPreview: React.FC<InstagramComposerPreviewProps> = ({
   caption,
   username,
   avatarUrl,
+  locationName,
+  collaborators = [],
+  isPaidPartnership,
 }) => {
   const { t } = useTranslation();
 
@@ -210,8 +216,24 @@ const InstagramComposerPreview: React.FC<InstagramComposerPreviewProps> = ({
       <div className="flex items-center gap-2.5 px-3 py-2.5">
         <Avatar url={avatarUrl} username={username} size={34} />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-slate-800 dark:text-gray-100 truncate">{username}</p>
-          <p className="text-[11px] text-slate-400">{t("Just now")}</p>
+          <p className="text-[13px] font-semibold text-slate-800 dark:text-gray-100 truncate">
+            {username}
+            {/* Instagram credits a collaborator in the byline itself, not below it. */}
+            {collaborators.length > 0 && (
+              <span className="font-normal text-slate-500 dark:text-gray-400">
+                {" "}
+                {t("and")} {collaborators.map((handle) => `@${handle}`).join(", ")}
+              </span>
+            )}
+          </p>
+          <p className="text-[11px] text-slate-400 truncate">
+            {locationName || t("Just now")}
+          </p>
+          {isPaidPartnership && (
+            <p className="text-[10px] font-medium text-slate-500 dark:text-gray-400">
+              {t("Paid partnership")}
+            </p>
+          )}
         </div>
         <MoreHorizontal className="w-4 h-4 text-slate-400 shrink-0" />
       </div>

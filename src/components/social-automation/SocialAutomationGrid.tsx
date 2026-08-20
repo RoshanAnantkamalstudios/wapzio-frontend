@@ -10,10 +10,12 @@ import { useAppSelector } from "@/src/redux/hooks";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
 import CreateInstagramMediaModal, { type InstagramPublishMode } from "./CreateInstagramMediaModal";
+import InstagramScheduledPostsDialog from "./InstagramScheduledPostsDialog";
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
 import {
   AlertCircle,
   Calendar,
+  CalendarClock,
   ExternalLink,
   Image as ImageIcon,
   MessageSquare,
@@ -184,6 +186,7 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
   const [isRetriggerConfirmOpen, setIsRetriggerConfirmOpen] = useState(false);
   const [selectedMediaId, setSelectedMediaId] = useState("");
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
+  const [isScheduledOpen, setIsScheduledOpen] = useState(false);
   const isRetriggerEnabled = isFeatureEnabled(platform === "facebook" ? "fb_retrigger" : "ig_retrigger");
 
   // Fetch Facebook Pages if platform is facebook
@@ -350,16 +353,29 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
 
   const createPostAction =
     platform === "instagram" ? (
-      <Button
-        onClick={() => setIsCreatePostOpen(true)}
-        variant="outline"
-        className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
-      >
-        <Plus className="w-4 h-4 text-slate-400 dark:text-amber-50" />
-        <span className="inline text-sm">
-          {publishMode === "reel" ? t("Create Reel") : publishMode === "story" ? t("Create Story") : t("Create Post")}
-        </span>
-      </Button>
+      <>
+        {/* Scheduled posts live on our side rather than Meta's, so this list is the
+            only place a tenant can see or stop one. */}
+        <Button
+          onClick={() => setIsScheduledOpen(true)}
+          variant="outline"
+          className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
+        >
+          <CalendarClock className="w-4 h-4 text-slate-400 dark:text-amber-50" />
+          <span className="inline text-sm">{t("Scheduled")}</span>
+        </Button>
+
+        <Button
+          onClick={() => setIsCreatePostOpen(true)}
+          variant="outline"
+          className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
+        >
+          <Plus className="w-4 h-4 text-slate-400 dark:text-amber-50" />
+          <span className="inline text-sm">
+            {publishMode === "reel" ? t("Create Reel") : publishMode === "story" ? t("Create Story") : t("Create Post")}
+          </span>
+        </Button>
+      </>
     ) : null;
 
   return (
@@ -602,6 +618,14 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
 
       {/* Mounted only while open so each open starts from clean state and re-checks
           eligibility, rather than resetting stale state from inside the modal. */}
+      {platform === "instagram" && (
+        <InstagramScheduledPostsDialog
+          open={isScheduledOpen}
+          onOpenChange={setIsScheduledOpen}
+          workspaceId={workspaceId}
+        />
+      )}
+
       {platform === "instagram" && isCreatePostOpen && (
         <CreateInstagramMediaModal
           open
