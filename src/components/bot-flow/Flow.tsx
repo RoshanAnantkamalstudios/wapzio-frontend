@@ -10,7 +10,10 @@ import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
 import { cn } from "@/src/lib/utils";
 import {
   useCreateAutomationFlowMutation,
+  useDeleteAutomationFlowDraftMutation,
+  useGetAutomationFlowDraftQuery,
   useGetAutomationFlowQuery,
+  useSaveAutomationFlowDraftMutation,
   useUpdateAutomationFlowMutation,
 } from "@/src/redux/api/automationApi";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
@@ -93,7 +96,7 @@ const FlowCanvas = () => {
   const [flowName, setFlowName] = useState("New Flow");
   const [forceValidation, setForceValidation] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const { screenToFlowPosition, setViewport, setCenter } = useReactFlow();
+  const { screenToFlowPosition, setViewport, setCenter, getViewport } = useReactFlow();
 
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const {
@@ -217,6 +220,16 @@ const FlowCanvas = () => {
     useCreateAutomationFlowMutation();
   const [updateFlow, { isLoading: isUpdating }] =
     useUpdateAutomationFlowMutation();
+  const [saveFlowDraft] = useSaveAutomationFlowDraftMutation();
+  const [deleteFlowDraft] = useDeleteAutomationFlowDraftMutation();
+
+  // The account copy of an interrupted canvas, if there is one. Only read at
+  // load: it must never overwrite what is being edited right now.
+  const { data: accountDraftData, isLoading: isLoadingAccountDraft } =
+    useGetAutomationFlowDraftQuery(
+      { flow_id: flowId || null, workspace_id: selectedWorkspace?._id || null },
+      { refetchOnMountOrArgChange: true },
+    );
 
   useEffect(() => {
     dispatch(setSidebarToggle(true));
@@ -653,8 +666,15 @@ const FlowCanvas = () => {
   // Draft safety net. Single-session enforcement can sign this tab out from
   // under a half-built flow (someone logs in elsewhere, the next API call 401s
   // and the app redirects to /login) and a browser crash does the same without
-  // warning. The token is already gone by then, so the canvas is mirrored into
-  // localStorage and offered back the next time this flow is opened.
+  // warning.
+  //
+  // Two copies, because neither alone covers it. The account copy lives on the
+  // server and follows the user to whichever browser profile or machine they
+  // sign in on next — which is the case that fails hardest, since being signed
+  // out here usually means they have gone somewhere else. The device copy is
+  // localStorage: it survives a crash and needs no working token, so it still
+  // catches the last few seconds after the session dies. Whichever is newer is
+  // what gets offered back.
   // ---------------------------------------------------------------------
   const skipDraftFlushRef = useRef(false);
   const interactedRef = useRef(false);
@@ -694,69 +714,170 @@ const FlowCanvas = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [historyReady, resetHistory]);
 
+  const buildDraftCanvas = useCallback(() => {
+    const payload = draftPayloadRef.current;
+    let viewport = null;
+    try {
+      viewport = getViewport();
+    } catch {
+      // The canvas can be gone already when this runs on unmount.
+    }
+    return {
+      name: payload.flowName,
+      platform: payload.selectedPlatform,
+      nodes: payload.nodes,
+      edges: payload.edges,
+      viewport,
+    };
+  }, [getViewport]);
+
   const persistLocalDraft = useCallback(() => {
     if (skipDraftFlushRef.current) return;
-    const payload = draftPayloadRef.current;
-    if (!payload.isDirty) return;
+    if (!draftPayloadRef.current.isDirty) return;
+    const canvas = buildDraftCanvas();
     writeFlowDraft(
       {
         flowId: flowId || null,
-        name: payload.flowName,
-        platform: payload.selectedPlatform,
-        nodes: payload.nodes,
-        edges: payload.edges,
+        name: canvas.name,
+        platform: canvas.platform,
+        nodes: canvas.nodes,
+        edges: canvas.edges,
+        viewport: canvas.viewport,
         savedAt: Date.now(),
       },
       selectedWorkspace?._id,
     );
-  }, [flowId, selectedWorkspace?._id]);
+  }, [buildDraftCanvas, flowId, selectedWorkspace?._id]);
+
+  const persistAccountDraft = useCallback(async () => {
+    if (skipDraftFlushRef.current) return;
+    if (!draftPayloadRef.current.isDirty) return;
+    const canvas = buildDraftCanvas();
+    try {
+      await saveFlowDraft({
+        flow_id: flowId || null,
+        workspace_id: selectedWorkspace?._id || null,
+        name: canvas.name,
+        platform: canvas.platform,
+        canvas: { nodes: canvas.nodes, edges: canvas.edges, viewport: canvas.viewport },
+      }).unwrap();
+    } catch {
+      // Offline, or the session has just been revoked. The device copy is
+      // already written, so the work is not lost either way.
+    }
+  }, [buildDraftCanvas, flowId, selectedWorkspace?._id, saveFlowDraft]);
 
   useEffect(() => {
     if (!isDirty) return;
-    const timer = setTimeout(persistLocalDraft, 800);
-    return () => clearTimeout(timer);
-  }, [currentStateKey, isDirty, persistLocalDraft]);
+    const localTimer = setTimeout(persistLocalDraft, 800);
+    // Slower than the device copy: this one is a network round trip, and the
+    // device copy already covers the seconds in between.
+    const accountTimer = setTimeout(persistAccountDraft, 2500);
+    return () => {
+      clearTimeout(localTimer);
+      clearTimeout(accountTimer);
+    };
+  }, [currentStateKey, isDirty, persistLocalDraft, persistAccountDraft]);
+
+  /**
+   * The tab is going away. fetch() gets cancelled on unload, so the account
+   * copy goes out through sendBeacon — the proxy route takes the same body on
+   * POST, and it authenticates from the session cookie rather than a header.
+   */
+  const flushDrafts = useCallback(() => {
+    persistLocalDraft();
+    if (skipDraftFlushRef.current || !draftPayloadRef.current.isDirty) return;
+    const canvas = buildDraftCanvas();
+    const body = JSON.stringify({
+      flow_id: flowId || null,
+      workspace_id: selectedWorkspace?._id || null,
+      name: canvas.name,
+      platform: canvas.platform,
+      canvas: { nodes: canvas.nodes, edges: canvas.edges, viewport: canvas.viewport },
+    });
+    try {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon("/api/automation/drafts", new Blob([body], { type: "application/json" }));
+      }
+    } catch {
+      // Nothing more to try here.
+    }
+  }, [buildDraftCanvas, flowId, persistLocalDraft, selectedWorkspace?._id]);
 
   useEffect(() => {
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") persistLocalDraft();
-    };
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      persistLocalDraft();
-      if (!draftPayloadRef.current.isDirty || skipDraftFlushRef.current) return;
-      event.preventDefault();
-      event.returnValue = "";
+      if (document.visibilityState === "hidden") flushDrafts();
     };
 
-    window.addEventListener("pagehide", persistLocalDraft);
-    window.addEventListener("beforeunload", onBeforeUnload);
+    // No beforeunload prompt: both copies are written on the way out, so the
+    // browser's own grey "Leave site?" dialog would only be noise.
+    window.addEventListener("pagehide", flushDrafts);
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
-      window.removeEventListener("pagehide", persistLocalDraft);
-      window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("pagehide", flushDrafts);
       document.removeEventListener("visibilitychange", onVisibility);
       // Unmount is the sign-out path: the canvas is torn down on the way to
       // the login page, and this is the last chance to keep the work.
-      persistLocalDraft();
+      flushDrafts();
     };
-  }, [persistLocalDraft]);
+  }, [flushDrafts]);
 
+  const dropAllDrafts = useCallback(() => {
+    clearFlowDraft(flowId || null, selectedWorkspace?._id);
+    deleteFlowDraft({ flow_id: flowId || null, workspace_id: selectedWorkspace?._id || null })
+      .unwrap()
+      .catch(() => {
+        // A draft that outlives its flow is harmless; it is replaced on the
+        // next edit and ignored once it matches what was saved.
+      });
+  }, [deleteFlowDraft, flowId, selectedWorkspace?._id]);
+
+  // Offer back whichever copy is newer, once both have been looked at.
   useEffect(() => {
     if (!historyReady || draftCheckedRef.current) return;
+    if (isLoadingAccountDraft) return;
     draftCheckedRef.current = true;
 
-    const draft = readFlowDraft(flowId || null, selectedWorkspace?._id);
-    if (!draft) return;
+    const deviceDraft = readFlowDraft(flowId || null, selectedWorkspace?._id);
+    const stored = accountDraftData?.data;
+    const accountDraft: LocalFlowDraft | null = stored?.canvas
+      ? {
+        flowId: flowId || null,
+        name: stored.name || "New Flow",
+        platform: stored.platform || null,
+        nodes: stored.canvas.nodes || [],
+        edges: stored.canvas.edges || [],
+        viewport: stored.canvas.viewport || null,
+        savedAt: new Date(stored.updated_at).getTime() || 0,
+        source: "account",
+      }
+      : null;
 
-    const draftKey = `${draft.name}|${serializeFlowState({ nodes: draft.nodes, edges: draft.edges })}`;
+    const candidates = [
+      deviceDraft ? { ...deviceDraft, source: "device" as const } : null,
+      accountDraft,
+    ].filter(Boolean) as LocalFlowDraft[];
+
+    if (candidates.length === 0) return;
+
+    const newest = candidates.sort((a, b) => b.savedAt - a.savedAt)[0];
+    const draftKey = `${newest.name}|${serializeFlowState({ nodes: newest.nodes, edges: newest.edges })}`;
     if (draftKey === savedStateKey) {
-      // Already on the server — nothing worth asking about.
-      clearFlowDraft(flowId || null, selectedWorkspace?._id);
+      // Already on the server as the flow itself — nothing worth asking about.
+      dropAllDrafts();
       return;
     }
-    setPendingDraft(draft);
-  }, [historyReady, flowId, selectedWorkspace?._id, savedStateKey]);
+    setPendingDraft(newest);
+  }, [
+    historyReady,
+    isLoadingAccountDraft,
+    accountDraftData,
+    flowId,
+    selectedWorkspace?._id,
+    savedStateKey,
+    dropAllDrafts,
+  ]);
 
   const handleRestoreDraft = useCallback(() => {
     if (!pendingDraft) return;
@@ -765,14 +886,19 @@ const FlowCanvas = () => {
     setNodes(pendingDraft.nodes);
     setEdges(pendingDraft.edges);
     resetHistory({ nodes: pendingDraft.nodes, edges: pendingDraft.edges });
+    if (pendingDraft.viewport) {
+      // Put the canvas back where it was parked, not at the origin.
+      const parked = pendingDraft.viewport;
+      setTimeout(() => setViewport(parked), 120);
+    }
     setPendingDraft(null);
     toast.success("Recovered work restored. Save it as a draft or publish when you are ready.");
-  }, [pendingDraft, setNodes, setEdges, resetHistory]);
+  }, [pendingDraft, setNodes, setEdges, resetHistory, setViewport]);
 
   const handleDiscardDraft = useCallback(() => {
-    clearFlowDraft(flowId || null, selectedWorkspace?._id);
+    dropAllDrafts();
     setPendingDraft(null);
-  }, [flowId, selectedWorkspace?._id]);
+  }, [dropAllDrafts]);
 
   const onConnect = useCallback(
     (params: Connection) =>
@@ -1571,10 +1697,10 @@ const FlowCanvas = () => {
         );
       }
 
-      // The server now holds this state, so the local copy has nothing to add.
+      // The flow itself now holds this state, so both draft copies are stale.
       setSavedStateKey(currentStateKey);
       skipDraftFlushRef.current = true;
-      clearFlowDraft(flowId || null, selectedWorkspace?._id);
+      dropAllDrafts();
 
       router.push(ROUTES.BotFlow);
     } catch (error: any) {
@@ -1594,10 +1720,10 @@ const FlowCanvas = () => {
 
   const handleDiscardAndLeave = useCallback(() => {
     skipDraftFlushRef.current = true;
-    clearFlowDraft(flowId || null, selectedWorkspace?._id);
+    dropAllDrafts();
     setIsExitModalOpen(false);
     router.push(ROUTES.BotFlow);
-  }, [flowId, selectedWorkspace?._id, router]);
+  }, [dropAllDrafts, router]);
 
   const requestSaveDraft = useCallback(() => {
     // Draft means not live, so taking a published flow back to draft has to be
@@ -2112,7 +2238,7 @@ const FlowCanvas = () => {
           title="Restore your unsaved work?"
           subtitle={
             pendingDraft
-              ? `This flow was left with unsaved changes ${describeDraftAge(pendingDraft.savedAt)} (${pendingDraft.nodes.length} node${pendingDraft.nodes.length === 1 ? "" : "s"}). Restore them, or discard and keep the saved version.`
+              ? `${pendingDraft.source === "account" ? "Recovered from your account" : "Recovered from this browser"}: unsaved changes left ${describeDraftAge(pendingDraft.savedAt)} with ${pendingDraft.nodes.length} node${pendingDraft.nodes.length === 1 ? "" : "s"}. Restore them, or discard and keep the saved version.`
               : ""
           }
           confirmText="Restore"
