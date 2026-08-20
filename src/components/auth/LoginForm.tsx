@@ -9,9 +9,10 @@ import { useAppSelector } from "@/src/redux/hooks";
 import { useHydrated } from "@/src/hooks/useHydrated";
 import { getStorage } from "@/src/utils";
 import { getRecaptchaToken } from "@/src/utils/recaptcha";
+import { trackLogin } from "@/src/lib/analytics";
 import { Label } from "@radix-ui/react-label";
 import { Eye, EyeOff, Lock, Mail, MessageSquare, Shield, ShieldCheck, TrendingUp, User, Users } from "lucide-react";
-import { signIn } from "next-auth/react";
+import { getSession, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -156,6 +157,21 @@ export const LoginPage = () => {
       setError(result?.error);
       setIsLoading(false);
       return;
+    }
+
+    // Past this point the session exists, so this is the one place that knows a
+    // login actually succeeded. getSession() is read from the just-set cookie
+    // (no network round trip) purely to attach the account id; a failure here
+    // must never block the redirect, hence the catch-and-continue.
+    try {
+      const session = await getSession();
+      trackLogin({
+        method: otpValue ? "otp" : "credentials",
+        role: roleType,
+        userId: session?.user?.id,
+      });
+    } catch {
+      trackLogin({ method: otpValue ? "otp" : "credentials", role: roleType });
     }
 
     const storage = getStorage();
