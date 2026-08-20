@@ -29,9 +29,13 @@ export async function generateMetadata(): Promise<Metadata> {
     // when a title already opens with the brand, so this does not become
     // "Wapzio – … | Wapzio". No other page's title changes.
     fallbackTitle: "Wapzio – WhatsApp Marketing & Automation Platform",
+    // Sized to land just under DESCRIPTION_LIMIT (155). The CMS value wins when
+    // the landing endpoint answers, so this is what search engines see only when
+    // that fetch fails or returns nothing — it should still be a full-length
+    // description rather than a stub.
     fallbackDescription:
       description ||
-      "Automate business chats, deploy AI voice call agents, run broadcast campaigns, and sync order updates across WhatsApp, Instagram and Facebook.",
+      "Automate business chats on WhatsApp, Instagram and Facebook: AI voice call agents, broadcast campaigns, shared team inbox and live Shopify order updates.",
   });
 }
 

@@ -114,30 +114,6 @@ export const ROUTES = {
   HelpCenter: "/help_center",
 };
 
-// Paths a signed-out visitor may reach. `src/proxy.ts` redirects everything not listed here
-// to the landing page, so a public page missing from this list is unreachable no matter what
-// exists under src/app — that is how the legal pages ended up bouncing to /landing.
-// Matched with startsWith, so a prefix covers its children.
-export const GUEST_ALLOWED_PATHS: string[] = [
-  ROUTES.Landing,
-  "/auth",
-  "/page",
-  "/product",
-  "/channel",
-  "/free-tools",
-  ROUTES.PublicGuides,
-  ROUTES.HelpCenter,
-  // Legal / compliance pages. Payment gateways and app stores require these to be
-  // publicly reachable, and they are linked from the footer on every auth screen.
-  ROUTES.Terms,
-  ROUTES.Privacy,
-  ROUTES.Refund,
-  ROUTES.Cookies,
-  ROUTES.DeleteAccount,
-  // Signup aliases that redirect into /auth/register.
-  "/signup",
-  "/register",
-];
 
 // Public marketing routes that render their own <title>/<meta description> via
 // Next's Metadata API. DynamicSettingsProvider rewrites document.title and the
