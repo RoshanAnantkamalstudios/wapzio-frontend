@@ -41,10 +41,14 @@ export const metadata: Metadata = {
   description: "All-in-One WhatsApp Marketing & Automation Platform with CRM, Campaigns, Live Chat, Lead Generation, Business API SaaS Platform",
   // Declared here rather than left to app/favicon.ico, so every icon a crawler,
   // browser or phone can ask for comes from the one brand set in /public.
-  // favicon.svg is deliberately not listed: it is a 1.9 MB embedded raster, and a
-  // browser that prefers SVG would download that instead of the 32px .ico.
+  // favicon.svg is now a real 508-byte vector rather than the 1.9 MB embedded
+  // raster it used to be, so it is safe to offer first: a browser that prefers
+  // SVG gets a mark that stays sharp at any size, and everything else falls
+  // through to the .ico. Google's crawler reads the 96px PNG — it wants a
+  // multiple of 48 — so that stays listed too.
   icons: {
     icon: [
+      { url: `${BASE_PATH}/favicon.svg`, type: "image/svg+xml" },
       { url: `${BASE_PATH}/favicon.ico`, sizes: "32x32", type: "image/x-icon" },
       { url: `${BASE_PATH}/favicon-96x96.png`, sizes: "96x96", type: "image/png" },
     ],
