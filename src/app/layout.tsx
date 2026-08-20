@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Mona_Sans } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
+import Script from "next/script";
 import { ReactNode } from "react";
 import { Toaster } from "sonner";
 import InternetConnectionWrapper from "../components/layouts/InternetConnectionWrapper";
@@ -30,6 +31,11 @@ const geistSans = Mona_Sans({
 // });
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
+// Analytics container IDs. Overridable per-environment so a staging deploy can
+// point at a different container (or none) without a code change.
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-58XX663S";
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-GPL1VK30QW";
 
 export const metadata: Metadata = {
   description: "All-in-One WhatsApp Marketing & Automation Platform with CRM, Campaigns, Live Chat, Lead Generation, Business API SaaS Platform",
@@ -61,8 +67,56 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className="h-full" suppressHydrationWarning>
       <head>
         <link rel="manifest" href={`${BASE_PATH}/manifest.json`} />
+        {/* Speeds up the first analytics request: the DNS/TLS handshake to
+            Google's tag hosts starts while the document is still parsing. */}
+        <link rel="preconnect" href="https://www.googletagmanager.com" />
       </head>
       <body className={`${geistSans.variable} antialiased h-full custom-scrollbar`} suppressHydrationWarning>
+        {/* Google Tag Manager (noscript fallback). Must be the first thing in
+            <body>; next/script cannot emit a <noscript>, so it stays inline. */}
+        {GTM_ID ? (
+          <noscript>
+            <iframe
+              src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
+              height="0"
+              width="0"
+              style={{ display: "none", visibility: "hidden" }}
+            />
+          </noscript>
+        ) : null}
+
+        {/* Google Tag Manager. afterInteractive keeps the loader off the
+            critical path — it runs once the page is hydrated, which is what
+            Google's own Next.js guidance recommends. */}
+        {GTM_ID ? (
+          <Script id="gtm-init" strategy="afterInteractive">
+            {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','${GTM_ID}');`}
+          </Script>
+        ) : null}
+
+        {/* Google Analytics 4 (gtag.js), loaded directly as well as through GTM
+            so the GA property keeps receiving hits even if the container is
+            edited or paused. */}
+        {GA_ID ? (
+          <>
+            <Script
+              id="ga-src"
+              strategy="afterInteractive"
+              src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
+            />
+            <Script id="ga-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${GA_ID}');`}
+            </Script>
+          </>
+        ) : null}
+
         {/* Site-wide identity. Page-specific schema (BreadcrumbList, FAQPage,
             SoftwareApplication) is emitted by the pages themselves. */}
         <JsonLd data={organizationSchema()} />
