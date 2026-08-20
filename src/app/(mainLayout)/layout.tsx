@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 import LayoutClient from "./LayoutClient";
+import { requireSession } from "@/src/shared/requireSession";
 
 /**
  * Server wrapper around the dashboard's client layout, and the only reason it
@@ -14,6 +15,10 @@ import LayoutClient from "./LayoutClient";
  */
 export const dynamic = "force-dynamic";
 
-export default function MainLayout({ children }: { children: ReactNode }) {
+export default async function MainLayout({ children }: { children: ReactNode }) {
+  // Anonymous visitors are sent to the landing page from here rather than from
+  // proxy.ts, so that a URL matching no route at all can reach Next's 404
+  // instead of being redirected too. See src/shared/requireSession.ts.
+  await requireSession();
   return <LayoutClient>{children}</LayoutClient>;
 }

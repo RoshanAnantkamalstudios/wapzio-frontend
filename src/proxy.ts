@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { GUEST_ALLOWED_PATHS, ROUTES } from "./constants";
+import { ROUTES } from "./constants";
 import { getUrlWithBasePath } from "./utils";
 import { NOINDEX_VALUE, shouldNoindex } from "./lib/staging";
 
@@ -56,17 +56,17 @@ export async function proxy(req: NextRequest) {
     );
   }
 
-  const isGuestAllowed = GUEST_ALLOWED_PATHS.some((path) =>
-    pathname === path || pathname.startsWith(`${path}/`)
-  );
-
-  if (!isAuthenticated && !isGuestAllowed) {
-    return withNoindex(
-      NextResponse.redirect(new URL(getUrlWithBasePath(ROUTES.Landing), req.url)),
-      req
-    );
-  }
-
+  // Anonymous visitors used to be redirected to the landing page from here, for
+  // any path outside a hardcoded allowlist of public prefixes. Middleware runs
+  // before routing, so it could not tell a real route from one matching nothing,
+  // and redirected both — /any-typo answered 307 → "/" instead of 404, which
+  // Google records as a soft 404 and which meant app/not-found.tsx never
+  // rendered for a crawler.
+  //
+  // That gate now lives in the layouts of the signed-in areas — (mainLayout) and
+  // /workspace — via requireSession(). A layout only renders for a route that
+  // exists, so real routes still bounce to the landing page while an unknown
+  // path falls through to Next's 404.
   return withNoindex(NextResponse.next(), req);
 }
 

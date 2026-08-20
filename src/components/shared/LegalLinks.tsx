@@ -5,7 +5,7 @@ import { ROUTES } from "@/src/constants";
 // Shared between the landing footer and the auth screens. These pages are intentionally
 // reachable without a session — payment gateways and app stores both require the policy and
 // account-deletion pages to be publicly linked, so a signed-out visitor must be able to find them.
-// The paths also have to appear in GUEST_ALLOWED_PATHS or src/proxy.ts bounces them to /landing.
+// They sit outside the signed-in layouts, so nothing gates them on a session.
 export const LEGAL_LINKS = [
   { href: ROUTES.Terms, label: "Terms and Conditions" },
   { href: ROUTES.Privacy, label: "Privacy" },
