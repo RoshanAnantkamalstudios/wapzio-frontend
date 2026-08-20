@@ -68,6 +68,7 @@ import {
   writeFlowDraft,
   type LocalFlowDraft,
 } from "./flowDraftStorage";
+import { isInternalFlowNode } from "@/src/utils/flowNodes";
 import { serializeFlowState, useFlowHistory } from "./useFlowHistory";
 import { CustomEdge } from "./edges/CustomEdge";
 import { CustomNode } from "./nodes/CustomNode";
@@ -418,17 +419,8 @@ const FlowCanvas = () => {
       }
 
       const restoredNodes = flow.nodes
-        .filter((n: any) => {
-          if (n.id.startsWith("trigger-implicit-")) return false;
-          if (
-            n.type === "condition" &&
-            (n.id.startsWith("cond-start-") ||
-              n.id.startsWith("cond-btn-") ||
-              n.id.startsWith("cond-list-"))
-          )
-            return false;
-          return true;
-        })
+        // Same predicate the list counts with, so the two never disagree again.
+        .filter((n: any) => !isInternalFlowNode(n))
         .map((n: any) => {
           const params = JSON.parse(JSON.stringify(n.parameters || {}));
 
