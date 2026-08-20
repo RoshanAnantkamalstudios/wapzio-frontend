@@ -1,13 +1,21 @@
 "use client";
 
 import { ReplyMaterialType } from "@/src/types/replyMaterial";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import ReplyMaterialsContent from "./ReplyMaterialsContent";
 import ReplyMaterialsSidebar from "./ReplyMaterialsSidebar";
 import { REPLY_MATERIAL_SIDEBAR_ITEMS } from "@/src/data/responseResource";
 
 const ReplyMaterials = () => {
-  const [activeType, setActiveType] = useState<ReplyMaterialType>("text");
+  const searchParams = useSearchParams();
+
+  // Opened from a "+ Add <type>" button elsewhere in the app (?type=video),
+  // so land on that content type instead of always defaulting to text.
+  const requestedType = searchParams.get("type");
+  const initialType = REPLY_MATERIAL_SIDEBAR_ITEMS.some((i) => i.type === requestedType) ? (requestedType as ReplyMaterialType) : "text";
+
+  const [activeType, setActiveType] = useState<ReplyMaterialType>(initialType);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const activeConfig = REPLY_MATERIAL_SIDEBAR_ITEMS.find((i) => i.type === activeType)!;

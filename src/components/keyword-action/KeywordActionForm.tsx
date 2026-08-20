@@ -1037,12 +1037,16 @@ const KeywordActionForm: React.FC<KeywordActionFormProps> = ({ editId }) => {
                   <Button
                     type="button"
                     onClick={() => {
-                      const route =
+                      let route =
                         activeTypeConfig.value === "flow"
                           ? ROUTES.WhatsappFormCreate
                           : activeTypeConfig.value === "appointment_flow"
                             ? "/whatsapp_appointment/add"
                             : ROUTES.ReplyMaterials;
+                      if (route === ROUTES.ReplyMaterials) {
+                        // Land on the tab matching the picked reply type.
+                        route += `?type=${activeTypeConfig.materialType || activeTypeConfig.value}`;
+                      }
                       window.open(route, "_blank");
                     }}
                     className="flex items-center bg-[unset]! gap-1.5 text-[10px] font-bold text-primary hover:text-primary/80 transition-colors uppercase tracking-widest px-1"
