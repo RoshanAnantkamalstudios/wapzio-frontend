@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ChatMessage, SendMessagePayload } from "@/src/types/components/chat";
+import { formatMinorUnitAmount } from "@/src/utils/currencyValue";
 
 export const createOptimisticMessages = (payload: SendMessagePayload | FormData, reply_message: any = null): ChatMessage[] => {
   const messages: ChatMessage[] = [];
@@ -151,7 +152,7 @@ export const createOptimisticMessages = (payload: SendMessagePayload | FormData,
         content = (payload as any).reactionEmoji || null;
       } else if (messageType === "payment_link") {
         const { amount, currency, description } = payload as any;
-        content = `💳 *Payment Required*\n\n*Description:* ${description}\n*Amount:* ${currency} ${amount}\n\n_Generating payment link..._`;
+        content = `💳 *Payment Required*\n\n*Description:* ${description}\n*Amount:* ${currency} ${formatMinorUnitAmount(amount)}\n\n_Generating payment link..._`;
       } else if (messageType === "google_meet") {
         content = "📅 *Google Meet Scheduled*\n\n_Generating Google Meet link..._";
       }

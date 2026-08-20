@@ -72,7 +72,11 @@ const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
 
     await onSend({
       messageType: "payment_link",
-      amount: parseFloat(amount),
+      // The gateways are handed minor units (Razorpay paise, Stripe cents) and
+      // the backend stores what it receives, so send what the agent typed as
+      // minor units the way the catalog and appointment flows already do —
+      // otherwise a link for 500 charges 5.
+      amount: Math.round(parseFloat(amount) * 100),
       description,
       gateway_id: gatewayId,
       currency: currencyCode,

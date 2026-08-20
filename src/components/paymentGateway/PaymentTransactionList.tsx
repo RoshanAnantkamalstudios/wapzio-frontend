@@ -6,6 +6,7 @@ import CommonHeader from "@/src/shared/CommonHeader";
 import { DataTable } from "@/src/shared/DataTable";
 import { PaymentTransaction } from "@/src/types/paymentGateway";
 import { Column } from "@/src/types/shared";
+import { formatMinorUnitAmount } from "@/src/utils/currencyValue";
 import useDebounce from "@/src/utils/hooks/useDebounce";
 import dayjs from "dayjs";
 import { Calendar, CircleDollarSign, CreditCard } from "lucide-react";
@@ -105,7 +106,7 @@ const PaymentTransactionList: React.FC = () => {
         cell: (item) => (
           <div className="flex items-center gap-1 font-bold text-slate-900 dark:text-slate-100">
             <CircleDollarSign size={14} className="text-slate-400" />
-            {item.amount} <span className="text-[10px] text-slate-500 ml-0.5">{item.currency}</span>
+            {formatMinorUnitAmount(item.amount)} <span className="text-[10px] text-slate-500 ml-0.5">{item.currency}</span>
           </div>
         ),
       },
