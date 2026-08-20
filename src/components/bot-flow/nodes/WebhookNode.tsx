@@ -4,7 +4,7 @@
 import { Input } from "@/src/elements/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/elements/ui/select";
 import { Textarea } from "@/src/elements/ui/textarea";
-import { useReactFlow } from "@xyflow/react";
+import { Handle, Position, useReactFlow } from "@xyflow/react";
 import { Globe, Plus, Trash2, Variable } from "lucide-react";
 import { Button } from "@/src/elements/ui/button";
 import { useState } from "react";
@@ -115,6 +115,35 @@ export function WebhookNode({ data, id }: any) {
           )}
         </div>
 
+        {/* Reliability */}
+        <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-1">
+            <Label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Timeout (ms)</Label>
+            <Input
+              type="number"
+              min={1000}
+              max={30000}
+              placeholder="8000"
+              value={data.timeout_ms ?? ""}
+              onChange={(e) => updateNodeData("timeout_ms", e.target.value === "" ? "" : Number(e.target.value))}
+              className="h-9 text-xs bg-gray-50 border-gray-200 dark:bg-(--page-body-bg) dark:border-(--card-border-color)"
+            />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Retries</Label>
+            <Input
+              type="number"
+              min={0}
+              max={3}
+              placeholder="0"
+              value={data.retries ?? ""}
+              onChange={(e) => updateNodeData("retries", e.target.value === "" ? "" : Number(e.target.value))}
+              className="h-9 text-xs bg-gray-50 border-gray-200 dark:bg-(--page-body-bg) dark:border-(--card-border-color)"
+            />
+            <p className="text-[10px] text-gray-400">Leave at 0 for anything that creates a record.</p>
+          </div>
+        </div>
+
         {/* Response Variable */}
         <div className="space-y-1">
           <Label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Response Variable</Label>
@@ -221,6 +250,21 @@ export function WebhookNode({ data, id }: any) {
             <p className="text-[10px] text-gray-400">Use <code className="bg-gray-100 dark:bg-(--page-body-bg) px-1 rounded">{`{{variable}}`}</code> syntax to map dynamic values.</p>
           </div>
         )}
+
+        {/* Failure outlet. With no line drawn from here the flow stops on failure,
+            exactly as it did before this outlet existed. */}
+        <div className="relative rounded-md border border-red-100 bg-red-50/50 px-2.5 py-2 dark:border-red-900/30 dark:bg-red-900/10">
+          <div className="pr-3">
+            <div className="text-[11px] font-semibold text-red-600 dark:text-red-400">If the call fails</div>
+            <div className="text-[10px] leading-tight text-gray-500">Timed out, unreachable, or an error response.</div>
+          </div>
+          <Handle
+            type="source"
+            position={Position.Right}
+            id="error"
+            className="w-3! h-3! border-2! border-white! dark:border-dark-gray! shadow-sm bg-red-500! absolute top-1/2! -right-3! transform -translate-y-1/2!"
+          />
+        </div>
 
       </div>
     </BaseNode>

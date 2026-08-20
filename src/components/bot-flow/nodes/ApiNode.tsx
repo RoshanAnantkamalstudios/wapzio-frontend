@@ -3,7 +3,7 @@
 
 import { Input } from "@/src/elements/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/elements/ui/select";
-import { useReactFlow } from "@xyflow/react";
+import { Handle, Position, useReactFlow } from "@xyflow/react";
 import { Plus, Trash2, Zap } from "lucide-react";
 import { Button } from "@/src/elements/ui/button";
 import { useState } from "react";
@@ -64,6 +64,15 @@ export function ApiNode({ data, id }: any) {
         <NodeField label="API URL" required error={(touched || data.forceValidation) && !data.url?.trim() ? "URL is required." : ""}>
           <Input placeholder="https://api.example.com/data" value={data.url || ""} onFocus={() => setTouched(true)} onChange={(e) => updateNodeData("url", e.target.value)} className="text-sm bg-gray-50 border-gray-200 focus:bg-white dark:bg-(--page-body-bg) dark:border-(--card-border-color) dark:focus:bg-(--page-body-bg)" />
         </NodeField>
+
+        <div className="grid grid-cols-2 gap-2">
+          <NodeField label="Timeout (ms)" description="1000 – 30000">
+            <Input type="number" min={1000} max={30000} placeholder="8000" value={data.timeout_ms ?? ""} onChange={(e) => updateNodeData("timeout_ms", e.target.value === "" ? "" : Number(e.target.value))} className="h-8 text-xs bg-gray-50 border-gray-200 dark:bg-(--page-body-bg) dark:border-(--card-border-color)" />
+          </NodeField>
+          <NodeField label="Retries" description="0 – 3">
+            <Input type="number" min={0} max={3} placeholder={data.method === "GET" || !data.method ? "1" : "0"} value={data.retries ?? ""} onChange={(e) => updateNodeData("retries", e.target.value === "" ? "" : Number(e.target.value))} className="h-8 text-xs bg-gray-50 border-gray-200 dark:bg-(--page-body-bg) dark:border-(--card-border-color)" />
+          </NodeField>
+        </div>
 
         <NodeField label="HTTP Method">
           <Select value={data.method || "GET"} onValueChange={(value) => updateNodeData("method", value)}>
@@ -137,6 +146,21 @@ export function ApiNode({ data, id }: any) {
             </div>
           </div>
         )}
+
+        {/* Failure outlet. Without a line drawn from here the flow simply stops
+            when the call fails, exactly as it did before this outlet existed. */}
+        <div className="relative rounded-md border border-red-100 bg-red-50/50 px-2.5 py-2 dark:border-red-900/30 dark:bg-red-900/10">
+          <div className="pr-3">
+            <div className="text-[11px] font-semibold text-red-600 dark:text-red-400">If the call fails</div>
+            <div className="text-[10px] leading-tight text-gray-500">Timed out, unreachable, or an error response.</div>
+          </div>
+          <Handle
+            type="source"
+            position={Position.Right}
+            id="error"
+            className="w-3! h-3! border-2! border-white! dark:border-dark-gray! shadow-sm bg-red-500! absolute top-1/2! -right-3! transform -translate-y-1/2!"
+          />
+        </div>
       </div>
     </BaseNode>
   );

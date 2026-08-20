@@ -955,6 +955,7 @@ const FlowCanvas = () => {
         wait_for_reply: "wait_for_reply-",
         api: "api-",
         api_request: "api-",
+        dynamic_list: "dynamic_list-",
         response_saver: "response_saver-",
         condition: "condition-",
         send_template: "send_template-",
@@ -1020,6 +1021,7 @@ const FlowCanvas = () => {
                         "send_google_form",
                         "send_catalog",
                         "send_shopify",
+                        "dynamic_list",
                       ].includes(nodeType)
                         ? nodeType
                         : nodeType === "add_segment"
@@ -1117,6 +1119,62 @@ const FlowCanvas = () => {
 
         parameters.headers = arrayToObj(node.data.headers);
         parameters.body = arrayToObj(node.data.body);
+
+        // Timeout and retry are stored as numbers so the engine does not have to
+        // guess what an empty string from a number input meant.
+        const toNumber = (value: any) => {
+          if (value === "" || value === null || value === undefined) return undefined;
+          const parsed = Number(value);
+          return Number.isFinite(parsed) ? parsed : undefined;
+        };
+        parameters.timeout_ms = toNumber(node.data.timeout_ms);
+        parameters.retries = toNumber(node.data.retries);
+      } else if (type === "dynamic_list") {
+        // Rows are fetched at send time, so what gets saved is the recipe for
+        // the call and the mapping - never a copy of the options themselves.
+        const kvToArray = (value: any) => {
+          if (!value) return [];
+          if (Array.isArray(value)) return value.filter((entry: any) => entry && entry.key);
+          if (typeof value === "object") {
+            return Object.entries(value).map(([key, val]) => ({ key, value: String(val) }));
+          }
+          return [];
+        };
+
+        const toNumberOrUndefined = (value: any) => {
+          if (value === "" || value === null || value === undefined) return undefined;
+          const parsed = Number(value);
+          return Number.isFinite(parsed) ? parsed : undefined;
+        };
+
+        parameters.url = node.data.url || "";
+        parameters.method = node.data.method || "GET";
+        parameters.headers = kvToArray(node.data.headers);
+        parameters.queryParams = kvToArray(node.data.queryParams);
+        parameters.bodyJson = node.data.bodyJson || "";
+        parameters.items_path = node.data.items_path || "";
+        parameters.title_path = node.data.title_path || "";
+        parameters.description_path = node.data.description_path || "";
+        parameters.value_path = node.data.value_path || "";
+        parameters.header_text = node.data.header_text || "";
+        parameters.body_text = node.data.body_text || "";
+        parameters.footer_text = node.data.footer_text || "";
+        parameters.button_text = node.data.button_text || "Select";
+        parameters.section_title = node.data.section_title || "Options";
+        parameters.variable_prefix = node.data.variable_prefix || "selected";
+        parameters.enable_paging = node.data.enable_paging !== false;
+        parameters.page_size = toNumberOrUndefined(node.data.page_size);
+        parameters.more_row_title = node.data.more_row_title || "Show more";
+        parameters.timeout_ms = toNumberOrUndefined(node.data.timeout_ms);
+        parameters.retries = toNumberOrUndefined(node.data.retries);
+        parameters.timeout_minutes = toNumberOrUndefined(node.data.timeout_minutes);
+        parameters.empty_message = node.data.empty_message || "";
+        parameters.error_message = node.data.error_message || "";
+        parameters.invalid_message = node.data.invalid_message || "";
+        // Read by the timeout worker to pick the "no reply in time" outlet.
+        parameters.fallback_route = node.data.fallback_route || "timeout";
+        parameters.recipient = "{{senderNumber}}";
+        parameters.provider_type = "business_api";
       } else if (type === "form_flow") {
         parameters.form_id = node.data.form_id;
         parameters.message_body = node.data.message_body;

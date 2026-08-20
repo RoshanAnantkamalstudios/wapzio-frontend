@@ -2,6 +2,7 @@
 "use client";
 
 import { ApiNode } from "./ApiNode";
+import { DynamicListNode } from "./DynamicListNode";
 import { ButtonMessageNode } from "./ButtonMessageNode";
 import { ConditionNode } from "./ConditionNode";
 import { DelayNode } from "./DelayNode";
@@ -67,6 +68,8 @@ export function CustomNode(props: any) {
     case "api":
     case "api_request":
       return <ApiNode {...props} />;
+    case "dynamic_list":
+      return <DynamicListNode {...props} />;
     case "response_saver":
       return <ResponseSaverNode {...props} />;
     case "send_template":

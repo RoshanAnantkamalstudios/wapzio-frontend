@@ -297,6 +297,15 @@ export const MENUITEMS: MenuItem[] = [
     featureKey: "custom_fields",
   },
 
+  {
+    icon: <Braces size={20} />,
+    label: "workspace_variables",
+    path: ROUTES.WorkspaceVariables,
+    section: "automation_sidebar_title",
+    order: 0,
+    permission: "view.workspace_variables",
+  },
+
   // 5. AUTOMATION
   {
     icon: <Workflow size={20} />,
@@ -652,6 +661,14 @@ export const NODETEMPLATES = [
     description: "Connect with external services via HTTP requests",
     icon: <Zap />,
     color: "var(--blue-500)",
+    category: "INTEGRATIONS",
+  },
+  {
+    id: "dynamic_list",
+    label: "Live Options List",
+    description: "Show a menu built from your own server at send time",
+    icon: <ListChecks />,
+    color: "#c026d3",
     category: "INTEGRATIONS",
   },
   {

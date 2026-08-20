@@ -19,7 +19,7 @@ export function WaitForReplyNode({ data, id }: any) {
     }
   }
 
-  const updateNodeData = (field: string, value: string) => {
+  const updateNodeData = (field: string, value: string | number) => {
     if (!touched) setTouched(true);
     setNodes((nds) =>
       nds.map((node) =>
@@ -53,6 +53,20 @@ export function WaitForReplyNode({ data, id }: any) {
           onFocus={() => setTouched(true)}
           onChange={(e) => updateNodeData("variable_name", e.target.value)}
           className="text-sm bg-gray-50 border-gray-200 focus:bg-white dark:focus:bg-(--page-body-bg) dark:bg-(--page-body-bg) dark:border-(--card-border-color)"
+        />
+      </NodeField>
+
+      <NodeField
+        label="Give up after (mins)"
+        description="Leave empty to wait indefinitely. A conversation abandoned days ago otherwise resumes here on any message."
+      >
+        <Input
+          type="number"
+          min={0}
+          placeholder="No limit"
+          value={data.timeout_minutes ?? ""}
+          onChange={(e) => updateNodeData("timeout_minutes", e.target.value === "" ? "" : Number(e.target.value))}
+          className="h-8 text-xs bg-gray-50 border-gray-200 dark:bg-(--page-body-bg) dark:border-(--card-border-color)"
         />
       </NodeField>
     </BaseNode>
