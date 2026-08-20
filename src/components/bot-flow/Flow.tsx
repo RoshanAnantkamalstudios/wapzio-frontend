@@ -41,19 +41,31 @@ import {
   Copy,
   LayoutGrid,
   Play,
+  Redo2,
   Save,
   Search,
   Send,
   Sparkles,
   Trash2,
+  Undo2,
   Workflow,
   X
 } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import ConfirmModal from "@/src/shared/ConfirmModal";
 import AIAutomationFlowModal from "./AIAutomationFlowModal";
 import ChannelSelectModal from "./ChannelSelectModal";
+import ExitFlowModal from "./ExitFlowModal";
+import {
+  clearFlowDraft,
+  describeDraftAge,
+  readFlowDraft,
+  writeFlowDraft,
+  type LocalFlowDraft,
+} from "./flowDraftStorage";
+import { serializeFlowState, useFlowHistory } from "./useFlowHistory";
 import { CustomEdge } from "./edges/CustomEdge";
 import { CustomNode } from "./nodes/CustomNode";
 import { AdvancedConditionNode } from "./nodes/AdvancedConditionNode";
@@ -100,6 +112,31 @@ const FlowCanvas = () => {
   const [isPlatformModalOpen, setIsPlatformModalOpen] = useState(false);
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
+  const [isExitModalOpen, setIsExitModalOpen] = useState(false);
+  const [isUnpublishConfirmOpen, setIsUnpublishConfirmOpen] = useState(false);
+  const [pendingDraft, setPendingDraft] = useState<LocalFlowDraft | null>(null);
+  // Nothing is recorded or autosaved until the canvas holds the flow it is
+  // supposed to hold: for an existing flow that is after the server data lands.
+  const [historyReady, setHistoryReady] = useState(false);
+
+  // Serialization of the last state that is safely on the server, used both to
+  // decide "are there unsaved changes" and to skip a pointless restore prompt.
+  const [savedStateKey, setSavedStateKey] = useState("");
+  const draftCheckedRef = useRef(false);
+
+  const { canUndo, canRedo, undo, redo, resetHistory } = useFlowHistory({
+    nodes,
+    edges,
+    setNodes,
+    setEdges,
+    ready: historyReady,
+  });
+
+  const currentStateKey = useMemo(
+    () => `${flowName}|${serializeFlowState({ nodes, edges })}`,
+    [flowName, nodes, edges],
+  );
+  const isDirty = historyReady && currentStateKey !== savedStateKey;
   const [contextMenu, setContextMenu] = useState<{ id: string; x: number; y: number; node: any } | null>(null);
 
   const onNodeContextMenu = useCallback((event: React.MouseEvent, node: any) => {
@@ -358,7 +395,7 @@ const FlowCanvas = () => {
   const isSaveDisabled = isCreating || isUpdating;
 
   const restoreFlowFromData = useCallback(
-    (flow: any) => {
+    (flow: any, options: { markSaved?: boolean } = {}) => {
       setFlowName(flow.name || "AI Generated Flow");
 
       if (flow.platform) {
@@ -582,17 +619,160 @@ const FlowCanvas = () => {
       setNodes(restoredNodes);
       setEdges(restoredEdges);
 
+      if (options.markSaved) {
+        // What the server holds is the baseline: dirty-tracking, the exit
+        // prompt and the autosave all measure against this.
+        setSavedStateKey(`${flow.name || "AI Generated Flow"}|${serializeFlowState({ nodes: restoredNodes, edges: restoredEdges })}`);
+        resetHistory({ nodes: restoredNodes, edges: restoredEdges });
+        setHistoryReady(true);
+      }
+      // An AI-generated flow deliberately keeps its history, so Ctrl+Z walks
+      // back to the canvas the user had before asking for it.
+
       // fitView takes a bit to work after setting nodes
       setTimeout(() => setViewport({ x: 0, y: 0, zoom: 1 }), 100);
     },
-    [setNodes, setEdges, setViewport, selectedPlatform],
+    [setNodes, setEdges, setViewport, selectedPlatform, resetHistory],
   );
 
   useEffect(() => {
     if (flowData?.data) {
-      restoreFlowFromData(flowData.data);
+      restoreFlowFromData(flowData.data, { markSaved: true });
     }
   }, [flowData, restoreFlowFromData]);
+
+  // A brand new flow has nothing to load, so its baseline is the empty canvas.
+  useEffect(() => {
+    if (flowId || historyReady) return;
+    setSavedStateKey(`New Flow|${serializeFlowState({ nodes: [], edges: [] })}`);
+    resetHistory({ nodes: [], edges: [] });
+    setHistoryReady(true);
+  }, [flowId, historyReady, resetHistory]);
+
+  // ---------------------------------------------------------------------
+  // Draft safety net. Single-session enforcement can sign this tab out from
+  // under a half-built flow (someone logs in elsewhere, the next API call 401s
+  // and the app redirects to /login) and a browser crash does the same without
+  // warning. The token is already gone by then, so the canvas is mirrored into
+  // localStorage and offered back the next time this flow is opened.
+  // ---------------------------------------------------------------------
+  const skipDraftFlushRef = useRef(false);
+  const interactedRef = useRef(false);
+  const draftPayloadRef = useRef({ nodes, edges, flowName, selectedPlatform, isDirty, currentStateKey });
+  useEffect(() => {
+    draftPayloadRef.current = { nodes, edges, flowName, selectedPlatform, isDirty, currentStateKey };
+  }, [nodes, edges, flowName, selectedPlatform, isDirty, currentStateKey]);
+
+  useEffect(() => {
+    const markInteracted = () => {
+      interactedRef.current = true;
+    };
+    window.addEventListener("pointerdown", markInteracted);
+    window.addEventListener("keydown", markInteracted);
+    return () => {
+      window.removeEventListener("pointerdown", markInteracted);
+      window.removeEventListener("keydown", markInteracted);
+    };
+  }, []);
+
+  // Some nodes normalise their own data the moment they mount — a missing
+  // fallback route, button values renumbered — which would leave a freshly
+  // opened flow looking edited. If nobody has touched the canvas by the time
+  // that settles, the settled state is the baseline.
+  useEffect(() => {
+    if (!historyReady) return;
+    const timer = setTimeout(() => {
+      if (interactedRef.current) return;
+      const settled = draftPayloadRef.current;
+      if (settled.currentStateKey === savedStateKey) return;
+      setSavedStateKey(settled.currentStateKey);
+      resetHistory({ nodes: settled.nodes, edges: settled.edges });
+    }, 1200);
+    return () => clearTimeout(timer);
+    // Runs once per load: savedStateKey is deliberately not a dependency, so a
+    // later save cannot restart the window.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historyReady, resetHistory]);
+
+  const persistLocalDraft = useCallback(() => {
+    if (skipDraftFlushRef.current) return;
+    const payload = draftPayloadRef.current;
+    if (!payload.isDirty) return;
+    writeFlowDraft(
+      {
+        flowId: flowId || null,
+        name: payload.flowName,
+        platform: payload.selectedPlatform,
+        nodes: payload.nodes,
+        edges: payload.edges,
+        savedAt: Date.now(),
+      },
+      selectedWorkspace?._id,
+    );
+  }, [flowId, selectedWorkspace?._id]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const timer = setTimeout(persistLocalDraft, 800);
+    return () => clearTimeout(timer);
+  }, [currentStateKey, isDirty, persistLocalDraft]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") persistLocalDraft();
+    };
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      persistLocalDraft();
+      if (!draftPayloadRef.current.isDirty || skipDraftFlushRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("pagehide", persistLocalDraft);
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      window.removeEventListener("pagehide", persistLocalDraft);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("visibilitychange", onVisibility);
+      // Unmount is the sign-out path: the canvas is torn down on the way to
+      // the login page, and this is the last chance to keep the work.
+      persistLocalDraft();
+    };
+  }, [persistLocalDraft]);
+
+  useEffect(() => {
+    if (!historyReady || draftCheckedRef.current) return;
+    draftCheckedRef.current = true;
+
+    const draft = readFlowDraft(flowId || null, selectedWorkspace?._id);
+    if (!draft) return;
+
+    const draftKey = `${draft.name}|${serializeFlowState({ nodes: draft.nodes, edges: draft.edges })}`;
+    if (draftKey === savedStateKey) {
+      // Already on the server — nothing worth asking about.
+      clearFlowDraft(flowId || null, selectedWorkspace?._id);
+      return;
+    }
+    setPendingDraft(draft);
+  }, [historyReady, flowId, selectedWorkspace?._id, savedStateKey]);
+
+  const handleRestoreDraft = useCallback(() => {
+    if (!pendingDraft) return;
+    setFlowName(pendingDraft.name);
+    if (pendingDraft.platform) setSelectedPlatform(pendingDraft.platform);
+    setNodes(pendingDraft.nodes);
+    setEdges(pendingDraft.edges);
+    resetHistory({ nodes: pendingDraft.nodes, edges: pendingDraft.edges });
+    setPendingDraft(null);
+    toast.success("Recovered work restored. Save it as a draft or publish when you are ready.");
+  }, [pendingDraft, setNodes, setEdges, resetHistory]);
+
+  const handleDiscardDraft = useCallback(() => {
+    clearFlowDraft(flowId || null, selectedWorkspace?._id);
+    setPendingDraft(null);
+  }, [flowId, selectedWorkspace?._id]);
 
   const onConnect = useCallback(
     (params: Connection) =>
@@ -1278,9 +1458,12 @@ const FlowCanvas = () => {
         return;
       }
 
-      setForceValidation(true);
+      // Only publishing needs a complete flow. A draft exists precisely to hold
+      // half-finished work, and blocking it here is what made an interrupted
+      // session unrecoverable.
+      setForceValidation(isActive);
 
-      const invalidNodes = getInvalidNodes();
+      const invalidNodes = isActive ? getInvalidNodes() : [];
       if (invalidNodes.length > 0) {
         const shown = invalidNodes.slice(0, 3).map((n) => n.label).join(", ");
         const rest =
@@ -1330,11 +1513,44 @@ const FlowCanvas = () => {
         );
       }
 
+      // The server now holds this state, so the local copy has nothing to add.
+      setSavedStateKey(currentStateKey);
+      skipDraftFlushRef.current = true;
+      clearFlowDraft(flowId || null, selectedWorkspace?._id);
+
       router.push(ROUTES.BotFlow);
     } catch (error: any) {
       toast.error(error?.data?.message || "Failed to save flow");
     }
   };
+
+  // The back arrow sits a few pixels from the flow name, so a mis-click used to
+  // cost the whole canvas. It now asks, and offers the draft as the way out.
+  const handleBackRequest = useCallback(() => {
+    if (isDirty) {
+      setIsExitModalOpen(true);
+      return;
+    }
+    router.push(ROUTES.BotFlow);
+  }, [isDirty, router]);
+
+  const handleDiscardAndLeave = useCallback(() => {
+    skipDraftFlushRef.current = true;
+    clearFlowDraft(flowId || null, selectedWorkspace?._id);
+    setIsExitModalOpen(false);
+    router.push(ROUTES.BotFlow);
+  }, [flowId, selectedWorkspace?._id, router]);
+
+  const requestSaveDraft = useCallback(() => {
+    // Draft means not live, so taking a published flow back to draft has to be
+    // a decision the user makes on purpose.
+    if (flowData?.data?.is_active) {
+      setIsUnpublishConfirmOpen(true);
+      return;
+    }
+    handleSave(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flowData?.data?.is_active, nodes, edges, flowName, selectedPlatform]);
 
   const addNodeToCanvas = useCallback(
     (template: (typeof NODETEMPLATES)[0]) => {
@@ -1660,7 +1876,7 @@ const FlowCanvas = () => {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => router.push(ROUTES.BotFlow)}
+              onClick={handleBackRequest}
               className="h-8 w-8 rounded-lg hover:bg-gray-100 dark:hover:bg-(--table-hover) transition-all md:h-9 md:w-9 shrink-0"
               title="Back to list"
             >
@@ -1697,9 +1913,40 @@ const FlowCanvas = () => {
                 {nodes.length} Nodes
               </span>
             </div>
+            {isDirty && (
+              <div className="flex items-center gap-1.5 ml-2 truncate bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 rounded-full">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
+                <span className="text-[9px] font-bold text-amber-600 dark:text-amber-400 truncate md:text-[10px]">
+                  Unsaved
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Hidden on phones: the toolbar is already flex-nowrap and full width there. */}
+            <div className="hidden sm:flex items-center gap-1 pr-2 border-r border-gray-100 dark:border-white/5">
+              <Button
+                onClick={undo}
+                disabled={!canUndo}
+                variant="ghost"
+                size="icon"
+                title="Undo (Ctrl+Z)"
+                className="h-8.5 w-8.5 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-(--table-hover) disabled:opacity-35 disabled:cursor-not-allowed md:h-10 md:w-10"
+              >
+                <Undo2 size={16} />
+              </Button>
+              <Button
+                onClick={redo}
+                disabled={!canRedo}
+                variant="ghost"
+                size="icon"
+                title="Redo (Ctrl+Shift+Z)"
+                className="h-8.5 w-8.5 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-(--table-hover) disabled:opacity-35 disabled:cursor-not-allowed md:h-10 md:w-10"
+              >
+                <Redo2 size={16} />
+              </Button>
+            </div>
             <Button
               onClick={() => setIsAIModalOpen(true)}
               variant="outline"
@@ -1716,19 +1963,18 @@ const FlowCanvas = () => {
               <Play size={14} className="md:size-4 fill-indigo-600 dark:fill-indigo-400" />
               <span className="text-[10px] md:text-xs">Test Flow</span>
             </Button>
-            {!flowData?.data?.is_active && (
-              <Button
-                onClick={() => handleSave(false)}
-                disabled={isSaveDisabled}
-                variant="outline"
-                className="gap-1.5 shadow-sm transition-all font-bold px-3 h-8.5 rounded-lg active:scale-95 md:gap-2 md:px-5 md:h-10 shrink-0 border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 text-gray-700 dark:text-gray-200"
-              >
-                <Save size={14} className="md:size-4" />
-                <span className="text-[10px] md:text-xs">
-                  {isCreating || isUpdating ? "Wait..." : "Save Draft"}
-                </span>
-              </Button>
-            )}
+            <Button
+              onClick={requestSaveDraft}
+              disabled={isSaveDisabled}
+              variant="outline"
+              title={flowData?.data?.is_active ? "Saving as draft takes this flow off air" : "Save without publishing"}
+              className="gap-1.5 shadow-sm transition-all font-bold px-3 h-8.5 rounded-lg active:scale-95 md:gap-2 md:px-5 md:h-10 shrink-0 border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 text-gray-700 dark:text-gray-200"
+            >
+              <Save size={14} className="md:size-4" />
+              <span className="text-[10px] md:text-xs">
+                {isCreating || isUpdating ? "Wait..." : "Save Draft"}
+              </span>
+            </Button>
             <Button
               onClick={() => handleSave(true)}
               disabled={isSaveDisabled}
@@ -1774,6 +2020,47 @@ const FlowCanvas = () => {
             className="bg-(--input-color) dark:bg-slate-900"
           />
         </ReactFlow>
+
+        <ExitFlowModal
+          isOpen={isExitModalOpen}
+          isSaving={isCreating || isUpdating}
+          onCancel={() => setIsExitModalOpen(false)}
+          onDiscard={handleDiscardAndLeave}
+          onSaveDraft={() => {
+            setIsExitModalOpen(false);
+            requestSaveDraft();
+          }}
+        />
+
+        <ConfirmModal
+          isOpen={isUnpublishConfirmOpen}
+          onClose={() => setIsUnpublishConfirmOpen(false)}
+          onConfirm={() => {
+            setIsUnpublishConfirmOpen(false);
+            handleSave(false);
+          }}
+          isLoading={isCreating || isUpdating}
+          title="Take this flow off air?"
+          subtitle="This flow is live right now. Saving it as a draft stops it from replying until you publish it again."
+          confirmText="Save as draft"
+          cancelText="Keep it live"
+          variant="warning"
+        />
+
+        <ConfirmModal
+          isOpen={!!pendingDraft}
+          onClose={handleDiscardDraft}
+          onConfirm={handleRestoreDraft}
+          title="Restore your unsaved work?"
+          subtitle={
+            pendingDraft
+              ? `This flow was left with unsaved changes ${describeDraftAge(pendingDraft.savedAt)} (${pendingDraft.nodes.length} node${pendingDraft.nodes.length === 1 ? "" : "s"}). Restore them, or discard and keep the saved version.`
+              : ""
+          }
+          confirmText="Restore"
+          cancelText="Discard"
+          variant="primary"
+        />
 
         {contextMenu && (
           <div
