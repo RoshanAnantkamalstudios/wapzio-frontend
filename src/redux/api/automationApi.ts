@@ -118,6 +118,15 @@ export const automationApi = baseApi.enhanceEndpoints({ addTagTypes: ["Automatio
         body,
       }),
     }),
+    // Dry-runs a Dynamic List source from inside the builder. Read-only: it calls
+    // the tenant's endpoint and maps the rows, but sends nothing to anyone.
+    previewDynamicList: builder.mutation({
+      query: (body) => ({
+        url: "/automation/dynamic-list/preview",
+        method: "POST",
+        body,
+      }),
+    }),
   }),
 });
 
@@ -131,4 +140,5 @@ export const {
   useTogglePauseAutomationFlowMutation,
   useTestAutomationFlowMutation,
   useSuggestAutomationFlowMutation,
+  usePreviewDynamicListMutation,
 } = automationApi;

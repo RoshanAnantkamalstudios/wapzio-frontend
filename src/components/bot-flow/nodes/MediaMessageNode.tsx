@@ -89,7 +89,6 @@ export function MediaMessageNode({ data, id }: any) {
       borderColor="border-violet-200"
       handleColor="bg-green-500!"
       errors={errors}
-      showOutHandle={false}
     >
       <NodeField label="Content Format" required>
         <div className="grid grid-cols-2 gap-2 mt-1">
@@ -134,6 +133,7 @@ export function MediaMessageNode({ data, id }: any) {
       <NodeField
         label="Resource Location"
         required
+        description="Paste a link, upload a file, or use {{variable}} for a per-contact file."
         error={
           (touched || data.forceValidation) && !data.mediaUrl
             ? "URL or path is required"
@@ -174,6 +174,20 @@ export function MediaMessageNode({ data, id }: any) {
           />
         </div>
       </NodeField>
+
+      {(data.mediaType === "document" || data.mediaType === "audio") && (
+        <NodeField
+          label="File Name"
+          description="Shown on the document in WhatsApp. Variables are allowed."
+        >
+          <Input
+            value={data.media_filename || ""}
+            onChange={(e) => updateNodeData("media_filename", e.target.value)}
+            placeholder="invoice-{{booking_id}}.pdf"
+            className="h-9 text-sm bg-gray-50 border-gray-200 dark:bg-(--page-body-bg) dark:border-(--card-border-color)"
+          />
+        </NodeField>
+      )}
 
       <NodeField label="Add Caption">
         <Input

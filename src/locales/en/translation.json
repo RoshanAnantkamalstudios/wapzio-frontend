@@ -50,6 +50,7 @@
   "add_new": "Add New",
   "refresh": "Refresh",
   "columns": "Data Fields",
+  "workspace_variables": "Workspace Variables",
   "display_columns": "Display Data Fields",
   "sync": "Sync",
   "sync_status": "Sync Status",
