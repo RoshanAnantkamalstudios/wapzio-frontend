@@ -118,6 +118,37 @@ export const automationApi = baseApi.enhanceEndpoints({ addTagTypes: ["Automatio
         body,
       }),
     }),
+    // Builder autosave. Deliberately outside the AutomationFlow tags: a draft
+    // says nothing about what is published, and invalidating on every keystroke
+    // would refetch the flow underneath the canvas being edited.
+    getAutomationFlowDraft: builder.query({
+      query: ({ flow_id, workspace_id }: { flow_id?: string | null; workspace_id?: string | null }) => {
+        const queryParams = new URLSearchParams();
+        if (flow_id) queryParams.append("flow_id", flow_id);
+        if (workspace_id) queryParams.append("workspace_id", workspace_id);
+        const qStr = queryParams.toString();
+        return `/automation/drafts${qStr ? `?${qStr}` : ""}`;
+      },
+    }),
+    saveAutomationFlowDraft: builder.mutation({
+      query: (body) => ({
+        url: "/automation/drafts",
+        method: "PUT",
+        body,
+      }),
+    }),
+    deleteAutomationFlowDraft: builder.mutation({
+      query: ({ flow_id, workspace_id }: { flow_id?: string | null; workspace_id?: string | null }) => {
+        const queryParams = new URLSearchParams();
+        if (flow_id) queryParams.append("flow_id", flow_id);
+        if (workspace_id) queryParams.append("workspace_id", workspace_id);
+        const qStr = queryParams.toString();
+        return {
+          url: `/automation/drafts${qStr ? `?${qStr}` : ""}`,
+          method: "DELETE",
+        };
+      },
+    }),
   }),
 });
 
@@ -131,4 +162,7 @@ export const {
   useTogglePauseAutomationFlowMutation,
   useTestAutomationFlowMutation,
   useSuggestAutomationFlowMutation,
+  useGetAutomationFlowDraftQuery,
+  useSaveAutomationFlowDraftMutation,
+  useDeleteAutomationFlowDraftMutation,
 } = automationApi;

@@ -10,13 +10,19 @@
  * the work is offered back the next time the same flow is opened.
  */
 
+export type FlowViewport = { x: number; y: number; zoom: number };
+
 export type LocalFlowDraft = {
   flowId: string | null;
   name: string;
   platform: string | null;
   nodes: any[];
   edges: any[];
+  /** Where the canvas was parked, so a recovered flow opens where it was left. */
+  viewport?: FlowViewport | null;
   savedAt: number;
+  /** Which copy this came from once a recovery is offered. */
+  source?: "device" | "account";
 };
 
 const PREFIX = "wapzio:flow-draft:";
