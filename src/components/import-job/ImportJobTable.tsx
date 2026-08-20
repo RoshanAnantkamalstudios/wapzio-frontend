@@ -30,6 +30,7 @@ const ImportJobTable: React.FC = () => {
     data: response,
     isLoading,
     isFetching,
+    isError,
     refetch,
   } = useGetImportJobsQuery({
     page,
@@ -299,8 +300,14 @@ const ImportJobTable: React.FC = () => {
         }}
         searchTerm={searchTerm}
         searchPlaceholder="Search by file name..."
-        onRefresh={() => {
-          refetch();
+        onRefresh={async () => {
+          // refetch() resolves with the failure instead of throwing, so the old
+          // fire-and-forget call reported success over a 500.
+          const result = await refetch();
+          if (result.error) {
+            toast.error("Could not refresh import jobs");
+            return;
+          }
           toast.success("Refreshed");
         }}
         columns={visibleColumns}
@@ -310,7 +317,7 @@ const ImportJobTable: React.FC = () => {
       />
 
       <div className="bg-white dark:bg-(--card-color) rounded-lg shadow-sm overflow-hidden">
-        <DataTable<ImportJobData> data={response?.data?.import_jobs || []} columns={columns.filter((col) => visibleColumns.find((vc) => vc.label === col.header)?.isVisible !== false)} isLoading={isLoading} isFetching={isFetching} totalCount={response?.data?.pagination?.totalItems || 0} page={page} limit={limit} onPageChange={handlePageChange} onLimitChange={handleLimitChange} onSortChange={handleSortChange} enableSelection selectedIds={selectedIds} onSelectionChange={setSelectedIds} getRowId={(item) => item._id} emptyMessage={searchTerm ? `No import jobs found for "${searchTerm}"` : "No import tasks found."} actionPermission={["delete.import_jobs"]} />
+        <DataTable<ImportJobData> data={response?.data?.import_jobs || []} columns={columns.filter((col) => visibleColumns.find((vc) => vc.label === col.header)?.isVisible !== false)} isLoading={isLoading} isFetching={isFetching} totalCount={response?.data?.pagination?.totalItems || 0} page={page} limit={limit} onPageChange={handlePageChange} onLimitChange={handleLimitChange} onSortChange={handleSortChange} enableSelection selectedIds={selectedIds} onSelectionChange={setSelectedIds} getRowId={(item) => item._id} emptyMessage={isError ? "Could not load import jobs. Try Refresh." : searchTerm ? `No import jobs found for "${searchTerm}"` : "No import tasks found."} actionPermission={["delete.import_jobs"]} />
       </div>
 
       <ConfirmModal isOpen={!!deleteId} onClose={() => setDeleteId(null)} onConfirm={handleSingleDelete} isLoading={isBulkDeleting} title="Delete Import Job" subtitle="Are you sure you want to delete this import job history? This will not affect imported contacts." variant="danger" />

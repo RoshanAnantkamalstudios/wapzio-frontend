@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authoption } from "../auth/[...nextauth]/authOption";
 
-const BACKEND_API_URL = process.env.BACKEND_API_URL || "http://localhost:5000/api";
+// BACKEND_API_URL is set nowhere — not in .env, not in the deploy workflows —
+// so these two routes were the only ones in src/app/api reaching for it and
+// every request fell back to a port with nothing behind it ("fetch failed").
+const BACKEND_API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5500/api";
 
 export async function GET(request: NextRequest) {
   try {
