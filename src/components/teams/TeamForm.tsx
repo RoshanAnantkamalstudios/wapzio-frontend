@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { ROUTES } from "@/src/constants";
+import { BASELINE_TEAM_PERMISSIONS, ROUTES } from "@/src/constants";
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
@@ -23,13 +23,18 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import PermissionPicker from "./PermissionPicker";
 
+const withBaseline = (slugs: string[]) => Array.from(new Set([...slugs, ...BASELINE_TEAM_PERMISSIONS]));
+
 const TeamForm = ({ id, isEdit = false }: TeamFormProps) => {
   const { t } = useTranslation();
   const router = useRouter();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState<"active" | "inactive">("active");
-  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+  // Seeded with the permissions the backend grants every team regardless — showing them
+  // ticked and locked is what stops an admin from saving a team whose agents cannot get
+  // past the workspace picker.
+  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([...BASELINE_TEAM_PERMISSIONS]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -51,7 +56,7 @@ const TeamForm = ({ id, isEdit = false }: TeamFormProps) => {
       setName(teamRes.data.name);
       setDescription(teamRes.data.description || "");
       setStatus(teamRes.data.status);
-      setSelectedPermissions(teamRes.data.permissions || []);
+      setSelectedPermissions(withBaseline(teamRes.data.permissions || []));
     }
   }, [isEdit, teamRes]);
 
@@ -61,8 +66,8 @@ const TeamForm = ({ id, isEdit = false }: TeamFormProps) => {
     if (!name.trim()) {
       newErrors.name = "Team name is required";
     }
-    if (selectedPermissions.length === 0) {
-      newErrors.permissions = "Please select at least one permission";
+    if (selectedPermissions.every((slug) => BASELINE_TEAM_PERMISSIONS.includes(slug))) {
+      newErrors.permissions = "Please select at least one permission beyond the required baseline";
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -79,7 +84,7 @@ const TeamForm = ({ id, isEdit = false }: TeamFormProps) => {
         name: name.trim(),
         description: description.trim(),
         status,
-        permissions: selectedPermissions,
+        permissions: withBaseline(selectedPermissions),
       };
 
       if (isEdit && id) {
@@ -237,7 +242,9 @@ const TeamForm = ({ id, isEdit = false }: TeamFormProps) => {
                   <Info size={16} className="shrink-0 mt-0.5" />
                   <p className="text-xs font-semibold leading-relaxed">
                     Permissions selected here will define the baseline access
-                    for all agents assigned to this team.
+                    for all agents assigned to this team. Workspace view stays on
+                    for every team &mdash; without it an agent signs in and never
+                    gets past the workspace picker.
                   </p>
                 </div>
               </div>
@@ -249,7 +256,8 @@ const TeamForm = ({ id, isEdit = false }: TeamFormProps) => {
               <PermissionPicker
                 permissions={permissions}
                 selectedSlugs={selectedPermissions}
-                onChange={setSelectedPermissions}
+                lockedSlugs={BASELINE_TEAM_PERMISSIONS}
+                onChange={(slugs) => setSelectedPermissions(withBaseline(slugs))}
               />
               {errors.permissions && (
                 <p className="text-[11px] text-red-500 ml-2">

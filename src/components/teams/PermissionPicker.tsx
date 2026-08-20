@@ -3,14 +3,15 @@
 import { Badge } from "@/src/elements/ui/badge";
 import { Input } from "@/src/elements/ui/input";
 import { TeamPermission, TeamPermissionGroup } from "@/src/types/components";
-import { Check, Minus, Search, ShieldCheck } from "lucide-react";
+import { Check, Lock, Minus, Search, ShieldCheck } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
-const CustomCheckbox = memo(({ checked, indeterminate }: { checked: boolean; indeterminate?: boolean }) => {
+const CustomCheckbox = memo(({ checked, indeterminate, locked }: { checked: boolean; indeterminate?: boolean; locked?: boolean }) => {
   return (
     <div
       className={`relative h-5 w-5 shrink-0 rounded-md border transition-all flex items-center justify-center
-        ${checked || indeterminate ? "bg-primary border-primary text-white shadow-sm" : "bg-white dark:bg-(--card-color) border-slate-300 dark:border-(--card-border-color) group-hover:border-primary/50"}`}
+        ${checked || indeterminate ? "bg-primary border-primary text-white shadow-sm" : "bg-white dark:bg-(--card-color) border-slate-300 dark:border-(--card-border-color) group-hover:border-primary/50"}
+        ${locked ? "opacity-70" : ""}`}
     >
       {checked && !indeterminate && <Check className="h-3.5 w-3.5 stroke-[3px]" />}
       {indeterminate && <Minus className="h-3.5 w-3.5 stroke-[3px]" />}
@@ -19,24 +20,29 @@ const CustomCheckbox = memo(({ checked, indeterminate }: { checked: boolean; ind
 });
 CustomCheckbox.displayName = "CustomCheckbox";
 
-const SubmoduleItem = memo(({ sub, isSelected, onToggle }: { sub: TeamPermission; isSelected: boolean; onToggle: (slug: string) => void }) => {
+const SubmoduleItem = memo(({ sub, isSelected, isLocked, onToggle }: { sub: TeamPermission; isSelected: boolean; isLocked?: boolean; onToggle: (slug: string) => void }) => {
   return (
     <div
-      className={`flex items-center gap-3 p-2.5 rounded-lg transition-all cursor-pointer group border
-        ${isSelected ? "bg-primary/5 border-primary/20 shadow-xs" : "bg-white dark:bg-(--page-body-bg) border-slate-100 dark:border-(--card-border-color) hover:border-slate-200 dark:hover:border-(--table-hover)"}`}
+      title={isLocked ? "Always granted — agents need this to sign in and load the workspace" : undefined}
+      className={`flex items-center gap-3 p-2.5 rounded-lg transition-all group border
+        ${isLocked ? "cursor-not-allowed bg-primary/5 border-primary/20" : "cursor-pointer"}
+        ${isSelected && !isLocked ? "bg-primary/5 border-primary/20 shadow-xs" : ""}
+        ${!isSelected && !isLocked ? "bg-white dark:bg-(--page-body-bg) border-slate-100 dark:border-(--card-border-color) hover:border-slate-200 dark:hover:border-(--table-hover)" : ""}`}
       onClick={(e) => {
         e.preventDefault();
+        if (isLocked) return;
         onToggle(sub.slug);
       }}
     >
-      <CustomCheckbox checked={isSelected} />
+      <CustomCheckbox checked={isSelected} locked={isLocked} />
       <span className={`text-sm font-semibold select-none flex-1 truncate transition-colors ${isSelected ? "text-primary" : "text-slate-600 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-200"}`}>{sub.name.replace(/_/g, " ")}</span>
+      {isLocked && <Lock size={12} className="shrink-0 text-primary/70" />}
     </div>
   );
 });
 SubmoduleItem.displayName = "SubmoduleItem";
 
-const ModuleCard = memo(({ perm, selectedSlugs, onToggleModule, onToggleSlug }: { perm: TeamPermissionGroup; selectedSlugs: Set<string>; onToggleModule: (perm: TeamPermissionGroup) => void; onToggleSlug: (slug: string) => void }) => {
+const ModuleCard = memo(({ perm, selectedSlugs, lockedSlugs, onToggleModule, onToggleSlug }: { perm: TeamPermissionGroup; selectedSlugs: Set<string>; lockedSlugs: Set<string>; onToggleModule: (perm: TeamPermissionGroup) => void; onToggleSlug: (slug: string) => void }) => {
   const slugsInModule = useMemo(() => perm.submodules.map((s) => s.slug), [perm.submodules]);
   const selectedInModule = useMemo(() => slugsInModule.filter((s) => selectedSlugs.has(s)), [slugsInModule, selectedSlugs]);
 
@@ -72,7 +78,7 @@ const ModuleCard = memo(({ perm, selectedSlugs, onToggleModule, onToggleSlug }: 
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
         {perm.submodules.map((sub) => (
-          <SubmoduleItem key={sub.slug} sub={sub} isSelected={selectedSlugs.has(sub.slug)} onToggle={onToggleSlug} />
+          <SubmoduleItem key={sub.slug} sub={sub} isSelected={selectedSlugs.has(sub.slug)} isLocked={lockedSlugs.has(sub.slug)} onToggle={onToggleSlug} />
         ))}
       </div>
     </div>
@@ -80,9 +86,10 @@ const ModuleCard = memo(({ perm, selectedSlugs, onToggleModule, onToggleSlug }: 
 });
 ModuleCard.displayName = "ModuleCard";
 
-const PermissionPicker = ({ permissions = [], selectedSlugs = [], onChange }: { permissions: TeamPermissionGroup[]; selectedSlugs: string[]; onChange: (slugs: string[]) => void }) => {
+const PermissionPicker = ({ permissions = [], selectedSlugs = [], lockedSlugs = [], onChange }: { permissions: TeamPermissionGroup[]; selectedSlugs: string[]; lockedSlugs?: string[]; onChange: (slugs: string[]) => void }) => {
   const [search, setSearch] = useState("");
   const [selection, setSelection] = useState<Set<string>>(new Set(selectedSlugs));
+  const lockedSet = useMemo(() => new Set(lockedSlugs), [lockedSlugs]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -123,6 +130,8 @@ const PermissionPicker = ({ permissions = [], selectedSlugs = [], onChange }: { 
 
   const onToggleSlug = useCallback(
     (slug: string) => {
+      if (lockedSet.has(slug)) return;
+
       const next = new Set(selection);
       const viewSlug = slugToViewSlugMap[slug];
 
@@ -142,7 +151,7 @@ const PermissionPicker = ({ permissions = [], selectedSlugs = [], onChange }: { 
       setSelection(next);
       onChange(Array.from(next));
     },
-    [selection, onChange, slugToViewSlugMap, viewSlugToOtherSlugsMap]
+    [selection, onChange, slugToViewSlugMap, viewSlugToOtherSlugsMap, lockedSet]
   );
 
   const onToggleModule = useCallback(
@@ -152,7 +161,7 @@ const PermissionPicker = ({ permissions = [], selectedSlugs = [], onChange }: { 
 
       const next = new Set(selection);
       if (allSelected) {
-        slugsInModule.forEach((s) => next.delete(s));
+        slugsInModule.filter((s) => !lockedSet.has(s)).forEach((s) => next.delete(s));
       } else {
         slugsInModule.forEach((s) => next.add(s));
       }
@@ -160,7 +169,7 @@ const PermissionPicker = ({ permissions = [], selectedSlugs = [], onChange }: { 
       setSelection(next);
       onChange(Array.from(next));
     },
-    [selection, onChange]
+    [selection, onChange, lockedSet]
   );
 
   return (
@@ -180,7 +189,7 @@ const PermissionPicker = ({ permissions = [], selectedSlugs = [], onChange }: { 
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 [@media(max-width:1499px)]:grid-cols-2 [@media(max-width:574)]:grid-cols-1 custom-scrollbar max-h-[550px] overflow-auto">
         {filteredPermissions.map((perm) => (
-          <ModuleCard key={perm._id} perm={perm} selectedSlugs={selection} onToggleModule={onToggleModule} onToggleSlug={onToggleSlug} />
+          <ModuleCard key={perm._id} perm={perm} selectedSlugs={selection} lockedSlugs={lockedSet} onToggleModule={onToggleModule} onToggleSlug={onToggleSlug} />
         ))}
 
         {filteredPermissions.length === 0 && (

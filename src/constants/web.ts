@@ -8,3 +8,10 @@ export const CHAT_CONSTANTS = {
   USER_STATUS_HEARTBEAT: 180000,
   FILE_TYPE_ALLOWANCE: "", // Placeholder
 }
+
+// Permissions every team grants whether or not the admin ticks them. An agent lands on the
+// workspace picker straight after login, so a team saved without this produced an agent who
+// could sign in but never get past "No Workspaces Assigned". The backend writes the same
+// list onto every team, and separately lets agents read the tenant's plan snapshot without
+// granting them the Billing module.
+export const BASELINE_TEAM_PERMISSIONS = ["view.workspace"];
