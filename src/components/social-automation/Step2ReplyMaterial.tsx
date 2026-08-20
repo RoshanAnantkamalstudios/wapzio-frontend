@@ -68,6 +68,10 @@ export const Step2ReplyMaterial: React.FC<Step2ReplyMaterialProps> = ({
 
               if (activeTypeConfig.value === "template") {
                 route += `?platform=${platform}`;
+              } else if (route === ROUTES.ReplyMaterials) {
+                // Open Response Resources on the tab matching the picked reply
+                // type instead of its default "Text Messages".
+                route += `?type=${activeTypeConfig.materialType || activeTypeConfig.value}`;
               }
 
               window.open(route, "_blank");
