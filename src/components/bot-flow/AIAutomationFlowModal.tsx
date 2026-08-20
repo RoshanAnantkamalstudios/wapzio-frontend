@@ -10,7 +10,7 @@ import {
 } from "@/src/elements/ui/alert-dialog";
 import { Button } from "@/src/elements/ui/button";
 import { X, Sparkles, Loader2 } from "lucide-react";
-import { useSuggestAutomationFlowMutation } from "@/src/redux/api/automationApi";
+import { useLazyGetFlowSuggestionQuery, useSuggestAutomationFlowMutation } from "@/src/redux/api/automationApi";
 import { toast } from "sonner";
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
@@ -27,7 +27,10 @@ export default function AIAutomationFlowModal({
   platform,
   onApplyAI,
 }: AIAutomationFlowModalProps) {
-  const [suggestFlow, { isLoading }] = useSuggestAutomationFlowMutation();
+  const [suggestFlow, { isLoading: isStarting }] = useSuggestAutomationFlowMutation();
+  const [fetchSuggestion] = useLazyGetFlowSuggestionQuery();
+  const [isPolling, setIsPolling] = useState(false);
+  const isLoading = isStarting || isPolling;
 
   const [formData, setFormData] = useState({
     businessName: "",
@@ -48,6 +51,27 @@ export default function AIAutomationFlowModal({
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  /**
+   * Waits for a run started on the server. Generating a flow takes minutes, and
+   * a single request cannot: Cloudflare closes it at 100 seconds, which is the
+   * 504 this used to hand back. The work is polled for instead.
+   */
+  const waitForSuggestion = async (jobId: string) => {
+    const startedAt = Date.now();
+    const timeoutMs = 6 * 60 * 1000;
+
+    while (Date.now() - startedAt < timeoutMs) {
+      await new Promise((resolve) => setTimeout(resolve, 2500));
+
+      const result = await fetchSuggestion(jobId).unwrap();
+      if (result?.status === "pending") continue;
+      if (result?.status === "error") throw new Error(result.message || "Failed to generate AI flow.");
+      return result;
+    }
+
+    throw new Error("The AI is taking longer than expected. Try again with a shorter description.");
+  };
+
   const handleGenerate = async () => {
     if (!formData.businessName || !formData.industry || !formData.purpose || !formData.action) {
       toast.error("Please fill in all required fields.");
@@ -56,7 +80,16 @@ export default function AIAutomationFlowModal({
 
     try {
       const payload = { ...formData, platform };
-      const response = await suggestFlow(payload).unwrap();
+      const started = await suggestFlow(payload).unwrap();
+
+      // A finished flow in the reply means an older backend answered; a job id
+      // means the run is on its way and has to be waited for.
+      let response = started;
+      if (started?.job_id) {
+        setIsPolling(true);
+        response = await waitForSuggestion(started.job_id);
+      }
+
       if (response.success && response.data && response.data.length > 0) {
         let flowPayload = JSON.parse(JSON.stringify(response.data[0]));
 
@@ -76,8 +109,10 @@ export default function AIAutomationFlowModal({
         toast.error("Failed to generate flow. No data returned.");
       }
     } catch (err: any) {
-      toast.error(err?.data?.message || "Failed to generate AI flow.");
+      toast.error(err?.data?.message || err?.message || "Failed to generate AI flow.");
       console.error(err);
+    } finally {
+      setIsPolling(false);
     }
   };
 
@@ -224,7 +259,7 @@ export default function AIAutomationFlowModal({
             {isLoading ? (
               <>
                 <Loader2 size={14} className="animate-spin" />
-                Generating...
+                {isPolling ? "Building your flow..." : "Generating..."}
               </>
             ) : (
               <>
