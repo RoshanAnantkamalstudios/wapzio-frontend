@@ -118,6 +118,11 @@ export const automationApi = baseApi.enhanceEndpoints({ addTagTypes: ["Automatio
         body,
       }),
     }),
+    // The POST above only starts the run; this reads it. Generating a flow far
+    // outlives the 100 seconds Cloudflare allows a single request.
+    getFlowSuggestion: builder.query({
+      query: (jobId: string) => `/automation/suggest/${jobId}`,
+    }),
     // Dry-runs a Dynamic List source from inside the builder. Read-only: it calls
     // the tenant's endpoint and maps the rows, but sends nothing to anyone.
     previewDynamicList: builder.mutation({
@@ -171,6 +176,7 @@ export const {
   useTogglePauseAutomationFlowMutation,
   useTestAutomationFlowMutation,
   useSuggestAutomationFlowMutation,
+  useLazyGetFlowSuggestionQuery,
   usePreviewDynamicListMutation,
   useGetAutomationFlowDraftQuery,
   useSaveAutomationFlowDraftMutation,
