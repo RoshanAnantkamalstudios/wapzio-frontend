@@ -15,6 +15,10 @@ interface UpdateWorkspacePayload {
   id: string;
   name: string;
   description?: string;
+  // Billing identity printed on invoices. Omitted keys are left untouched by
+  // the API, so renaming a workspace cannot blank a stored GSTIN.
+  tax_number?: string;
+  pan_number?: string;
 }
 
 interface WorkspaceResponse {

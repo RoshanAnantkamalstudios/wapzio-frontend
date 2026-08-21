@@ -3,6 +3,9 @@ export interface Workspace {
   _id: string;
   name: string;
   description?: string;
+  /** GSTIN and PAN, printed on the customer's side of every invoice. */
+  tax_number?: string;
+  pan_number?: string;
   waba_id: string | null;
   waba_type: string | null;
   waba_source?: "embedded_signup" | "manual" | "qr_scan" | null;

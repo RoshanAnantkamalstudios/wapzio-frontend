@@ -15,6 +15,10 @@ export default function WorkspaceFormModal({ isOpen, onClose, workspace }: Works
   const isEdit = !!workspace;
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  // Billing identity. Only offered when editing: a workspace has no invoices yet
+  // at creation, and the signup form already asks new accounts for these.
+  const [taxNumber, setTaxNumber] = useState("");
+  const [panNumber, setPanNumber] = useState("");
 
   const [createWorkspace, { isLoading: isCreating }] = useCreateWorkspaceMutation();
   const [updateWorkspace, { isLoading: isUpdating }] = useUpdateWorkspaceMutation();
@@ -25,6 +29,10 @@ export default function WorkspaceFormModal({ isOpen, onClose, workspace }: Works
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setName(workspace?.name ?? "");
       setDescription(workspace?.description ?? "");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTaxNumber(workspace?.tax_number ?? "");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPanNumber(workspace?.pan_number ?? "");
     }
   }, [isOpen, workspace]);
 
@@ -34,7 +42,13 @@ export default function WorkspaceFormModal({ isOpen, onClose, workspace }: Works
 
     try {
       if (isEdit && workspace) {
-        await updateWorkspace({ id: workspace._id, name: name.trim(), description: description.trim() || "" }).unwrap();
+        await updateWorkspace({
+          id: workspace._id,
+          name: name.trim(),
+          description: description.trim() || "",
+          tax_number: taxNumber.trim().toUpperCase(),
+          pan_number: panNumber.trim().toUpperCase(),
+        }).unwrap();
         toast.success("Workspace updated successfully!");
       } else {
         await createWorkspace({ name: name.trim(), description: description.trim() || "" }).unwrap();
@@ -81,6 +95,46 @@ export default function WorkspaceFormModal({ isOpen, onClose, workspace }: Works
             </Label>
             <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What is this workspace used for?" disabled={isLoading} rows={3} maxLength={300} className="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 dark:border-none bg-slate-50 dark:bg-(--page-body-bg) text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-gray-600 text-sm focus:outline-none transition-all resize-none" />
           </div>
+
+          {isEdit && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label className="text-sm font-semibold text-slate-700 dark:text-gray-300 block mb-1.5">
+                  Company GST <span className="text-slate-400 font-normal">(optional)</span>
+                </Label>
+                <Input
+                  type="text"
+                  value={taxNumber}
+                  onChange={(e) => setTaxNumber(e.target.value.toUpperCase())}
+                  placeholder="27ABCDE1234F1Z5"
+                  disabled={isLoading}
+                  maxLength={15}
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  className="w-full px-3.5 py-2.5 rounded-lg h-10.5 uppercase border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-(--page-body-bg) text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-gray-600 text-sm focus:outline-none transition-all"
+                />
+              </div>
+              <div>
+                <Label className="text-sm font-semibold text-slate-700 dark:text-gray-300 block mb-1.5">
+                  Company PAN <span className="text-slate-400 font-normal">(optional)</span>
+                </Label>
+                <Input
+                  type="text"
+                  value={panNumber}
+                  onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+                  placeholder="ABCDE1234F"
+                  disabled={isLoading}
+                  maxLength={10}
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  className="w-full px-3.5 py-2.5 rounded-lg h-10.5 uppercase border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-(--page-body-bg) text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-gray-600 text-sm focus:outline-none transition-all"
+                />
+              </div>
+              <p className="sm:col-span-2 text-xs text-slate-400 -mt-1">
+                Printed on your invoices. Needed to claim input tax credit.
+              </p>
+            </div>
+          )}
 
           <div className="flex gap-3 pt-1">
             <Button type="button" variant="outline" className="flex-1" onClick={handleClose} disabled={isLoading}>
