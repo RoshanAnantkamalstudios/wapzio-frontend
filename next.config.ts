@@ -40,6 +40,22 @@ const nextConfig: NextConfig = {
       { source: "/catalogue/templates", destination: "/message_templates", permanent: false },
     ];
 
+    // Paths the pre-Next.js site published that Google still holds. Search
+    // Console lists them under "Not found (404)" with crawl dates from mid-2026,
+    // so they are still being requested and still dead. A 308 hands the inbound
+    // link and its ranking signal to the page that replaced each one; leaving
+    // them to 404 throws both away.
+    const legacyMarketingRedirects = [
+      // The login form lives under /auth. "/login" is what the old site used and
+      // what people still type.
+      { source: "/login", destination: "/auth/login", permanent: true },
+
+      // The product listing is split across /product/{slug} with no index page
+      // yet, so the homepage — which describes every product — is the closest
+      // honest destination. Retarget this at /product once that index exists.
+      { source: "/products", destination: "/", permanent: true },
+    ];
+
     // The landing page is served at "/" itself (src/app/page.tsx). The old
     // "/landing" path redirects here permanently so bookmarks and inbound links
     // keep working while search engines settle on the root as the canonical URL.
@@ -58,6 +74,7 @@ const nextConfig: NextConfig = {
         },
         ...cmsDuplicateRedirects,
         ...catalogueMoves,
+        ...legacyMarketingRedirects,
       ];
     }
     return [
@@ -68,6 +85,7 @@ const nextConfig: NextConfig = {
       },
       ...cmsDuplicateRedirects,
       ...catalogueMoves,
+      ...legacyMarketingRedirects,
     ];
   },
   reactStrictMode: false,

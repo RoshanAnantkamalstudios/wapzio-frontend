@@ -26,26 +26,60 @@ export interface CmsPageResponse {
 }
 
 /**
- * Fetch one published CMS page by slug. Returns null when the page is missing,
- * unpublished, or the API is unreachable — every caller falls back to the
- * hardcoded default copy in that case, so a CMS outage degrades to static
- * content rather than an error page.
+ * The three outcomes of a slug lookup, kept apart because /page/[slug] has to
+ * answer differently for two of them.
+ *
+ * "missing" means the API positively said there is no such page. "unavailable"
+ * means we could not find out — a timeout, a 5xx, a DNS failure. Collapsing both
+ * into null (as this module used to) forces the caller to treat an outage as
+ * proof of absence, which for a route that calls notFound() means one bad minute
+ * on the API 404s every CMS page on the site.
  */
-export async function getCmsPageBySlug(slug: string): Promise<CmsPageResponse | null> {
+export type CmsPageLookup =
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  | { status: "found"; page: any }
+  | { status: "missing" }
+  | { status: "unavailable" };
+
+/**
+ * Fetch one published CMS page by slug, reporting *why* it could not be returned.
+ *
+ * The backend answers 404 for an unknown or unpublished slug, which is the only
+ * signal that justifies a 404 from us.
+ */
+export async function lookupCmsPageBySlug(slug: string): Promise<CmsPageLookup> {
   try {
     const res = await fetch(`${API_URL}/pages/${slug}`, {
       next: { revalidate: REVALIDATE_SECONDS, tags: [`cms-page:${slug}`] },
       signal: AbortSignal.timeout(5000),
     });
 
-    if (!res.ok) return null;
+    if (res.status === 404 || res.status === 410) return { status: "missing" };
+    if (!res.ok) return { status: "unavailable" };
 
     const json = (await res.json()) as CmsPageResponse;
-    return json?.success && json.data ? json : null;
+    // A 200 whose body says otherwise is still an authoritative "no such page".
+    if (!json?.success || !json.data) return { status: "missing" };
+
+    return { status: "found", page: json.data };
   } catch (error) {
     console.error(`Failed to fetch CMS page "${slug}" for SSR:`, error);
-    return null;
+    return { status: "unavailable" };
   }
+}
+
+/**
+ * Fetch one published CMS page by slug. Returns null when the page is missing,
+ * unpublished, or the API is unreachable — callers that only render copy fall
+ * back to their hardcoded defaults in that case, so a CMS outage degrades to
+ * static content rather than an error page.
+ *
+ * Use lookupCmsPageBySlug instead when the difference between "no such page" and
+ * "could not reach the API" changes what you do.
+ */
+export async function getCmsPageBySlug(slug: string): Promise<CmsPageResponse | null> {
+  const result = await lookupCmsPageBySlug(slug);
+  return result.status === "found" ? { success: true, data: result.page } : null;
 }
 
 /**
