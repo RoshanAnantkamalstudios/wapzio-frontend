@@ -46,7 +46,14 @@ export const useFacebookLogin = (onFinish?: (data: any) => void) => {
         }
       },
       {
-        scope: "email,public_profile,business_management,catalog_management,instagram_basic,ads_management,ads_read,leads_retrieval,pages_manage_ads,pages_manage_metadata,pages_read_engagement,pages_show_list,pages_manage_engagement,whatsapp_business_management,whatsapp_business_messaging",
+        // `pages_messaging` is what makes the Facebook tab of the inbox work at
+        // all. Without it Meta refuses to subscribe a page to the `messages`
+        // webhook field, never delivers a Messenger event, and rejects every
+        // send with "Any of the ... or pages_messaging permission(s) must be
+        // granted". It was missing from this list, which is why not one
+        // Facebook message had ever been stored while WhatsApp and Instagram
+        // (a separate Instagram Login with its own scopes) both worked.
+        scope: "email,public_profile,business_management,catalog_management,instagram_basic,ads_management,ads_read,leads_retrieval,pages_manage_ads,pages_manage_metadata,pages_read_engagement,pages_show_list,pages_manage_engagement,pages_messaging,whatsapp_business_management,whatsapp_business_messaging",
         return_scopes: true,
         // Without this, Facebook silently re-issues the EXISTING grant: a user
         // who left a page unticked the first time is never shown the page
