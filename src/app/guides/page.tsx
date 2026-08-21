@@ -5,6 +5,14 @@ import LightThemeShell from "@/src/components/landing/LightThemeShell";
 import { getPublicGuides } from "@/src/lib/cms.server";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 
+// CMS-backed: rendered per request rather than served from the build-time
+// prerender. These pages were frozen at whatever the last deploy built - an
+// image swapped in the admin panel never reached the public site - because the
+// route stayed a static prerender and nothing invalidated it. Freshness is now
+// handled by the 60s memo in cms.server.ts, not by Next's route cache.
+export const dynamic = "force-dynamic";
+
+
 // Description is GuideContainer's own empty-state copy ("browse_guides_desc"),
 // which is the page's existing description of itself rather than a new claim.
 export async function generateMetadata(): Promise<Metadata> {

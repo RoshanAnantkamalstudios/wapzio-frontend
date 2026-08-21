@@ -6,6 +6,14 @@ import { softwareApplicationSchema } from "@/src/lib/structured-data";
 import { getPublicPricing, getLandingPage } from "@/src/lib/cms.server";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 
+// CMS-backed: rendered per request rather than served from the build-time
+// prerender. These pages were frozen at whatever the last deploy built - an
+// image swapped in the admin panel never reached the public site - because the
+// route stayed a static prerender and nothing invalidated it. Freshness is now
+// handled by the 60s memo in cms.server.ts, not by Next's route cache.
+export const dynamic = "force-dynamic";
+
+
 // The landing page is served at the site root, so visitors land on "/" rather than
 // being bounced to "/landing". The old path 308-redirects here (see next.config.ts)
 // so existing links and bookmarks keep working, and search engines see one canonical URL.

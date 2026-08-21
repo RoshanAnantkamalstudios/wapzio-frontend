@@ -7,6 +7,14 @@ import React from "react";
 import AICallingPage from "@/src/components/product/ai_calling/AICallingPage";
 import { getCmsPageBySlug } from "@/src/lib/cms.server";
 
+// CMS-backed: rendered per request rather than served from the build-time
+// prerender. These pages were frozen at whatever the last deploy built - an
+// image swapped in the admin panel never reached the public site - because the
+// route stayed a static prerender and nothing invalidated it. Freshness is now
+// handled by the 60s memo in cms.server.ts, not by Next's route cache.
+export const dynamic = "force-dynamic";
+
+
 // Server component: the CMS content is fetched during render so the copy ships
 // in the initial HTML. AICallingPage stays a client component — it still needs
 // the router and auth state for its CTA — but it now receives the data as props

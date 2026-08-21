@@ -13,9 +13,86 @@
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
-// CMS copy is edited rarely and by hand, so an hour-stale page is fine and
-// keeps marketing traffic off the API on every request.
-const REVALIDATE_SECONDS = 3600;
+/**
+ * Why these reads are NOT on Next's ISR cache any more.
+ *
+ * They used to pass `next: { revalidate: 3600, tags: [...] }`. Two things were
+ * wrong with that. Nothing ever called `revalidateTag`, so the tags were
+ * decorative — an admin saving a page in the admin panel had no way to reach the
+ * public site's cache. And in production the routes were served straight from
+ * the build-time prerender (`x-nextjs-cache: HIT` on every request, for weeks
+ * after the record changed), so the hour-long expiry never actually elapsed into
+ * a regeneration: a page edited in the CMS stayed frozen at whatever the last
+ * deploy built.
+ *
+ * So the fetches are uncached (`no-store`) and freshness is handled here, in a
+ * per-process TTL map we control. The map is what keeps a marketing page from
+ * hitting the API twice per render (the page body and `generateMetadata` both
+ * read the same slug) and on every visitor request; `purgeCmsCache` empties it
+ * on demand, which is what /api/cms-cache calls when the admin saves.
+ */
+const CACHE_TTL_MS = 60_000;
+
+type CacheEntry = { value: unknown; expires: number };
+const memoryCache = new Map<string, CacheEntry>();
+
+/**
+ * Drop cached CMS reads so the next render goes back to the API.
+ *
+ * `key` is the same string the getters cache under (`page:<slug>`,
+ * `landing-page`, `guides`). Omit it to clear everything, which is what a
+ * purge with no slug does.
+ */
+export function purgeCmsCache(key?: string): void {
+  if (key) memoryCache.delete(key);
+  else memoryCache.clear();
+}
+
+/**
+ * The outcome of one memoised read. The HTTP status is carried through because a
+ * 404 from the API ("no such page") and a timeout ("could not ask") must not
+ * collapse into the same value — see CmsPageLookup below.
+ */
+type FetchResult<T> =
+  | { ok: true; json: T }
+  | { ok: false; status: number | null };
+
+/**
+ * Fetch JSON from the API, memoised for CACHE_TTL_MS.
+ *
+ * A failed fetch is never cached — an API blip must not pin a page to its
+ * fallback copy for the whole TTL — and concurrent renders share one in-flight
+ * request per key so a cold cache under load makes one call, not one per visitor.
+ */
+const inFlight = new Map<string, Promise<FetchResult<unknown>>>();
+
+async function cachedFetch<T>(key: string, url: string): Promise<FetchResult<T>> {
+  const hit = memoryCache.get(key);
+  if (hit && hit.expires > Date.now()) return { ok: true, json: hit.value as T };
+
+  const pending = inFlight.get(key);
+  if (pending) return (await pending) as FetchResult<T>;
+
+  const request = (async (): Promise<FetchResult<T>> => {
+    try {
+      const res = await fetch(url, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(5000),
+      });
+
+      if (!res.ok) return { ok: false, status: res.status };
+
+      const json = (await res.json()) as T;
+      memoryCache.set(key, { value: json, expires: Date.now() + CACHE_TTL_MS });
+      return { ok: true, json };
+    } finally {
+      inFlight.delete(key);
+    }
+  })();
+
+  inFlight.set(key, request);
+  return (await request) as FetchResult<T>;
+}
 
 export interface CmsPageResponse {
   success: boolean;
@@ -49,15 +126,18 @@ export type CmsPageLookup =
  */
 export async function lookupCmsPageBySlug(slug: string): Promise<CmsPageLookup> {
   try {
-    const res = await fetch(`${API_URL}/pages/${slug}`, {
-      next: { revalidate: REVALIDATE_SECONDS, tags: [`cms-page:${slug}`] },
-      signal: AbortSignal.timeout(5000),
-    });
+    const result = await cachedFetch<CmsPageResponse>(
+      `page:${slug}`,
+      `${API_URL}/pages/${slug}`
+    );
 
-    if (res.status === 404 || res.status === 410) return { status: "missing" };
-    if (!res.ok) return { status: "unavailable" };
+    if (!result.ok) {
+      return result.status === 404 || result.status === 410
+        ? { status: "missing" }
+        : { status: "unavailable" };
+    }
 
-    const json = (await res.json()) as CmsPageResponse;
+    const json = result.json;
     // A 200 whose body says otherwise is still an authoritative "no such page".
     if (!json?.success || !json.data) return { status: "missing" };
 
@@ -97,15 +177,9 @@ export async function getCmsPageBySlug(slug: string): Promise<CmsPageResponse | 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function getLandingPage(): Promise<any | null> {
   try {
-    const res = await fetch(`${API_URL}/landing-page`, {
-      next: { revalidate: REVALIDATE_SECONDS, tags: ["landing-page"] },
-      signal: AbortSignal.timeout(5000),
-    });
-
-    if (!res.ok) return null;
-
-    const json = await res.json();
-    return json?.data ?? null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const result = await cachedFetch<any>("landing-page", `${API_URL}/landing-page`);
+    return result.ok ? (result.json?.data ?? null) : null;
   } catch (error) {
     console.error("Failed to fetch landing page for SSR:", error);
     return null;
@@ -135,15 +209,12 @@ export async function getPublicPricing(): Promise<PublicPricing> {
   const empty: PublicPricing = { description: "", plans: [] };
 
   try {
-    const res = await fetch(`${API_URL}/landing-page`, {
-      next: { revalidate: REVALIDATE_SECONDS, tags: ["landing-page"] },
-      signal: AbortSignal.timeout(5000),
-    });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const result = await cachedFetch<any>("landing-page", `${API_URL}/landing-page`);
 
-    if (!res.ok) return empty;
+    if (!result.ok) return empty;
 
-    const json = await res.json();
-    const data = json?.data ?? json ?? {};
+    const data = result.json?.data ?? result.json ?? {};
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rawPlans: any[] = data?.pricing_section?.plans ?? [];
@@ -179,15 +250,9 @@ export async function getPublicGuides(): Promise<any[]> {
     // Note the plural: the backend route is /api/guides/public. The client-side
     // RTK query calls "/guide/public", but that is the Next proxy route under
     // src/app/api, not the backend path — this fetch talks to the backend directly.
-    const res = await fetch(`${API_URL}/guides/public`, {
-      next: { revalidate: REVALIDATE_SECONDS, tags: ["public-guides"] },
-      signal: AbortSignal.timeout(5000),
-    });
-
-    if (!res.ok) return [];
-
-    const json = await res.json();
-    return Array.isArray(json?.data) ? json.data : [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const result = await cachedFetch<any>("guides", `${API_URL}/guides/public`);
+    return result.ok && Array.isArray(result.json?.data) ? result.json.data : [];
   } catch (error) {
     console.error("Failed to fetch public guides for SSR:", error);
     return [];
