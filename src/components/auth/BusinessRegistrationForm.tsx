@@ -68,6 +68,11 @@ const BusinessRegistrationSchema = Yup.object({
   companySize: Yup.string().required("Company size is required"),
   industry: Yup.string().required("Industry is required"),
   websiteUrl: Yup.string().trim().matches(/^$|^https?:\/\/.+\..+/, "Enter a valid URL starting with http:// or https://"),
+  // Both optional. A customer outside India has neither, and an Indian one may
+  // not have registered yet — but a mistyped GSTIN is worse than a blank one,
+  // because it lands on the invoice the buyer files to claim input credit.
+  taxNumber: Yup.string().trim().uppercase().matches(/^$|^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, "Enter a valid 15-character GSTIN, e.g. 27ABCDE1234F1Z5"),
+  panNumber: Yup.string().trim().uppercase().matches(/^$|^[A-Z]{5}[0-9]{4}[A-Z]$/, "Enter a valid 10-character PAN, e.g. ABCDE1234F"),
   billingCurrency: Yup.string(),
   timezone: Yup.string().required("Timezone is required"),
 });
@@ -106,6 +111,8 @@ const BusinessRegistrationFormInner = () => {
       companySize: "",
       industry: "",
       websiteUrl: "",
+      taxNumber: "",
+      panNumber: "",
       billingCurrency: "USD",
       timezone: "Asia/Calcutta",
     },
@@ -120,6 +127,10 @@ const BusinessRegistrationFormInner = () => {
           company_size: values.companySize,
           industry: values.industry,
           website_url: values.websiteUrl || undefined,
+          // Sent uppercased because that is how both identifiers are issued and
+          // how they must read on an invoice.
+          tax_number: values.taxNumber ? values.taxNumber.trim().toUpperCase() : undefined,
+          pan_number: values.panNumber ? values.panNumber.trim().toUpperCase() : undefined,
           billing_currency: values.country === "India" ? "INR" : values.billingCurrency,
           timezone: values.timezone,
         };
@@ -315,6 +326,55 @@ const BusinessRegistrationFormInner = () => {
               </div>
               {fieldError("websiteUrl")}
             </div>
+
+            {/* GSTIN and PAN are Indian tax identifiers, so they follow the same
+                country rule the billing-currency field already uses. Both stay
+                optional: a business that has not registered yet still needs to
+                finish signing up. Supplying them puts the buyer's identity on
+                every invoice, which B2B customers need to claim input credit. */}
+            {isIndia && (
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="space-y-2 flex flex-col">
+                  <Label htmlFor="taxNumber" className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                    {t("company_gst", "Company GST")}{" "}
+                    <span className="text-slate-400 font-normal">({t("optional", "optional")})</span>
+                  </Label>
+                  <Input
+                    id="taxNumber"
+                    name="taxNumber"
+                    placeholder="27ABCDE1234F1Z5"
+                    maxLength={15}
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    value={formik.values.taxNumber}
+                    onChange={(e) => formik.setFieldValue("taxNumber", e.target.value.toUpperCase())}
+                    onBlur={formik.handleBlur}
+                    className="h-11 px-4 uppercase bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-primary rounded-lg"
+                  />
+                  {fieldError("taxNumber")}
+                </div>
+
+                <div className="space-y-2 flex flex-col">
+                  <Label htmlFor="panNumber" className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                    {t("company_pan", "Company PAN")}{" "}
+                    <span className="text-slate-400 font-normal">({t("optional", "optional")})</span>
+                  </Label>
+                  <Input
+                    id="panNumber"
+                    name="panNumber"
+                    placeholder="ABCDE1234F"
+                    maxLength={10}
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    value={formik.values.panNumber}
+                    onChange={(e) => formik.setFieldValue("panNumber", e.target.value.toUpperCase())}
+                    onBlur={formik.handleBlur}
+                    className="h-11 px-4 uppercase bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-primary rounded-lg"
+                  />
+                  {fieldError("panNumber")}
+                </div>
+              </div>
+            )}
 
             <div className={`grid gap-5 ${isIndia ? "grid-cols-1" : "sm:grid-cols-2"}`}>
               {!isIndia && (
