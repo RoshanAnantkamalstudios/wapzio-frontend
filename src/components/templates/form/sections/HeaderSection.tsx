@@ -14,6 +14,10 @@ export const HeaderSection = ({ templateType, setTemplateType, headerText, setHe
   const { setting } = useAppSelector((state) => state.setting);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // A WhatsApp template header is text OR media, never both. The old form let both
+  // be filled and the backend silently dropped the text — enforce the choice here.
+  const mediaSelected = !["none", "text"].includes(templateType);
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -37,15 +41,18 @@ export const HeaderSection = ({ templateType, setTemplateType, headerText, setHe
           <Label className="text-sm font-bold text-slate-700 dark:text-slate-300">Header Text</Label>
           <CharacterCountWrapper current={headerText?.length || 0} max={60}>
             <Input
-              placeholder="Type your header here..."
-              value={headerText || ""}
+              placeholder={mediaSelected ? "Remove the media header to use a text header" : "Type your header here..."}
+              value={mediaSelected ? "" : headerText || ""}
+              disabled={mediaSelected}
               onChange={(e) => {
                 setHeaderText(e.target.value.slice(0, 60));
               }}
-              className="h-12 border-slate-200 dark:border-(--card-border-color) rounded-lg bg-(--input-color) dark:bg-(--page-body-bg) focus:bg-white dark:focus:bg-(--page-body-bg) transition-all font-medium"
+              className="h-12 border-slate-200 dark:border-(--card-border-color) rounded-lg bg-(--input-color) dark:bg-(--page-body-bg) focus:bg-white dark:focus:bg-(--page-body-bg) transition-all font-medium disabled:opacity-60"
             />
           </CharacterCountWrapper>
-          <p className="text-[11px] text-slate-400">Max 60 characters. Variables are not allowed in headers.</p>
+          <p className="text-[11px] text-slate-400">
+            {mediaSelected ? "A header is text OR media — media is selected." : "Max 60 characters. Variables are not allowed in headers."}
+          </p>
         </div>
 
         <div className="space-y-4">
@@ -62,6 +69,10 @@ export const HeaderSection = ({ templateType, setTemplateType, headerText, setHe
                     if (templateType === type.value) {
                       setTemplateType("none");
                     } else {
+                      if (headerText) {
+                        setHeaderText("");
+                        toast.info("Text header cleared — a header can be text or media, not both.");
+                      }
                       setTemplateType(type.value);
                     }
                   }}

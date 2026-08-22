@@ -744,7 +744,9 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
       payload.append("category", formData.category);
       payload.append("language", formData.language);
       payload.append("message_body", messageBody);
-      payload.append("header_text", formData.header_text || "");
+      // A media header and a text header are mutually exclusive — with a file in the
+      // payload the backend uses the media, so never send stale text alongside it.
+      payload.append("header_text", "");
       payload.append("footer_text", formData.footer_text || "");
       if (cleanButtons) payload.append("buttons", JSON.stringify(cleanButtons));
       payload.append("variables_example", JSON.stringify(formData.variables_example));
