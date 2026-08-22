@@ -35,6 +35,17 @@ export default function robots(): MetadataRoute.Robots {
           '/delete-account',
           '/auth/login',
           '/auth/register',
+          // Permanent aliases, allowed for the same reason as "/landing" above:
+          // each 308s to its real route, and a crawler that cannot fetch the URL
+          // never sees the redirect, so the legacy URL keeps its own entry in the
+          // index and passes no signal on. /login and /products are the
+          // paths from the pre-Next.js site, and are the URLs Search Console lists
+          // under "Not found (404)"; /register and /signup were made permanent
+          // redirects for exactly this purpose.
+          '/login',
+          '/products',
+          '/register',
+          '/signup',
           '/assets/',
           '/_next/static/',
           '/_next/image',
@@ -42,7 +53,7 @@ export default function robots(): MetadataRoute.Robots {
           '/manifest.json',
           // Must be explicitly allowed: the catch-all "Disallow: /" below also
           // blocks these, and Googlebot refuses to fetch a robots-blocked
-          // sitemap ("Couldn't fetch" in Search Console).
+          // sitemap (reported as "Couldnt fetch" in Search Console).
           '/sitemap.xml',
           '/robots.txt',
         ],

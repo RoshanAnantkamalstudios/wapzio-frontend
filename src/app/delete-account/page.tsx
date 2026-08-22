@@ -1,7 +1,21 @@
+import type { Metadata } from "next";
 import React from "react";
+import { buildMarketingMetadata } from "@/src/lib/seo";
 import Header from "@/src/components/landing/Header";
 import LandingFooter from "@/src/components/landing/LandingFooter";
 import { Info, Shield, ShieldAlert, CheckCircle2, FileText, AlertTriangle, Settings, Lock, Eye, CheckCircle, Trash2, UserMinus } from "lucide-react";
+
+// robots.txt allows this route and Google has crawled it, but it emitted no
+// canonical — one of two indexable pages on the site still missing one. Title and
+// description are the page's own h1 and lead paragraph, not new claims.
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMarketingMetadata({
+    path: "/delete-account",
+    fallbackTitle: "Delete Account",
+    fallbackDescription:
+      "How to permanently delete your Wapzio account and the data associated with it.",
+  });
+}
 
 export default function DeleteAccountPage() {
   return (

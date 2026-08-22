@@ -1,35 +1,23 @@
-"use client";
-import { LoginPage } from "@/src/components/auth/LoginForm";
-import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import type { Metadata } from "next";
+import LoginRoute from "@/src/components/auth/LoginRoute";
+import { buildMarketingMetadata } from "@/src/lib/seo";
+
+// robots.txt allows this route, so Google crawls it, but it was a client
+// component and shipped with no canonical. It is deliberately absent from the
+// sitemap (dropped 08-18) — a canonical is still needed for the crawls that
+// reach it from links. Title and description are the form's own copy
+// ("Welcome Back" / sign_in_description), not new claims.
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMarketingMetadata({
+    path: "/auth/login",
+    fallbackTitle: "Sign In to Your Account",
+    fallbackDescription:
+      "Sign in to manage campaigns, automation, templates, and chats across WhatsApp, Instagram, Facebook and Telegram.",
+  });
+}
 
 const Page = () => {
-  const { data: session, status } = useSession();
-  const router = useRouter();
-
-  useEffect(() => {
-    if (status === "authenticated" && session) {
-      router.replace("/workspace");
-    }
-  }, [session, status, router]);
-
-  if (status === "loading") {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-slate-100 via-white to-emerald-50">
-        <div className="flex flex-col items-center gap-4">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
-          <p className="text-slate-600">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (status === "authenticated") {
-    return null;
-  }
-
-  return <LoginPage />;
+  return <LoginRoute />;
 };
 
 export default Page;
