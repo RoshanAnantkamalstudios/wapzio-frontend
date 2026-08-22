@@ -40,6 +40,11 @@ export default function robots(): MetadataRoute.Robots {
           '/_next/image',
           '/favicon.ico',
           '/manifest.json',
+          // Must be explicitly allowed: the catch-all "Disallow: /" below also
+          // blocks these, and Googlebot refuses to fetch a robots-blocked
+          // sitemap ("Couldn't fetch" in Search Console).
+          '/sitemap.xml',
+          '/robots.txt',
         ],
         // The catch-all already covers these; listed explicitly so the intent
         // survives anyone loosening the whitelist above.
