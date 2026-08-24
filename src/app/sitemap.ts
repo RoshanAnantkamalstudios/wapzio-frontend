@@ -112,6 +112,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'yearly' as const,
       priority: 0.3,
     })),
+    // Linked from the footer on every page and a real 1,100-word route, but it was
+    // the only linked page missing from the sitemap. Listed here rather than in
+    // LEGAL_SLUGS because that constant also drives CMS_CANONICAL_PATHS, and there
+    // is no CMS twin at /page/delete-account for it to claim.
+    {
+      url: `${BASE}/delete-account`,
+      lastModified: STATIC_CONTENT_LAST_MODIFIED,
+      changeFrequency: 'yearly' as const,
+      priority: 0.3,
+    },
     // /auth/register and /auth/login are both deliberately absent. A sitemap
     // states which pages are worth indexing, and both are bare forms: the
     // register route ships its <title>, description and canonical from the

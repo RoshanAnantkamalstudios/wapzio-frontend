@@ -20,7 +20,17 @@ const WhatsAppButtonPage = () => {
   return (
     <ProductLayout>
       <div className="sm:p-8 p-4 space-y-6 max-w-6xl mx-auto">
-        <CommonHeader title="Chatbot Widget Configuration" description="Customize your chatbot widget and generate the embed script for seamless integration" />
+        {/* This read "Chatbot Widget Configuration" — a dashboard panel heading on
+            a public tool page. CommonHeader renders `title` as the h1, so that
+            phrase was simultaneously the h1, the <title>, the meta description and
+            the og:title, and nobody searches it. The URL, the sitemap and every
+            internal link call this a WhatsApp Button, and so does the page's own
+            body copy below (WidgetInfoBox); only the heading disagreed. Keep this
+            wording and the sibling layout's metadata in step. */}
+        <CommonHeader
+          title="Free WhatsApp Button Generator"
+          description="Build a WhatsApp chat button for your website and copy the embed code — free, no signup required"
+        />
 
         <div className="flex flex-col xl:flex-row gap-6">
           <div className="flex-1 min-w-0">

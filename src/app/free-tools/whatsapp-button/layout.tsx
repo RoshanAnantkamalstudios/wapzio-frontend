@@ -5,17 +5,20 @@ import { buildMarketingMetadata } from "@/src/lib/seo";
  * Client page (the widget builder is live-preview state), so metadata lives in this
  * sibling layout. See the link-generator layout for why these routes need one.
  *
- * The copy is the page's own CommonHeader, verbatim. It is written as a dashboard
- * panel heading rather than as a landing page for a public tool, which makes for a
- * weak search snippet — but rewriting it means changing what the visitor reads, not
- * just the metadata, so that belongs with the Phase 6 headings work rather than here.
+ * The copy is the page's own CommonHeader, verbatim — keep the two in step.
+ *
+ * Both previously read "Chatbot Widget Configuration", which described the widget
+ * builder to someone already inside the product rather than to someone searching
+ * for the tool. The page ranked for nothing as a result: the phrase has no search
+ * demand, while "whatsapp button generator" and "whatsapp chat button for website"
+ * do, and the page's own body copy already uses that language throughout.
  */
 export async function generateMetadata(): Promise<Metadata> {
   return buildMarketingMetadata({
     path: "/free-tools/whatsapp-button",
-    fallbackTitle: "Chatbot Widget Configuration",
+    fallbackTitle: "Free WhatsApp Button Generator",
     fallbackDescription:
-      "Customize your chatbot widget and generate the embed script for seamless integration.",
+      "Build a free WhatsApp chat button for your website. Customise the colours and greeting, then copy the embed code — no signup required.",
   });
 }
 

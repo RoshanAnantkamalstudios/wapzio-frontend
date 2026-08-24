@@ -38,7 +38,10 @@ export async function generateMetadata({
   return buildMarketingMetadata({
     path: `/help_center/${slug}`,
     fallbackTitle: category?.title || "Help Center",
+    // metaDescription over description: the latter is card copy, short by design,
+    // and a 55-68 character snippet is one Google throws away and rewrites.
     fallbackDescription:
+      category?.metaDescription ||
       category?.description ||
       "Browse Wapzio help centre articles for setting up and running your WhatsApp Business account.",
   });

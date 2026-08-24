@@ -17,7 +17,15 @@ export interface HelpArticle {
 export interface HelpCategory {
   slug: string;
   title: string;
+  /** Shown on the category card and in the category page header. Kept short so the
+   *  card stays readable — this is UI copy, not a search snippet. */
   description: string;
+  /** Search snippet, used only by generateMetadata. `description` is written to fit
+   *  a card, which left every category with a 55-68 character meta description —
+   *  short enough that Google discards it and writes its own from the page body.
+   *  This field carries the 120-155 characters a result listing actually wants,
+   *  without lengthening the visible card copy. Falls back to `description`. */
+  metaDescription?: string;
   icon: any;
   articles: HelpArticle[];
 }
@@ -27,6 +35,8 @@ export const HELP_CATEGORIES: HelpCategory[] = [
     slug: "quick-start-onboarding",
     title: "Quick-start & Onboarding",
     description: "Everything you need to get started with Wapzio for your business.",
+    metaDescription:
+      "Set up your free Wapzio account, connect a WhatsApp number and send your first message. Step-by-step onboarding for new businesses.",
     icon: Rocket,
     articles: [
       {
@@ -166,6 +176,8 @@ export const HELP_CATEGORIES: HelpCategory[] = [
     slug: "whatsapp-business-api",
     title: "WhatsApp Business API",
     description: "Covers everything you need to know about the WhatsApp Business API.",
+    metaDescription:
+      "How the WhatsApp Business API works, what it costs, and how it differs from the free Business App — explained for businesses evaluating it.",
     icon: Phone,
     articles: [
       {
@@ -263,6 +275,8 @@ export const HELP_CATEGORIES: HelpCategory[] = [
     slug: "requirements-to-apply",
     title: "Requirements to Apply for WhatsApp Business API",
     description: "Prerequisites, application steps, and restricted categories for the WhatsApp Business API.",
+    metaDescription:
+      "What you need before applying for the WhatsApp Business API: eligibility, documents, application steps and the business categories Meta restricts.",
     icon: ShieldCheck,
     articles: [
       {
@@ -300,6 +314,8 @@ export const HELP_CATEGORIES: HelpCategory[] = [
     slug: "phone-number-rules",
     title: "Phone Number Rules for WhatsApp Business API",
     description: "What numbers are eligible, restrictions, and how registration works.",
+    metaDescription:
+      "Which phone numbers qualify for the WhatsApp Business API, how registration and migration work, and the restrictions Meta places on each number.",
     icon: MessageCircleQuestionMark,
     articles: [
       {
@@ -363,6 +379,8 @@ export const HELP_CATEGORIES: HelpCategory[] = [
     slug: "pricing-billing",
     title: "Pricing & Billing",
     description: "Solutions to common billing questions and plan details.",
+    metaDescription:
+      "Wapzio plan pricing, WhatsApp conversation charges, how Meta bills per conversation category, and answers to common invoicing questions.",
     icon: CreditCard,
     articles: [
       {
@@ -396,6 +414,8 @@ export const HELP_CATEGORIES: HelpCategory[] = [
     slug: "facebook-business-manager",
     title: "Facebook Business Manager Verification",
     description: "Create and verify your Facebook Business Manager account for full WhatsApp Business API access.",
+    metaDescription:
+      "Create a Facebook Business Manager account, complete Meta business verification, and unlock full WhatsApp Business API messaging limits.",
     icon: BadgeCheck,
     articles: [
       {

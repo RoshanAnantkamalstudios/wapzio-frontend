@@ -19,7 +19,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMarketingMetadata({
     path: "/help_center",
     fallbackTitle: "Help Center",
-    fallbackDescription: `Got questions? Ask us anything. ${getTotalArticleCount()} articles across ${HELP_CATEGORIES.length} categories.`,
+    // The counts alone came to 64 characters and named no subject, so Google had
+    // nothing to match a query against and rewrote the snippet. Leading with what
+    // the articles cover gives it something to use; the counts still follow.
+    fallbackDescription: `Setup guides and answers for the WhatsApp Business API — onboarding, phone number rules, Meta verification, pricing and billing. ${getTotalArticleCount()} articles across ${HELP_CATEGORIES.length} categories.`,
   });
 }
 
