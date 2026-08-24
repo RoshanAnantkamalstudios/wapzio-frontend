@@ -154,6 +154,10 @@ export const useGoogleMaps = (language = "en") => {
           }
           if (active) setReady(true);
         } catch (err: any) {
+          // Google's own console line names the restriction that was violated
+          // (RefererNotAllowedMapError, ApiNotActivatedMapError, ...); this one
+          // just makes clear which subsystem gave up.
+          console.error("[Maps] library load failed:", err);
           if (active) setError(err?.message || "Failed to load Google Maps");
         }
       })
