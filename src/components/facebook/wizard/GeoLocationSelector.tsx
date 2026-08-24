@@ -73,6 +73,9 @@ const GeoLocationSelector: React.FC<GeoLocationSelectorProps> = ({ value, onChan
   const [openResults, setOpenResults] = useState(false);
   const [locating, setLocating] = useState(false);
   const [points, setPoints] = useState<MarkerPoint[]>([]);
+  // Set when Google loads but the map still cannot be constructed, so the
+  // fallback panel is shown instead of an empty div that looks like a bug.
+  const [mapFailed, setMapFailed] = useState(false);
 
   const countries = useMemo(() => value?.countries || [], [value]);
   const regions = useMemo(() => value?.regions || [], [value]);
@@ -358,33 +361,59 @@ const GeoLocationSelector: React.FC<GeoLocationSelectorProps> = ({ value, onChan
   useEffect(() => {
     if (!ready || !mapDivRef.current || mapRef.current) return;
 
-    const maps = (window as any).google.maps;
-    const options: any = {
-      center: config.default_center,
-      zoom: config.default_zoom,
-      disableDefaultUI: true,
-      zoomControl: true,
-      gestureHandling: "cooperative",
-      clickableIcons: false,
+    let cancelled = false;
+
+    // Deferred so no state is set synchronously from the effect body, and the
+    // container is laid out before Google measures it.
+    const init = () => {
+      if (cancelled || !mapDivRef.current || mapRef.current) return;
+
+      const maps = (window as any).google?.maps;
+      const options: any = {
+        center: config.default_center,
+        zoom: config.default_zoom,
+        disableDefaultUI: true,
+        zoomControl: true,
+        gestureHandling: "cooperative",
+        clickableIcons: false,
+      };
+      // A Map ID is what enables vector rendering and Advanced Markers.
+      // Passing an empty one is an error, so it is only set when configured.
+      if (config.map_id) options.mapId = config.map_id;
+
+      // Contained on purpose: location targeting works without a map, so a
+      // Google failure must degrade to the fallback panel rather than throw
+      // through render and take the whole campaign wizard down with it.
+      try {
+        if (typeof maps?.Map !== "function") {
+          throw new Error("google.maps.Map is unavailable");
+        }
+
+        const map = new maps.Map(mapDivRef.current, options);
+        map.addListener("click", (e: any) => {
+          if (!e?.latLng) return;
+          clickHandlerRef.current(e.latLng.lat(), e.latLng.lng());
+        });
+        mapRef.current = map;
+        setMapFailed(false);
+      } catch (err) {
+        console.error("[Maps] failed to initialise:", err);
+        setMapFailed(true);
+      }
     };
-    // A Map ID is what enables vector rendering and Advanced Markers. Passing
-    // an empty one is an error, so it is only set when configured.
-    if (config.map_id) options.mapId = config.map_id;
 
-    const map = new maps.Map(mapDivRef.current, options);
-    map.addListener("click", (e: any) => {
-      if (!e?.latLng) return;
-      clickHandlerRef.current(e.latLng.lat(), e.latLng.lng());
-    });
-
-    mapRef.current = map;
+    queueMicrotask(init);
+    return () => {
+      cancelled = true;
+    };
   }, [ready, config.default_center, config.default_zoom, config.map_id]);
 
   // Redraw markers and radius circles whenever the selection changes.
   useEffect(() => {
     if (!ready || !mapRef.current) return;
 
-    const maps = (window as any).google.maps;
+    const maps = (window as any).google?.maps;
+    if (!maps) return;
     const map = mapRef.current;
 
     overlaysRef.current.forEach((o) => {
@@ -395,45 +424,51 @@ const GeoLocationSelector: React.FC<GeoLocationSelectorProps> = ({ value, onChan
 
     const useAdvanced = !!config.map_id && !!maps.marker?.AdvancedMarkerElement;
 
-    points.forEach((p) => {
-      const position = { lat: p.lat, lng: p.lng };
+    // Contained for the same reason the map creation is: a drawing failure
+    // must not throw through render.
+    try {
+      points.forEach((p) => {
+        const position = { lat: p.lat, lng: p.lng };
 
-      const marker = useAdvanced
-        ? new maps.marker.AdvancedMarkerElement({ map, position, title: p.name })
-        : new maps.Marker({ map, position, title: p.name });
-      overlaysRef.current.push(marker);
+        const marker = useAdvanced
+          ? new maps.marker.AdvancedMarkerElement({ map, position, title: p.name })
+          : new maps.Marker({ map, position, title: p.name });
+        overlaysRef.current.push(marker);
 
-      if (p.radiusKm) {
-        const circle = new maps.Circle({
-          map,
-          center: position,
-          radius: p.radiusKm * 1000,
-          strokeColor: "#059669",
-          strokeOpacity: 0.8,
-          strokeWeight: 1.5,
-          fillColor: "#059669",
-          fillOpacity: 0.12,
-          clickable: false,
-        });
-        overlaysRef.current.push(circle);
+        if (p.radiusKm) {
+          const circle = new maps.Circle({
+            map,
+            center: position,
+            radius: p.radiusKm * 1000,
+            strokeColor: "#059669",
+            strokeOpacity: 0.8,
+            strokeWeight: 1.5,
+            fillColor: "#059669",
+            fillOpacity: 0.12,
+            clickable: false,
+          });
+          overlaysRef.current.push(circle);
+        }
+      });
+
+      if (points.length === 0) {
+        map.setCenter(config.default_center);
+        map.setZoom(config.default_zoom);
+        return;
       }
-    });
 
-    if (points.length === 0) {
-      map.setCenter(config.default_center);
-      map.setZoom(config.default_zoom);
-      return;
+      if (points.length === 1) {
+        map.setCenter({ lat: points[0].lat, lng: points[0].lng });
+        map.setZoom(points[0].radiusKm ? 9 : 5);
+        return;
+      }
+
+      const bounds = new maps.LatLngBounds();
+      points.forEach((p) => bounds.extend({ lat: p.lat, lng: p.lng }));
+      map.fitBounds(bounds, 48);
+    } catch (err) {
+      console.error("[Maps] failed to draw locations:", err);
     }
-
-    if (points.length === 1) {
-      map.setCenter({ lat: points[0].lat, lng: points[0].lng });
-      map.setZoom(points[0].radiusKm ? 9 : 5);
-      return;
-    }
-
-    const bounds = new maps.LatLngBounds();
-    points.forEach((p) => bounds.extend({ lat: p.lat, lng: p.lng }));
-    map.fitBounds(bounds, 48);
   }, [ready, points, config.default_center, config.default_zoom, config.map_id]);
 
   useEffect(
@@ -453,7 +488,8 @@ const GeoLocationSelector: React.FC<GeoLocationSelectorProps> = ({ value, onChan
   /* ----------------------------------------------------------------------- */
 
   const mapUnavailableMessage = () => {
-    if (mapsError) return t("map_load_failed", "Map could not be loaded. Check the Google Maps key.");
+    if (mapsError || mapFailed)
+      return t("map_load_failed", "Map could not be loaded. Check the Google Maps key.");
     if (config.reason === "MAPS_NOT_CONFIGURED")
       return t("map_not_configured", "Google Maps is not configured. Ask your administrator to add a Maps key.");
     if (config.reason === "MAPS_DISABLED")
@@ -598,11 +634,11 @@ const GeoLocationSelector: React.FC<GeoLocationSelectorProps> = ({ value, onChan
       </div>
 
       <div className="relative h-75 sm:h-100 w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-inner">
-        {ready ? (
+        {ready && !mapFailed ? (
           <div ref={mapDivRef} className="h-full w-full" />
         ) : (
           <div className="h-full w-full flex flex-col items-center justify-center gap-2 bg-slate-50 dark:bg-(--page-body-bg) px-6 text-center">
-            {configLoading ? (
+            {configLoading && !mapFailed ? (
               <Loader2 className="w-5 h-5 animate-spin text-emerald-500" />
             ) : (
               <>
@@ -616,7 +652,7 @@ const GeoLocationSelector: React.FC<GeoLocationSelectorProps> = ({ value, onChan
           </div>
         )}
 
-        {ready && (
+        {ready && !mapFailed && (
           <>
             <div className="absolute top-4 right-4 z-10 bg-white/90 dark:bg-(--dark-body) backdrop-blur-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-2">
               {locating ? (

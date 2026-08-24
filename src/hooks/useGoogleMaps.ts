@@ -58,39 +58,64 @@ export const resetGoogleMapsCache = () => {
   scriptPromise = null;
 };
 
+const injectScript = (key: string, language: string): Promise<void> =>
+  new Promise<void>((resolve, reject) => {
+    const existing = document.getElementById(
+      "wapzio-google-maps",
+    ) as HTMLScriptElement | null;
+
+    if (existing) {
+      existing.addEventListener("load", () => resolve());
+      existing.addEventListener("error", () =>
+        reject(new Error("Google Maps script failed to load")),
+      );
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.id = "wapzio-google-maps";
+    // `loading=async` means this script only installs the bootstrap - it does
+    // NOT define google.maps.Map. The classes arrive via importLibrary below.
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(
+      key,
+    )}&language=${encodeURIComponent(language)}&loading=async`;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () =>
+      reject(new Error("Google Maps script failed to load"));
+    document.head.appendChild(script);
+  });
+
 const loadScript = (key: string, language: string): Promise<void> => {
   if (typeof window === "undefined") return Promise.resolve();
 
   if ((window as any).google?.maps?.Map) return Promise.resolve();
 
   if (!scriptPromise) {
-    scriptPromise = new Promise<void>((resolve, reject) => {
-      const existing = document.getElementById(
-        "wapzio-google-maps",
-      ) as HTMLScriptElement | null;
+    scriptPromise = (async () => {
+      await injectScript(key, language);
 
-      if (existing) {
-        existing.addEventListener("load", () => resolve());
-        existing.addEventListener("error", () =>
-          reject(new Error("Google Maps script failed to load")),
-        );
-        return;
+      const maps = (window as any).google?.maps;
+      if (!maps?.importLibrary) {
+        throw new Error("Google Maps bootstrap did not initialise");
       }
 
-      const script = document.createElement("script");
-      script.id = "wapzio-google-maps";
-      // `marker` is required for AdvancedMarkerElement; it is only used when a
-      // Map ID is configured, but loading it costs nothing when it is not.
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(
-        key,
-      )}&libraries=marker&language=${encodeURIComponent(language)}&loading=async`;
-      script.async = true;
-      script.defer = true;
-      script.onload = () => resolve();
-      script.onerror = () =>
-        reject(new Error("Google Maps script failed to load"));
-      document.head.appendChild(script);
-    }).catch((err) => {
+      // Required, not optional. Under `loading=async` the script's load event
+      // fires while google.maps holds nothing but importLibrary - reading
+      // google.maps.Map at that point yields undefined, and `new undefined()`
+      // is the "e.Map is not a constructor" crash.
+      //
+      // `marker` is needed only for AdvancedMarkerElement (Map ID configured);
+      // it is requested unconditionally because it is small and a per-config
+      // branch here would leave the shared promise resolving to two different
+      // states depending on which caller ran first.
+      await Promise.all([
+        maps.importLibrary("core"),
+        maps.importLibrary("maps"),
+        maps.importLibrary("marker"),
+      ]);
+    })().catch((err) => {
       // A rejected promise cached forever would make every later mount fail
       // even after the key is fixed.
       scriptPromise = null;
@@ -122,6 +147,11 @@ export const useGoogleMaps = (language = "en") => {
 
         try {
           await loadScript(cfg.browser_key, language);
+          // Belt and braces: `ready` promises callers that `new maps.Map()`
+          // works, so it is asserted rather than assumed.
+          if (typeof (window as any).google?.maps?.Map !== "function") {
+            throw new Error("Google Maps loaded without the maps library");
+          }
           if (active) setReady(true);
         } catch (err: any) {
           if (active) setError(err?.message || "Failed to load Google Maps");
