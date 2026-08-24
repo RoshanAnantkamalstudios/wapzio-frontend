@@ -76,6 +76,10 @@ const GeoLocationSelector: React.FC<GeoLocationSelectorProps> = ({ value, onChan
   // Set when Google loads but the map still cannot be constructed, so the
   // fallback panel is shown instead of an empty div that looks like a bug.
   const [mapFailed, setMapFailed] = useState(false);
+  // Google's own wording, surfaced in the panel. Every realistic cause here is
+  // a key restriction, and "check the key" without saying which restriction
+  // Google objected to sends people back to the console to guess.
+  const [mapErrorDetail, setMapErrorDetail] = useState<string | null>(null);
 
   const countries = useMemo(() => value?.countries || [], [value]);
   const regions = useMemo(() => value?.regions || [], [value]);
@@ -396,9 +400,11 @@ const GeoLocationSelector: React.FC<GeoLocationSelectorProps> = ({ value, onChan
         });
         mapRef.current = map;
         setMapFailed(false);
+        setMapErrorDetail(null);
       } catch (err) {
         console.error("[Maps] failed to initialise:", err);
         setMapFailed(true);
+        setMapErrorDetail((err as Error)?.message || String(err));
       }
     };
 
@@ -644,6 +650,11 @@ const GeoLocationSelector: React.FC<GeoLocationSelectorProps> = ({ value, onChan
               <>
                 <AlertTriangle size={18} className="text-amber-500" />
                 <p className="text-xs text-slate-500 max-w-xs">{mapUnavailableMessage()}</p>
+                {(mapsError || mapErrorDetail) && (
+                  <p className="text-[10px] text-slate-400 max-w-md break-words">
+                    {mapErrorDetail || mapsError}
+                  </p>
+                )}
                 <p className="text-[10px] text-slate-400">
                   {t("map_optional_hint", "Location targeting still works without the map.")}
                 </p>
