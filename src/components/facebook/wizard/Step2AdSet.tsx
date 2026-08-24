@@ -78,16 +78,22 @@ export const Step2AdSet: React.FC = () => {
         {/* Geo-Targeting Section */}
         <div className="pb-6 sm:pb-8 border-b border-slate-200/60 dark:border-(--card-border-color)">
           <GeoLocationSelector
-            selectedCountries={
-              values.ad_sets[0].targeting.geo_locations.countries || []
+            value={
+              values.ad_sets[0].targeting.geo_locations || {
+                countries: [],
+                regions: [],
+                cities: [],
+              }
             }
-            onChange={(countries: string[]) =>
-              setFieldValue(
-                "ad_sets[0].targeting.geo_locations.countries",
-                countries,
-              )
+            onChange={(geo) =>
+              setFieldValue("ad_sets[0].targeting.geo_locations", geo)
             }
           />
+          {(errors.ad_sets as any)?.[0]?.targeting?.geo_locations && (
+            <p className="text-[10px] sm:text-xs text-red-500 mt-2 font-medium">
+              {(errors.ad_sets as any)?.[0]?.targeting?.geo_locations}
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-10 border-b border-slate-200/60 dark:border-(--card-border-color) pb-6 sm:pb-10">

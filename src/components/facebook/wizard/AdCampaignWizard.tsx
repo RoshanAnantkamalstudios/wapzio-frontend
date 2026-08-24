@@ -50,6 +50,28 @@ const validationSchema = [
       Yup.object().shape({
         name: Yup.string().required("Ad Set name is required"),
         targeting: Yup.object().shape({
+          // Meta refuses an ad set with no geography and silently substitutes
+          // nothing - the create call just fails. Caught here instead.
+          geo_locations: Yup.object()
+            .test(
+              "has-location",
+              "Select at least one location",
+              (val: any) =>
+                (val?.countries?.length || 0) +
+                  (val?.regions?.length || 0) +
+                  (val?.cities?.length || 0) >
+                0,
+            )
+            .test(
+              "city-radius",
+              `City radius must be between 1 and 80 km`,
+              (val: any) =>
+                (val?.cities || []).every(
+                  (c: any) =>
+                    c.radius === undefined ||
+                    (Number(c.radius) >= 1 && Number(c.radius) <= 80),
+                ),
+            ),
           genders: Yup.array().min(1, "Please select at least one gender"),
           publisher_platforms: Yup.array().min(
             1,
@@ -287,7 +309,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
             billing_event: "IMPRESSIONS",
             optimization_goal: "REACH",
             targeting: {
-              geo_locations: { countries: ["US"] },
+              geo_locations: { countries: [], regions: [], cities: [] },
               genders: [1, 2],
               publisher_platforms: ["facebook", "instagram"],
               facebook_positions: ["feed"],
@@ -382,7 +404,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
           billing_event: "IMPRESSIONS",
           optimization_goal: "REACH",
           targeting: {
-            geo_locations: { countries: ["US"] },
+            geo_locations: { countries: [], regions: [], cities: [] },
             genders: [1, 2],
             publisher_platforms: ["facebook", "instagram"],
             facebook_positions: ["feed"],

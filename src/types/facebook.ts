@@ -129,8 +129,49 @@ export interface AdCampaignWizardProps {
   initialData?: any;
 }
 
+/**
+ * Meta's ad targeting geography. `key` values come from Meta's own
+ * `adgeolocation` search and are the ONLY thing Meta accepts - a Google place
+ * id or a lat/lng cannot be substituted. Countries are plain ISO-2 codes
+ * because that is what Meta uses as the country key.
+ */
+export interface MetaGeoRegion {
+  key: string;
+  name: string;
+  country_code?: string | null;
+}
+
+export interface MetaGeoCity {
+  key: string;
+  name: string;
+  country_code?: string | null;
+  region?: string | null;
+  /** Meta accepts 1-80 km (or 1-50 miles) around a city centre. */
+  radius?: number;
+  distance_unit?: "kilometer" | "mile";
+}
+
+export interface MetaGeoLocations {
+  countries: string[];
+  regions?: MetaGeoRegion[];
+  cities?: MetaGeoCity[];
+}
+
 export interface GeoLocationSelectorProps {
-  selectedCountries: string[];
-  onChange: (countries: string[]) => void;
+  value: MetaGeoLocations;
+  onChange: (value: MetaGeoLocations) => void;
+}
+
+export interface MetaGeoSearchResult {
+  key: string;
+  name: string;
+  type: "country" | "region" | "city" | "zip" | "geo_market" | string;
+  country_code: string | null;
+  country_name: string | null;
+  region: string | null;
+  region_id: number | null;
+  supports_region: boolean | null;
+  supports_city: boolean | null;
+  label: string;
 }
 
