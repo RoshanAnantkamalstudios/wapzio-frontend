@@ -58,32 +58,73 @@ export const resetGoogleMapsCache = () => {
   scriptPromise = null;
 };
 
+/**
+ * Google decides when the API is ready, and the only signal it gives is the
+ * `callback` it invokes itself.
+ *
+ * `script.onload` is NOT that signal: under `loading=async` the tag downloads a
+ * small stub that then fetches the real API, so onload fires against a window
+ * where `google.maps` is empty or missing entirely. Reading google.maps.Map
+ * there produced "e.Map is not a constructor", and reading importLibrary there
+ * produced "bootstrap did not initialise" - two symptoms of the same race.
+ */
+const CALLBACK_NAME = "__wapzioGoogleMapsReady";
+const LOAD_TIMEOUT_MS = 20000;
+
 const injectScript = (key: string, language: string): Promise<void> =>
   new Promise<void>((resolve, reject) => {
-    const existing = document.getElementById(
-      "wapzio-google-maps",
-    ) as HTMLScriptElement | null;
-
-    if (existing) {
-      existing.addEventListener("load", () => resolve());
-      existing.addEventListener("error", () =>
-        reject(new Error("Google Maps script failed to load")),
-      );
+    if ((window as any).google?.maps?.Map) {
+      resolve();
       return;
     }
 
+    // Google refuses to load twice and warns on the console; the id keeps a
+    // second mount from adding another tag while the first is still in flight.
+    if (document.getElementById("wapzio-google-maps")) {
+      const started = Date.now();
+      const poll = window.setInterval(() => {
+        if ((window as any).google?.maps?.Map) {
+          window.clearInterval(poll);
+          resolve();
+        } else if (Date.now() - started > LOAD_TIMEOUT_MS) {
+          window.clearInterval(poll);
+          reject(new Error("Google Maps did not finish loading"));
+        }
+      }, 100);
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      // A key Google rejects never calls back: it logs its own named error and
+      // stops. Without this the UI would sit on the spinner forever.
+      reject(
+        new Error(
+          "Google Maps did not call back within 20s - check the browser console for a Google Maps JavaScript API error naming the key restriction",
+        ),
+      );
+    }, LOAD_TIMEOUT_MS);
+
+    (window as any)[CALLBACK_NAME] = () => {
+      window.clearTimeout(timeout);
+      resolve();
+    };
+
     const script = document.createElement("script");
     script.id = "wapzio-google-maps";
-    // `loading=async` means this script only installs the bootstrap - it does
-    // NOT define google.maps.Map. The classes arrive via importLibrary below.
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(
-      key,
-    )}&language=${encodeURIComponent(language)}&loading=async`;
+    // `libraries=marker` provides AdvancedMarkerElement, used only where a Map
+    // ID is configured. `callback` is mandatory alongside `loading=async`.
+    script.src =
+      `https://maps.googleapis.com/maps/api/js` +
+      `?key=${encodeURIComponent(key)}` +
+      `&language=${encodeURIComponent(language)}` +
+      `&libraries=marker` +
+      `&loading=async` +
+      `&callback=${CALLBACK_NAME}`;
     script.async = true;
-    script.defer = true;
-    script.onload = () => resolve();
-    script.onerror = () =>
+    script.onerror = () => {
+      window.clearTimeout(timeout);
       reject(new Error("Google Maps script failed to load"));
+    };
     document.head.appendChild(script);
   });
 
@@ -97,28 +138,26 @@ const loadScript = (key: string, language: string): Promise<void> => {
       await injectScript(key, language);
 
       const maps = (window as any).google?.maps;
-      if (!maps?.importLibrary) {
-        throw new Error("Google Maps bootstrap did not initialise");
+      if (typeof maps?.Map !== "function") {
+        throw new Error("Google Maps loaded without the maps library");
       }
 
-      // Required, not optional. Under `loading=async` the script's load event
-      // fires while google.maps holds nothing but importLibrary - reading
-      // google.maps.Map at that point yields undefined, and `new undefined()`
-      // is the "e.Map is not a constructor" crash.
-      //
-      // `marker` is needed only for AdvancedMarkerElement (Map ID configured);
-      // it is requested unconditionally because it is small and a per-config
-      // branch here would leave the shared promise resolving to two different
-      // states depending on which caller ran first.
-      await Promise.all([
-        maps.importLibrary("core"),
-        maps.importLibrary("maps"),
-        maps.importLibrary("marker"),
-      ]);
+      // Belt and braces for the marker library: `libraries=marker` in the URL
+      // normally covers it, and importLibrary is a no-op when it is already
+      // there. Failure is not fatal - markers fall back to the classic class.
+      if (typeof maps.importLibrary === "function" && !maps.marker) {
+        try {
+          await maps.importLibrary("marker");
+        } catch (err) {
+          console.warn("[Maps] marker library unavailable:", err);
+        }
+      }
     })().catch((err) => {
       // A rejected promise cached forever would make every later mount fail
-      // even after the key is fixed.
+      // even after the key is fixed. The tag is dropped too, so the retry is
+      // not blocked by the id guard above.
       scriptPromise = null;
+      document.getElementById("wapzio-google-maps")?.remove();
       throw err;
     });
   }
