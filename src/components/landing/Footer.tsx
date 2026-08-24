@@ -168,14 +168,19 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
             <div>
               <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Resources</h3>
               <div className="space-y-4">
-                <a
-                  href="https://support.anantkamalsoftwarelabs.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block text-sm text-white/70 hover:text-primary transition-colors"
-                >
+                {/* Both of these used to be absent from the crawlable markup: Help
+                    Center pointed at the external support desk, and the Guides
+                    link only rendered once a client-side query resolved. Googlebot
+                    reads the server HTML, so /help_center and /guides — and the six
+                    help-centre categories that hang off /help_center — had zero
+                    internal links and sat unindexed. They are now static links,
+                    rendered whether or not any fetch succeeds. */}
+                <Link href={ROUTES.HelpCenter} className="block text-sm text-white/70 hover:text-primary transition-colors">
                   Help Center
-                </a>
+                </Link>
+                <Link href={ROUTES.PublicGuides} className="block text-sm text-white/70 hover:text-primary transition-colors">
+                  Guides
+                </Link>
                 <a onClick={() => scrollToSection("faqs")} className="block text-sm text-white/70 hover:text-primary transition-colors cursor-pointer">
                   FAQ
                 </a>

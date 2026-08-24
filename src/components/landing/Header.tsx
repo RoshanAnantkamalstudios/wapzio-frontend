@@ -97,15 +97,42 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
       link_type: "Sub",
       status: true,
       children: [
-        { title: "Help Center", link_type: "Link", path: "https://support.anantkamalsoftwarelabs.com/", description: "FAQs, How-to's & more", status: true, icon: "LifeBuoy" },
+        // Both of these pointed off-site or nowhere, which left /help_center and
+        // /guides — and the six help-centre categories reachable only from
+        // /help_center — without a single internal link anywhere on wapzio.com.
+        // Sitemap-only pages are what Search Console files under "Discovered -
+        // currently not indexed"; a nav link on every page is the fix.
+        { title: "Help Center", link_type: "Link", path: ROUTES.HelpCenter, description: "FAQs, How-to's & more", status: true, icon: "LifeBuoy" },
+        { title: "Guides", link_type: "Link", path: ROUTES.PublicGuides, description: "Setup walkthroughs & documentation", status: true, icon: "BookOpen" },
         { title: "FAQs", link_type: "Link", path: "/#faqs", description: "Quick answers to common questions", status: true, icon: "MessageCircleQuestionMark" },
       ],
     },
   ];
 
-  const menuItems = headerData?.menu_items && headerData.menu_items.length > 0
-    ? headerData.menu_items
-    : defaultMenuItems;
+  // The nav is admin-editable, and the saved menu points Home at "/landing",
+  // Pricing at "/landing#pricing" and FAQs at "/landing#faqs". /landing 308s to
+  // "/", so every page on the site was linking its primary nav at a redirect —
+  // crawl budget spent on a hop that exists only for old inbound links, and the
+  // signal passed to "/" second-hand. Rewriting here rather than in the admin
+  // record means no future edit can reintroduce it.
+  const toCanonicalPath = (path?: string): string | undefined => {
+    if (!path) return path;
+    if (path === "/landing") return "/";
+    if (path.startsWith("/landing#")) return path.slice("/landing".length);
+    return path;
+  };
+
+  const normalizeMenuItem = (item: MenuItem): MenuItem => ({
+    ...item,
+    path: toCanonicalPath(item.path),
+    ...(item.children ? { children: item.children.map(normalizeMenuItem) } : {}),
+  });
+
+  const menuItems = (
+    headerData?.menu_items && headerData.menu_items.length > 0
+      ? headerData.menu_items
+      : defaultMenuItems
+  ).map(normalizeMenuItem);
 
   const logoUrl = getUrlWithBasePath("/assets/logos/wapzio_white.png");
 

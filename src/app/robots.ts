@@ -46,6 +46,48 @@ export default function robots(): MetadataRoute.Robots {
           '/products',
           '/register',
           '/signup',
+          // The rest of the pre-Next.js URL set, allowed for that same reason.
+          // Each one 308s to the page that replaced it (see next.config.ts). A
+          // crawler blocked from fetching the old URL never learns it moved, so
+          // blocking these would keep every one of them in the index as its own
+          // dead entry and hand the destination nothing.
+          '/terms',
+          '/privacy',
+          '/refunds',
+          '/cookies',
+          '/tutorials',
+          '/blog',
+          '/support',
+          '/help',
+          '/docs',
+          // Anchored with "$": a bare "/contact" prefix would also unblock the
+          // private /contact_directory and /contact_import_logs dashboards.
+          '/contact$',
+          '/faq',
+          '/faqs',
+          '/features',
+          '/pricing',
+          '/integrations',
+          '/about',
+          '/press',
+          '/demo',
+          '/careers',
+          '/whatsapp-api',
+          // The rest of the pre-Next.js URL set, taken from the Search Console
+          // coverage export of 2026-08-24. Same reasoning as above: a crawler
+          // blocked from fetching the old URL never learns it moved.
+          '/forgot-password',
+          '/gdpr',
+          '/gdpr-policy',
+          '/terms-conditions',
+          '/community',
+          '/blog/',
+          '/integrations/',
+          '/whatsapp-chatbot',
+          '/whatsapp-broadcast',
+          '/whatsapp-payments',
+          '/whatsapp-business-api',
+          '/whatsapp-conversation-pricing-calculator',
           '/assets/',
           '/_next/static/',
           '/_next/image',

@@ -112,16 +112,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'yearly' as const,
       priority: 0.3,
     })),
-    // Register is a real entry point people search for by brand; /auth/login is
-    // deliberately absent. A sitemap states which pages are worth indexing, and
-    // a bare login form is thin content that only dilutes that signal. It stays
-    // allowed in robots.txt so crawlers can still follow links to it.
-    {
-      url: `${BASE}/auth/register`,
-      lastModified: STATIC_CONTENT_LAST_MODIFIED,
-      changeFrequency: 'yearly',
-      priority: 0.5,
-    },
+    // /auth/register and /auth/login are both deliberately absent. A sitemap
+    // states which pages are worth indexing, and both are bare forms: the
+    // register route ships its <title>, description and canonical from the
+    // server but renders its body client-side, so the crawled HTML carries zero
+    // words of text. Google will not index an empty page, so submitting it only
+    // held the sitemap's indexed-vs-submitted ratio down for a URL that could
+    // never pass. Both stay allowed in robots.txt so crawlers still follow links
+    // to them, and the register route keeps its metadata. Put it back here only
+    // if the form ever gains server-rendered copy worth ranking.
   ];
 
   // 2. CMS pages from backend (pricing, privacy-policy, terms, etc. live here)
