@@ -1,6 +1,7 @@
 "use client";
 
 import WapzioWhiteLogo from "@/public/assets/logos/wapzio_white.png";
+import MetaTechProviderBadge from "@/public/assets/logos/meta.png";
 import { ROUTES } from "@/src/constants";
 import { useAppSelector } from "@/src/redux/hooks";
 import Images from "@/src/shared/Image";
@@ -16,6 +17,7 @@ import { FOOTEROPTIONS } from "@/src/data";
 import { Button } from "@/src/elements/ui/button";
 import { useTranslation } from "react-i18next";
 import LegalLinks from "@/src/components/shared/LegalLinks";
+import TrustpilotReviewCollector from "./TrustpilotReviewCollector";
 
 const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
   const { t } = useTranslation();
@@ -132,6 +134,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
                 </a>
               ))}
             </div>
+
           </div>
 
           {/* Navigation Links */}
@@ -252,6 +255,20 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
                   {btn.text}
                 </Button>
               ))}
+
+              {/* Trust badges, stacked one by one under the CTA. */}
+              <TrustpilotReviewCollector theme="dark" className="mt-3" />
+              {/* The badge art is dark-on-transparent, so it sits on a white
+                  chip to stay legible against the dark footer. */}
+              <div className="mx-auto mt-1 w-fit rounded-lg bg-white px-4 py-2">
+                <Images
+                  src={MetaTechProviderBadge}
+                  alt="Meta Tech Provider"
+                  className="h-8 w-auto object-contain"
+                  width={160}
+                  height={54}
+                />
+              </div>
             </div>
           </div>
         </div>

@@ -18,9 +18,17 @@ declare global {
  * that scan, so both paths call loadFromElement explicitly.
  *
  * Renders just the widget (52px tall) so the parent decides placement and
- * spacing — currently the hero, directly under the CTA buttons.
+ * spacing — currently the hero (under the CTA buttons), above the FAQ, and
+ * the footer's Get Started column (theme="dark" there so the TrustBox renders
+ * its white-text variant instead of a light box on the dark background).
  */
-const TrustpilotReviewCollector = ({ className = "" }: { className?: string }) => {
+const TrustpilotReviewCollector = ({
+  className = "",
+  theme = "light",
+}: {
+  className?: string;
+  theme?: "light" | "dark";
+}) => {
   const widgetRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -43,6 +51,7 @@ const TrustpilotReviewCollector = ({ className = "" }: { className?: string }) =
         data-businessunit-id="6a8d5a0713d4308f9af4016e"
         data-style-height="52px"
         data-style-width="100%"
+        data-theme={theme}
         data-token="ecd1070e-9d04-4a57-ad6b-8a49a7ce8e4e"
       >
         <a href="https://www.trustpilot.com/review/wapzio.com" target="_blank" rel="noopener">
