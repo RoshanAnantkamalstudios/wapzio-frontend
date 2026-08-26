@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import { getUrlWithBasePath } from "@/src/utils";
 import Images from "../../shared/Image";
 import { HomeProps } from "../../types/landingPage";
+import TrustpilotReviewCollector from "./TrustpilotReviewCollector";
 
 const Home: React.FC<HomeProps> = ({ data }) => {
   const router = useRouter();
@@ -77,30 +78,36 @@ const Home: React.FC<HomeProps> = ({ data }) => {
                 {data.description}
               </p>
 
-              {/* CTA Buttons */}
-              <div className="flex flex-col sm:flex-row gap-6 mb-8">
-                {data.primary_button?.text && (
+              {/* CTA Buttons. The wrapper is w-fit on sm+ so the Trustpilot
+                  collector below spans exactly the width of the button pair and
+                  its box sits centered between them. */}
+              <div className="mb-8 flex w-full flex-col gap-4 sm:w-fit">
+                <div className="flex flex-col sm:flex-row gap-6">
+                  {data.primary_button?.text && (
+                    <Button
+                      className="group bg-primary hover:bg-primary/90 text-white px-8! py-4! h-12! rounded-lg font-bold text-lg transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/25 flex items-center justify-center gap-2"
+                      onClick={() => {
+                        if (isAuthenticated) {
+                          router.push(ROUTES.Dashboard);
+                        } else {
+                          router.push(ROUTES.Login);
+                        }
+                      }}
+                    >
+                      {data.primary_button.text}
+                      <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                    </Button>
+                  )}
                   <Button
                     className="group bg-primary hover:bg-primary/90 text-white px-8! py-4! h-12! rounded-lg font-bold text-lg transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/25 flex items-center justify-center gap-2"
-                    onClick={() => {
-                      if (isAuthenticated) {
-                        router.push(ROUTES.Dashboard);
-                      } else {
-                        router.push(ROUTES.Login);
-                      }
-                    }}
+                    onClick={() => window.open('https://support.anantkamalsoftwarelabs.com/schedule', '_blank')}
                   >
-                    {data.primary_button.text}
+                    Book Demo
                     <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                   </Button>
-                )}
-                <Button
-                  className="group bg-primary hover:bg-primary/90 text-white px-8! py-4! h-12! rounded-lg font-bold text-lg transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/25 flex items-center justify-center gap-2"
-                  onClick={() => window.open('https://support.anantkamalsoftwarelabs.com/schedule', '_blank')}
-                >
-                  Book Demo
-                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </Button>
+                </div>
+                {/* Trustpilot Review Collector — centered under the two CTAs */}
+                <TrustpilotReviewCollector />
               </div>
 
               {/* Social Proof */}

@@ -10,6 +10,7 @@ import HowItWorks from "./HowItWorks";
 import PricingPlan from "./PricingPlan";
 import TapTop from "./TapTop";
 import Testimonial from "./Testimonial";
+import TrustpilotReviewCollector from "./TrustpilotReviewCollector";
 import { useGetLandingPageQuery } from "../../redux/api/landingPageApi";
 import { useEffect } from "react";
 import { useTheme } from "next-themes";
@@ -105,6 +106,10 @@ const Landing = ({ initialData }: { initialData?: any }) => {
       <HowItWorks data={data.platform_section} />
       <PricingPlan data={data.pricing_section} />
       <Testimonial data={data.testimonials_section} />
+      {/* Trustpilot Review Collector strip just above the FAQ */}
+      <div className="bg-white pt-10">
+        <TrustpilotReviewCollector className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8" />
+      </div>
       <Faq data={data.faq_section} />
       <Connect data={data.contact_section} />
       <Footer data={data.footer_section} contactPhone={data.contact_section?.phone_no} />
