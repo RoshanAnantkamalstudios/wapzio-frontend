@@ -134,7 +134,12 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
       : defaultMenuItems
   ).map(normalizeMenuItem);
 
-  const logoUrl = getUrlWithBasePath("/assets/logos/wapzio_white.png");
+  // The header logo was hardcoded to the bundled asset, so the logo uploaded in
+  // Landing Page Setup -> Header was stored on the document and never rendered
+  // anywhere. The admin value wins; the bundled white logo stays as the fallback
+  // for a document with no logo configured and for a URL that fails to load.
+  const fallbackLogoUrl = getUrlWithBasePath("/assets/logos/wapzio_white.png");
+  const logoUrl = headerData?.logo_url?.trim() || fallbackLogoUrl;
 
   const scrollToSection = (id: string) => {
     const isLandingPage = pathname === "/" || pathname === ROUTES.Landing;
@@ -211,7 +216,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
         `}
       >
         <Link href="/" className="flex items-center gap-2 shrink-0">
-          <Images src={logoUrl} alt={`${app_name || t("app_name")} logo`} width={100} height={40} unoptimized className="h-7.75 w-auto object-contain" />
+          <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || t("app_name")} logo`} width={100} height={40} unoptimized className="h-7.75 w-auto object-contain" />
         </Link>
 
         {/* ─── Desktop navigation ─── */}
@@ -308,7 +313,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
           {/* Drawer header */}
           <div className="flex items-center justify-between px-5 pt-5 pb-6 border-b border-white/10">
             <Link href="/" onClick={() => setIsMenuOpen(false)}>
-              <Images src={logoUrl} alt={`${app_name || t("app_name")} logo`} width={90} height={34} unoptimized className="h-7.75 w-auto object-contain" />
+              <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || t("app_name")} logo`} width={90} height={34} unoptimized className="h-7.75 w-auto object-contain" />
             </Link>
             <Button aria-label="Close menu" className="text-white! p-2! bg-[unset]! hover:bg-white-opacity-10! rounded-lg! transition-colors" onClick={() => setIsMenuOpen(false)}>
               <X size={22} />
