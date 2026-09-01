@@ -1446,8 +1446,13 @@ const FlowCanvas = () => {
         const sId = getBackendId(sourceNode);
         const tId = getBackendId(targetNode);
 
+        // Quick Reply and List nodes turn their button edges into keyword
+        // branches above. A Send Template node's button outlets (and its
+        // "Else exit") are plain connections the engine resolves when the
+        // contact taps, so they are saved as-is.
+        const isTemplateSource = sourceNode.data.nodeType === "send_template";
         const isSpecialBranch =
-          edge.sourceHandle?.startsWith("src-btn-") ||
+          (!isTemplateSource && edge.sourceHandle?.startsWith("src-btn-")) ||
           edge.sourceHandle?.startsWith("src-item-") ||
           sourceNode.data.nodeType === "condition";
         const isTriggerSource = sourceNode.data.nodeType === "trigger";
