@@ -9,7 +9,6 @@ import { useFetchSocialMediaMutation, useDeleteSocialAutomationMutation, useRetr
 import { useAppSelector } from "@/src/redux/hooks";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/src/elements/ui/dropdown-menu";
 import CreateInstagramMediaModal, { type InstagramPublishMode } from "./CreateInstagramMediaModal";
 import InstagramScheduledPostsDialog from "./InstagramScheduledPostsDialog";
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
@@ -17,7 +16,6 @@ import {
   AlertCircle,
   Calendar,
   CalendarClock,
-  ChevronDown,
   ExternalLink,
   Image as ImageIcon,
   Layers,
@@ -439,52 +437,44 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
         </Button>
 
         {mediaType === "all" ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
-              >
-                <Plus className="w-4 h-4 text-slate-400 dark:text-amber-50" />
-                <span className="inline text-sm">{t("Create")}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 dark:text-amber-50" />
-              </Button>
-            </DropdownMenuTrigger>
-            {/* Each item opens the exact composer the Posts/Reels/Stories Automation
-                pages already publish through — this is only a faster way in. */}
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuItem
-                onClick={() => {
-                  setCreateMode("post");
-                  setIsCreatePostOpen(true);
-                }}
-                className="gap-2 cursor-pointer"
-              >
-                <ImageIcon size={14} className="text-slate-400" />
-                {t("Publish Post")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  setCreateMode("reel");
-                  setIsCreatePostOpen(true);
-                }}
-                className="gap-2 cursor-pointer"
-              >
-                <Video size={14} className="text-slate-400" />
-                {t("Publish Reel")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  setCreateMode("story");
-                  setIsCreatePostOpen(true);
-                }}
-                className="gap-2 cursor-pointer"
-              >
-                <Sparkles size={14} className="text-slate-400" />
-                {t("Publish Story")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <>
+            {/* Each button opens the exact composer the Posts/Reels/Stories Automation
+                pages already publish through — sitting in the toolbar row rather
+                than behind a menu, this is only a faster way in. */}
+            <Button
+              onClick={() => {
+                setCreateMode("post");
+                setIsCreatePostOpen(true);
+              }}
+              variant="outline"
+              className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
+            >
+              <ImageIcon className="w-4 h-4 text-slate-400 dark:text-amber-50" />
+              <span className="inline text-sm">{t("Publish Post")}</span>
+            </Button>
+            <Button
+              onClick={() => {
+                setCreateMode("reel");
+                setIsCreatePostOpen(true);
+              }}
+              variant="outline"
+              className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
+            >
+              <Video className="w-4 h-4 text-slate-400 dark:text-amber-50" />
+              <span className="inline text-sm">{t("Publish Reel")}</span>
+            </Button>
+            <Button
+              onClick={() => {
+                setCreateMode("story");
+                setIsCreatePostOpen(true);
+              }}
+              variant="outline"
+              className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
+            >
+              <Sparkles className="w-4 h-4 text-slate-400 dark:text-amber-50" />
+              <span className="inline text-sm">{t("Publish Story")}</span>
+            </Button>
+          </>
         ) : (
           <Button
             onClick={() => setIsCreatePostOpen(true)}
