@@ -9,7 +9,7 @@ import { useFetchSocialMediaMutation, useDeleteSocialAutomationMutation, useRetr
 import { useAppSelector } from "@/src/redux/hooks";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/src/elements/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/src/elements/ui/dropdown-menu";
 import CreateInstagramMediaModal, { type InstagramPublishMode } from "./CreateInstagramMediaModal";
 import InstagramScheduledPostsDialog from "./InstagramScheduledPostsDialog";
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
@@ -17,6 +17,7 @@ import {
   AlertCircle,
   Calendar,
   CalendarClock,
+  ChevronDown,
   ExternalLink,
   Image as ImageIcon,
   Layers,
@@ -195,7 +196,6 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
   // loading/error state instead of reading it off the fetchMedia mutation.
   const [isAllLoading, setIsAllLoading] = useState(false);
   const [allModeError, setAllModeError] = useState<string | null>(null);
-  const [isTypeChooserOpen, setIsTypeChooserOpen] = useState(false);
   const [createMode, setCreateMode] = useState<InstagramPublishMode>("post");
   const isRetriggerEnabled = isFeatureEnabled(platform === "facebook" ? "fb_retrigger" : "ig_retrigger");
 
@@ -438,16 +438,65 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
           <span className="inline text-sm">{t("Scheduled")}</span>
         </Button>
 
-        <Button
-          onClick={() => (mediaType === "all" ? setIsTypeChooserOpen(true) : setIsCreatePostOpen(true))}
-          variant="outline"
-          className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
-        >
-          <Plus className="w-4 h-4 text-slate-400 dark:text-amber-50" />
-          <span className="inline text-sm">
-            {mediaType === "all" ? t("Create") : publishMode === "reel" ? t("Create Reel") : publishMode === "story" ? t("Create Story") : t("Create Post")}
-          </span>
-        </Button>
+        {mediaType === "all" ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
+              >
+                <Plus className="w-4 h-4 text-slate-400 dark:text-amber-50" />
+                <span className="inline text-sm">{t("Create")}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 dark:text-amber-50" />
+              </Button>
+            </DropdownMenuTrigger>
+            {/* Each item opens the exact composer the Posts/Reels/Stories Automation
+                pages already publish through — this is only a faster way in. */}
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem
+                onClick={() => {
+                  setCreateMode("post");
+                  setIsCreatePostOpen(true);
+                }}
+                className="gap-2 cursor-pointer"
+              >
+                <ImageIcon size={14} className="text-slate-400" />
+                {t("Publish Post")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  setCreateMode("reel");
+                  setIsCreatePostOpen(true);
+                }}
+                className="gap-2 cursor-pointer"
+              >
+                <Video size={14} className="text-slate-400" />
+                {t("Publish Reel")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => {
+                  setCreateMode("story");
+                  setIsCreatePostOpen(true);
+                }}
+                className="gap-2 cursor-pointer"
+              >
+                <Sparkles size={14} className="text-slate-400" />
+                {t("Publish Story")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <Button
+            onClick={() => setIsCreatePostOpen(true)}
+            variant="outline"
+            className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
+          >
+            <Plus className="w-4 h-4 text-slate-400 dark:text-amber-50" />
+            <span className="inline text-sm">
+              {publishMode === "reel" ? t("Create Reel") : publishMode === "story" ? t("Create Story") : t("Create Post")}
+            </span>
+          </Button>
+        )}
       </>
     ) : null;
 
@@ -700,41 +749,6 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
           onOpenChange={setIsScheduledOpen}
           workspaceId={workspaceId}
         />
-      )}
-
-      {platform === "instagram" && mediaType === "all" && (
-        <Dialog open={isTypeChooserOpen} onOpenChange={setIsTypeChooserOpen}>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>{t("What do you want to create?")}</DialogTitle>
-              <DialogDescription>{t("Choose a format to start composing.")}</DialogDescription>
-            </DialogHeader>
-            <div className="grid grid-cols-3 gap-3 pt-2">
-              {(
-                [
-                  { value: "post", label: t("Post"), desc: t("Photo, video or carousel"), icon: <ImageIcon size={22} /> },
-                  { value: "reel", label: t("Reel"), desc: t("Short vertical video"), icon: <Video size={22} /> },
-                  { value: "story", label: t("Story"), desc: t("24-hour photo or video"), icon: <Sparkles size={22} /> },
-                ] as { value: InstagramPublishMode; label: string; desc: string; icon: React.ReactNode }[]
-              ).map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    setCreateMode(opt.value);
-                    setIsTypeChooserOpen(false);
-                    setIsCreatePostOpen(true);
-                  }}
-                  className="flex flex-col items-center gap-2 rounded-xl border border-slate-200 dark:border-(--card-border-color) p-4 text-center hover:border-primary hover:bg-primary/5 dark:hover:bg-primary/10 transition-colors cursor-pointer"
-                >
-                  <span className="text-primary">{opt.icon}</span>
-                  <span className="text-sm font-semibold text-slate-800 dark:text-white">{opt.label}</span>
-                  <span className="text-[11px] text-slate-500 dark:text-gray-400">{opt.desc}</span>
-                </button>
-              ))}
-            </div>
-          </DialogContent>
-        </Dialog>
       )}
 
       {platform === "instagram" && isCreatePostOpen && (
