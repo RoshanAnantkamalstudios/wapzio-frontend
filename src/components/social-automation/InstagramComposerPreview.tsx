@@ -14,7 +14,9 @@ import {
   Music2,
   Play,
   Send,
+  Share2,
   Smartphone,
+  ThumbsUp,
 } from "lucide-react";
 import Image from "next/image";
 import React, { useMemo, useState } from "react";
@@ -23,8 +25,9 @@ import { useTranslation } from "react-i18next";
 export type ComposerMedia = { id: string; url: string; isVideo: boolean };
 export type ComposerMode = "post" | "reel" | "story";
 
-/** Which Instagram surface the preview imitates. */
-type Surface = "feed" | "grid" | "reel" | "story";
+/** Which surface the preview imitates — Instagram's own, or the Facebook Page feed
+ * when the composer is also cross-posting there. */
+type Surface = "feed" | "grid" | "reel" | "story" | "facebook-feed";
 
 interface InstagramComposerPreviewProps {
   mode: ComposerMode;
@@ -35,6 +38,8 @@ interface InstagramComposerPreviewProps {
   locationName?: string;
   collaborators?: string[];
   isPaidPartnership?: boolean;
+  /** Present only while the composer is also posting to a connected Facebook Page. */
+  facebook?: { pageName: string; pageAvatarUrl?: string | null };
 }
 
 const Avatar: React.FC<{ url?: string | null; username: string; size: number }> = ({ url, username, size }) => {
@@ -177,6 +182,7 @@ const InstagramComposerPreview: React.FC<InstagramComposerPreviewProps> = ({
   locationName,
   collaborators = [],
   isPaidPartnership,
+  facebook,
 }) => {
   const { t } = useTranslation();
 
@@ -189,8 +195,9 @@ const InstagramComposerPreview: React.FC<InstagramComposerPreviewProps> = ({
             { value: "grid", label: t("Profile grid preview") },
           ]
         : [
-            { value: "feed", label: t("Instagram feed preview") },
-            { value: "grid", label: t("Profile grid preview") },
+            ...(facebook ? [{ value: "facebook-feed" as const, label: t("Facebook Feed preview") }] : []),
+            { value: "feed" as const, label: t("Instagram Feed preview") },
+            { value: "grid" as const, label: t("Profile grid preview") },
           ];
 
   const [chosenSurface, setChosenSurface] = useState<Surface | null>(null);
@@ -265,6 +272,55 @@ const InstagramComposerPreview: React.FC<InstagramComposerPreviewProps> = ({
       </p>
     </div>
   );
+
+  const facebookFeed = facebook ? (
+    <div className="bg-white dark:bg-(--card-color) border border-slate-200 dark:border-(--card-border-color) rounded-xl overflow-hidden shadow-sm">
+      <div className="flex items-center gap-2.5 px-3 py-2.5">
+        <span className="w-9 h-9 rounded-full bg-[#1877F2] flex items-center justify-center shrink-0 overflow-hidden">
+          {facebook.pageAvatarUrl ? (
+            <Image
+              src={facebook.pageAvatarUrl}
+              alt={facebook.pageName}
+              width={72}
+              height={72}
+              unoptimized
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <span className="text-white text-sm font-bold">{facebook.pageName.charAt(0).toUpperCase()}</span>
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold text-slate-800 dark:text-gray-100 truncate">{facebook.pageName}</p>
+          <p className="text-[11px] text-slate-400 truncate">{locationName || t("Just now")}</p>
+        </div>
+        <MoreHorizontal className="w-4 h-4 text-slate-400 shrink-0" />
+      </div>
+
+      {caption.trim() && (
+        <p className="px-3 pb-2.5 text-[13px] leading-relaxed text-slate-700 dark:text-gray-300 whitespace-pre-wrap break-words">
+          {caption}
+        </p>
+      )}
+
+      <MediaStage media={media} index={safeIndex} onIndexChange={setIndex} aspect="aspect-square" />
+
+      <div className="flex items-center justify-around px-2 py-1.5 border-t border-slate-100 dark:border-(--card-border-color) text-slate-500 dark:text-gray-400">
+        <span className="flex items-center gap-1.5 text-[12px] font-medium px-3 py-1.5">
+          <ThumbsUp className="w-4 h-4" strokeWidth={1.8} />
+          {t("Like")}
+        </span>
+        <span className="flex items-center gap-1.5 text-[12px] font-medium px-3 py-1.5">
+          <MessageCircle className="w-4 h-4" strokeWidth={1.8} />
+          {t("Comment")}
+        </span>
+        <span className="flex items-center gap-1.5 text-[12px] font-medium px-3 py-1.5">
+          <Share2 className="w-4 h-4" strokeWidth={1.8} />
+          {t("Share")}
+        </span>
+      </div>
+    </div>
+  ) : null;
 
   const grid = (
     <div className="bg-white dark:bg-(--card-color) border border-slate-200 dark:border-(--card-border-color) rounded-xl overflow-hidden shadow-sm">
@@ -357,7 +413,16 @@ const InstagramComposerPreview: React.FC<InstagramComposerPreviewProps> = ({
     </div>
   );
 
-  const body = surface === "grid" ? grid : surface === "reel" ? reel : surface === "story" ? story : feed;
+  const body =
+    surface === "facebook-feed"
+      ? facebookFeed
+      : surface === "grid"
+        ? grid
+        : surface === "reel"
+          ? reel
+          : surface === "story"
+            ? story
+            : feed;
 
   return (
     <div className="h-full flex flex-col bg-linear-to-br from-rose-50 via-slate-50 to-sky-50 dark:from-(--dark-body) dark:via-(--page-body-bg) dark:to-(--dark-body)">

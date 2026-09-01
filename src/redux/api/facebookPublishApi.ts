@@ -1,0 +1,43 @@
+import { baseApi } from "./baseApi";
+
+export const facebookPublishApi = baseApi.enhanceEndpoints({ addTagTypes: ["SocialMedia", "InstagramScheduled"] }).injectEndpoints({
+  endpoints: (builder) => ({
+    // Which Page(s) are connected, and the active one's name/avatar. Facebook has
+    // no account-type or daily-quota concept the way Instagram does, so this is a
+    // simpler check than getInstagramPublishEligibility.
+    getFacebookPublishEligibility: builder.query({
+      query: (params) => ({
+        url: "/facebook-publish/eligibility",
+        params,
+      }),
+    }),
+    // One call: text, a single photo, a single video, or several photos all
+    // publish in one request — Facebook has no container to poll before the post
+    // exists, unlike Instagram.
+    publishFacebookPost: builder.mutation({
+      query: (body) => ({
+        url: "/facebook-publish/post",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["SocialMedia"],
+    }),
+    // Stored on the same row Instagram scheduling uses (platform: 'facebook') and
+    // replayed by the same cron, so getScheduledInstagramPosts /
+    // cancelScheduledInstagramPost already cover Facebook rows too.
+    scheduleFacebookPost: builder.mutation({
+      query: (body) => ({
+        url: "/facebook-publish/schedule",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["InstagramScheduled"],
+    }),
+  }),
+});
+
+export const {
+  useLazyGetFacebookPublishEligibilityQuery,
+  usePublishFacebookPostMutation,
+  useScheduleFacebookPostMutation,
+} = facebookPublishApi;

@@ -19,6 +19,11 @@ import {
   useLazyGetInstagramContainerStatusQuery,
   usePublishInstagramContainerMutation,
 } from "@/src/redux/api/instagramPublishApi";
+import {
+  useLazyGetFacebookPublishEligibilityQuery,
+  usePublishFacebookPostMutation,
+  useScheduleFacebookPostMutation,
+} from "@/src/redux/api/facebookPublishApi";
 import EmojiPickerReact, { Theme } from "emoji-picker-react";
 import {
   AlertCircle,
@@ -74,6 +79,8 @@ interface CreateInstagramMediaModalProps {
   mode: InstagramPublishMode;
   workspaceId?: string;
   onPublished?: () => void;
+  /** Offers a Facebook Page checkbox alongside Instagram. Posts only for now. */
+  allowFacebook?: boolean;
 }
 
 type Media = {
@@ -99,6 +106,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   mode,
   workspaceId,
   onPublished,
+  allowFacebook = false,
 }) => {
   const { t } = useTranslation();
   const { resolvedTheme } = useTheme();
@@ -132,6 +140,15 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const [stage, setStage] = useState("");
   const [showPromoTip, setShowPromoTip] = useState(true);
 
+  // Cross-posting is only offered from the combined Publish Center and only for
+  // regular posts so far — Facebook Reels/Stories publishing does not exist yet.
+  // Both accounts default to checked, matching how Business Suite's own "Post to"
+  // posts everywhere by default.
+  const canOfferFacebook = allowFacebook && mode === "post";
+  const [postToInstagram, setPostToInstagram] = useState(true);
+  const [postToFacebook, setPostToFacebook] = useState(false);
+  const [fbEligibility, setFbEligibility] = useState<any>(null);
+
   const [fetchEligibility, { isFetching: isCheckingEligibility }] = useLazyGetInstagramPublishEligibilityQuery();
   const [uploadAttachment] = useCreateAttachmentMutation();
   const [publishImage] = usePublishInstagramImageMutation();
@@ -142,6 +159,9 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const [schedulePost] = useScheduleInstagramPostMutation();
   const [fetchContainerStatus] = useLazyGetInstagramContainerStatusQuery();
   const [publishContainer] = usePublishInstagramContainerMutation();
+  const [fetchFbEligibility, { isFetching: isCheckingFbEligibility }] = useLazyGetFacebookPublishEligibilityQuery();
+  const [publishFacebookPostMutation] = usePublishFacebookPostMutation();
+  const [scheduleFacebookPostMutation] = useScheduleFacebookPostMutation();
 
   // Object URLs leak until revoked. Removal revokes immediately; this mirror lets
   // unmount release whatever is still selected without tearing down the URLs of a
@@ -169,6 +189,20 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
         });
       });
   }, [workspaceId, fetchEligibility, t]);
+
+  useEffect(() => {
+    if (!workspaceId || !canOfferFacebook) return;
+
+    fetchFbEligibility({ workspace_id: workspaceId })
+      .unwrap()
+      .then((res) => {
+        setFbEligibility(res);
+        // Business Suite posts everywhere by default; only opt the tenant out when
+        // there is genuinely nothing connected to post to.
+        if (res?.can_publish) setPostToFacebook(true);
+      })
+      .catch(() => setFbEligibility({ can_publish: false }));
+  }, [workspaceId, canOfferFacebook, fetchFbEligibility]);
 
   const acceptAttr = isReel ? VIDEO_TYPES.join(",") : [...IMAGE_TYPES, ...VIDEO_TYPES].join(",");
 
@@ -368,141 +402,230 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
     return Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : undefined;
   };
 
+  const publishToInstagram = async (uploaded: UploadedItem[], trimmedCaption?: string) => {
+    const single = uploaded[0];
+
+    let coverUrl: string | undefined;
+    if (cover && (isReel || single.type === "video")) {
+      setStage(t("Uploading cover…"));
+      coverUrl = await uploadMedia(cover.file);
+    }
+
+    if (scheduleOn) {
+      setStage(t("Scheduling to Instagram…"));
+      await schedulePost({
+        workspace_id: workspaceId,
+        mode,
+        items: uploaded,
+        caption: trimmedCaption,
+        scheduled_at: new Date(scheduleAt).toISOString(),
+        share_to_feed: isReel ? shareToFeed : true,
+        cover_url: coverUrl,
+        thumb_offset: coverUrl ? undefined : thumbOffsetMs(),
+        location_name: location?.name,
+        ...postFields(),
+      }).unwrap();
+      return;
+    }
+
+    if (isStory) {
+      setStage(t("Sending to Instagram…"));
+      const started: any = await startStory({
+        workspace_id: workspaceId,
+        ...(single.type === "video" ? { video_url: single.url } : { image_url: single.url }),
+        user_tags: single.user_tags,
+      }).unwrap();
+
+      if (!started?.container_id) throw new Error(t("Instagram did not return an upload id."));
+      await waitForContainer(started.container_id, t("Instagram is processing your story…"));
+
+      setStage(t("Publishing to Instagram…"));
+      await publishContainer({ workspace_id: workspaceId, container_id: started.container_id }).unwrap();
+    } else if (uploaded.length > 1) {
+      setStage(t("Sending to Instagram…"));
+      const started: any = await startCarousel({ workspace_id: workspaceId, items: uploaded }).unwrap();
+
+      const children: string[] = started?.children || [];
+      if (children.length !== uploaded.length) throw new Error(t("Instagram did not accept every item."));
+
+      for (const [i, child] of children.entries()) {
+        await waitForContainer(child, `${t("Instagram is processing item")} ${i + 1}/${children.length}…`);
+      }
+
+      setStage(t("Assembling your Instagram carousel…"));
+      const parent: any = await finalizeCarousel({
+        workspace_id: workspaceId,
+        children,
+        caption: trimmedCaption,
+        ...postFields(),
+      }).unwrap();
+
+      if (!parent?.container_id) throw new Error(t("Instagram did not return an upload id."));
+      await waitForContainer(parent.container_id, t("Instagram is finishing your post…"));
+
+      setStage(t("Publishing to Instagram…"));
+      await publishContainer({ workspace_id: workspaceId, container_id: parent.container_id }).unwrap();
+    } else if (single.type === "video") {
+      // Instagram has no separate feed video: a standalone video is a reel, and on
+      // the Posts page it is shared to the feed so it lands where the user expects.
+      setStage(t("Sending to Instagram…"));
+      const started: any = await startReel({
+        workspace_id: workspaceId,
+        video_url: single.url,
+        caption: trimmedCaption,
+        cover_url: coverUrl,
+        thumb_offset: coverUrl ? undefined : thumbOffsetMs(),
+        share_to_feed: isReel ? shareToFeed : true,
+        user_tags: single.user_tags,
+        ...postFields(),
+      }).unwrap();
+
+      if (!started?.container_id) throw new Error(t("Instagram did not return an upload id."));
+      await waitForContainer(started.container_id, t("Instagram is processing your video…"));
+
+      setStage(t("Publishing to Instagram…"));
+      await publishContainer({ workspace_id: workspaceId, container_id: started.container_id }).unwrap();
+    } else {
+      setStage(t("Publishing to Instagram…"));
+      await publishImage({
+        workspace_id: workspaceId,
+        image_url: single.url,
+        caption: trimmedCaption,
+        alt_text: single.alt_text,
+        user_tags: single.user_tags,
+        ...postFields(),
+      }).unwrap();
+    }
+  };
+
+  /** Facebook has no container to poll — one call and the post already exists. */
+  const publishToFacebook = async (uploaded: UploadedItem[], trimmedCaption?: string) => {
+    const items = uploaded.map((item) => ({ url: item.url, type: item.type }));
+
+    if (scheduleOn) {
+      setStage(t("Scheduling to Facebook…"));
+      await scheduleFacebookPostMutation({
+        workspace_id: workspaceId,
+        page_id: fbEligibility?.page_id,
+        items,
+        caption: trimmedCaption,
+        scheduled_at: new Date(scheduleAt).toISOString(),
+      }).unwrap();
+      return;
+    }
+
+    setStage(t("Publishing to Facebook…"));
+    await publishFacebookPostMutation({
+      workspace_id: workspaceId,
+      page_id: fbEligibility?.page_id,
+      items,
+      caption: trimmedCaption,
+    }).unwrap();
+  };
+
+  const describePublishError = (err: any, fallback: string) => {
+    // The backend already resolves Meta's error into something readable; using
+    // err.message here would replace it with "Request failed".
+    const data = err?.data;
+    const detail = data?.meta_error?.code ? ` (Meta code ${data.meta_error.code})` : "";
+    const reason = data?.error || data?.message || err?.message || fallback;
+    return `${reason}${detail}`;
+  };
+
   const handleSubmit = async () => {
     if (!media.length || !workspaceId) return;
+
+    if (!hasTarget) {
+      toast.error(t("Choose at least one place to post to."));
+      return;
+    }
+
+    if (fbRejectsSelection) {
+      toast.error(t("Facebook posts with more than one item can only contain photos."));
+      return;
+    }
 
     if (scheduleOn && !scheduleAt) {
       toast.error(t("Pick the date and time to publish."));
       return;
     }
 
+    const wantInstagram = !canOfferFacebook || postToInstagram;
+    const wantFacebook = canOfferFacebook && postToFacebook;
+
     setIsPublishing(true);
+    const results: { platform: "Instagram" | "Facebook"; ok: boolean; error?: string }[] = [];
+
     try {
       const uploaded = await uploadAll();
       const trimmedCaption = caption.trim() || undefined;
-      const single = uploaded[0];
 
-      // The reel cover is a separate image Instagram fetches like any other, so it is
-      // uploaded alongside the video rather than sent as bytes.
-      let coverUrl: string | undefined;
-      if (cover && (isReel || single.type === "video")) {
-        setStage(t("Uploading cover…"));
-        coverUrl = await uploadMedia(cover.file);
+      if (wantInstagram) {
+        try {
+          await publishToInstagram(uploaded, trimmedCaption);
+          results.push({ platform: "Instagram", ok: true });
+        } catch (err: any) {
+          results.push({
+            platform: "Instagram",
+            ok: false,
+            error: describePublishError(err, t("Failed to publish to Instagram.")),
+          });
+        }
       }
 
-      if (scheduleOn) {
-        setStage(t("Scheduling…"));
-        await schedulePost({
-          workspace_id: workspaceId,
-          mode,
-          items: uploaded,
-          caption: trimmedCaption,
-          scheduled_at: new Date(scheduleAt).toISOString(),
-          share_to_feed: isReel ? shareToFeed : true,
-          cover_url: coverUrl,
-          thumb_offset: coverUrl ? undefined : thumbOffsetMs(),
-          location_name: location?.name,
-          ...postFields(),
-        }).unwrap();
+      if (wantFacebook) {
+        try {
+          await publishToFacebook(uploaded, trimmedCaption);
+          results.push({ platform: "Facebook", ok: true });
+        } catch (err: any) {
+          results.push({
+            platform: "Facebook",
+            ok: false,
+            error: describePublishError(err, t("Failed to publish to Facebook.")),
+          });
+        }
+      }
 
-        toast.success(`${t("Scheduled for")} ${new Date(scheduleAt).toLocaleString()}`);
+      const succeeded = results.filter((r) => r.ok).map((r) => r.platform);
+      const failed = results.filter((r) => !r.ok);
+
+      if (succeeded.length === 1 && succeeded[0] === "Instagram" && !wantFacebook) {
+        // Every existing single-platform page only ever reaches this branch, so the
+        // wording stays exactly what it always was.
+        toast.success(
+          scheduleOn
+            ? `${t("Scheduled for")} ${new Date(scheduleAt).toLocaleString()}`
+            : isStory
+              ? t("Story published to Instagram.")
+              : isReel
+                ? t("Reel published to Instagram.")
+                : t("Posted to Instagram.")
+        );
+      } else if (succeeded.length) {
+        const verb = scheduleOn ? t("Scheduled for") : t("Posted to");
+        const suffix = scheduleOn ? ` ${new Date(scheduleAt).toLocaleString()}` : "";
+        toast.success(`${verb} ${succeeded.join(` ${t("and")} `)}${suffix}.`);
+      }
+
+      failed.forEach((r) => toast.error(`${r.platform}: ${r.error}`));
+
+      if (succeeded.length) {
         onOpenChange(false);
         onPublished?.();
-        return;
       }
-
-      if (isStory) {
-        setStage(t("Sending to Instagram…"));
-        const started: any = await startStory({
-          workspace_id: workspaceId,
-          ...(single.type === "video" ? { video_url: single.url } : { image_url: single.url }),
-          user_tags: single.user_tags,
-        }).unwrap();
-
-        if (!started?.container_id) throw new Error(t("Instagram did not return an upload id."));
-        await waitForContainer(started.container_id, t("Instagram is processing your story…"));
-
-        setStage(t("Publishing…"));
-        await publishContainer({ workspace_id: workspaceId, container_id: started.container_id }).unwrap();
-      } else if (uploaded.length > 1) {
-        setStage(t("Sending to Instagram…"));
-        const started: any = await startCarousel({ workspace_id: workspaceId, items: uploaded }).unwrap();
-
-        const children: string[] = started?.children || [];
-        if (children.length !== uploaded.length) throw new Error(t("Instagram did not accept every item."));
-
-        for (const [i, child] of children.entries()) {
-          await waitForContainer(child, `${t("Instagram is processing item")} ${i + 1}/${children.length}…`);
-        }
-
-        setStage(t("Assembling your carousel…"));
-        const parent: any = await finalizeCarousel({
-          workspace_id: workspaceId,
-          children,
-          caption: trimmedCaption,
-          ...postFields(),
-        }).unwrap();
-
-        if (!parent?.container_id) throw new Error(t("Instagram did not return an upload id."));
-        await waitForContainer(parent.container_id, t("Instagram is finishing your post…"));
-
-        setStage(t("Publishing…"));
-        await publishContainer({ workspace_id: workspaceId, container_id: parent.container_id }).unwrap();
-      } else if (single.type === "video") {
-        // Instagram has no separate feed video: a standalone video is a reel, and on
-        // the Posts page it is shared to the feed so it lands where the user expects.
-        setStage(t("Sending to Instagram…"));
-        const started: any = await startReel({
-          workspace_id: workspaceId,
-          video_url: single.url,
-          caption: trimmedCaption,
-          cover_url: coverUrl,
-          thumb_offset: coverUrl ? undefined : thumbOffsetMs(),
-          share_to_feed: isReel ? shareToFeed : true,
-          user_tags: single.user_tags,
-          ...postFields(),
-        }).unwrap();
-
-        if (!started?.container_id) throw new Error(t("Instagram did not return an upload id."));
-        await waitForContainer(started.container_id, t("Instagram is processing your video…"));
-
-        setStage(t("Publishing…"));
-        await publishContainer({ workspace_id: workspaceId, container_id: started.container_id }).unwrap();
-      } else {
-        setStage(t("Publishing…"));
-        await publishImage({
-          workspace_id: workspaceId,
-          image_url: single.url,
-          caption: trimmedCaption,
-          alt_text: single.alt_text,
-          user_tags: single.user_tags,
-          ...postFields(),
-        }).unwrap();
-      }
-
-      toast.success(
-        isStory
-          ? t("Story published to Instagram.")
-          : isReel
-            ? t("Reel published to Instagram.")
-            : t("Posted to Instagram.")
-      );
-      onOpenChange(false);
-      onPublished?.();
     } catch (err: any) {
-      // The backend already resolves Meta's error into something readable; using
-      // err.message here would replace it with "Request failed".
-      const data = err?.data;
-      const detail = data?.meta_error?.code ? ` (Meta code ${data.meta_error.code})` : "";
-      const reason = data?.error || data?.message || err?.message || t("Failed to publish to Instagram.");
-      toast.error(`${reason}${detail}`);
+      // Nothing platform-specific ran yet — this is an upload failure.
+      toast.error(err?.data?.error || err?.message || t("Failed to publish."));
     } finally {
       setIsPublishing(false);
       setStage("");
     }
   };
 
-  const blocked = eligibility && eligibility.can_publish === false;
+  const igBlocked = eligibility && eligibility.can_publish === false;
+  // Instagram's own gating only matters while Instagram is actually a target —
+  // unchecking it (Facebook-only) must not keep the composer disabled.
+  const blocked = (!canOfferFacebook || postToInstagram) && igBlocked;
   const quota = eligibility?.quota;
   const username = eligibility?.username || t("Instagram Business account");
   const avatarUrl = eligibility?.profile_picture_url || null;
@@ -511,7 +634,11 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const hasVideo = media.some((item) => item.isVideo);
   const activeIndex = media.findIndex((item) => item.id === activeItemId);
   const activeItem = activeIndex >= 0 ? media[activeIndex] : null;
-  const canSubmit = media.length > 0 && !!workspaceId && !blocked && !isPublishing;
+  // Facebook rejects a multi-item post that mixes in video — photos only past one item.
+  const fbRejectsSelection = postToFacebook && media.length > 1 && hasVideo;
+  const hasTarget = !canOfferFacebook || postToInstagram || postToFacebook;
+  const canSubmit =
+    media.length > 0 && !!workspaceId && hasTarget && !blocked && !fbRejectsSelection && !isPublishing;
 
   const title = isReel ? t("Create reel") : isStory ? t("Create story") : t("Create post");
   const cardClass =
@@ -580,6 +707,16 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
             <div className={cardClass}>
               <h3 className={`${headingClass} mb-2.5`}>{t("Post to")}</h3>
               <div className="flex items-center gap-3 h-11 px-3 rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--page-body-bg)">
+                {canOfferFacebook && (
+                  <input
+                    type="checkbox"
+                    checked={postToInstagram}
+                    onChange={(e) => setPostToInstagram(e.target.checked)}
+                    disabled={isPublishing}
+                    aria-label={t("Post to Instagram")}
+                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer shrink-0"
+                  />
+                )}
                 <span className="w-7 h-7 rounded-full p-[2px] bg-linear-to-tr from-amber-500 via-pink-600 to-purple-600 shrink-0">
                   {avatarUrl ? (
                     <Image
@@ -597,7 +734,61 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
                   )}
                 </span>
                 <span className="text-sm font-medium text-slate-800 dark:text-gray-100 truncate">{username}</span>
+                {canOfferFacebook && (
+                  <span className="ms-auto text-[10px] font-semibold uppercase tracking-wide text-slate-400 shrink-0">
+                    {t("Instagram")}
+                  </span>
+                )}
               </div>
+
+              {canOfferFacebook && fbEligibility?.can_publish && (
+                <div className="flex items-center gap-3 h-11 px-3 mt-2 rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--page-body-bg)">
+                  <input
+                    type="checkbox"
+                    checked={postToFacebook}
+                    onChange={(e) => setPostToFacebook(e.target.checked)}
+                    disabled={isPublishing}
+                    aria-label={t("Post to Facebook")}
+                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer shrink-0"
+                  />
+                  <span className="w-7 h-7 rounded-full bg-[#1877F2] flex items-center justify-center shrink-0 overflow-hidden">
+                    {fbEligibility.page_picture_url ? (
+                      <Image
+                        src={fbEligibility.page_picture_url}
+                        alt={fbEligibility.page_name || t("Facebook Page")}
+                        width={56}
+                        height={56}
+                        unoptimized
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-white text-[11px] font-bold">
+                        {(fbEligibility.page_name || "F").charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-sm font-medium text-slate-800 dark:text-gray-100 truncate">
+                    {fbEligibility.page_name || t("Facebook Page")}
+                  </span>
+                  <span className="ms-auto text-[10px] font-semibold uppercase tracking-wide text-slate-400 shrink-0">
+                    {t("Facebook")}
+                  </span>
+                </div>
+              )}
+
+              {canOfferFacebook && isCheckingFbEligibility && !fbEligibility && (
+                <p className="text-xs text-slate-500 dark:text-gray-400 mt-2 flex items-center gap-1.5">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  {t("Checking Facebook Page…")}
+                </p>
+              )}
+
+              {postToFacebook && media.length > 1 && hasVideo && (
+                <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400 mt-2">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
+                  {t("Facebook posts with more than one item can only contain photos — uncheck Facebook or remove the video to continue.")}
+                </p>
+              )}
             </div>
 
             <div className={cardClass}>
@@ -1104,6 +1295,11 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
               locationName={location?.name}
               collaborators={collaborators}
               isPaidPartnership={isPaidPartnership}
+              facebook={
+                postToFacebook && fbEligibility?.can_publish
+                  ? { pageName: fbEligibility.page_name || t("Facebook Page"), pageAvatarUrl: fbEligibility.page_picture_url }
+                  : undefined
+              }
             />
           </div>
         </div>

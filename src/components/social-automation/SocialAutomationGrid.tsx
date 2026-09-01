@@ -748,6 +748,9 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
           onOpenChange={setIsCreatePostOpen}
           workspaceId={workspaceId}
           onPublished={() => loadMedia(selectedPageId)}
+          // Cross-posting to Facebook only makes sense from the combined Publish
+          // Center — the single-platform Instagram automation pages stay Instagram-only.
+          allowFacebook={mediaType === "all"}
         />
       )}
     </div>
