@@ -46,6 +46,30 @@ export const facebookPublishApi = baseApi.enhanceEndpoints({ addTagTypes: ["Soci
       }),
       invalidatesTags: ["SocialMedia"],
     }),
+    // Stories are their own surface, published from an unpublished photo/video.
+    // A photo is ready the instant it exists; a video is polled the same way a
+    // reel is, since it is the same underlying video node.
+    startFacebookStory: builder.mutation({
+      query: (body) => ({
+        url: "/facebook-publish/story",
+        method: "POST",
+        body,
+      }),
+    }),
+    getFacebookStoryStatus: builder.query({
+      query: (params) => ({
+        url: "/facebook-publish/story-status",
+        params,
+      }),
+    }),
+    finishFacebookStory: builder.mutation({
+      query: (body) => ({
+        url: "/facebook-publish/story/finish",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["SocialMedia"],
+    }),
     // Stored on the same row Instagram scheduling uses (platform: 'facebook') and
     // replayed by the same cron, so getScheduledInstagramPosts /
     // cancelScheduledInstagramPost already cover Facebook rows too.
@@ -66,5 +90,8 @@ export const {
   useStartFacebookReelMutation,
   useLazyGetFacebookReelStatusQuery,
   useFinishFacebookReelMutation,
+  useStartFacebookStoryMutation,
+  useLazyGetFacebookStoryStatusQuery,
+  useFinishFacebookStoryMutation,
   useScheduleFacebookPostMutation,
 } = facebookPublishApi;

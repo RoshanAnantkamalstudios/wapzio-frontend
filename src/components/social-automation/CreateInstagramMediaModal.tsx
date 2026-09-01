@@ -25,6 +25,9 @@ import {
   useStartFacebookReelMutation,
   useLazyGetFacebookReelStatusQuery,
   useFinishFacebookReelMutation,
+  useStartFacebookStoryMutation,
+  useLazyGetFacebookStoryStatusQuery,
+  useFinishFacebookStoryMutation,
   useScheduleFacebookPostMutation,
 } from "@/src/redux/api/facebookPublishApi";
 import EmojiPickerReact, { Theme } from "emoji-picker-react";
@@ -143,11 +146,10 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const [stage, setStage] = useState("");
   const [showPromoTip, setShowPromoTip] = useState(true);
 
-  // Cross-posting is only offered from the combined Publish Center and only for
-  // posts and reels so far — Facebook Stories publishing does not exist yet.
+  // Cross-posting is offered from the combined Publish Center for every mode.
   // Both accounts default to checked, matching how Business Suite's own "Post to"
   // posts everywhere by default.
-  const canOfferFacebook = allowFacebook && (mode === "post" || mode === "reel");
+  const canOfferFacebook = allowFacebook;
   const [postToInstagram, setPostToInstagram] = useState(true);
   const [postToFacebook, setPostToFacebook] = useState(false);
   const [fbEligibility, setFbEligibility] = useState<any>(null);
@@ -167,6 +169,9 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const [startFacebookReelMutation] = useStartFacebookReelMutation();
   const [fetchFacebookReelStatus] = useLazyGetFacebookReelStatusQuery();
   const [finishFacebookReelMutation] = useFinishFacebookReelMutation();
+  const [startFacebookStoryMutation] = useStartFacebookStoryMutation();
+  const [fetchFacebookStoryStatus] = useLazyGetFacebookStoryStatusQuery();
+  const [finishFacebookStoryMutation] = useFinishFacebookStoryMutation();
   const [scheduleFacebookPostMutation] = useScheduleFacebookPostMutation();
 
   // Object URLs leak until revoked. Removal revokes immediately; this mirror lets
@@ -398,6 +403,32 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
     throw new Error(t("Facebook did not finish processing this reel within 5 minutes."));
   };
 
+  /**
+   * Same shape again, against the story container instead. A photo story reports
+   * ready on the first read; only a video story actually waits.
+   */
+  const waitForFacebookStory = async (containerId: string, mediaType: "image" | "video"): Promise<void> => {
+    const startedAt = Date.now();
+
+    while (Date.now() - startedAt < POLL_TIMEOUT_MS) {
+      const res: any = await fetchFacebookStoryStatus({
+        workspace_id: workspaceId,
+        container_id: containerId,
+        media_type: mediaType === "video" ? "video" : "photo",
+      }).unwrap();
+
+      const status = res?.video_status;
+      if (status === "ready") return;
+      if (status === "error") throw new Error(t("Facebook could not process this media."));
+
+      const elapsed = Math.round((Date.now() - startedAt) / 1000);
+      setStage(`${t("Facebook is processing your story…")} (${elapsed}s)`);
+      await sleep(POLL_INTERVAL_MS);
+    }
+
+    throw new Error(t("Facebook did not finish processing this story within 5 minutes."));
+  };
+
   type UploadedItem = { url: string; type: "image" | "video"; alt_text?: string; user_tags?: PeopleTag[] };
 
   const uploadAll = async (): Promise<UploadedItem[]> => {
@@ -527,9 +558,11 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   };
 
   /**
-   * A post publishes in one call — Facebook has no container to poll. A reel is
-   * three calls, the same shape as Instagram's, because Facebook re-encodes the
-   * video and that can outlive how long this request should stay open.
+   * A post publishes in one call — Facebook has no container to poll. A reel or
+   * a story is three calls, the same shape as Instagram's, because Facebook
+   * re-encodes a video and that can outlive how long this request should stay
+   * open; a photo story still goes through the same shape so the two share code,
+   * even though its own "poll" resolves on the first read.
    */
   const publishToFacebook = async (uploaded: UploadedItem[], trimmedCaption?: string) => {
     const items = uploaded.map((item) => ({ url: item.url, type: item.type }));
@@ -564,6 +597,28 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
         page_id: fbEligibility?.page_id,
         video_id: started.video_id,
         caption: trimmedCaption,
+      }).unwrap();
+      return;
+    }
+
+    if (mode === "story") {
+      const single = items[0];
+      setStage(t("Sending to Facebook…"));
+      const started: any = await startFacebookStoryMutation({
+        workspace_id: workspaceId,
+        page_id: fbEligibility?.page_id,
+        ...(single?.type === "video" ? { video_url: single.url } : { image_url: single?.url }),
+      }).unwrap();
+
+      if (!started?.container_id) throw new Error(t("Facebook did not return an upload id."));
+      await waitForFacebookStory(started.container_id, started.media_type === "video" ? "video" : "image");
+
+      setStage(t("Publishing to Facebook…"));
+      await finishFacebookStoryMutation({
+        workspace_id: workspaceId,
+        page_id: fbEligibility?.page_id,
+        container_id: started.container_id,
+        media_type: started.media_type,
       }).unwrap();
       return;
     }
