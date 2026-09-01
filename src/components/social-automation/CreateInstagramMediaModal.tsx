@@ -22,6 +22,9 @@ import {
 import {
   useLazyGetFacebookPublishEligibilityQuery,
   usePublishFacebookPostMutation,
+  useStartFacebookReelMutation,
+  useLazyGetFacebookReelStatusQuery,
+  useFinishFacebookReelMutation,
   useScheduleFacebookPostMutation,
 } from "@/src/redux/api/facebookPublishApi";
 import EmojiPickerReact, { Theme } from "emoji-picker-react";
@@ -141,10 +144,10 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const [showPromoTip, setShowPromoTip] = useState(true);
 
   // Cross-posting is only offered from the combined Publish Center and only for
-  // regular posts so far — Facebook Reels/Stories publishing does not exist yet.
+  // posts and reels so far — Facebook Stories publishing does not exist yet.
   // Both accounts default to checked, matching how Business Suite's own "Post to"
   // posts everywhere by default.
-  const canOfferFacebook = allowFacebook && mode === "post";
+  const canOfferFacebook = allowFacebook && (mode === "post" || mode === "reel");
   const [postToInstagram, setPostToInstagram] = useState(true);
   const [postToFacebook, setPostToFacebook] = useState(false);
   const [fbEligibility, setFbEligibility] = useState<any>(null);
@@ -161,6 +164,9 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const [publishContainer] = usePublishInstagramContainerMutation();
   const [fetchFbEligibility, { isFetching: isCheckingFbEligibility }] = useLazyGetFacebookPublishEligibilityQuery();
   const [publishFacebookPostMutation] = usePublishFacebookPostMutation();
+  const [startFacebookReelMutation] = useStartFacebookReelMutation();
+  const [fetchFacebookReelStatus] = useLazyGetFacebookReelStatusQuery();
+  const [finishFacebookReelMutation] = useFinishFacebookReelMutation();
   const [scheduleFacebookPostMutation] = useScheduleFacebookPostMutation();
 
   // Object URLs leak until revoked. Removal revokes immediately; this mirror lets
@@ -370,6 +376,28 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
     throw new Error(t("Instagram did not finish processing the media within 5 minutes."));
   };
 
+  /** Same shape as waitForContainer, against Facebook's reel upload status instead. */
+  const waitForFacebookReel = async (videoId: string): Promise<void> => {
+    const startedAt = Date.now();
+
+    while (Date.now() - startedAt < POLL_TIMEOUT_MS) {
+      const res: any = await fetchFacebookReelStatus({
+        workspace_id: workspaceId,
+        video_id: videoId,
+      }).unwrap();
+
+      const status = res?.video_status;
+      if (status === "ready") return;
+      if (status === "error") throw new Error(t("Facebook could not process this video."));
+
+      const elapsed = Math.round((Date.now() - startedAt) / 1000);
+      setStage(`${t("Facebook is processing your video…")} (${elapsed}s)`);
+      await sleep(POLL_INTERVAL_MS);
+    }
+
+    throw new Error(t("Facebook did not finish processing this reel within 5 minutes."));
+  };
+
   type UploadedItem = { url: string; type: "image" | "video"; alt_text?: string; user_tags?: PeopleTag[] };
 
   const uploadAll = async (): Promise<UploadedItem[]> => {
@@ -498,7 +526,11 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
     }
   };
 
-  /** Facebook has no container to poll — one call and the post already exists. */
+  /**
+   * A post publishes in one call — Facebook has no container to poll. A reel is
+   * three calls, the same shape as Instagram's, because Facebook re-encodes the
+   * video and that can outlive how long this request should stay open.
+   */
   const publishToFacebook = async (uploaded: UploadedItem[], trimmedCaption?: string) => {
     const items = uploaded.map((item) => ({ url: item.url, type: item.type }));
 
@@ -507,9 +539,31 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
       await scheduleFacebookPostMutation({
         workspace_id: workspaceId,
         page_id: fbEligibility?.page_id,
+        mode,
         items,
         caption: trimmedCaption,
         scheduled_at: new Date(scheduleAt).toISOString(),
+      }).unwrap();
+      return;
+    }
+
+    if (mode === "reel") {
+      setStage(t("Sending to Facebook…"));
+      const started: any = await startFacebookReelMutation({
+        workspace_id: workspaceId,
+        page_id: fbEligibility?.page_id,
+        video_url: items[0]?.url,
+      }).unwrap();
+
+      if (!started?.video_id) throw new Error(t("Facebook did not return an upload id."));
+      await waitForFacebookReel(started.video_id);
+
+      setStage(t("Publishing to Facebook…"));
+      await finishFacebookReelMutation({
+        workspace_id: workspaceId,
+        page_id: fbEligibility?.page_id,
+        video_id: started.video_id,
+        caption: trimmedCaption,
       }).unwrap();
       return;
     }

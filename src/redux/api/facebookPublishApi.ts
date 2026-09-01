@@ -22,6 +22,30 @@ export const facebookPublishApi = baseApi.enhanceEndpoints({ addTagTypes: ["Soci
       }),
       invalidatesTags: ["SocialMedia"],
     }),
+    // Reels are three calls, the same shape as Instagram's: Facebook re-encodes
+    // the video, which takes longer than a request can be held open, so the
+    // browser drives start -> poll -> finish itself.
+    startFacebookReel: builder.mutation({
+      query: (body) => ({
+        url: "/facebook-publish/reel",
+        method: "POST",
+        body,
+      }),
+    }),
+    getFacebookReelStatus: builder.query({
+      query: (params) => ({
+        url: "/facebook-publish/reel-status",
+        params,
+      }),
+    }),
+    finishFacebookReel: builder.mutation({
+      query: (body) => ({
+        url: "/facebook-publish/reel/finish",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["SocialMedia"],
+    }),
     // Stored on the same row Instagram scheduling uses (platform: 'facebook') and
     // replayed by the same cron, so getScheduledInstagramPosts /
     // cancelScheduledInstagramPost already cover Facebook rows too.
@@ -39,5 +63,8 @@ export const facebookPublishApi = baseApi.enhanceEndpoints({ addTagTypes: ["Soci
 export const {
   useLazyGetFacebookPublishEligibilityQuery,
   usePublishFacebookPostMutation,
+  useStartFacebookReelMutation,
+  useLazyGetFacebookReelStatusQuery,
+  useFinishFacebookReelMutation,
   useScheduleFacebookPostMutation,
 } = facebookPublishApi;

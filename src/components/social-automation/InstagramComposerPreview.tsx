@@ -27,7 +27,7 @@ export type ComposerMode = "post" | "reel" | "story";
 
 /** Which surface the preview imitates — Instagram's own, or the Facebook Page feed
  * when the composer is also cross-posting there. */
-type Surface = "feed" | "grid" | "reel" | "story" | "facebook-feed";
+type Surface = "feed" | "grid" | "reel" | "story" | "facebook-feed" | "facebook-reel";
 
 interface InstagramComposerPreviewProps {
   mode: ComposerMode;
@@ -191,8 +191,9 @@ const InstagramComposerPreview: React.FC<InstagramComposerPreviewProps> = ({
       ? [{ value: "story", label: t("Instagram story preview") }]
       : mode === "reel"
         ? [
-            { value: "reel", label: t("Instagram reel preview") },
-            { value: "grid", label: t("Profile grid preview") },
+            ...(facebook ? [{ value: "facebook-reel" as const, label: t("Facebook Reel preview") }] : []),
+            { value: "reel" as const, label: t("Instagram Reel preview") },
+            { value: "grid" as const, label: t("Profile grid preview") },
           ]
         : [
             ...(facebook ? [{ value: "facebook-feed" as const, label: t("Facebook Feed preview") }] : []),
@@ -215,7 +216,7 @@ const InstagramComposerPreview: React.FC<InstagramComposerPreviewProps> = ({
   // next click.
   const safeIndex = Math.min(index, Math.max(0, media.length - 1));
 
-  const isVertical = surface === "reel" || surface === "story";
+  const isVertical = surface === "reel" || surface === "facebook-reel" || surface === "story";
   const frameWidth = isVertical ? (device === "mobile" ? 300 : 340) : device === "mobile" ? 360 : 460;
 
   const feed = (
@@ -392,6 +393,41 @@ const InstagramComposerPreview: React.FC<InstagramComposerPreviewProps> = ({
     </div>
   );
 
+  const facebookReel = facebook ? (
+    <div className="relative rounded-2xl overflow-hidden bg-black border border-slate-800 shadow-lg">
+      <MediaStage media={media} index={safeIndex} onIndexChange={setIndex} aspect="aspect-9/16" contain />
+
+      <div className="absolute inset-x-0 bottom-0 p-3 bg-linear-to-t from-black/80 to-transparent">
+        <div className="flex items-center gap-2 mb-1.5">
+          <span className="w-6.5 h-6.5 rounded-full bg-[#1877F2] flex items-center justify-center shrink-0 overflow-hidden">
+            {facebook.pageAvatarUrl ? (
+              <Image
+                src={facebook.pageAvatarUrl}
+                alt={facebook.pageName}
+                width={52}
+                height={52}
+                unoptimized
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span className="text-white text-[10px] font-bold">{facebook.pageName.charAt(0).toUpperCase()}</span>
+            )}
+          </span>
+          <span className="text-xs font-semibold text-white truncate">{facebook.pageName}</span>
+        </div>
+        <p className="text-[11px] text-white/90 line-clamp-2 whitespace-pre-wrap break-words">
+          {caption || t("Your caption appears here")}
+        </p>
+      </div>
+
+      <div className="absolute right-2.5 bottom-20 flex flex-col items-center gap-4 text-white">
+        <ThumbsUp className="w-5 h-5" strokeWidth={1.8} />
+        <MessageCircle className="w-5 h-5" strokeWidth={1.8} />
+        <Share2 className="w-5 h-5" strokeWidth={1.8} />
+      </div>
+    </div>
+  ) : null;
+
   const story = (
     <div className="relative rounded-2xl overflow-hidden bg-black border border-slate-800 shadow-lg">
       <MediaStage media={media} index={safeIndex} onIndexChange={setIndex} aspect="aspect-9/16" contain />
@@ -416,13 +452,15 @@ const InstagramComposerPreview: React.FC<InstagramComposerPreviewProps> = ({
   const body =
     surface === "facebook-feed"
       ? facebookFeed
-      : surface === "grid"
-        ? grid
-        : surface === "reel"
-          ? reel
-          : surface === "story"
-            ? story
-            : feed;
+      : surface === "facebook-reel"
+        ? facebookReel
+        : surface === "grid"
+          ? grid
+          : surface === "reel"
+            ? reel
+            : surface === "story"
+              ? story
+              : feed;
 
   return (
     <div className="h-full flex flex-col bg-linear-to-br from-rose-50 via-slate-50 to-sky-50 dark:from-(--dark-body) dark:via-(--page-body-bg) dark:to-(--dark-body)">
