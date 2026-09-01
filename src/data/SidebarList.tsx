@@ -67,6 +67,15 @@ export const MENUITEMS: MenuItem[] = [
     featureKey: "ig_comment_dm",
   },
   {
+    icon: <Layers size={20} />,
+    label: "instagram_publish_center",
+    path: ROUTES.InstagramPublishCenter,
+    section: "instagram_sidebar_title",
+    order: 7,
+    permission: "view.automations",
+    featureKey: "ig_comment_dm",
+  },
+  {
     icon: <Send size={20} />,
     label: "telegram_connect",
     path: ROUTES.TelegramConnect,

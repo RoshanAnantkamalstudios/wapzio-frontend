@@ -9,6 +9,7 @@ import { useFetchSocialMediaMutation, useDeleteSocialAutomationMutation, useRetr
 import { useAppSelector } from "@/src/redux/hooks";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/src/elements/ui/dialog";
 import CreateInstagramMediaModal, { type InstagramPublishMode } from "./CreateInstagramMediaModal";
 import InstagramScheduledPostsDialog from "./InstagramScheduledPostsDialog";
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
@@ -18,6 +19,7 @@ import {
   CalendarClock,
   ExternalLink,
   Image as ImageIcon,
+  Layers,
   MessageSquare,
   Plus,
   Sparkles,
@@ -163,7 +165,8 @@ const ReelPreview: React.FC<ReelPreviewProps> = ({ mediaUrl, thumbnailUrl, media
 
 interface SocialAutomationGridProps {
   platform: "facebook" | "instagram";
-  mediaType: "post" | "story" | "reel";
+  /** "all" is the combined Publish Center queue: posts, reels and stories merged into one view. */
+  mediaType: "post" | "story" | "reel" | "all";
 }
 
 const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, mediaType }) => {
@@ -187,6 +190,13 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
   const [selectedMediaId, setSelectedMediaId] = useState("");
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
   const [isScheduledOpen, setIsScheduledOpen] = useState(false);
+  // Publish Center has no single Graph endpoint of its own: posts, reels and
+  // stories are fetched separately and merged, so this mode tracks its own
+  // loading/error state instead of reading it off the fetchMedia mutation.
+  const [isAllLoading, setIsAllLoading] = useState(false);
+  const [allModeError, setAllModeError] = useState<string | null>(null);
+  const [isTypeChooserOpen, setIsTypeChooserOpen] = useState(false);
+  const [createMode, setCreateMode] = useState<InstagramPublishMode>("post");
   const isRetriggerEnabled = isFeatureEnabled(platform === "facebook" ? "fb_retrigger" : "ig_retrigger");
 
   // Fetch Facebook Pages if platform is facebook
@@ -204,9 +214,9 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
     }
   }, [pages, selectedPageId, platform]);
 
-  const pluralMediaType = mediaType === "story" ? "stories" : mediaType + "s";
-  const titleKey = `${platform}_${pluralMediaType}_automation_title`;
-  const descKey = `${platform}_${pluralMediaType}_automation_desc`;
+  const pluralMediaType = mediaType === "story" ? "stories" : mediaType === "all" ? "content" : mediaType + "s";
+  const titleKey = mediaType === "all" ? `${platform}_publish_center_title` : `${platform}_${pluralMediaType}_automation_title`;
+  const descKey = mediaType === "all" ? `${platform}_publish_center_desc` : `${platform}_${pluralMediaType}_automation_desc`;
 
   const loadMedia = async (pageIdToUse = selectedPageId) => {
     if (!workspaceId) return;
@@ -216,22 +226,73 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
     // `pages.length > 0` let exactly that through whenever the picker was empty.
     if (platform === "facebook" && !pageIdToUse) return;
 
-    try {
-      const res = await fetchMedia({
-        platform,
-        media_type: mediaType,
-        workspace_id: workspaceId,
-        ...(platform === "facebook" && pageIdToUse ? { page_id: pageIdToUse } : {})
-      }).unwrap();
+    if (mediaType !== "all") {
+      try {
+        const res = await fetchMedia({
+          platform,
+          media_type: mediaType,
+          workspace_id: workspaceId,
+          ...(platform === "facebook" && pageIdToUse ? { page_id: pageIdToUse } : {})
+        }).unwrap();
 
-      if (res.success) {
-        setMediaItems(res.data || []);
-      } else {
-        toast.error(res.error || "Failed to fetch media");
+        if (res.success) {
+          setMediaItems(res.data || []);
+        } else {
+          toast.error(res.error || "Failed to fetch media");
+        }
+      } catch (err: any) {
+        console.error("Error loading media:", err);
+        toast.error(err?.data?.error || "Failed to connect and fetch media. Please check your channel connection.");
       }
-    } catch (err: any) {
-      console.error("Error loading media:", err);
-      toast.error(err?.data?.error || "Failed to connect and fetch media. Please check your channel connection.");
+      return;
+    }
+
+    // Publish Center: Meta has no single "everything" feed, so posts, reels and
+    // stories are fetched independently and merged into one queue. A partial
+    // failure (e.g. no stories permission) still shows whatever did load;
+    // only three-for-three failures surface as a connection error.
+    setIsAllLoading(true);
+    setAllModeError(null);
+    try {
+      const types: Array<"post" | "reel" | "story"> = ["post", "reel", "story"];
+      const settled = await Promise.allSettled(
+        types.map((type) =>
+          fetchMedia({
+            platform,
+            media_type: type,
+            workspace_id: workspaceId,
+            ...(platform === "facebook" && pageIdToUse ? { page_id: pageIdToUse } : {})
+          }).unwrap().then((res) => ({ type, res }))
+        )
+      );
+
+      const merged: any[] = [];
+      let anySuccess = false;
+      let firstError: string | null = null;
+
+      settled.forEach((outcome) => {
+        if (outcome.status === "fulfilled") {
+          const { type, res } = outcome.value;
+          if (res.success) {
+            anySuccess = true;
+            merged.push(...(res.data || []).map((item: any) => ({ ...item, _queueMediaType: type })));
+          } else if (!firstError) {
+            firstError = res.error || null;
+          }
+        } else if (!firstError) {
+          firstError = outcome.reason?.data?.error || outcome.reason?.message || null;
+        }
+      });
+
+      if (!anySuccess) {
+        setAllModeError(firstError || "Unable to fetch media from Meta APIs. Make sure your account is connected.");
+        setMediaItems([]);
+      } else {
+        merged.sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
+        setMediaItems(merged);
+      }
+    } finally {
+      setIsAllLoading(false);
     }
   };
 
@@ -247,13 +308,16 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
 
   const handleAction = (item: any) => {
     console.log("[SocialAutomationGrid] handleAction item:", item);
+    // In the combined Publish Center queue, each item carries the type it was
+    // fetched as; every other page is already locked to a single mediaType.
+    const itemMediaType = mediaType === "all" ? item._queueMediaType || "post" : mediaType;
     if (item.has_automation && item.automation_id) {
       router.push(`/social_automation/create?automation_id=${item.automation_id}`);
     } else {
       if (typeof window !== "undefined") {
         const setupData = {
           platform,
-          media_type: mediaType,
+          media_type: itemMediaType,
           media_id: item.id,
           media_url: item.thumbnail_url || item.media_url || "",
           permalink: item.permalink || "",
@@ -265,7 +329,7 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
 
       const queryParams = new URLSearchParams({
         platform,
-        media_type: mediaType,
+        media_type: itemMediaType,
         media_id: item.id,
       });
       console.log("[SocialAutomationGrid] Redirecting to setup with queryParams:", queryParams.toString());
@@ -349,7 +413,16 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
   // created: the Reels page publishes a reel, the Stories page publishes a real
   // media_type=STORIES story, and the Posts page publishes a photo, a video or a
   // carousel depending on how many files were picked.
-  const publishMode: InstagramPublishMode = mediaType;
+  const publishMode: InstagramPublishMode = mediaType === "all" ? createMode : mediaType;
+
+  const effectiveLoading = mediaType === "all" ? isAllLoading : isLoading;
+  const hasError = mediaType === "all" ? !!allModeError : !!error;
+  const errorMessage =
+    mediaType === "all"
+      ? allModeError
+      : typeof error === "object" && error && "data" in error
+        ? (error as any).data?.error || "Unable to fetch media from Meta APIs. Make sure your account is connected."
+        : "Unable to fetch media. Check your connection or plan permissions.";
 
   const createPostAction =
     platform === "instagram" ? (
@@ -366,13 +439,13 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
         </Button>
 
         <Button
-          onClick={() => setIsCreatePostOpen(true)}
+          onClick={() => (mediaType === "all" ? setIsTypeChooserOpen(true) : setIsCreatePostOpen(true))}
           variant="outline"
           className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
         >
           <Plus className="w-4 h-4 text-slate-400 dark:text-amber-50" />
           <span className="inline text-sm">
-            {publishMode === "reel" ? t("Create Reel") : publishMode === "story" ? t("Create Story") : t("Create Post")}
+            {mediaType === "all" ? t("Create") : publishMode === "reel" ? t("Create Reel") : publishMode === "story" ? t("Create Story") : t("Create Post")}
           </span>
         </Button>
       </>
@@ -387,12 +460,12 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
         onSearch={setSearch}
         searchPlaceholder={t("Search by caption...")}
         onRefresh={() => loadMedia(selectedPageId)}
-        isLoading={isLoading || isPagesLoading}
+        isLoading={effectiveLoading || isPagesLoading}
         rightContent={rightContent}
         extraActions={createPostAction}
       />
 
-      {isLoading ? (
+      {effectiveLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {[...Array(8)].map((_, i) => (
             <div key={i} className="bg-white dark:bg-(--card-color) border border-gray-200 dark:border-(--card-border-color) rounded-2xl overflow-hidden shadow-xs animate-pulse">
@@ -405,16 +478,14 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
             </div>
           ))}
         </div>
-      ) : error ? (
+      ) : hasError ? (
         <div className="flex flex-col items-center justify-center p-12 bg-white dark:bg-(--card-color) border border-gray-200 dark:border-(--card-border-color) rounded-2xl shadow-xs text-center space-y-4 max-w-lg mx-auto">
           <div className="bg-red-500/10 text-red-600 dark:text-red-400 p-4 rounded-full">
             <AlertCircle size={32} />
           </div>
           <h3 className="text-lg font-bold text-gray-800 dark:text-white">Connection Error</h3>
           <p className="text-gray-500 dark:text-gray-400 text-sm">
-            {typeof error === "object" && "data" in error
-              ? (error as any).data?.error || "Unable to fetch media from Meta APIs. Make sure your account is connected."
-              : "Unable to fetch media. Check your connection or plan permissions."}
+            {errorMessage}
           </p>
           <Button onClick={() => loadMedia(selectedPageId)} className="bg-primary hover:bg-emerald-600 text-white font-medium px-6 py-2.5 rounded-lg shadow-sm">
             Try Again
@@ -423,7 +494,7 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
       ) : filteredItems.length === 0 ? (
         <div className="flex flex-col items-center justify-center p-16 bg-white dark:bg-(--card-color) border border-gray-200 dark:border-(--card-border-color) rounded-2xl shadow-xs text-center space-y-4">
           <div className="bg-gray-100 dark:bg-(--card-color) text-gray-400 p-5 rounded-full">
-            {mediaType === "reel" ? <Video size={36} /> : mediaType === "story" ? <Sparkles size={36} /> : <ImageIcon size={36} />}
+            {mediaType === "reel" ? <Video size={36} /> : mediaType === "story" ? <Sparkles size={36} /> : mediaType === "all" ? <Layers size={36} /> : <ImageIcon size={36} />}
           </div>
           <h3 className="text-lg font-bold text-gray-800 dark:text-white">
             {search ? "No matches found" : `No ${pluralMediaType} found`}
@@ -465,8 +536,13 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
                   {/* Upper Badges */}
                   <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
                     {/* Media Type Icon */}
-                    <div className="bg-black/60 backdrop-blur-md text-white p-2 rounded-lg flex items-center justify-center">
+                    <div className="bg-black/60 backdrop-blur-md text-white p-2 rounded-lg flex items-center gap-1.5 justify-center">
                       {item.media_type === "VIDEO" ? <Video size={14} /> : item.media_type === "CAROUSEL_ALBUM" ? <Copy size={14} /> : <ImageIcon size={14} />}
+                      {mediaType === "all" && (
+                        <span className="text-[10px] font-bold uppercase tracking-wide">
+                          {item._queueMediaType === "reel" ? "Reel" : item._queueMediaType === "story" ? "Story" : "Post"}
+                        </span>
+                      )}
                     </div>
 
                     {/* Automation Status Badge */}
@@ -506,7 +582,7 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
                 <div className="p-4 flex flex-col flex-1 justify-between space-y-4">
                   <div className="space-y-2">
                     {/* Caption */}
-                    {mediaType !== "story" && (
+                    {(mediaType === "all" ? item._queueMediaType !== "story" : mediaType !== "story") && (
                       <p className="text-gray-700 dark:text-gray-400 text-sm font-medium line-clamp-2 h-10 overflow-hidden leading-relaxed">
                         {item.caption || <span className="text-gray-400 dark:text-gray-400">No caption description</span>}
                       </p>
@@ -624,6 +700,41 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
           onOpenChange={setIsScheduledOpen}
           workspaceId={workspaceId}
         />
+      )}
+
+      {platform === "instagram" && mediaType === "all" && (
+        <Dialog open={isTypeChooserOpen} onOpenChange={setIsTypeChooserOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>{t("What do you want to create?")}</DialogTitle>
+              <DialogDescription>{t("Choose a format to start composing.")}</DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-3 gap-3 pt-2">
+              {(
+                [
+                  { value: "post", label: t("Post"), desc: t("Photo, video or carousel"), icon: <ImageIcon size={22} /> },
+                  { value: "reel", label: t("Reel"), desc: t("Short vertical video"), icon: <Video size={22} /> },
+                  { value: "story", label: t("Story"), desc: t("24-hour photo or video"), icon: <Sparkles size={22} /> },
+                ] as { value: InstagramPublishMode; label: string; desc: string; icon: React.ReactNode }[]
+              ).map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => {
+                    setCreateMode(opt.value);
+                    setIsTypeChooserOpen(false);
+                    setIsCreatePostOpen(true);
+                  }}
+                  className="flex flex-col items-center gap-2 rounded-xl border border-slate-200 dark:border-(--card-border-color) p-4 text-center hover:border-primary hover:bg-primary/5 dark:hover:bg-primary/10 transition-colors cursor-pointer"
+                >
+                  <span className="text-primary">{opt.icon}</span>
+                  <span className="text-sm font-semibold text-slate-800 dark:text-white">{opt.label}</span>
+                  <span className="text-[11px] text-slate-500 dark:text-gray-400">{opt.desc}</span>
+                </button>
+              ))}
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
 
       {platform === "instagram" && isCreatePostOpen && (
