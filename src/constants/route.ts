@@ -96,6 +96,13 @@ export const ROUTES = {
   AIConfig: "/ai_settings",
   IntegrationTools: "/integration_tools",
   PrivacyCentre: "/privacy_centre",
+  // Public compliance surface — reachable without a session by design. The people
+  // who need these pages (message recipients, data principals, regulators) have no
+  // account, and publishing the Grievance Officer is a condition of the s.79 safe
+  // harbour under Rule 3(2), IT Rules 2021.
+  GrievanceRedressal: "/grievance-redressal",
+  DataRequest: "/data-request",
+  SubProcessors: "/sub-processors",
   WorkspaceVariables: "/workspace_variables",
   Tasks: "/tasks",
   TasksEdit: "/tasks/edit",

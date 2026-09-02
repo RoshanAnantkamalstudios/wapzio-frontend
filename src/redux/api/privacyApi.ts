@@ -160,6 +160,18 @@ export const privacyApi = baseApi
         providesTags: [{ type: "Privacy", id: "OVERVIEW" }],
       }),
 
+      acceptOutstanding: builder.mutation<
+        { success: boolean; message: string; data: { accepted: { document_key: string; version: string; document_sha256: string; accepted_at: string }[] } },
+        { document_keys?: string[]; source_screen?: string } | void
+      >({
+        query: (body) => ({ url: "/privacy/accept", method: "POST", body: body || {} }),
+        // The banner, the acceptance list and the overview all move together.
+        invalidatesTags: [
+          { type: "Privacy", id: "OVERVIEW" },
+          { type: "Privacy", id: "ACCEPTANCES" },
+        ],
+      }),
+
       getMyData: builder.query<MyDataResponse, void>({
         query: () => ({ url: "/privacy/my-data" }),
         providesTags: [{ type: "Privacy", id: "MY_DATA" }],
@@ -196,6 +208,7 @@ export const privacyApi = baseApi
 
 export const {
   useGetPrivacyOverviewQuery,
+  useAcceptOutstandingMutation,
   useGetMyDataQuery,
   useGetMyAcceptancesQuery,
   useGetAcceptedDocumentQuery,
