@@ -87,6 +87,10 @@ interface CreateInstagramMediaModalProps {
   onPublished?: () => void;
   /** Offers a Facebook Page checkbox alongside Instagram. Posts only for now. */
   allowFacebook?: boolean;
+  /** Renders the composer as an always-visible pane instead of a modal dialog.
+      `onOpenChange(false)` then means "composer finished" — the parent remounts
+      it for a clean slate rather than closing anything. */
+  inline?: boolean;
 }
 
 type Media = {
@@ -113,6 +117,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   workspaceId,
   onPublished,
   allowFacebook = false,
+  inline = false,
 }) => {
   const { t } = useTranslation();
   const { resolvedTheme } = useTheme();
@@ -755,24 +760,26 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   const headingClass = "text-sm font-semibold text-slate-800 dark:text-gray-100";
   const hintClass = "text-xs text-slate-500 dark:text-gray-400";
 
-  return (
-    <Dialog open={open} onOpenChange={(next) => !isPublishing && onOpenChange(next)}>
-      <DialogContent
-        // Radix focuses the first control on open, which put a focus ring on the tip's
-        // dismiss button before the user had touched anything. The focus trap stays.
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        className="w-[97vw] max-w-[1180px]! h-[92vh] p-0! gap-0 flex flex-col overflow-hidden bg-(--page-body-bg) dark:bg-(--dark-body) border-slate-200 dark:border-(--card-border-color)"
-      >
-        <DialogHeader className="shrink-0 px-6 py-4 border-b border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--card-color)">
-          <DialogTitle className="text-xl font-bold text-slate-800 dark:text-gray-100">{title}</DialogTitle>
-          <DialogDescription className="sr-only">
-            {isReel
-              ? t("Publish a reel to the connected Instagram Business account.")
-              : isStory
-                ? t("Publish a story to the connected Instagram Business account.")
-                : t("Publish a photo, video or carousel to the connected Instagram Business account.")}
-          </DialogDescription>
-        </DialogHeader>
+  // Radix's DialogHeader/DialogTitle throw outside a Dialog root, so the inline
+  // pane renders a plain heading in their place.
+  const composerContent = (
+    <>
+        {inline ? (
+          <div className="shrink-0 px-6 py-4 border-b border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--card-color)">
+            <h2 className="text-xl font-bold text-slate-800 dark:text-gray-100">{title}</h2>
+          </div>
+        ) : (
+          <DialogHeader className="shrink-0 px-6 py-4 border-b border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--card-color)">
+            <DialogTitle className="text-xl font-bold text-slate-800 dark:text-gray-100">{title}</DialogTitle>
+            <DialogDescription className="sr-only">
+              {isReel
+                ? t("Publish a reel to the connected Instagram Business account.")
+                : isStory
+                  ? t("Publish a story to the connected Instagram Business account.")
+                  : t("Publish a photo, video or carousel to the connected Instagram Business account.")}
+            </DialogDescription>
+          </DialogHeader>
+        )}
 
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[420px_minmax(0,1fr)] overflow-y-auto lg:overflow-hidden">
           {/* Left: the composer, as a stack of cards like Business Suite */}
@@ -1429,14 +1436,16 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 ms-auto">
-            <Button
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isPublishing}
-              className="h-10 rounded-lg cursor-pointer"
-            >
-              {t("Cancel")}
-            </Button>
+            {!inline && (
+              <Button
+                variant="outline"
+                onClick={() => onOpenChange(false)}
+                disabled={isPublishing}
+                className="h-10 rounded-lg cursor-pointer"
+              >
+                {t("Cancel")}
+              </Button>
+            )}
             <Button
               onClick={handleSubmit}
               disabled={!canSubmit}
@@ -1459,6 +1468,26 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
             </Button>
           </div>
         </div>
+    </>
+  );
+
+  if (inline) {
+    return (
+      <div className="h-full min-h-[560px] flex flex-col overflow-hidden rounded-xl border border-slate-200 dark:border-(--card-border-color) shadow-xs bg-(--page-body-bg) dark:bg-(--dark-body)">
+        {composerContent}
+      </div>
+    );
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(next) => !isPublishing && onOpenChange(next)}>
+      <DialogContent
+        // Radix focuses the first control on open, which put a focus ring on the tip's
+        // dismiss button before the user had touched anything. The focus trap stays.
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        className="w-[97vw] max-w-[1180px]! h-[92vh] p-0! gap-0 flex flex-col overflow-hidden bg-(--page-body-bg) dark:bg-(--dark-body) border-slate-200 dark:border-(--card-border-color)"
+      >
+        {composerContent}
       </DialogContent>
     </Dialog>
   );
