@@ -438,6 +438,9 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
 
         {mediaType === "all" ? (
           <>
+            {/* Visual break between the neutral utility buttons and the
+                highlighted publish actions. */}
+            <div className="hidden lg:block w-px h-7 bg-slate-200 dark:bg-slate-700 mx-1" aria-hidden="true" />
             {/* Each button opens the exact composer the Posts/Reels/Stories Automation
                 pages already publish through — sitting in the toolbar row rather
                 than behind a menu, this is only a faster way in. */}
@@ -446,10 +449,9 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
                 setCreateMode("post");
                 setIsCreatePostOpen(true);
               }}
-              variant="outline"
-              className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
+              className="h-11 px-5 gap-2 cursor-pointer rounded-lg font-semibold shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/30 active:scale-95 transition-all"
             >
-              <ImageIcon className="w-4 h-4 text-slate-400 dark:text-amber-50" />
+              <ImageIcon className="w-4 h-4" />
               <span className="inline text-sm">{t("Publish Post")}</span>
             </Button>
             <Button
@@ -457,10 +459,9 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
                 setCreateMode("reel");
                 setIsCreatePostOpen(true);
               }}
-              variant="outline"
-              className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
+              className="h-11 px-5 gap-2 cursor-pointer rounded-lg font-semibold shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/30 active:scale-95 transition-all"
             >
-              <Video className="w-4 h-4 text-slate-400 dark:text-amber-50" />
+              <Video className="w-4 h-4" />
               <span className="inline text-sm">{t("Publish Reel")}</span>
             </Button>
             <Button
@@ -468,20 +469,18 @@ const SocialAutomationGrid: React.FC<SocialAutomationGridProps> = ({ platform, m
                 setCreateMode("story");
                 setIsCreatePostOpen(true);
               }}
-              variant="outline"
-              className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
+              className="h-11 px-5 gap-2 cursor-pointer rounded-lg font-semibold shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/30 active:scale-95 transition-all"
             >
-              <Sparkles className="w-4 h-4 text-slate-400 dark:text-amber-50" />
+              <Sparkles className="w-4 h-4" />
               <span className="inline text-sm">{t("Publish Story")}</span>
             </Button>
           </>
         ) : (
           <Button
             onClick={() => setIsCreatePostOpen(true)}
-            variant="outline"
-            className="h-11 px-4 gap-2 bg-white cursor-pointer dark:bg-(--page-body-bg) border-slate-200 dark:border-none text-slate-600 dark:text-gray-400 rounded-lg font-semibold transition-all shadow-sm"
+            className="h-11 px-5 gap-2 cursor-pointer rounded-lg font-semibold shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/30 active:scale-95 transition-all"
           >
-            <Plus className="w-4 h-4 text-slate-400 dark:text-amber-50" />
+            <Plus className="w-4 h-4" />
             <span className="inline text-sm">
               {publishMode === "reel" ? t("Create Reel") : publishMode === "story" ? t("Create Story") : t("Create Post")}
             </span>
