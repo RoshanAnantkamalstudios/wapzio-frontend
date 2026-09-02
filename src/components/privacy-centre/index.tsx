@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import {
   ShieldCheck, FileText, CheckCircle2, Ban, Database, AlertTriangle,
-  Download, Loader2, ClipboardCheck,
+  Download, Loader2, ClipboardCheck, ExternalLink,
 } from "lucide-react";
 import {
   useGetPrivacyOverviewQuery,
@@ -15,6 +15,7 @@ import {
   useGetMySuppressionQuery,
   useGetMyComplianceChecksQuery,
   useGetMyDataQuery,
+  useAcceptOutstandingMutation,
 } from "@/src/redux/api/privacyApi";
 
 /**
@@ -31,6 +32,19 @@ import {
  *   it is the tenant who must produce the consent, so the tenant needs to see
  *   how much of their audience is actually covered before that day arrives.
  */
+
+/** Where each document is published, so the banner can link to what it asks people to accept. */
+const DOCUMENT_LINKS: Record<string, string> = {
+  TOS: "/terms-and-conditions",
+  PRIVACY: "/privacy-policy",
+  REFUND: "/refund-policy",
+  COOKIE: "/cookie-policy",
+  AUP: "/page/acceptable-use-policy",
+  WA_CONSENT: "/page/whatsapp-consent-policy",
+  DPDP_NOTICE: "/page/dpdp-notice",
+  GRIEVANCE: "/grievance-redressal",
+  DATA_USE: "/privacy-policy",
+};
 
 const fmt = (value: unknown, withTime = false) => {
   if (!value) return "—";
@@ -54,6 +68,7 @@ const PrivacyCentre = () => {
   const { data: suppression } = useGetMySuppressionQuery({ limit: 50 }, { skip: tab !== "optouts" });
   const { data: checks } = useGetMyComplianceChecksQuery({ limit: 50 }, { skip: tab !== "checks" });
   const { data: myData } = useGetMyDataQuery(undefined, { skip: tab !== "mydata" });
+  const [acceptOutstanding, { isLoading: accepting }] = useAcceptOutstandingMutation();
 
   const o = overview?.data;
 
@@ -106,14 +121,63 @@ const PrivacyCentre = () => {
 
       {/* Things that need attention */}
       {o && o.acceptances.outstanding.length > 0 && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm dark:border-amber-500/30 dark:bg-amber-500/10">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
-          <div className="text-amber-900 dark:text-amber-200">
-            <span className="font-semibold">{t("privacy_reaccept_needed", "You are not on the current terms.")}</span>{" "}
-            {o.acceptances.outstanding.map((doc) => `${doc.title} v${doc.version}`).join(", ")}
-            {o.acceptances.outstanding.some((doc) => doc.is_material_change) && (
-              <span> — {t("privacy_material_change", "this is a material change and needs your acceptance.")}</span>
-            )}
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+            <div className="min-w-0 flex-1 text-sm text-amber-900 dark:text-amber-200">
+              <p>
+                <span className="font-semibold">{t("privacy_reaccept_needed", "You are not on the current terms.")}</span>{" "}
+                {o.acceptances.outstanding.map((doc) => `${doc.title} v${doc.version}`).join(", ")}
+                {o.acceptances.outstanding.some((doc) => doc.is_material_change) && (
+                  <span> — {t("privacy_material_change", "this is a material change.")}</span>
+                )}
+              </p>
+
+              <ul className="mt-2 space-y-1">
+                {o.acceptances.outstanding.map((doc) => (
+                  <li key={doc.document_key} className="flex flex-wrap items-center gap-2 text-xs">
+                    <a
+                      href={DOCUMENT_LINKS[doc.document_key] || "#"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-medium underline"
+                    >
+                      {doc.title} <ExternalLink className="w-3 h-3" />
+                    </a>
+                    {doc.change_summary && <span className="opacity-80">— {doc.change_summary}</span>}
+                  </li>
+                ))}
+              </ul>
+
+              {/* Reading the documents is a link away, and the button says what it
+                  records. An "I agree" the user could not have read is the kind of
+                  assent a court declines to credit. */}
+              <button
+                type="button"
+                disabled={accepting}
+                onClick={async () => {
+                  try {
+                    const res = await acceptOutstanding({ source_screen: "/privacy_centre" }).unwrap();
+                    toast.success(
+                      t("privacy_accepted", `Recorded your acceptance of ${res.data.accepted.length} document(s).`)
+                    );
+                  } catch {
+                    toast.error(t("privacy_accept_failed", "Could not record your acceptance. Please try again."));
+                  }
+                }}
+                className="mt-3 inline-flex items-center gap-2 rounded-md bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-60"
+              >
+                {accepting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {t("privacy_accept_btn", "I have read and accept these documents")}
+              </button>
+
+              <p className="mt-2 text-[11px] opacity-80">
+                {t(
+                  "privacy_accept_note",
+                  "We record the version, its exact text, the time, and the address you accepted from. That record is what protects you as much as us if the terms are ever disputed."
+                )}
+              </p>
+            </div>
           </div>
         </div>
       )}
