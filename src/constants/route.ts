@@ -96,6 +96,7 @@ export const ROUTES = {
   ImportJobs: "/contact_import_logs",
   AIConfig: "/ai_settings",
   IntegrationTools: "/integration_tools",
+  PrivacyCentre: "/privacy_centre",
   WorkspaceVariables: "/workspace_variables",
   Tasks: "/tasks",
   TasksEdit: "/tasks/edit",
