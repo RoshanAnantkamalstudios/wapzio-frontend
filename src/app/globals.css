@@ -1276,3 +1276,142 @@ th {
 .animate-self-tenant {
   animation: self-tenant-glow 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
+/*
+ * Typography for CMS-rendered legal documents.
+ *
+ * These pages were hardcoded React until the text moved into the CMS, so the
+ * markup is now whatever the markdown produced: headings, dense paragraphs,
+ * definition tables and long clause lists. A contract has to be readable to be
+ * relied on — the rules below restore the hierarchy the hand-built pages had,
+ * without anyone having to style each document by hand.
+ */
+.legal-document {
+  line-height: 1.75;
+}
+
+.legal-document h1 {
+  font-size: 1.875rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 2.5rem 0 1rem;
+  color: rgb(15 23 42);
+}
+
+.legal-document h2 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  margin: 2.25rem 0 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgb(226 232 240);
+  color: rgb(15 23 42);
+}
+
+.legal-document h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  margin: 1.75rem 0 0.5rem;
+  color: rgb(30 41 59);
+}
+
+.legal-document h4 {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  margin: 1.25rem 0 0.5rem;
+  color: rgb(51 65 85);
+}
+
+.legal-document p {
+  margin: 0 0 1rem;
+}
+
+.legal-document ul,
+.legal-document ol {
+  margin: 0 0 1.25rem 1.5rem;
+  list-style: revert;
+}
+
+.legal-document li {
+  margin-bottom: 0.5rem;
+}
+
+.legal-document strong {
+  font-weight: 700;
+  color: rgb(15 23 42);
+}
+
+.legal-document a {
+  color: rgb(37 99 235);
+  text-decoration: underline;
+}
+
+.legal-document code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.875em;
+  background: rgb(241 245 249);
+  padding: 0.1em 0.35em;
+  border-radius: 0.25rem;
+}
+
+.legal-document blockquote {
+  margin: 1.25rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid rgb(203 213 225);
+  background: rgb(248 250 252);
+  color: rgb(71 85 105);
+}
+
+.legal-document hr {
+  margin: 2.5rem 0;
+  border: 0;
+  border-top: 1px solid rgb(226 232 240);
+}
+
+/* Clause tables carry the substance in these documents — liability caps,
+   retention periods, refund matrices — so they must not be squeezed or clipped
+   on a narrow screen. */
+.legal-document table {
+  width: 100%;
+  margin: 1.5rem 0;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  display: block;
+  overflow-x: auto;
+}
+
+.legal-document th,
+.legal-document td {
+  border: 1px solid rgb(226 232 240);
+  padding: 0.625rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-document th {
+  background: rgb(248 250 252);
+  font-weight: 700;
+  color: rgb(15 23 42);
+  white-space: nowrap;
+}
+
+.dark .legal-document h1,
+.dark .legal-document h2,
+.dark .legal-document h3,
+.dark .legal-document h4,
+.dark .legal-document strong {
+  color: rgb(241 245 249);
+}
+
+.dark .legal-document h2 { border-bottom-color: rgb(51 65 85); }
+.dark .legal-document a { color: rgb(96 165 250); }
+.dark .legal-document code { background: rgb(30 41 59); }
+.dark .legal-document hr { border-top-color: rgb(51 65 85); }
+
+.dark .legal-document blockquote {
+  border-left-color: rgb(71 85 105);
+  background: rgb(30 41 59);
+  color: rgb(148 163 184);
+}
+
+.dark .legal-document th,
+.dark .legal-document td { border-color: rgb(51 65 85); }
+.dark .legal-document th { background: rgb(30 41 59); }
