@@ -781,7 +781,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
           </DialogHeader>
         )}
 
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[420px_minmax(0,1fr)] overflow-y-auto lg:overflow-hidden">
+        <div className={`flex-1 min-h-0 grid grid-cols-1 overflow-y-auto lg:overflow-hidden ${inline ? "lg:grid-cols-[minmax(420px,480px)_minmax(0,1fr)]" : "lg:grid-cols-[420px_minmax(0,1fr)]"}`}>
           {/* Left: the composer, as a stack of cards like Business Suite */}
           <div className="lg:h-full lg:overflow-y-auto custom-scrollbar p-4 space-y-3 bg-slate-50 dark:bg-(--page-body-bg) lg:border-e border-slate-200 dark:border-(--card-border-color)">
             {isCheckingEligibility && !eligibility && (

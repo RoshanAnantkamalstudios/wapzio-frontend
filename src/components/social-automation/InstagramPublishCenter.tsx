@@ -75,7 +75,7 @@ const InstagramPublishCenter: React.FC = () => {
 
         {/* The same composer the modal uses, rendered as an always-open pane.
             Keyed by mode so switching surfaces starts from a clean slate. */}
-        <div className="flex-1 min-w-0 h-[calc(100vh-15rem)] min-h-[560px]">
+        <div className="flex-1 min-w-0 h-[calc(100vh-12rem)] min-h-[560px]">
           <CreateInstagramMediaModal
             key={`${mode}-${composerKey}`}
             inline
