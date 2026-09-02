@@ -1,5 +1,5 @@
 ​import { MenuItem } from "@/src/types/components";
-import { BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, Signpost, SquareKanban, Store, Tags, Target, Timer, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks } from "lucide-react";
+import { BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, Signpost, SquareKanban, Store, Tags, Target, Timer, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck } from "lucide-react";
 import { ROUTES } from "../constants";
 import { TwitterIcon } from "../utils/customIcon";
 
@@ -545,6 +545,18 @@ export const MENUITEMS: MenuItem[] = [
     order: 4,
     permission: "view.user_settings",
     featureKey: "ai_prompts",
+  },
+  {
+    // Self-service: no permission gate. Under the DPDP Act the account holder has
+    // a right to see what is held about them, and the tenant is the Data
+    // Fiduciary for their own contacts' consent — a permission slug standing
+    // between an agent and the consent record for the number complaining about
+    // them would defeat the point of the screen.
+    icon: <ShieldCheck size={20} />,
+    label: "privacy_centre",
+    path: ROUTES.PrivacyCentre,
+    section: "billing_settings_sidebar_title",
+    order: 5,
   },
 ];
 
