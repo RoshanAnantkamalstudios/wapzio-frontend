@@ -4,13 +4,23 @@
 import { Button } from "@/src/elements/ui/button";
 import { cn } from "@/src/lib/utils";
 import { AdPreviewProps } from "@/src/types/facebook";
+import { getResolvedImageUrl } from "@/src/utils/image";
 import { ChevronLeft, ChevronRight, Facebook, Instagram } from "lucide-react";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FacebookFeedPreview } from "./layouts/FacebookFeedPreview";
 import { FacebookNotificationPreview } from "./layouts/FacebookNotificationPreview";
 import { InstagramFeedPreview } from "./layouts/InstagramFeedPreview";
 import { InstagramStoryPreview } from "./layouts/InstagramStoryPreview";
+
+// A saved ad stores its media as the backend's own path (/uploads/ads/x.mp4).
+// Handed to <video> or <img> as-is, the browser resolves it against the
+// frontend host, where nothing is served, so the edit screen's preview showed
+// an empty player for a video that exists. The resolver maps upload paths to
+// the storage host; anything already absolute (media library, blob previews)
+// passes through unchanged, and empty stays empty rather than a placeholder.
+const resolveAdMedia = (url: unknown): string =>
+  typeof url === "string" && url.trim() ? getResolvedImageUrl(url) : "";
 
 export const AdPreview: React.FC<AdPreviewProps> = ({
   ad,
@@ -23,9 +33,26 @@ export const AdPreview: React.FC<AdPreviewProps> = ({
   const [previewType, setPreviewType] = useState<number>(0);
 
   const creative = ad?.ad_creative;
-  const videoUrl = creative?.video_url || "";
-  const imageUrl = creative?.image_url || "";
+  const videoUrl = resolveAdMedia(creative?.video_url);
+  const imageUrl = resolveAdMedia(creative?.image_url);
   const isVideo = ad?.creative_type === "VIDEO";
+
+  // Carousel cards are read from `ad` inside the layouts, so their image
+  // paths are resolved here once and the layouts receive the resolved copy.
+  const previewAd = useMemo(() => {
+    const cards = creative?.carousel_cards;
+    if (!Array.isArray(cards) || cards.length === 0) return ad;
+    return {
+      ...ad,
+      ad_creative: {
+        ...creative,
+        carousel_cards: cards.map((card: any) => ({
+          ...card,
+          image_url: resolveAdMedia(card?.image_url),
+        })),
+      },
+    };
+  }, [ad, creative]);
 
   const togglePreview = () => {
     setPreviewType((prev) => (prev === 0 ? 1 : 0));
@@ -108,24 +135,24 @@ export const AdPreview: React.FC<AdPreviewProps> = ({
           {activePlatform === "facebook" ? (
             previewType === 0 ? (
               <FacebookFeedPreview
-                ad={ad}
+                ad={previewAd}
                 videoUrl={videoUrl}
                 imageUrl={imageUrl}
                 isVideo={isVideo}
               />
             ) : (
-              <FacebookNotificationPreview ad={ad} />
+              <FacebookNotificationPreview ad={previewAd} />
             )
           ) : previewType === 0 ? (
             <InstagramFeedPreview
-              ad={ad}
+              ad={previewAd}
               videoUrl={videoUrl}
               imageUrl={imageUrl}
               isVideo={isVideo}
             />
           ) : (
             <InstagramStoryPreview
-              ad={ad}
+              ad={previewAd}
               videoUrl={videoUrl}
               imageUrl={imageUrl}
               isVideo={isVideo}
