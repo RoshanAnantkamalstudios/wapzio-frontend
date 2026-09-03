@@ -141,6 +141,20 @@ export interface ConsentDataUseItem {
 }
 
 export interface ConsentRequirements {
+  /*
+   * DPDP Act, 2023 s.9 age gate.
+   *
+   * The Act defines a child as anyone under eighteen and requires verifiable
+   * parental consent before their personal data is processed. The wording and its
+   * version come from the API, like every other consent text, so what the user
+   * saw and what is stored against them cannot drift.
+   */
+  age_gate?: {
+    required: boolean;
+    version: string;
+    text: string;
+    basis: string;
+  };
   company_name: string;
   contact_email: string | null;
   documents: {
