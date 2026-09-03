@@ -7,11 +7,14 @@ import { useTranslation } from "react-i18next";
 import { Skeleton } from "@/src/elements/ui/skeleton";
 import CountUp from "react-countup";
 import { InsightsStatsGridProps } from "@/src/types/facebook";
+import { adCurrencySymbol } from "@/src/utils/currencyValue";
 
 
 
-const InsightsStatsGrid: React.FC<InsightsStatsGridProps> = ({ summary, isLoading }) => {
+const InsightsStatsGrid: React.FC<InsightsStatsGridProps> = ({ summary, isLoading, currency = "USD" }) => {
   const { t } = useTranslation();
+  // Spend arrives in the ad account's currency; the symbol follows it.
+  const symbol = adCurrencySymbol(currency);
 
   const stats = [
     {
@@ -21,7 +24,8 @@ const InsightsStatsGrid: React.FC<InsightsStatsGridProps> = ({ summary, isLoadin
       color: "text-primary",
       bg: "bg-primary",
       lightBg: "bg-primary/10",
-      prefix: "$",
+      prefix: symbol,
+      decimals: 2,
     },
     {
       label: t("total_impressions", "Impressions"),
@@ -54,7 +58,8 @@ const InsightsStatsGrid: React.FC<InsightsStatsGridProps> = ({ summary, isLoadin
       color: "text-rose-600",
       bg: "bg-rose-600",
       lightBg: "bg-rose-50 dark:bg-rose-500/10",
-      prefix: "$",
+      prefix: symbol,
+      decimals: 2,
     },
   ];
 
@@ -101,7 +106,7 @@ const InsightsStatsGrid: React.FC<InsightsStatsGridProps> = ({ summary, isLoadin
               </span>
               <span className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white truncate">
                 {stat.prefix}
-                <CountUp end={stat.value} duration={1.5} />
+                <CountUp end={stat.value} duration={1.5} decimals={stat.decimals ?? 0} separator="," />
               </span>
             </div>
           </div>

@@ -38,6 +38,8 @@ const FacebookInsightsDashboard: React.FC = () => {
   );
 
   const insightsData = data?.data;
+  // The backend reports the ad account's currency alongside the numbers.
+  const currency: string = insightsData?.currency || "USD";
 
   return (
     <div className="flex flex-col gap-6 sm:gap-8 p-4 sm:p-6 lg:p-8 animate-in fade-in duration-500">
@@ -97,11 +99,11 @@ const FacebookInsightsDashboard: React.FC = () => {
         </div>
       ) : (
         <div className="flex flex-col gap-6 sm:gap-8">
-          <InsightsStatsGrid summary={insightsData?.summary} isLoading={isLoading} />
+          <InsightsStatsGrid summary={insightsData?.summary} isLoading={isLoading} currency={currency} />
 
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             <div className="xl:col-span-2">
-              <InsightsTrendChart data={insightsData?.chart} isLoading={isLoading} periodDays={days} />
+              <InsightsTrendChart data={insightsData?.chart} isLoading={isLoading} periodDays={days} currency={currency} />
             </div>
             <div className="col-span-1">
               <InsightsPlatformsChart data={insightsData?.platforms} isLoading={isLoading} />
@@ -110,7 +112,7 @@ const FacebookInsightsDashboard: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <InsightsDemographicsChart data={insightsData?.demographics} isLoading={isLoading} />
-            <CreativePerformanceTable data={insightsData?.creative_performance} isLoading={isLoading} />
+            <CreativePerformanceTable data={insightsData?.creative_performance} isLoading={isLoading} currency={currency} />
           </div>
         </div>
       )}
