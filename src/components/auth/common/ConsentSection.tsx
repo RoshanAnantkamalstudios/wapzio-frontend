@@ -10,6 +10,12 @@ export interface ConsentValues {
   privacy_policy: boolean;
   terms: boolean;
   data_use: boolean;
+  /*
+   * DPDP s.9. A separate box from the rest on purpose: the others are permissions
+   * to process, this is a statement of eligibility, and folding it into "I accept
+   * the Terms" would mean nobody was ever actually asked.
+   */
+  age_confirmation: boolean;
   marketing: boolean;
 }
 
@@ -47,6 +53,7 @@ export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, 
   const privacyDoc = requirements?.documents?.privacy_policy;
   const termsDoc = requirements?.documents?.terms;
   const dataUse = requirements?.data_use;
+  const ageGate = requirements?.age_gate;
   const companyName = requirements?.company_name || "we";
 
   return (
@@ -134,6 +141,16 @@ export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, 
           </p>
         </div>
       )}
+
+      <label htmlFor="consent-age" className="flex items-start gap-3 cursor-pointer">
+        <Checkbox id="consent-age" className="mt-0.5" disabled={disabled} checked={values.age_confirmation} onCheckedChange={(checked) => onChange("age_confirmation", checked === true)} />
+        <span className="text-sm text-slate-600 dark:text-slate-400 leading-snug select-none">
+          {ageGate?.text || t("consent_age", "I am 18 years of age or older. This service is not available to persons under 18.")}
+          <span className="ml-1 text-xs text-slate-400">
+            ({ageGate?.basis || t("consent_age_basis", "Digital Personal Data Protection Act, 2023, section 9")})
+          </span>
+        </span>
+      </label>
 
       <label htmlFor="consent-marketing" className="flex items-start gap-3 cursor-pointer border-t border-slate-200 dark:border-(--card-border-color) pt-3">
         <Checkbox id="consent-marketing" className="mt-0.5" disabled={disabled} checked={values.marketing} onCheckedChange={(checked) => onChange("marketing", checked === true)} />

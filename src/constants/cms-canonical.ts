@@ -32,6 +32,17 @@ export const LEGAL_SLUGS = [
   "terms-and-conditions",
   "refund-policy",
   "cookie-policy",
+  // Cited by URL inside the Terms and the Order Form, so each needs a stable
+  // address of its own. A contract pointing at a link that redirects, or does
+  // not resolve, invites the argument that the incorporated document was never
+  // actually made available.
+  "data-processing-agreement",
+  "service-level-agreement",
+  "meta-flow-down-addendum",
+  "acceptable-use-policy",
+  "whatsapp-consent-policy",
+  "dpdp-notice",
+  "grievance-redressal-notice",
 ] as const;
 
 /** CMS slug -> the canonical URL that renders it. */
@@ -54,6 +65,13 @@ export const canonicalPathForCmsSlug = (slug: string): string =>
  * breadcrumb crumb — these are the names the site's own nav uses for each entry.
  */
 export const ROUTE_LABELS: Record<string, string> = {
+  "data-processing-agreement": "Data Processing Agreement",
+  "service-level-agreement": "Service Level Agreement",
+  "meta-flow-down-addendum": "Meta Flow-Down Addendum",
+  "acceptable-use-policy": "Acceptable Use Policy",
+  "whatsapp-consent-policy": "WhatsApp Consent Policy",
+  "dpdp-notice": "DPDP Notice",
+  "grievance-redressal-notice": "Grievance Redressal",
   ai_calling: "AI Voice Calling",
   ai_support_agent: "AI Support Agent",
   appointment_booking: "Appointment Booking",

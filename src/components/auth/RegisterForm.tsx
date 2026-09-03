@@ -88,6 +88,7 @@ export const RegisterPage = () => {
       consentPrivacyPolicy: false,
       consentTerms: false,
       consentDataUse: false,
+      consentAgeConfirmation: false,
       consentMarketing: false,
     },
     validationSchema: registerSchema,
@@ -104,6 +105,7 @@ export const RegisterPage = () => {
             privacy_policy: values.consentPrivacyPolicy,
             terms: values.consentTerms,
             data_use: values.consentDataUse,
+            age_confirmation: values.consentAgeConfirmation,
             marketing: values.consentMarketing,
           },
           recaptcha_token: await getRecaptchaToken("register"),
@@ -203,17 +205,23 @@ export const RegisterPage = () => {
     privacy_policy: formik.values.consentPrivacyPolicy,
     terms: formik.values.consentTerms,
     data_use: formik.values.consentDataUse,
+    age_confirmation: formik.values.consentAgeConfirmation,
     marketing: formik.values.consentMarketing,
   };
 
-  // Backend rejects sign-up without all three; keep the button in step with that rule
-  const requiredConsentGiven = consentValues.privacy_policy && consentValues.terms && consentValues.data_use;
+  // Backend rejects sign-up without all four; keep the button in step with that rule.
+  // The age declaration is required by DPDP s.9 and is refused separately there,
+  // with its own message — telling someone under 18 to "go back and tick harder"
+  // would be the wrong answer.
+  const requiredConsentGiven =
+    consentValues.privacy_policy && consentValues.terms && consentValues.data_use && consentValues.age_confirmation;
 
   const handleConsentChange = (key: keyof ConsentValues, value: boolean) => {
     const fieldByKey: Record<keyof ConsentValues, string> = {
       privacy_policy: "consentPrivacyPolicy",
       terms: "consentTerms",
       data_use: "consentDataUse",
+      age_confirmation: "consentAgeConfirmation",
       marketing: "consentMarketing",
     };
     formik.setFieldValue(fieldByKey[key], value);
