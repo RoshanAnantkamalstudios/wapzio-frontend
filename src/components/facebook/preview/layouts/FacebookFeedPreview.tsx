@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import React from "react";
+import { PreviewVideo } from "./PreviewVideo";
 
 export const FacebookFeedPreview: React.FC<FacebookFeedPreviewProps> = ({
   ad,
@@ -107,20 +108,12 @@ export const FacebookFeedPreview: React.FC<FacebookFeedPreviewProps> = ({
         <div className="aspect-square bg-slate-100 dark:bg-(--dark-body) flex items-center justify-center relative overflow-hidden">
           {isVideo ? (
             videoUrl ? (
-              <div className="w-full h-full relative">
-                <video
-                  src={videoUrl}
-                  poster={imageUrl}
-                  className="w-full h-full object-cover"
-                  muted
-                />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <PlayCircle
-                    className="text-white opacity-80 sm:w-12 sm:h-12"
-                    size={40}
-                  />
-                </div>
-              </div>
+              <PreviewVideo
+                src={videoUrl}
+                poster={imageUrl}
+                iconSize={40}
+                iconClassName="sm:w-12 sm:h-12"
+              />
             ) : (
               <div className="flex flex-col items-center gap-2 text-slate-300">
                 <PlayCircle className="sm:w-12 sm:h-12" size={40} />
