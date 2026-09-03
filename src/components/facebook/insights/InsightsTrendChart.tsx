@@ -17,6 +17,7 @@ const ReactApexChart = dynamic(() => import("react-apexcharts"), {
 const InsightsTrendChart: React.FC<InsightsTrendChartProps> = ({
   data = [],
   isLoading,
+  periodDays = 7,
 }) => {
   const { t } = useTranslation();
   const { resolvedTheme } = useTheme();
@@ -140,7 +141,7 @@ const InsightsTrendChart: React.FC<InsightsTrendChartProps> = ({
               {t("performance_trend", "Performance Trend")}
             </h4>
             <p className="text-[11px] sm:text-sm text-slate-400 font-bold">
-              {t("last_7_days_analysis", "Daily analysis for the last 7 days")}
+              {t("last_n_days_analysis", "Daily analysis for the last {{days}} days, including today", { days: periodDays })}
             </p>
           </div>
         </div>

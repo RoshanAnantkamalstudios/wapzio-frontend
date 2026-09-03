@@ -90,6 +90,7 @@ export interface ChartDataPoint {
 export interface InsightsTrendChartProps {
   data?: ChartDataPoint[];
   isLoading: boolean;
+  periodDays?: number;
 }
 
 export interface FacebookFeedPreviewProps {

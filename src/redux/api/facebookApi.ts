@@ -179,8 +179,9 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
       invalidatesTags: ["FacebookAd"],
     }),
     
-    getFbAdInsights: builder.query<ApiResponse, { level: string; id: string }>({
-      query: ({ level, id }) => `/facebook-ads/insights/${level}/${id}`,
+    getFbAdInsights: builder.query<ApiResponse, { level: string; id: string; days?: number }>({
+      query: ({ level, id, days }) =>
+        `/facebook-ads/insights/${level}/${id}${days ? `?days=${days}` : ""}`,
     }),
 
     connectFacebook: builder.mutation<ApiResponse, { access_token: string }>({

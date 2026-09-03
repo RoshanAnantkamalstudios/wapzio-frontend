@@ -1,10 +1,17 @@
 "use client";
 
 import { Button } from "@/src/elements/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/src/elements/ui/select";
 import { useGetFbAdInsightsQuery } from "@/src/redux/api/facebookApi";
 import { ArrowLeft, BarChart3, RefreshCw } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import React from "react";
+import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import CreativePerformanceTable from "./CreativePerformanceTable";
 import InsightsDemographicsChart from "./InsightsDemographicsChart";
@@ -20,8 +27,13 @@ const FacebookInsightsDashboard: React.FC = () => {
   const id = searchParams.get("id") || "";
   const level = searchParams.get("level") || "campaign";
 
+  // The windows the backend accepts. Each one ends today, so an ad that
+  // started delivering this morning shows its numbers straight away.
+  const PERIOD_OPTIONS = [7, 30, 90] as const;
+  const [days, setDays] = useState<number>(7);
+
   const { data, isLoading, isFetching, refetch } = useGetFbAdInsightsQuery(
-    { id, level },
+    { id, level, days },
     { skip: !id }
   );
 
@@ -46,6 +58,21 @@ const FacebookInsightsDashboard: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3 self-end md:self-auto">
+          <Select value={String(days)} onValueChange={(v) => setDays(Number(v))}>
+            <SelectTrigger
+              aria-label={t("select_period", "Select period")}
+              className="w-[150px] rounded-md font-semibold border-slate-100 dark:border-(--card-border-color) bg-white dark:bg-(--card-color) shadow-sm text-sm sm:text-base"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color)">
+              {PERIOD_OPTIONS.map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {t("last_n_days", "Last {{days}} days", { days: n })}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Button
             variant="outline"
             onClick={() => refetch()}
@@ -74,7 +101,7 @@ const FacebookInsightsDashboard: React.FC = () => {
 
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             <div className="xl:col-span-2">
-              <InsightsTrendChart data={insightsData?.chart} isLoading={isLoading} />
+              <InsightsTrendChart data={insightsData?.chart} isLoading={isLoading} periodDays={days} />
             </div>
             <div className="col-span-1">
               <InsightsPlatformsChart data={insightsData?.platforms} isLoading={isLoading} />
