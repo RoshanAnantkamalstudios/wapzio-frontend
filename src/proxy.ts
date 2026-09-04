@@ -24,7 +24,28 @@ function withNoindex(res: NextResponse, req: NextRequest): NextResponse {
   return res;
 }
 
+/**
+ * The duplicate hostname. next.config.ts carries the same rule as a
+ * host-conditioned redirect, and it must stay there — but that rule only fires
+ * for routes rendered on request. Prerendered routes (/auth/login, /help_center,
+ * /free-tools/*, /delete-account, ...) are served straight from the static
+ * output before the host condition is checked, so the same URL answered 200 on
+ * www and 308 on a query-string variant of itself. Verified 2026-09-04: every
+ * route carrying x-nextjs-prerender answered 200 on www; every dynamic route
+ * redirected. The proxy runs ahead of that fast path, so the redirect here is
+ * the one that actually holds for the whole site.
+ */
+const CANONICAL_HOST = "wapzio.com";
+const DUPLICATE_HOST = `www.${CANONICAL_HOST}`;
+
 export async function proxy(req: NextRequest) {
+  if (req.headers.get("host") === DUPLICATE_HOST) {
+    const url = new URL(req.url);
+    url.protocol = "https:";
+    url.host = CANONICAL_HOST;
+    return withNoindex(NextResponse.redirect(url, 308), req);
+  }
+
   const token = await getToken({ req });
   const { pathname } = req.nextUrl;
 
