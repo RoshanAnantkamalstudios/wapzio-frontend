@@ -203,14 +203,18 @@ const ContactPage = () => {
     setVisibleColumns((prev) => prev.map((col) => (col.id === columnId ? { ...col, isVisible: !col.isVisible } : col)));
   };
 
-  const handleSave = async (data: Partial<Contact>) => {
+  const handleSave = async (data: Partial<Contact> & { consent_source_type?: string }) => {
     try {
       if (editingContact) {
         await updateContact({ id: editingContact._id, ...data }).unwrap();
         toast.success("Contact updated successfully");
       } else {
-        await createContact(data).unwrap();
-        toast.success("Contact created successfully");
+        const result = await createContact(data).unwrap();
+        if (result?.quarantined) {
+          toast.warning(result?.message || "Contact created, but quarantined — it will not receive messages.");
+        } else {
+          toast.success("Contact created successfully");
+        }
       }
       setModalOpen(false);
     } catch (error: any) {
@@ -302,12 +306,17 @@ const ContactPage = () => {
     setExportModalOpen(false);
   };
 
-  const handleImport = async (file: File) => {
+  const handleImport = async (file: File, consentSourceType: string) => {
     try {
       const formData = new FormData();
       formData.append("file", file);
+      formData.append("consent_source_type", consentSourceType);
       const result = await importContacts(formData).unwrap();
-      toast.info(result?.message || "Import started. You can track progress in the background.");
+      if (result?.quarantined) {
+        toast.warning(result?.message || "Import started — these contacts will be quarantined.");
+      } else {
+        toast.info(result?.message || "Import started. You can track progress in the background.");
+      }
       setImportModalOpen(false);
     } catch (error: any) {
       toast.error(error?.data?.message || "Failed to import contacts");

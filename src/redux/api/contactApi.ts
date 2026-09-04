@@ -27,7 +27,7 @@ export const contactApi = baseApi.enhanceEndpoints({ addTagTypes: ["Contact"] })
       query: (id) => `/contacts/${id}`,
       providesTags: (result, error, id) => [{ type: "Contact", id }],
     }),
-    createContact: builder.mutation({
+    createContact: builder.mutation<{ success: boolean; message: string; quarantined?: boolean; data?: unknown }, Record<string, unknown>>({
       query: (data) => ({
         url: "/contacts",
         method: "POST",
@@ -67,7 +67,7 @@ export const contactApi = baseApi.enhanceEndpoints({ addTagTypes: ["Contact"] })
         method: "POST",
       }),
     }),
-    importContacts: builder.mutation<{ success: boolean; message: string; data?: { imported: number; failed: number } }, FormData>({
+    importContacts: builder.mutation<{ success: boolean; message: string; jobId?: string; quarantined?: boolean; data?: { imported: number; failed: number } }, FormData>({
       query: (formData) => ({
         url: "/contacts/import",
         method: "POST",

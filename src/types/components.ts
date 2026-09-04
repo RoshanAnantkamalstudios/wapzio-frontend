@@ -466,14 +466,17 @@ export interface ContactExportModalProps {
 export interface ContactImportModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onImport: (file: File) => Promise<void>;
+  onImport: (file: File, consentSourceType: string) => Promise<void>;
   isLoading: boolean;
 }
 
 export interface ContactModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: Partial<Contact>) => Promise<void>;
+  // consent_source_type (add-mode only) is a declaration made at creation time,
+  // not a persisted Contact field — the server derives and stores consent_status
+  // from it, so it does not belong on the Contact type itself.
+  onSave: (data: Partial<Contact> & { consent_source_type?: string }) => Promise<void>;
   contact?: Contact | null;
   isLoading: boolean;
 }
