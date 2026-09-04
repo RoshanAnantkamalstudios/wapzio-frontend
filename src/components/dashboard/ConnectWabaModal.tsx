@@ -9,6 +9,7 @@ import { useConnectionMutation } from "@/src/redux/api/whatsappApi";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { ConnectWabaModalProps } from "@/src/types/dashboard";
 import { useEmbeddedSignup } from "@/src/utils/hooks/useEmbeddedSignup";
+import { useMetaFlowDownGate } from "@/src/components/legal/MetaFlowDownGate";
 import { useLazyGetWorkspacesQuery } from "@/src/redux/api/workspaceApi";
 import { setWorkspace } from "@/src/redux/reducers/workspaceSlice";
 import { MessageCircle, QrCode, Settings2, ShieldCheck } from "lucide-react";
@@ -53,6 +54,7 @@ const ConnectWabaModal = ({ isOpen, onClose }: ConnectWabaModalProps) => {
   );
 
   const { startSignup, fbReady } = useEmbeddedSignup(handleFinish);
+  const flowDown = useMetaFlowDownGate();
 
   const { setting } = useAppSelector((state: any) => state.setting);
   const enabledMethods = setting?.connection_method || ["manual", "qr_scan", "embedded_signup"];
@@ -64,7 +66,7 @@ const ConnectWabaModal = ({ isOpen, onClose }: ConnectWabaModalProps) => {
       title: t("embedded_signup"),
       description: t("embedded_signup_desc"),
       icon: <ShieldCheck className="text-primary" size={24} />,
-      onClick: startSignup,
+      onClick: () => flowDown.requireAcknowledgement(startSignup),
       disabled: !fbReady || isConnecting,
       badge: t("official"),
     },
@@ -95,6 +97,7 @@ const ConnectWabaModal = ({ isOpen, onClose }: ConnectWabaModalProps) => {
   ]?.filter((option) => enabledMethods.includes(option.adminId));
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md!  max-h-[90vh] no-scrollbar overflow-auto max-w-[calc(100%-2rem)]! gap-0! p-0! border-none bg-white dark:bg-(--card-color) rounded-lg">
         <DialogHeader className="sm:p-6 p-4 pb-0!">
@@ -127,6 +130,8 @@ const ConnectWabaModal = ({ isOpen, onClose }: ConnectWabaModalProps) => {
         </div>
       </DialogContent>
     </Dialog>
+    {flowDown.modal}
+    </>
   );
 };
 
