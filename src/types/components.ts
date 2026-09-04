@@ -333,6 +333,22 @@ export interface Campaign {
   retarget_parent_id?: string | null;
   retarget_condition?: string | null;
   retarget_round?: number;
+  // The latest pre-send compliance evaluation for this campaign, if any dispatch
+  // has run since the gate shipped. Narrow on purpose — the full evidence record
+  // (audience hash, every individual check) lives in Evidence -> Registers, not
+  // on a client-facing campaign page.
+  compliance_snapshot?: {
+    evaluated_at: string;
+    outcome: "pass" | "pass_with_drops" | "blocked";
+    block_reason?: string | null;
+    audience_total: number;
+    audience_final: number;
+    audience_suppressed: number;
+    audience_opted_out: number;
+    client_affirmation: boolean;
+    no_children_affirmation: boolean;
+    quality_rating?: string | null;
+  } | null;
 }
 
 export type RetargetCondition =
