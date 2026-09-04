@@ -189,6 +189,16 @@ export const privacyApi = baseApi
         query: (id) => ({ url: `/privacy/acceptances/${id}/document` }),
       }),
 
+      // Current published text of a document the tenant has NOT yet accepted —
+      // for a blocking-acknowledgement screen, not the after-the-fact "what did
+      // I agree to" read that getAcceptedDocument answers.
+      getPublicDocument: builder.query<
+        { success: boolean; data: { document_key: string; version: string; title: string; body_html: string; body_sha256: string; effective_from: string } },
+        string
+      >({
+        query: (key) => ({ url: `/privacy/documents/${key}` }),
+      }),
+
       getMyConsents: builder.query<Paged<ConsentRow>, ListParams | void>({
         query: (params) => ({ url: "/privacy/consents", params: params || {} }),
         providesTags: [{ type: "Privacy", id: "CONSENTS" }],
@@ -212,6 +222,7 @@ export const {
   useGetMyDataQuery,
   useGetMyAcceptancesQuery,
   useGetAcceptedDocumentQuery,
+  useGetPublicDocumentQuery,
   useGetMyConsentsQuery,
   useGetMySuppressionQuery,
   useGetMyComplianceChecksQuery,

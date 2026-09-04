@@ -11,6 +11,7 @@ import { useGetWorkspacesQuery } from "@/src/redux/api/workspaceApi";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { setWorkspace } from "@/src/redux/reducers/workspaceSlice";
 import { useEmbeddedSignup, type OnboardingPath } from "@/src/utils/hooks/useEmbeddedSignup";
+import { useMetaFlowDownGate } from "@/src/components/legal/MetaFlowDownGate";
 import { ArrowRightLeft, CheckCircle2, Facebook, PlayCircle, Rocket, Smartphone, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -99,16 +100,17 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
   // Priority 2: when this modal AND the connect page underneath both have the hook
   // mounted, the modal (which launched the popup) claims the finished signup.
   const { startSignup, fbReady, signupInFlight } = useEmbeddedSignup(handleFinish, onboardingPath, 2);
+  const flowDown = useMetaFlowDownGate();
 
   const handleContinueWithFacebook = useCallback(() => {
     if (showEmbedded && fbReady) {
-      startSignup();
+      flowDown.requireAcknowledgement(startSignup);
       return;
     }
     // Embedded signup unavailable (SDK not ready / method disabled) → connection page.
     onOpenChange(false);
     router.push(ROUTES.WABAConnection);
-  }, [showEmbedded, fbReady, startSignup, router, onOpenChange]);
+  }, [showEmbedded, fbReady, startSignup, router, onOpenChange, flowDown]);
 
   const handleMigrate = useCallback(() => {
     onOpenChange(false);
@@ -249,6 +251,8 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
       <PinVerificationModal isOpen={!!pinPhoneId} onClose={() => setPinPhoneId(null)} phoneId={pinPhoneId || ""} onSuccess={() => refetchWorkspaces()} />
 
       <TwoStepPinModal pin={newPin} phoneNumber={newPinNumber} onClose={() => setNewPin(null)} />
+
+      {flowDown.modal}
     </>
   );
 };

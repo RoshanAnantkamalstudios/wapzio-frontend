@@ -22,6 +22,7 @@ import WebhookConfiguration from "./WebhookConfiguration";
 import { cn } from "@/src/lib/utils";
 import { ROUTES } from "@/src/constants";
 import InfoModal from "../common/InfoModal";
+import { useMetaFlowDownGate } from "../legal/MetaFlowDownGate";
 
 const ConnectWABA = () => {
   const { t } = useTranslation();
@@ -121,6 +122,11 @@ const ConnectWABA = () => {
   // Priority 1 — the Apply modal (priority 2) wins the claim when both are mounted;
   // this instance is the safety net that catches a signup whose modal was closed.
   const { startSignup, fbReady } = useEmbeddedSignup(handleFinish);
+  const flowDown = useMetaFlowDownGate();
+  const guardedStartSignup = useCallback(
+    () => flowDown.requireAcknowledgement(startSignup),
+    [flowDown, startSignup]
+  );
 
   const manualSectionRef = useRef<HTMLDivElement>(null);
 
@@ -128,12 +134,12 @@ const ConnectWABA = () => {
   // (a manual customer has no Meta app, so launching FB.login would just error).
   const handleReconnect = useCallback(() => {
     if (showEmbedded && fbReady) {
-      startSignup();
+      guardedStartSignup();
       return;
     }
     if (showManual) setActiveTab("manual");
     manualSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [showEmbedded, fbReady, startSignup, showManual]);
+  }, [showEmbedded, fbReady, guardedStartSignup, showManual]);
 
   return (
     <div className="p-4 sm:p-8 max-w-350! mx-auto space-y-6 sm:space-y-10 animate-in fade-in duration-500">
@@ -240,7 +246,7 @@ const ConnectWABA = () => {
                     </Button>
                     <Button
                       className="w-full h-11 font-semibold shadow-lg dark:text-amber-50 shadow-primary/20"
-                      onClick={startSignup}
+                      onClick={guardedStartSignup}
                       disabled={!fbReady || !!isConnected || isLoading}
                     >
                       <Link2 className="mr-2" size={16} />
@@ -315,6 +321,8 @@ const ConnectWABA = () => {
       />
 
       <TwoStepPinModal pin={newPin} phoneNumber={newPinNumber} onClose={() => setNewPin(null)} />
+
+      {flowDown.modal}
     </div>
   );
 };
