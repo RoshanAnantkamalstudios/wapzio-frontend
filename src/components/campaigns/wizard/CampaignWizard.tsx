@@ -74,6 +74,11 @@ const CampaignWizard = ({ platform: platformProp }: CampaignWizardProps) => {
       is_scheduled: false,
       is_published: true,
       avoid_unsubscribers: true,
+      // Unticked by default, always. A pre-ticked affirmation is not a declaration
+      // by the client, it is one made on their behalf — which is exactly the kind
+      // of assent that gets disregarded when it is tested.
+      client_affirmation: false,
+      no_children_affirmation: false,
       scheduled_at: "",
       is_recurring: false,
       recurring_pattern: "daily",
@@ -343,6 +348,25 @@ const CampaignWizard = ({ platform: platformProp }: CampaignWizardProps) => {
                       const error = validateCurrentStep(currentStep);
                       if (error) {
                         toast.error(error);
+                        return;
+                      }
+                      /*
+                       * Required to send, not to save a draft. The backend gate
+                       * records a missing affirmation without blocking, because
+                       * campaigns already scheduled when this shipped never saw
+                       * the checkbox. That leniency is for those; a campaign being
+                       * launched by a person looking at the screen has no excuse.
+                       */
+                      if (!formik.values.client_affirmation) {
+                        toast.error(
+                          "Please confirm that consent exists for every recipient in this audience.",
+                        );
+                        return;
+                      }
+                      if (!formik.values.no_children_affirmation) {
+                        toast.error(
+                          "Please confirm that this audience does not knowingly include anyone under 18.",
+                        );
                         return;
                       }
                       setIsPublishMode(true);

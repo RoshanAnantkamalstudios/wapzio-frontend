@@ -406,6 +406,10 @@ export interface CampaignFormValues {
   is_published?: boolean;
   avoid_unsubscribers: boolean;
   scheduled_at: string;
+  // Pre-send affirmations. Two separate declarations: confirming consent says
+  // nothing about the ages of the people on the list, and DPDP s.9 is its own duty.
+  client_affirmation: boolean;
+  no_children_affirmation: boolean;
   // Template-specific campaign fields
   coupon_code?: string;
   offer_expiration_minutes?: string;

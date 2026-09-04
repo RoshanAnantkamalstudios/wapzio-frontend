@@ -24,7 +24,9 @@ import {
   Clock,
   ChevronRight,
   FileText,
+  ShieldCheck,
 } from "lucide-react";
+import { Checkbox } from "@/src/elements/ui/checkbox";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -454,6 +456,60 @@ const StepSummary = ({ formik, template }: StepSummaryProps) => {
             </div>
           )}
         </div>
+      </div>
+
+      {/*
+        Pre-send affirmations (Part 4 §2 screen 8).
+
+        Deliberately NOT run through i18n. The exact sentence ticked here is stored
+        verbatim in the compliance snapshot and is what gets produced if this send
+        is ever disputed. Showing one wording and recording another would mean the
+        record misstates what the client actually saw — the same defect that made
+        the acceptance ledger name a page nobody consented on. If these are ever
+        translated, the translated string is what must be stored.
+      */}
+      <div className="mt-6 p-5 bg-white dark:bg-(--card-color) rounded-lg border border-amber-200 dark:border-amber-900/40 shadow-sm space-y-4">
+        <div className="flex items-center gap-2 pb-3 border-b dark:border-(--card-border-color)">
+          <ShieldCheck size={16} className="text-amber-500" />
+          <h3 className="font-bold text-md text-slate-800 dark:text-slate-200">
+            Before you send
+          </h3>
+        </div>
+
+        <label className="flex items-start gap-3 cursor-pointer group">
+          <Checkbox
+            checked={values.client_affirmation}
+            onCheckedChange={(checked) =>
+              formik.setFieldValue("client_affirmation", checked === true)
+            }
+            className="mt-0.5"
+          />
+          <span className="text-sm text-slate-650 dark:text-slate-300 leading-relaxed font-medium group-hover:text-slate-800 dark:group-hover:text-slate-200">
+            I confirm that valid, documented consent exists for every recipient in
+            this audience, and that this message complies with the WhatsApp
+            Business Messaging Policy and the Acceptable Use Policy.
+          </span>
+        </label>
+
+        <label className="flex items-start gap-3 cursor-pointer group">
+          <Checkbox
+            checked={values.no_children_affirmation}
+            onCheckedChange={(checked) =>
+              formik.setFieldValue("no_children_affirmation", checked === true)
+            }
+            className="mt-0.5"
+          />
+          <span className="text-sm text-slate-650 dark:text-slate-300 leading-relaxed font-medium group-hover:text-slate-800 dark:group-hover:text-slate-200">
+            I confirm that this audience does not knowingly include any person
+            under 18 years of age, and that this message is not directed at
+            children.
+          </span>
+        </label>
+
+        <p className="text-xs text-slate-400 dark:text-slate-500 pt-1 border-t dark:border-(--card-border-color)">
+          Both are recorded against your name and the time you ticked them. You can
+          save this campaign as a draft without them.
+        </p>
       </div>
     </div>
   );
