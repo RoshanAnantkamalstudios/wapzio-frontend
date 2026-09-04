@@ -30,7 +30,6 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
   const legalSlugs: string[] = [];
   const customSlugs = ["privacy-policy", "refund-policy", "terms-and-conditions"];
   const publicPages = allPublicPages.filter((page) => !legalSlugs.includes(page.slug) && !customSlugs.includes(page.slug) && !page.system_reserved);
-  const legalPages = allPublicPages.filter((page) => legalSlugs.includes(page.slug));
 
   const socialLinks = data.social_links && data.social_links[0] ? data.social_links[0] : null;
   const { isAuthenticated, user } = useAppSelector((state) => state.auth);
@@ -273,30 +272,21 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="text-sm text-white/50 flex flex-col md:flex-row items-center gap-2">
+        {/* Bottom Bar. Both halves are flex-none: neither is ever squeezed to
+            make room for the other, so each either sits inline with room to
+            spare or drops to its own full-width row — never a half-squeezed
+            line where a two-word phone number wraps onto its own line while
+            the legal links sit crammed beside it. */}
+        <div className="pt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+          <div className="flex flex-none flex-wrap items-center gap-x-1 gap-y-2 text-sm text-white/50">
             {bottomBarItems.map((item, index) => (
-              <React.Fragment key={index}>
-                {index > 0 && <span className="hidden md:inline text-white/20">|</span>}
+              <span key={index} className="inline-flex items-center gap-2 pr-2">
                 {item}
-              </React.Fragment>
+                {index < bottomBarItems.length - 1 && <span className="text-white/20">|</span>}
+              </span>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {legalPages.map((page, index) => (
-              <React.Fragment key={page._id}>
-                <Link
-                  href={canonicalPathForCmsSlug(page.slug)}
-                  className="text-sm text-white/50 hover:text-primary transition-colors"
-                >
-                  {page.title}
-                </Link>
-                <span className="text-white/20">|</span>
-              </React.Fragment>
-            ))}
-            <LegalLinks tone="dark" />
-          </div>
+          <LegalLinks tone="dark" className="flex-none justify-end" />
         </div>
       </div>
 
