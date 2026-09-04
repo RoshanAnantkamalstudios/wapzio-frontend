@@ -2,8 +2,10 @@
 
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/elements/ui/select";
 import { ContactImportModalProps } from "@/src/types/components";
-import { CheckCircle2, Download, FileSpreadsheet, Loader2, Upload, X } from "lucide-react";
+import { CONSENT_SOURCE_OPTIONS } from "@/src/data/contact";
+import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Loader2, Upload, X } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -13,7 +15,12 @@ const ContactImportModal = ({ isOpen, onClose, onImport, isLoading }: ContactImp
   const { t } = useTranslation();
   const [dragOver, setDragOver] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  // No default (04 §4). Unset on every open — an unset value means the platform
+  // is not answering this question on the client's behalf.
+  const [consentSourceType, setConsentSourceType] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const selectedSource = CONSENT_SOURCE_OPTIONS.find((o) => o.value === consentSourceType);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -33,13 +40,19 @@ const ContactImportModal = ({ isOpen, onClose, onImport, isLoading }: ContactImp
 
   const handleSubmit = async () => {
     if (!selectedFile) return;
-    await onImport(selectedFile);
+    if (!consentSourceType) {
+      toast.error("Please select where these contacts' consent came from before importing.");
+      return;
+    }
+    await onImport(selectedFile, consentSourceType);
     setSelectedFile(null);
+    setConsentSourceType("");
   };
 
   const handleClose = () => {
     if (isLoading) return;
     setSelectedFile(null);
+    setConsentSourceType("");
     onClose();
   };
 
@@ -91,6 +104,44 @@ const ContactImportModal = ({ isOpen, onClose, onImport, isLoading }: ContactImp
             </a>
           </div>
 
+          {/*
+            04 §4 / 07 TASK 2.2: mandatory, no default. Every contact in this file
+            is stamped with whatever is picked here — it applies to the whole
+            import, not row by row, matching a single upload representing one
+            declared source. Rejected server-side if this is missing; the required
+            attribute here is a convenience, not the actual enforcement.
+          */}
+          <div className="space-y-2">
+            <label className="text-xs font-bold text-slate-600 dark:text-slate-300">
+              Where did these contacts' consent to be messaged come from?
+              <span className="text-red-500"> *</span>
+            </label>
+            <Select value={consentSourceType} onValueChange={setConsentSourceType}>
+              <SelectTrigger className="bg-(--input-color) dark:bg-(--page-body-bg) border-(--input-border-color) dark:hover:bg-(--page-body-bg) dark:border-none h-11">
+                <SelectValue placeholder="Select a source — required" />
+              </SelectTrigger>
+              <SelectContent className="bg-white dark:bg-(--page-body-bg) border-(--input-border-color) dark:border-(--card-border-color)">
+                {CONSENT_SOURCE_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value} className="py-2.5 dark:hover:bg-(--table-hover)">
+                    {opt.label}
+                    {opt.quarantine ? " (will be quarantined)" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {selectedSource?.quarantine && (
+              <div className="flex items-start gap-2 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 rounded-lg px-3 py-2">
+                <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                <span>
+                  This source cannot support a lawful consent claim. The import will
+                  still complete, but these contacts will be quarantined and will
+                  not receive messages until their consent is re-declared from a
+                  valid source.
+                </span>
+              </div>
+            )}
+          </div>
+
           <div
             onDrop={handleDrop}
             onDragOver={(e) => {
@@ -131,7 +182,7 @@ const ContactImportModal = ({ isOpen, onClose, onImport, isLoading }: ContactImp
           <Button variant="outline" onClick={handleClose} disabled={isLoading} className="flex-1 h-11 rounded-lg font-bold dark:border-none dark:bg-(--page-body-bg)">
             {t("cancel")}
           </Button>
-          <Button onClick={handleSubmit} disabled={!selectedFile || isLoading} className="flex-1 h-11 rounded-lg font-bold bg-primary text-white gap-2">
+          <Button onClick={handleSubmit} disabled={!selectedFile || !consentSourceType || isLoading} className="flex-1 h-11 rounded-lg font-bold bg-primary text-white gap-2">
             {isLoading ? (
               <>
                 <Loader2 size={16} className="animate-spin" /> {t("importing")}

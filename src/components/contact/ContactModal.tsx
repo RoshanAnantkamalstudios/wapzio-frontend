@@ -17,6 +17,7 @@ import { ContactModalProps, CustomField, Tag } from "@/src/types/components";
 import { ContactSchema } from "@/src/utils/validationSchema";
 import { useFormik } from "formik";
 import { COUNTRIES } from "@/src/data/Countries";
+import { CONSENT_SOURCE_OPTIONS } from "@/src/data/contact";
 import { Loader2, Phone, X } from "lucide-react";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -71,12 +72,21 @@ const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, onSave, co
       status: contact?.status || "",
       segments: contact?.segments ? contact.segments.map((s: any) => s._id || s) : [],
       custom_fields: contact?.custom_fields || {},
+      // 04 §2 screen 6 / 07 TASK 2.6. Only asked on ADD — an already-existing
+      // contact already has whatever basis it was added under; re-asking on
+      // every edit would not capture anything truer, only annoy.
+      consent_source_type: "",
     },
     validationSchema: ContactSchema,
     enableReinitialize: true,
     validate: (values) => {
       const errors: any = {};
       const customFieldErrors: any = {};
+
+      // No default, add-mode only — see the note on the initial value above.
+      if (!contact && !values.consent_source_type) {
+        errors.consent_source_type = "Please select where this contact's consent came from";
+      }
 
       customFields.forEach((field) => {
         const value = values.custom_fields?.[field.name];
@@ -117,7 +127,11 @@ const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, onSave, co
     },
     onSubmit: async (values) => {
       const fullPhoneNumber = `${values.country_code}${values.phone}`;
-      await onSave({ ...values, phone_number: fullPhoneNumber });
+      const payload: typeof values & { phone_number: string } = { ...values, phone_number: fullPhoneNumber };
+      // Meaningless on an update — this contact's consent basis was already
+      // declared when it was added. Left out rather than sent as "".
+      if (contact) delete (payload as { consent_source_type?: string }).consent_source_type;
+      await onSave(payload);
     },
   });
 
@@ -298,6 +312,42 @@ const ContactModal: React.FC<ContactModalProps> = ({ isOpen, onClose, onSave, co
                 </Select>
                 {formik.touched.status && formik.errors.status && <p className="text-[10px] text-red-500 font-medium ml-1 animate-in fade-in slide-in-from-top-1">{formik.errors.status}</p>}
               </div>
+
+              {/* 04 §2 screen 6 / 07 TASK 2.6 — add-mode only, see the note on the initial value. */}
+              {!contact && (
+                <div className="space-y-2 sm:col-span-2">
+                  <Label
+                    htmlFor="consent_source_type"
+                    className={cn("text-sm transition-colors", formik.touched.consent_source_type && (formik.errors as any).consent_source_type ? "text-red-500" : "")}
+                  >
+                    Where did this contact's consent to be messaged come from? <span className="text-red-500">*</span>
+                  </Label>
+                  <Select
+                    value={formik.values.consent_source_type || undefined}
+                    onValueChange={(val) => formik.setFieldValue("consent_source_type", val)}
+                  >
+                    <SelectTrigger className={cn("w-full h-11 py-5 bg-(--input-color) dark:border-none dark:bg-(--page-body-bg) dark:focus:bg-(--page-body-bg) dark:hover:bg-(--page-body-bg) transition-all focus:ring-1", formik.touched.consent_source_type && (formik.errors as any).consent_source_type ? "border-red-500 ring-red-500/10 focus:ring-red-500/20" : "focus:ring-primary/20")}>
+                      <SelectValue placeholder="Select a source — required" />
+                    </SelectTrigger>
+                    <SelectContent position="popper" className="dark:bg-(--page-body-bg)">
+                      {CONSENT_SOURCE_OPTIONS.map((opt) => (
+                        <SelectItem className="dark:hover:bg-(--card-color)" key={opt.value} value={opt.value}>
+                          {opt.label}
+                          {opt.quarantine ? " (will be quarantined)" : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {formik.touched.consent_source_type && (formik.errors as any).consent_source_type && (
+                    <p className="text-[10px] text-red-500 font-medium ml-1 animate-in fade-in slide-in-from-top-1">{(formik.errors as any).consent_source_type}</p>
+                  )}
+                  {CONSENT_SOURCE_OPTIONS.find((o) => o.value === formik.values.consent_source_type)?.quarantine && (
+                    <p className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold ml-1">
+                      This source cannot support a lawful consent claim — this contact will be quarantined and will not receive messages.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
           <PlanFeature feature="custom_fields">
