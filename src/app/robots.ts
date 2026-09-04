@@ -33,6 +33,15 @@ export default function robots(): MetadataRoute.Robots {
           '/refund-policy',
           '/cookie-policy',
           '/delete-account',
+          // Public compliance pages added 2026-09-02/03. They answered 200 and
+          // carried full metadata, but nothing here allowed them, so the
+          // catch-all "Disallow: /" below kept Googlebot from ever fetching
+          // them. "/grievance-redressal" is a prefix, so it also covers
+          // /grievance-redressal-notice, which is public as well.
+          '/legal',
+          '/grievance-redressal',
+          '/data-request',
+          '/sub-processors',
           '/auth/login',
           '/auth/register',
           // Permanent aliases, allowed for the same reason as "/landing" above:

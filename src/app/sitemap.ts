@@ -122,6 +122,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'yearly' as const,
       priority: 0.3,
     },
+    // Public compliance routes that shipped after the list above was written.
+    // Each is a real server-rendered page linked from the footer and cited by
+    // URL inside the Terms, but none was listed here or allowed in robots.txt,
+    // so Google had no way to learn they existed. lastmod is the date each
+    // route's source landed, for the same reason STATIC_CONTENT_LAST_MODIFIED
+    // is a constant.
+    {
+      url: `${BASE}/legal`,
+      lastModified: '2026-09-03T00:00:00.000Z',
+      changeFrequency: 'monthly' as const,
+      priority: 0.4,
+    },
+    ...['grievance-redressal', 'data-request', 'sub-processors'].map((slug) => ({
+      url: `${BASE}/${slug}`,
+      lastModified: '2026-09-02T00:00:00.000Z',
+      changeFrequency: 'monthly' as const,
+      priority: 0.3,
+    })),
     // /auth/register and /auth/login are both deliberately absent. A sitemap
     // states which pages are worth indexing, and both are bare forms: the
     // register route ships its <title>, description and canonical from the
