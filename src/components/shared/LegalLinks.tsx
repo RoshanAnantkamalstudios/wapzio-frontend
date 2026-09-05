@@ -1,5 +1,8 @@
+"use client";
 import Link from "next/link";
 import { ROUTES } from "@/src/constants";
+import { useAppSelector } from "@/src/redux/hooks"; 
+import { COOKIE_PREFERENCES_EVENT } from "@/src/data/shared";
 
 // Shared between the landing footer and the auth screens. These pages are intentionally
 // reachable without a session — payment gateways and app stores both require the policy and
@@ -10,6 +13,12 @@ export const LEGAL_LINKS = [
   { href: ROUTES.Privacy, label: "Privacy" },
   { href: ROUTES.Refund, label: "Refund" },
   { href: ROUTES.Cookies, label: "Cookies" },
+  // Rule 3(2) of the IT (Intermediary Guidelines) Rules, 2021 requires the
+  // Grievance Officer to be *published*, and publishing is a condition of the
+  // s.79 safe harbour — so this link is not optional decoration.
+  { href: ROUTES.GrievanceRedressal, label: "Grievance Redressal" },
+  { href: ROUTES.DataRequest, label: "Your Data Rights" },
+  { href: ROUTES.SubProcessors, label: "Sub-processors" },
   // Rule 3(2) of the IT (Intermediary Guidelines) Rules, 2021 requires the
   // Grievance Officer to be *published*, and publishing is a condition of the
   // s.79 safe harbour — so this link is not optional decoration.
@@ -39,6 +48,8 @@ const LegalLinks = ({
   className?: string;
 }) => {
   const classes = TONE_CLASSES[tone];
+  const cookieEnabled = useAppSelector((state) => state.setting.cookie_enabled);
+  const itemCount = LEGAL_LINKS.length + (cookieEnabled ? 1 : 0);
 
   return (
     <div className={`flex flex-wrap items-center gap-x-1 gap-y-2 ${className}`}>
@@ -53,9 +64,23 @@ const LegalLinks = ({
           >
             {link.label}
           </Link>
-          {index < LEGAL_LINKS.length - 1 && <span className={classes.divider}>|</span>}
+          {index < itemCount - 1 && <span className={classes.divider}>|</span>}
         </span>
       ))}
+      {/* Reopens the cookie preferences dialog (CookieConsent.tsx, mounted
+          globally in layout.tsx) — a button, not a link, since there is no
+          separate page for it. Hidden when the admin has cookie consent off. */}
+      {cookieEnabled && (
+        <span className="inline-flex items-center gap-3 pr-2">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(COOKIE_PREFERENCES_EVENT))}
+            className={`text-sm transition-colors whitespace-nowrap cursor-pointer ${classes.link}`}
+          >
+            Cookie Preferences
+          </button>
+        </span>
+      )}
     </div>
   );
 };
