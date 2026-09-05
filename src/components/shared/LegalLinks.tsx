@@ -1,9 +1,7 @@
 "use client";
-
 import Link from "next/link";
-import React from "react";
 import { ROUTES } from "@/src/constants";
-import { useAppSelector } from "@/src/redux/hooks";
+import { useAppSelector } from "@/src/redux/hooks"; 
 import { COOKIE_PREFERENCES_EVENT } from "@/src/data/shared";
 
 // Shared between the landing footer and the auth screens. These pages are intentionally
@@ -45,26 +43,29 @@ const LegalLinks = ({
 }) => {
   const classes = TONE_CLASSES[tone];
   const cookieEnabled = useAppSelector((state) => state.setting.cookie_enabled);
+  const itemCount = LEGAL_LINKS.length + (cookieEnabled ? 1 : 0);
 
   return (
-    <div className={`flex flex-wrap items-center gap-3 ${className}`}>
+    <div className={`flex flex-wrap items-center gap-x-1 gap-y-2 ${className}`}>
+      {/* Each link and its trailing divider are one inline-flex unit (default
+          nowrap) so a line break can never fall between them — a lone "|" with
+          nothing after it was the giveaway that this used to wrap mid-pair. */}
       {LEGAL_LINKS.map((link, index) => (
-        <React.Fragment key={link.href}>
-          {index > 0 && <span className={classes.divider}>|</span>}
+        <span key={link.href} className="inline-flex items-center gap-3 pr-2">
           <Link
             href={link.href}
             className={`text-sm transition-colors whitespace-nowrap ${classes.link}`}
           >
             {link.label}
           </Link>
-        </React.Fragment>
+          {index < itemCount - 1 && <span className={classes.divider}>|</span>}
+        </span>
       ))}
       {/* Reopens the cookie preferences dialog (CookieConsent.tsx, mounted
           globally in layout.tsx) — a button, not a link, since there is no
           separate page for it. Hidden when the admin has cookie consent off. */}
       {cookieEnabled && (
-        <>
-          <span className={classes.divider}>|</span>
+        <span className="inline-flex items-center gap-3 pr-2">
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event(COOKIE_PREFERENCES_EVENT))}
@@ -72,7 +73,7 @@ const LegalLinks = ({
           >
             Cookie Preferences
           </button>
-        </>
+        </span>
       )}
     </div>
   );
