@@ -124,7 +124,7 @@ const ConnectWABA = () => {
   const { startSignup, fbReady } = useEmbeddedSignup(handleFinish);
   const flowDown = useMetaFlowDownGate();
   const guardedStartSignup = useCallback(
-    () => flowDown.requireAcknowledgement(startSignup),
+    () => flowDown.requireAcknowledgement(startSignup, "waba_connection_page:embedded_signup"),
     [flowDown, startSignup]
   );
 

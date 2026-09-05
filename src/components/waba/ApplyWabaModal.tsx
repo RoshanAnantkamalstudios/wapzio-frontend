@@ -104,7 +104,7 @@ const ApplyWabaModal = ({ open, onOpenChange }: ApplyWabaModalProps) => {
 
   const handleContinueWithFacebook = useCallback(() => {
     if (showEmbedded && fbReady) {
-      flowDown.requireAcknowledgement(startSignup);
+      flowDown.requireAcknowledgement(startSignup, "apply_waba_modal:embedded_signup");
       return;
     }
     // Embedded signup unavailable (SDK not ready / method disabled) → connection page.

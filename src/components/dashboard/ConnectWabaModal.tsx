@@ -66,7 +66,7 @@ const ConnectWabaModal = ({ isOpen, onClose }: ConnectWabaModalProps) => {
       title: t("embedded_signup"),
       description: t("embedded_signup_desc"),
       icon: <ShieldCheck className="text-primary" size={24} />,
-      onClick: () => flowDown.requireAcknowledgement(startSignup),
+      onClick: () => flowDown.requireAcknowledgement(startSignup, "connect_waba_modal:embedded_signup"),
       disabled: !fbReady || isConnecting,
       badge: t("official"),
     },
