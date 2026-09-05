@@ -19,6 +19,13 @@ import { COOKIE_CONSENT_KEY } from "@/src/data/shared";
 import { useLogCookieConsentMutation } from "@/src/redux/api/settingsApi";
 import { CookiePreferences } from "@/src/types/shared";
 
+// 07 TASK 4.3 — the banner's wording/choices are hardcoded here, not
+// CMS-sourced, so this is the only version of record for what a consent was
+// actually given against. Bump this whenever the banner text or the cookie
+// categories offered below change — a consent whose exact wording cannot be
+// reproduced later proves nothing.
+const COOKIE_BANNER_VERSION = "1.0";
+
 export default function CookieConsent() {
   const pathname = usePathname();
   const cookieEnabled = useAppSelector((state) => state.setting.cookie_enabled);
@@ -87,6 +94,7 @@ export default function CookieConsent() {
         consent_id: consentId,
         consent_type: type,
         preferences: finalPrefs,
+        banner_version: COOKIE_BANNER_VERSION,
         user_agent: typeof window !== "undefined" ? navigator.userAgent : "",
       }).unwrap();
     } catch (error) {

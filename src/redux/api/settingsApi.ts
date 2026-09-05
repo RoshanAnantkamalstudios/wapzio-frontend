@@ -36,6 +36,7 @@ export const settingsApi = baseApi.enhanceEndpoints({ addTagTypes: ["Settings"] 
         consent_id: string;
         consent_type: "accept" | "decline" | "preferences";
         preferences: any;
+        banner_version: string;
         user_agent: string;
       }
     >({
