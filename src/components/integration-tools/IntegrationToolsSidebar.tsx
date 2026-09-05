@@ -4,6 +4,7 @@ import { Button } from "@/src/elements/ui/button";
 import { cn } from "@/src/lib/utils";
 import { IntegrationToolsSidebarData } from "@/src/types/integrationTools";
 import {
+  Bot,
   Code2,
   Download,
   FileText,
@@ -31,6 +32,12 @@ const IntegrationToolsSidebar: React.FC<IntegrationToolsSidebarData> = ({
       title: t("crm_api", "CRM Integration API"),
       desc: t("crm_api_desc", "Send WhatsApp from your own CRM"),
       icon: <Plug size={20} />,
+    },
+    {
+      id: "mcp",
+      title: t("mcp_assistant", "AI Assistant (MCP)"),
+      desc: t("mcp_assistant_desc", "Use Wapzio from Claude, Cursor & more"),
+      icon: <Bot size={20} />,
     },
     {
       id: "conversational",
