@@ -1,8 +1,7 @@
 "use client";
-
 import Link from "next/link";
 import { ROUTES } from "@/src/constants";
-import { useAppSelector } from "@/src/redux/hooks";
+import { useAppSelector } from "@/src/redux/hooks"; 
 import { COOKIE_PREFERENCES_EVENT } from "@/src/data/shared";
 
 // Shared between the landing footer and the auth screens. These pages are intentionally
@@ -14,6 +13,12 @@ export const LEGAL_LINKS = [
   { href: ROUTES.Privacy, label: "Privacy" },
   { href: ROUTES.Refund, label: "Refund" },
   { href: ROUTES.Cookies, label: "Cookies" },
+  // Rule 3(2) of the IT (Intermediary Guidelines) Rules, 2021 requires the
+  // Grievance Officer to be *published*, and publishing is a condition of the
+  // s.79 safe harbour — so this link is not optional decoration.
+  { href: ROUTES.GrievanceRedressal, label: "Grievance Redressal" },
+  { href: ROUTES.DataRequest, label: "Your Data Rights" },
+  { href: ROUTES.SubProcessors, label: "Sub-processors" },
   // Rule 3(2) of the IT (Intermediary Guidelines) Rules, 2021 requires the
   // Grievance Officer to be *published*, and publishing is a condition of the
   // s.79 safe harbour — so this link is not optional decoration.
