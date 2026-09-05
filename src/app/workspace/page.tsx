@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useCallback, useMemo, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import React, { Suspense, useState, useCallback, useMemo, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useGetWorkspacesQuery, useDeleteWorkspaceMutation } from "@/src/redux/api/workspaceApi";
 import { useGetMyBusinessProfileContextQuery } from "@/src/redux/api/authApi";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
@@ -22,8 +22,14 @@ import { ROUTES } from "@/src/constants";
 import { Button } from "@/src/elements/ui/button";
 import { getUrlWithBasePath } from "@/src/utils";
 
-export default function WorkspacePage() {
+// Only ever forwarded from the login step below, never treated as a generic open
+// redirect — see the matching check in LoginForm.tsx.
+const isSafeCallbackUrl = (url: string | null): url is string => !!url && url.startsWith("/oauth/consent");
+
+function WorkspaceContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callback_url");
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
@@ -54,9 +60,9 @@ export default function WorkspacePage() {
   const handleSelect = useCallback(
     (workspace: Workspace) => {
       dispatch(setWorkspace(workspace));
-      router.push(ROUTES.Dashboard);
+      router.push(isSafeCallbackUrl(callbackUrl) ? callbackUrl : ROUTES.Dashboard);
     },
-    [dispatch, router]
+    [dispatch, router, callbackUrl]
   );
 
   const handleConnectWaba = useCallback(
@@ -179,5 +185,22 @@ export default function WorkspacePage() {
       <WorkspaceFormModal isOpen={formOpen} onClose={() => setFormOpen(false)} workspace={editWorkspace} />
       <ConfirmDeleteModal isOpen={!!deleteId} onClose={() => setDeleteId(null)} onConfirm={confirmDelete} isLoading={isDeleting} />
     </div>
+  );
+}
+
+// useSearchParams() (for callback_url, above) opts a client component out of
+// prerendering unless it sits inside a Suspense boundary — see the same note on
+// src/app/auth/impersonate/page.tsx.
+export default function WorkspacePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-(--light-background) dark:bg-(--dark-body)">
+          <div className="h-10 w-10 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+        </div>
+      }
+    >
+      <WorkspaceContent />
+    </Suspense>
   );
 }

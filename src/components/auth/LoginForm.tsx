@@ -13,16 +13,23 @@ import { trackLogin } from "@/src/lib/analytics";
 import { Label } from "@radix-ui/react-label";
 import { Eye, EyeOff, Lock, Mail, MessageSquare, Shield, ShieldCheck, TrendingUp, User, Users } from "lucide-react";
 import { getSession, signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DynamicLogo } from "./common/DynamicLogo";
 import { Skeleton } from "@/src/elements/ui/skeleton";
 import { AuthControls } from "./common/AuthControls";
 
+// Only ever forwarded to the workspace picker, never used as a generic open
+// redirect — an attacker-crafted callbackUrl pointing off-site would otherwise
+// let a login link send a signed-in user anywhere.
+const isSafeCallbackUrl = (url: string | null): url is string => !!url && url.startsWith("/oauth/consent");
+
 export const LoginPage = () => {
   const { t } = useTranslation();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl");
   const [getWorkspaces] = useLazyGetWorkspacesQuery();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -195,10 +202,14 @@ export const LoginPage = () => {
         // Business profile never completed — force the setup step (form works via session, no token needed)
         router.push(ROUTES.BusinessRegistration);
       } else {
-        router.push(`${ROUTES.Workspace}?login_success=true`);
+        router.push(
+          `${ROUTES.Workspace}?login_success=true${isSafeCallbackUrl(callbackUrl) ? `&callback_url=${encodeURIComponent(callbackUrl)}` : ""}`
+        );
       }
     } catch {
-      router.push(`${ROUTES.Workspace}?login_success=true`);
+      router.push(
+        `${ROUTES.Workspace}?login_success=true${isSafeCallbackUrl(callbackUrl) ? `&callback_url=${encodeURIComponent(callbackUrl)}` : ""}`
+      );
     } finally {
       setIsLoading(false);
     }
