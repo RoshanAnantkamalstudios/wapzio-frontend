@@ -9,37 +9,41 @@ import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 
 /**
- * The Meta / WhatsApp Flow-Down Addendum, blocking (04 §2 screen 4).
+ * A blocking acknowledgement of a published legal document.
  *
- * Wapzio is a Tech Provider under Meta's terms, which means Meta's own policies
- * have to be put in front of every client before their number connects — until
- * this shipped, nobody had ever been shown this document. `META_FLOWDOWN` has
- * been published since 3 September and appeared in zero screens.
- *
- * 07 TASK 3.1 built the blocking screen; TASK 3.2 (this) makes "Accept &
- * Continue" actually write the ledger row — POST
- * /privacy/documents/META_FLOWDOWN/accept, sealed into the same hash-chained
- * legal_acceptances table as every other click-wrap. Before this, ticking the
- * box was in-memory only and proved nothing.
+ * One mechanism, used wherever the platform must put a document in front of
+ * someone before letting them proceed: fetch the current published text, block
+ * the action behind a checkbox, write the acceptance to the hash-chained
+ * legal_acceptances ledger, then run the action.
  *
  * The write is awaited BEFORE the gated action runs. If it fails, the modal
- * stays open and the connection does not start — an unrecorded "acceptance"
- * is worse than no acceptance screen at all, because it would look, from the
- * UI, like the obligation was met.
- *
- * Usage — one hook per screen that can start a WABA connection:
- *
- *   const flowDown = useMetaFlowDownGate();
- *   <Button onClick={() => flowDown.requireAcknowledgement(startSignup, "waba_connect_page")}>Connect</Button>
- *   {flowDown.modal}
+ * stays open and the action does not start — an unrecorded "acceptance" is
+ * worse than no acceptance screen at all, because it would look, from the UI,
+ * like the obligation was met.
  *
  * requireAcknowledgement runs `action` immediately if already acknowledged this
- * session (the ledger write already happened once); otherwise it holds
- * `action`, opens the modal, and — once the box is ticked, the write succeeds —
- * runs it. So the click that opened the modal is also, functionally, the click
- * that continues the connection. No double-click.
+ * session (the ledger write already happened once); otherwise it holds the
+ * action, opens the modal, and runs it once the box is ticked and the write
+ * succeeds. So the click that opens the modal is also, functionally, the click
+ * that continues. No double-click.
  */
-export const useMetaFlowDownGate = () => {
+interface GateCopy {
+  documentKey: string;
+  heading: string;
+  intro: string;
+  checkboxLabel: string;
+  loadErrorText: string;
+  icon?: React.ReactNode;
+}
+
+export const useDocumentAcknowledgement = ({
+  documentKey,
+  heading,
+  intro,
+  checkboxLabel,
+  loadErrorText,
+  icon,
+}: GateCopy) => {
   const [open, setOpen] = useState(false);
   const [checked, setChecked] = useState(false);
   const [acknowledgedThisSession, setAcknowledgedThisSession] = useState(false);
@@ -48,10 +52,10 @@ export const useMetaFlowDownGate = () => {
   // The URL that actually rendered when the modal opened — not a route that
   // 308-redirects. That exact mistake already cost one ledger row its
   // evidential value (source_url recorded as "/signup"). Captured at open
-  // time, not at click time, so it can never drift from what the tenant saw.
+  // time, not at click time, so it can never drift from what was shown.
   const sourceUrlRef = useRef<string | undefined>(undefined);
 
-  const { data, isFetching, isError } = useGetPublicDocumentQuery("META_FLOWDOWN", { skip: !open });
+  const { data, isFetching, isError } = useGetPublicDocumentQuery(documentKey, { skip: !open });
   const document = data?.data;
   const [acceptDocument, { isLoading: isAccepting }] = useAcceptDocumentMutation();
 
@@ -73,7 +77,7 @@ export const useMetaFlowDownGate = () => {
   const handleConfirm = useCallback(async () => {
     try {
       await acceptDocument({
-        key: "META_FLOWDOWN",
+        key: documentKey,
         source_screen: sourceScreenRef.current,
         source_url: sourceUrlRef.current,
       }).unwrap();
@@ -86,7 +90,7 @@ export const useMetaFlowDownGate = () => {
     const action = pendingAction.current;
     pendingAction.current = null;
     if (action) action();
-  }, [acceptDocument]);
+  }, [acceptDocument, documentKey]);
 
   const modal = (
     <Dialog open={open} onOpenChange={(next) => !next && setOpen(false)}>
@@ -100,12 +104,10 @@ export const useMetaFlowDownGate = () => {
       >
         <DialogHeader className="p-6 pb-4 border-b border-slate-100 dark:border-(--card-border-color)">
           <DialogTitle className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
-            <ShieldAlert className="text-amber-500 shrink-0" size={22} />
-            Before you connect a WhatsApp number
+            {icon || <ShieldAlert className="text-amber-500 shrink-0" size={22} />}
+            {heading}
           </DialogTitle>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Meta requires every client of a Tech Provider to accept the terms below before connecting a number.
-          </p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{intro}</p>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
@@ -118,8 +120,7 @@ export const useMetaFlowDownGate = () => {
           {isError && !isFetching && (
             <div className="flex items-start gap-2 py-8 text-red-500 text-sm font-semibold">
               <AlertCircle size={18} className="shrink-0 mt-0.5" />
-              Could not load the current Meta Flow-Down Addendum. Please close this and try again — a
-              number cannot be connected without it.
+              {loadErrorText}
             </div>
           )}
           {document && !isFetching && (
@@ -139,9 +140,7 @@ export const useMetaFlowDownGate = () => {
           <label className="flex items-start gap-3 cursor-pointer group">
             <Checkbox checked={checked} onCheckedChange={(v) => setChecked(v === true)} className="mt-0.5" disabled={!document} />
             <span className="text-sm text-slate-650 dark:text-slate-300 font-medium leading-relaxed">
-              I have read and accept the Meta / WhatsApp Flow-Down Addendum above on behalf of my
-              organisation, and understand that a WhatsApp number cannot be connected without this
-              acceptance.
+              {checkboxLabel}
             </span>
           </label>
 
@@ -161,3 +160,20 @@ export const useMetaFlowDownGate = () => {
 
   return { requireAcknowledgement, acknowledged: acknowledgedThisSession, modal };
 };
+
+/**
+ * The Meta / WhatsApp Flow-Down Addendum, before a number connects (04 §2
+ * screen 4). Wapzio is a Tech Provider under Meta's terms, which means Meta's
+ * own policies have to be put in front of every client before their number
+ * connects — until this shipped, nobody had ever been shown this document.
+ */
+export const useMetaFlowDownGate = () =>
+  useDocumentAcknowledgement({
+    documentKey: "META_FLOWDOWN",
+    heading: "Before you connect a WhatsApp number",
+    intro: "Meta requires every client of a Tech Provider to accept the terms below before connecting a number.",
+    checkboxLabel:
+      "I have read and accept the Meta / WhatsApp Flow-Down Addendum above on behalf of my organisation, and understand that a WhatsApp number cannot be connected without this acceptance.",
+    loadErrorText:
+      "Could not load the current Meta Flow-Down Addendum. Please close this and try again — a number cannot be connected without it.",
+  });
