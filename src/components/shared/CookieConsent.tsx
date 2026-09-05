@@ -15,7 +15,7 @@ import { CookieIcon, SettingsIcon, ShieldAlertIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { COOKIE_CONSENT_KEY } from "@/src/data/shared";
+import { COOKIE_CONSENT_KEY, COOKIE_PREFERENCES_EVENT } from "@/src/data/shared";
 import { useLogCookieConsentMutation } from "@/src/redux/api/settingsApi";
 import { CookiePreferences } from "@/src/types/shared";
 
@@ -44,7 +44,28 @@ export default function CookieConsent() {
     const storedConsent = localStorage.getItem(COOKIE_CONSENT_KEY);
     if (!storedConsent) {
       setVisible(true);
+      return;
     }
+    // Reopening from the footer should show what was actually chosen, not the
+    // all-on defaults — otherwise "adjust preferences" silently resets them.
+    try {
+      const parsed = JSON.parse(storedConsent);
+      setPreferences({
+        essential: true,
+        analytical: !!parsed.analytical,
+        marketing: !!parsed.marketing,
+      });
+    } catch {
+      // Malformed stored value — fall back to the banner defaults already set.
+    }
+  }, []);
+
+  // Global reopen trigger — the footer's "Cookie Preferences" link fires this
+  // so a visitor can change their mind after the banner is long gone.
+  useEffect(() => {
+    const openPreferences = () => setShowPreferences(true);
+    window.addEventListener(COOKIE_PREFERENCES_EVENT, openPreferences);
+    return () => window.removeEventListener(COOKIE_PREFERENCES_EVENT, openPreferences);
   }, []);
 
   const isLandingRoute =
@@ -60,7 +81,11 @@ export default function CookieConsent() {
     pathname === "/privacy-policy" ||
     pathname === "/terms";
 
-  if (!mounted || !cookieEnabled || !isLandingRoute || !visible) return null;
+  // Only the first-visit banner is route-gated. The preferences dialog itself
+  // must stay available everywhere — it is global (mounted in layout.tsx) so
+  // the footer link can reopen it on any page, long after the banner is gone.
+  if (!mounted || !cookieEnabled) return null;
+  const showBanner = isLandingRoute && visible;
 
   const setCookie = (name: string, value: string, days: number) => {
     const expires = new Date();
@@ -114,7 +139,8 @@ export default function CookieConsent() {
 
   return (
     <>
-      {/* Banner */}
+      {/* Banner — first-visit only, landing routes only */}
+      {showBanner && (
       <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md z-[999] animate-in slide-in-from-bottom-5 duration-300">
         <div className="bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md border border-zinc-200/50 dark:border-zinc-800/80 shadow-2xl rounded-2xl p-5 flex flex-col gap-4">
           <div className="flex gap-3 items-start">
@@ -162,8 +188,9 @@ export default function CookieConsent() {
           </div>
         </div>
       </div>
+      )}
 
-      {/* Settings Modal */}
+      {/* Settings Modal — always available, reopenable from the footer */}
       <Dialog open={showPreferences} onOpenChange={setShowPreferences}>
         <DialogContent className="max-w-md bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl p-6">
           <DialogHeader className="gap-1">

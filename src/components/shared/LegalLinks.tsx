@@ -1,6 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import React from "react";
 import { ROUTES } from "@/src/constants";
+import { useAppSelector } from "@/src/redux/hooks";
+import { COOKIE_PREFERENCES_EVENT } from "@/src/data/shared";
 
 // Shared between the landing footer and the auth screens. These pages are intentionally
 // reachable without a session — payment gateways and app stores both require the policy and
@@ -40,6 +44,7 @@ const LegalLinks = ({
   className?: string;
 }) => {
   const classes = TONE_CLASSES[tone];
+  const cookieEnabled = useAppSelector((state) => state.setting.cookie_enabled);
 
   return (
     <div className={`flex flex-wrap items-center gap-3 ${className}`}>
@@ -54,6 +59,21 @@ const LegalLinks = ({
           </Link>
         </React.Fragment>
       ))}
+      {/* Reopens the cookie preferences dialog (CookieConsent.tsx, mounted
+          globally in layout.tsx) — a button, not a link, since there is no
+          separate page for it. Hidden when the admin has cookie consent off. */}
+      {cookieEnabled && (
+        <>
+          <span className={classes.divider}>|</span>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(COOKIE_PREFERENCES_EVENT))}
+            className={`text-sm transition-colors whitespace-nowrap cursor-pointer ${classes.link}`}
+          >
+            Cookie Preferences
+          </button>
+        </>
+      )}
     </div>
   );
 };
