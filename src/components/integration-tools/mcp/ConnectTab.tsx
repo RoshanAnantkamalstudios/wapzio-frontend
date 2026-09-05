@@ -52,7 +52,7 @@ const ConnectTab = () => {
   const [newKey, setNewKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
-  const [client, setClient] = useState<"claude_code" | "claude_desktop" | "cursor">("claude_code");
+  const [client, setClient] = useState<"claude_web" | "claude_code" | "claude_desktop" | "cursor">("claude_web");
 
   const scopeMeta: Record<McpScope, { label: string; desc: string; icon: ReactNode }> = {
     read: {
@@ -107,7 +107,17 @@ const ConnectTab = () => {
     }
   };
 
-  const snippets: Record<typeof client, { title: string; hint: string; code: string; language: string }> = {
+  const snippets: Record<typeof client, { title: string; hint: string; code?: string; language?: string; steps?: string[] }> = {
+    claude_web: {
+      title: "Claude.ai / ChatGPT",
+      hint: t("mcp_claude_web_hint", "No key, no terminal — just sign in. Best for non-technical teammates."),
+      steps: [
+        t("mcp_claude_web_step1", "Open Claude.ai (or ChatGPT) → Settings → Connectors → Add custom connector."),
+        t("mcp_claude_web_step2", "Paste the MCP server URL from above and click Connect."),
+        t("mcp_claude_web_step3", "You'll be sent to Wapzio's own login page — sign in like you normally would."),
+        t("mcp_claude_web_step4", "Review what the assistant is asking for and click Allow. That's it — no key to copy.")
+      ]
+    },
     claude_code: {
       title: "Claude Code",
       hint: t("mcp_claude_code_hint", "Run once in your terminal, then ask Claude about your Wapzio account."),
@@ -181,9 +191,9 @@ const ConnectTab = () => {
       <div className="rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--card-color) p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-semibold text-slate-900 dark:text-white">{t("mcp_key_title", "Step 1 · Create a key for your assistant")}</p>
+            <p className="font-semibold text-slate-900 dark:text-white">{t("mcp_key_title", "Create a key for your assistant")}</p>
             <p className="text-sm text-slate-600 dark:text-gray-400 mt-1">
-              {t("mcp_key_desc", "Keys from the API Credentials tab also work, but are read-only for assistants. Create one here to allow drafting and send requests.")}
+              {t("mcp_key_desc", "Only needed for Claude Code, Claude Desktop or Cursor. Claude.ai and ChatGPT sign in directly and don't need a key. Keys from the API Credentials tab also work, but are read-only for assistants.")}
             </p>
           </div>
           <Can permission="create.api_key">
@@ -197,7 +207,7 @@ const ConnectTab = () => {
 
       {/* Client setup */}
       <div className="rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--card-color) p-5 space-y-4">
-        <p className="font-semibold text-slate-900 dark:text-white">{t("mcp_setup_title", "Step 2 · Connect your assistant")}</p>
+        <p className="font-semibold text-slate-900 dark:text-white">{t("mcp_setup_title", "Connect your assistant")}</p>
         <div className="flex flex-wrap gap-2">
           {(Object.keys(snippets) as Array<typeof client>).map((k) => (
             <Button
@@ -212,13 +222,20 @@ const ConnectTab = () => {
           ))}
         </div>
         <p className="text-sm text-slate-600 dark:text-gray-400">{snippets[client].hint}</p>
-        <CodeBlock code={snippets[client].code} language={snippets[client].language} />
-        <p className="text-xs text-slate-500 dark:text-gray-500">
-          {t("mcp_setup_replace", "Replace {{placeholder}} with the key from Step 1.", { placeholder: KEY_PLACEHOLDER })}
-        </p>
-        <p className="text-xs text-slate-500 dark:text-gray-500">
-          {t("mcp_setup_web_note", "Claude.ai on the web and ChatGPT need sign-in based connectors (OAuth); support for those is coming next.")}
-        </p>
+        {snippets[client].steps ? (
+          <ol className="space-y-2 list-decimal list-inside">
+            {snippets[client].steps!.map((step, i) => (
+              <li key={i} className="text-sm text-slate-700 dark:text-gray-300 leading-relaxed">{step}</li>
+            ))}
+          </ol>
+        ) : (
+          <>
+            <CodeBlock code={snippets[client].code!} language={snippets[client].language!} />
+            <p className="text-xs text-slate-500 dark:text-gray-500">
+              {t("mcp_setup_replace", "Replace {{placeholder}} with the key from Step 1.", { placeholder: KEY_PLACEHOLDER })}
+            </p>
+          </>
+        )}
       </div>
 
       {/* Create dialog */}
