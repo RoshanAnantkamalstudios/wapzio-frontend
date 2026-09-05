@@ -45,6 +45,11 @@ export const useMetaFlowDownGate = () => {
   const [acknowledgedThisSession, setAcknowledgedThisSession] = useState(false);
   const pendingAction = useRef<(() => void) | null>(null);
   const sourceScreenRef = useRef<string | undefined>(undefined);
+  // The URL that actually rendered when the modal opened — not a route that
+  // 308-redirects. That exact mistake already cost one ledger row its
+  // evidential value (source_url recorded as "/signup"). Captured at open
+  // time, not at click time, so it can never drift from what the tenant saw.
+  const sourceUrlRef = useRef<string | undefined>(undefined);
 
   const { data, isFetching, isError } = useGetPublicDocumentQuery("META_FLOWDOWN", { skip: !open });
   const document = data?.data;
@@ -58,6 +63,7 @@ export const useMetaFlowDownGate = () => {
       }
       pendingAction.current = action;
       sourceScreenRef.current = sourceScreen;
+      sourceUrlRef.current = typeof window !== "undefined" ? window.location.href : undefined;
       setChecked(false);
       setOpen(true);
     },
@@ -66,7 +72,11 @@ export const useMetaFlowDownGate = () => {
 
   const handleConfirm = useCallback(async () => {
     try {
-      await acceptDocument({ key: "META_FLOWDOWN", source_screen: sourceScreenRef.current }).unwrap();
+      await acceptDocument({
+        key: "META_FLOWDOWN",
+        source_screen: sourceScreenRef.current,
+        source_url: sourceUrlRef.current,
+      }).unwrap();
     } catch (err: any) {
       toast.error(err?.data?.message || "Could not record your acceptance. Please try again.");
       return;

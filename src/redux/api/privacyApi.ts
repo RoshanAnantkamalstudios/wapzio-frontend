@@ -204,9 +204,9 @@ export const privacyApi = baseApi
       // reused, it only ever walks the outstanding *required* list.
       acceptDocument: builder.mutation<
         { success: boolean; message: string; data: { document_key: string; version: string; document_sha256: string; accepted_at: string } },
-        { key: string; source_screen?: string }
+        { key: string; source_screen?: string; source_url?: string }
       >({
-        query: ({ key, source_screen }) => ({ url: `/privacy/documents/${key}/accept`, method: "POST", body: { source_screen } }),
+        query: ({ key, source_screen, source_url }) => ({ url: `/privacy/documents/${key}/accept`, method: "POST", body: { source_screen, source_url } }),
         invalidatesTags: [
           { type: "Privacy", id: "OVERVIEW" },
           { type: "Privacy", id: "ACCEPTANCES" },
