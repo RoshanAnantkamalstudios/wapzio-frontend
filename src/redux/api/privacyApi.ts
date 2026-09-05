@@ -199,6 +199,20 @@ export const privacyApi = baseApi
         query: (key) => ({ url: `/privacy/documents/${key}` }),
       }),
 
+      // Records acceptance of a document NOT in REQUIRED_DOCUMENT_KEYS (the
+      // Meta flow-down addendum, first) — acceptOutstanding above can't be
+      // reused, it only ever walks the outstanding *required* list.
+      acceptDocument: builder.mutation<
+        { success: boolean; message: string; data: { document_key: string; version: string; document_sha256: string; accepted_at: string } },
+        { key: string; source_screen?: string }
+      >({
+        query: ({ key, source_screen }) => ({ url: `/privacy/documents/${key}/accept`, method: "POST", body: { source_screen } }),
+        invalidatesTags: [
+          { type: "Privacy", id: "OVERVIEW" },
+          { type: "Privacy", id: "ACCEPTANCES" },
+        ],
+      }),
+
       getMyConsents: builder.query<Paged<ConsentRow>, ListParams | void>({
         query: (params) => ({ url: "/privacy/consents", params: params || {} }),
         providesTags: [{ type: "Privacy", id: "CONSENTS" }],
@@ -219,6 +233,7 @@ export const privacyApi = baseApi
 export const {
   useGetPrivacyOverviewQuery,
   useAcceptOutstandingMutation,
+  useAcceptDocumentMutation,
   useGetMyDataQuery,
   useGetMyAcceptancesQuery,
   useGetAcceptedDocumentQuery,

@@ -3,9 +3,10 @@
 import { Button } from "@/src/elements/ui/button";
 import { Checkbox } from "@/src/elements/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/src/elements/ui/dialog";
-import { useGetPublicDocumentQuery } from "@/src/redux/api/privacyApi";
+import { useAcceptDocumentMutation, useGetPublicDocumentQuery } from "@/src/redux/api/privacyApi";
 import { AlertCircle, Loader2, ShieldAlert } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
+import { toast } from "sonner";
 
 /**
  * The Meta / WhatsApp Flow-Down Addendum, blocking (04 §2 screen 4).
@@ -15,53 +16,67 @@ import { useCallback, useRef, useState } from "react";
  * this shipped, nobody had ever been shown this document. `META_FLOWDOWN` has
  * been published since 3 September and appeared in zero screens.
  *
- * This is the WHOLE mechanism for 07 TASK 3.1: fetch the current published
- * text, block the action behind a checkbox, run the action once acknowledged.
- * It does NOT yet call recordAcceptance (that is 3.2) — "acknowledged" here is
- * in-memory only, reset on reload. Wiring the actual ledger write is the very
- * next step, not a separate feature; this is deliberately shippable on its own
- * so the blocking behaviour can be verified before the write is added on top.
+ * 07 TASK 3.1 built the blocking screen; TASK 3.2 (this) makes "Accept &
+ * Continue" actually write the ledger row — POST
+ * /privacy/documents/META_FLOWDOWN/accept, sealed into the same hash-chained
+ * legal_acceptances table as every other click-wrap. Before this, ticking the
+ * box was in-memory only and proved nothing.
+ *
+ * The write is awaited BEFORE the gated action runs. If it fails, the modal
+ * stays open and the connection does not start — an unrecorded "acceptance"
+ * is worse than no acceptance screen at all, because it would look, from the
+ * UI, like the obligation was met.
  *
  * Usage — one hook per screen that can start a WABA connection:
  *
  *   const flowDown = useMetaFlowDownGate();
- *   <Button onClick={() => flowDown.requireAcknowledgement(startSignup)}>Connect</Button>
+ *   <Button onClick={() => flowDown.requireAcknowledgement(startSignup, "waba_connect_page")}>Connect</Button>
  *   {flowDown.modal}
  *
  * requireAcknowledgement runs `action` immediately if already acknowledged this
- * session; otherwise it holds `action`, opens the modal, and runs it the moment
- * the box is ticked and confirmed — so the click that opened the modal is also,
- * functionally, the click that continues the connection. No double-click.
+ * session (the ledger write already happened once); otherwise it holds
+ * `action`, opens the modal, and — once the box is ticked, the write succeeds —
+ * runs it. So the click that opened the modal is also, functionally, the click
+ * that continues the connection. No double-click.
  */
 export const useMetaFlowDownGate = () => {
   const [open, setOpen] = useState(false);
   const [checked, setChecked] = useState(false);
   const [acknowledgedThisSession, setAcknowledgedThisSession] = useState(false);
   const pendingAction = useRef<(() => void) | null>(null);
+  const sourceScreenRef = useRef<string | undefined>(undefined);
 
   const { data, isFetching, isError } = useGetPublicDocumentQuery("META_FLOWDOWN", { skip: !open });
   const document = data?.data;
+  const [acceptDocument, { isLoading: isAccepting }] = useAcceptDocumentMutation();
 
   const requireAcknowledgement = useCallback(
-    (action: () => void) => {
+    (action: () => void, sourceScreen?: string) => {
       if (acknowledgedThisSession) {
         action();
         return;
       }
       pendingAction.current = action;
+      sourceScreenRef.current = sourceScreen;
       setChecked(false);
       setOpen(true);
     },
     [acknowledgedThisSession]
   );
 
-  const handleConfirm = useCallback(() => {
+  const handleConfirm = useCallback(async () => {
+    try {
+      await acceptDocument({ key: "META_FLOWDOWN", source_screen: sourceScreenRef.current }).unwrap();
+    } catch (err: any) {
+      toast.error(err?.data?.message || "Could not record your acceptance. Please try again.");
+      return;
+    }
     setAcknowledgedThisSession(true);
     setOpen(false);
     const action = pendingAction.current;
     pendingAction.current = null;
     if (action) action();
-  }, []);
+  }, [acceptDocument]);
 
   const modal = (
     <Dialog open={open} onOpenChange={(next) => !next && setOpen(false)}>
@@ -124,7 +139,8 @@ export const useMetaFlowDownGate = () => {
             <Button variant="outline" onClick={() => setOpen(false)} className="px-4 py-2 text-sm font-bold">
               Cancel
             </Button>
-            <Button onClick={handleConfirm} disabled={!checked || !document} className="px-5 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90">
+            <Button onClick={handleConfirm} disabled={!checked || !document || isAccepting} className="px-5 py-2 text-sm font-bold text-white bg-primary hover:bg-primary/90 flex items-center gap-2">
+              {isAccepting && <Loader2 className="animate-spin" size={14} />}
               Accept &amp; Continue
             </Button>
           </div>
