@@ -70,6 +70,16 @@ const ConnectTab = () => {
       desc: t("mcp_scope_send_desc", "Ask you for approval and send after you approve. Every send still needs your approval."),
       icon: <Send size={14} />,
     },
+    "templates:draft": {
+      label: t("mcp_scope_template_draft", "Draft templates"),
+      desc: t("mcp_scope_template_draft_desc", "Create WhatsApp template drafts. Nothing is submitted to Meta."),
+      icon: <FilePlus2 size={14} />,
+    },
+    "templates:submit": {
+      label: t("mcp_scope_template_submit", "Request template submissions"),
+      desc: t("mcp_scope_template_submit_desc", "Ask you for approval and submit a template to Meta after you approve. Every submission still needs your approval."),
+      icon: <Send size={14} />,
+    },
   };
 
   const toggleScope = (s: McpScope, on: boolean) => {

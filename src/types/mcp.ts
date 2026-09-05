@@ -2,9 +2,9 @@
 
 export type McpApprovalStatus = "pending" | "approved" | "rejected" | "expired" | "consumed";
 
-export type McpScope = "read" | "campaigns:draft" | "campaigns:send";
+export type McpScope = "read" | "campaigns:draft" | "campaigns:send" | "templates:draft" | "templates:submit";
 
-export const MCP_SCOPES: McpScope[] = ["read", "campaigns:draft", "campaigns:send"];
+export const MCP_SCOPES: McpScope[] = ["read", "campaigns:draft", "campaigns:send", "templates:draft", "templates:submit"];
 
 export interface McpApprovalDetails {
   campaign_name?: string;
@@ -12,6 +12,8 @@ export interface McpApprovalDetails {
   language_code?: string;
   total_recipients?: number;
   scheduled_at?: string | null;
+  category?: string;
+  body?: string;
 }
 
 export interface McpApproval {

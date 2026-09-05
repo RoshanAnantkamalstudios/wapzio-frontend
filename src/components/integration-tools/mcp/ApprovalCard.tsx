@@ -48,10 +48,16 @@ const ApprovalCard = ({ approval, compact = false }: { approval: McpApproval; co
     consumed: t("mcp_status_consumed", "Sent"),
   };
 
+  const isTemplateSubmit = approval.action === "template.submit";
+
   const handleApprove = async () => {
     try {
       await approve(approval.approval_id).unwrap();
-      toast.success(t("mcp_approved_toast", "Approved. The AI assistant can now send this campaign."));
+      toast.success(
+        isTemplateSubmit
+          ? t("mcp_approved_toast_template", "Approved. The AI assistant can now submit this template to Meta.")
+          : t("mcp_approved_toast", "Approved. The AI assistant can now send this campaign.")
+      );
     } catch (err: any) {
       toast.error(err?.data?.message || t("mcp_approve_failed", "Could not approve this request."));
     }
@@ -80,7 +86,11 @@ const ApprovalCard = ({ approval, compact = false }: { approval: McpApproval; co
           </div>
           <div className="min-w-0">
             <p className="font-semibold text-slate-900 dark:text-white break-words">
-              {d.campaign_name ? t("mcp_send_campaign_title", "Send campaign “{{name}}”", { name: d.campaign_name }) : approval.summary}
+              {d.campaign_name
+                ? t("mcp_send_campaign_title", "Send campaign “{{name}}”", { name: d.campaign_name })
+                : isTemplateSubmit && d.template_name
+                  ? t("mcp_submit_template_title", "Submit template “{{name}}” to Meta", { name: d.template_name })
+                  : approval.summary}
             </p>
             <p className="text-xs text-slate-500 dark:text-gray-500 mt-1">
               {t("mcp_requested_by", "Requested by {{client}} · {{when}}", {
@@ -93,24 +103,38 @@ const ApprovalCard = ({ approval, compact = false }: { approval: McpApproval; co
         <Badge variant={STATUS_VARIANT[approval.status]}>{statusLabel[approval.status]}</Badge>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-gray-300">
-          <FileText size={14} className="text-slate-400 shrink-0" />
-          <span className="truncate">
-            {d.template_name || "—"}
-            {d.language_code ? <span className="text-slate-400"> · {d.language_code}</span> : null}
-          </span>
+      {isTemplateSubmit ? (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-gray-300">
+            <FileText size={14} className="text-slate-400 shrink-0" />
+            <span className="truncate">
+              {d.template_name || "—"}
+              {d.language_code ? <span className="text-slate-400"> · {d.language_code}</span> : null}
+              {d.category ? <span className="text-slate-400"> · {d.category}</span> : null}
+            </span>
+          </div>
+          {d.body && <p className="text-sm text-slate-600 dark:text-gray-400 bg-slate-50 dark:bg-(--dark-body) rounded-lg px-3 py-2 whitespace-pre-wrap break-words">{d.body}</p>}
         </div>
-        <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-gray-300">
-          <Users size={14} className="text-slate-400 shrink-0" />
-          <span className="font-semibold">{d.total_recipients ?? 0}</span>
-          <span>{t("mcp_recipients", "recipients")}</span>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-gray-300">
+            <FileText size={14} className="text-slate-400 shrink-0" />
+            <span className="truncate">
+              {d.template_name || "—"}
+              {d.language_code ? <span className="text-slate-400"> · {d.language_code}</span> : null}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-gray-300">
+            <Users size={14} className="text-slate-400 shrink-0" />
+            <span className="font-semibold">{d.total_recipients ?? 0}</span>
+            <span>{t("mcp_recipients", "recipients")}</span>
+          </div>
+          <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-gray-300">
+            <CalendarClock size={14} className="text-slate-400 shrink-0" />
+            <span className="truncate">{d.scheduled_at ? formatDateTime(d.scheduled_at) : t("mcp_send_now", "Send immediately")}</span>
+          </div>
         </div>
-        <div className="flex items-center gap-2 text-sm text-slate-700 dark:text-gray-300">
-          <CalendarClock size={14} className="text-slate-400 shrink-0" />
-          <span className="truncate">{d.scheduled_at ? formatDateTime(d.scheduled_at) : t("mcp_send_now", "Send immediately")}</span>
-        </div>
-      </div>
+      )}
 
       {isPending && (
         <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300">
@@ -130,16 +154,21 @@ const ApprovalCard = ({ approval, compact = false }: { approval: McpApproval; co
               })
             : approval.status === "rejected"
               ? `${t("mcp_rejected_meta", "Rejected")}${approval.reject_reason ? `: ${approval.reject_reason}` : ""}`
-              : t("mcp_expired_meta", "Nobody approved it within the time window. Nothing was sent.")}
+              : isTemplateSubmit
+                ? t("mcp_expired_meta_template", "Nobody approved it within the time window. Nothing was submitted.")
+                : t("mcp_expired_meta", "Nobody approved it within the time window. Nothing was sent.")}
         </p>
       )}
 
       {isPending && (
-        <Can permission="create.campaigns" fallback={<p className="text-xs text-slate-500">{t("mcp_no_permission", "Only a user who can create campaigns may approve this.")}</p>}>
+        <Can
+          permission={isTemplateSubmit ? "create.template" : "create.campaigns"}
+          fallback={<p className="text-xs text-slate-500">{isTemplateSubmit ? t("mcp_no_permission_template", "Only a user who can create templates may approve this.") : t("mcp_no_permission", "Only a user who can create campaigns may approve this.")}</p>}
+        >
           <div className="flex flex-wrap gap-2 pt-1">
             <Button onClick={handleApprove} disabled={approving || rejecting} className="h-10 px-5 rounded-lg text-white font-semibold flex items-center gap-2">
               <Check size={16} />
-              {approving ? t("mcp_approving", "Approving…") : t("mcp_approve_send", "Approve & allow send")}
+              {approving ? t("mcp_approving", "Approving…") : isTemplateSubmit ? t("mcp_approve_submit", "Approve & allow submit") : t("mcp_approve_send", "Approve & allow send")}
             </Button>
             <Button variant="outline" onClick={() => setRejectOpen(true)} disabled={approving || rejecting} className="h-10 px-5 rounded-lg flex items-center gap-2 text-red-600 hover:text-red-600">
               <X size={16} />
@@ -153,7 +182,11 @@ const ApprovalCard = ({ approval, compact = false }: { approval: McpApproval; co
         <DialogContent className="sm:max-w-106.25 dark:bg-(--card-color) dark:border-(--card-border-color)">
           <DialogHeader>
             <DialogTitle>{t("mcp_reject_title", "Reject this request?")}</DialogTitle>
-            <DialogDescription>{t("mcp_reject_desc", "The AI assistant will be told the request was declined. Nothing will be sent.")}</DialogDescription>
+            <DialogDescription>
+              {isTemplateSubmit
+                ? t("mcp_reject_desc_template", "The AI assistant will be told the request was declined. Nothing will be submitted.")
+                : t("mcp_reject_desc", "The AI assistant will be told the request was declined. Nothing will be sent.")}
+            </DialogDescription>
           </DialogHeader>
           <div className="py-2 space-y-2">
             <Label className="text-sm font-semibold text-slate-700 dark:text-gray-300">{t("mcp_reject_reason", "Reason (optional)")}</Label>
