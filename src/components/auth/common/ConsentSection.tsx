@@ -28,8 +28,33 @@ interface ConsentSectionProps {
   disabled?: boolean;
 }
 
-const DocLink = ({ href, label }: { href: string; label: string }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="text-primary! hover:text-emerald-700 font-semibold underline transition-colors">
+// 07 TASK 4.1 — fire-and-forget, never blocks the link opening. This is the
+// only place that answers "did anyone actually see this document," since most
+// visitors who open it never complete signup and so leave no other trace.
+const logDocumentViewed = (documentKey: string) => {
+  try {
+    fetch("/api/auth/document-viewed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ document_key: documentKey, source_screen: "signup" }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Telemetry only — never let this affect the signup flow.
+  }
+};
+
+const DocLink = ({ href, label, documentKey }: { href: string; label: string; documentKey: string }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+    onClick={(e) => {
+      e.stopPropagation();
+      logDocumentViewed(documentKey);
+    }}
+    className="text-primary! hover:text-emerald-700 font-semibold underline transition-colors"
+  >
     {label}
   </a>
 );
@@ -67,7 +92,7 @@ export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, 
         <Checkbox id="consent-privacy" className="mt-0.5" disabled={disabled} checked={values.privacy_policy} onCheckedChange={(checked) => onChange("privacy_policy", checked === true)} />
         <span className="text-sm text-slate-600 dark:text-slate-400 leading-snug select-none">
           {privacyPrefix || t("agree_to", "I have read and agree to the")}{" "}
-          <DocLink href={docHref(privacyDoc?.slug, "privacy-policy")} label={privacyDoc?.title || t("privacy_policy", "Privacy Policy")} />
+          <DocLink href={docHref(privacyDoc?.slug, "privacy-policy")} label={privacyDoc?.title || t("privacy_policy", "Privacy Policy")} documentKey="PRIVACY" />
         </span>
       </label>
 
@@ -75,7 +100,7 @@ export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, 
         <Checkbox id="consent-terms" className="mt-0.5" disabled={disabled} checked={values.terms} onCheckedChange={(checked) => onChange("terms", checked === true)} />
         <span className="text-sm text-slate-600 dark:text-slate-400 leading-snug select-none">
           {t("consent_accept_terms", "I accept the")}{" "}
-          <DocLink href={docHref(termsDoc?.slug, "terms-and-conditions")} label={termsDoc?.title || t("terms_conditions", "Terms and Conditions")} />
+          <DocLink href={docHref(termsDoc?.slug, "terms-and-conditions")} label={termsDoc?.title || t("terms_conditions", "Terms and Conditions")} documentKey="TOS" />
         </span>
       </label>
 
