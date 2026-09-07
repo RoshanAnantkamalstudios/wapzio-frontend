@@ -177,7 +177,7 @@ const CompetitorAnalysisPage = () => {
                 <div
                   key={report._id}
                   className="flex items-center justify-between gap-4 px-6 py-4 hover:bg-slate-50 dark:hover:bg-(--table-hover) transition-colors cursor-pointer"
-                  onClick={() => report.status === "completed" && setActiveReport(report)}
+                  onClick={() => (report.status === "completed" || report.status === "failed") && setActiveReport(report)}
                 >
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900 dark:text-white truncate">{report.competitor_name}</p>
@@ -216,25 +216,38 @@ const CompetitorAnalysisPage = () => {
             <DialogTitle>{activeReport?.competitor_name}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1">
-                {t("competitor_analysis_summary", "What they're doing")}
-              </p>
-              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                {activeReport?.summary || t("competitor_analysis_no_summary", "No summary available.")}
-              </p>
-            </div>
-            {activeReport?.suggestions && activeReport.suggestions.length > 0 && (
+            {activeReport?.status === "failed" ? (
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1">
-                  {t("competitor_analysis_suggestions", "What you should do")}
+                <p className="text-xs font-semibold uppercase tracking-wide text-red-400 mb-1">
+                  {t("competitor_analysis_error_label", "This run failed")}
                 </p>
-                <ul className="list-disc list-inside space-y-1 text-sm text-slate-700 dark:text-slate-300">
-                  {activeReport.suggestions.map((s, i) => (
-                    <li key={i}>{s}</li>
-                  ))}
-                </ul>
+                <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                  {activeReport?.error_message || t("competitor_analysis_no_error", "No error details were recorded.")}
+                </p>
               </div>
+            ) : (
+              <>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1">
+                    {t("competitor_analysis_summary", "What they're doing")}
+                  </p>
+                  <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {activeReport?.summary || t("competitor_analysis_no_summary", "No summary available.")}
+                  </p>
+                </div>
+                {activeReport?.suggestions && activeReport.suggestions.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1">
+                      {t("competitor_analysis_suggestions", "What you should do")}
+                    </p>
+                    <ul className="list-disc list-inside space-y-1 text-sm text-slate-700 dark:text-slate-300">
+                      {activeReport.suggestions.map((s, i) => (
+                        <li key={i}>{s}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </DialogContent>
