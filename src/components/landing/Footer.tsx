@@ -238,23 +238,30 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </div>
             )}
 
-            {/* Trust badges. The Meta art is dark-on-transparent, so it needs a
-                white chip to stay legible on the dark panel; the TrustBox paints
-                its own white card, so wrapping it in a second one only showed a
-                band of chip around the widget's edge. Its box is sized and
-                otherwise left alone — both end up the same height and close
-                enough in width to read as a pair. */}
-            <div className="flex flex-col items-start gap-3">
-              <div className="flex h-[52px] w-fit items-center justify-center rounded-lg bg-white px-5">
+            {/* Trust badges, side by side on one baseline. The Meta art is
+                dark-on-transparent so it needs a white chip to stay legible on
+                the dark panel, while the TrustBox paints its own white card of
+                a size this end does not control — stacked, the two read as a
+                mismatched pair, because the narrower one can never line up with
+                anything. In a row only their shared height matters, which is
+                the one dimension both sides can be held to. It wraps rather
+                than overflowing if a locale renders the TrustBox wider. */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <div className="flex h-[46px] w-fit items-center justify-center rounded-lg bg-white px-4">
                 <Images
                   src={MetaTechProviderBadge}
                   alt="Meta Tech Provider"
-                  className="h-8 w-auto object-contain"
+                  className="h-7 w-auto object-contain"
                   width={160}
                   height={54}
                 />
               </div>
-              <TrustpilotReviewCollector className="h-[52px] w-[180px]" />
+              {/* Width, not height: the TrustBox iframe is 52px and its card is
+                  shorter than that, so pinning the height here would only clip
+                  the padding it draws for itself. Narrowing the box to just
+                  wider than the card is what keeps it left-aligned even if
+                  data-style-alignment is ignored. */}
+              <TrustpilotReviewCollector className="w-[104px]" alignment="left" />
             </div>
           </div>
 
