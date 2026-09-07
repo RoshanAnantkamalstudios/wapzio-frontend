@@ -238,11 +238,14 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </div>
             )}
 
-            {/* Trust badges. Both chips are pinned to the same box so they read
-                as a matched pair — the badge art is dark-on-transparent, so the
-                white chip is what keeps it legible on the dark panel. */}
-            <div className="flex flex-col gap-3">
-              <div className="flex h-[52px] w-[180px] items-center justify-center rounded-lg bg-white px-4">
+            {/* Trust badges. The Meta art is dark-on-transparent, so it needs a
+                white chip to stay legible on the dark panel; the TrustBox paints
+                its own white card, so wrapping it in a second one only showed a
+                band of chip around the widget's edge. Its box is sized and
+                otherwise left alone — both end up the same height and close
+                enough in width to read as a pair. */}
+            <div className="flex flex-col items-start gap-3">
+              <div className="flex h-[52px] w-fit items-center justify-center rounded-lg bg-white px-5">
                 <Images
                   src={MetaTechProviderBadge}
                   alt="Meta Tech Provider"
@@ -251,9 +254,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
                   height={54}
                 />
               </div>
-              <div className="h-[52px] w-[180px] overflow-hidden rounded-lg bg-white">
-                <TrustpilotReviewCollector />
-              </div>
+              <TrustpilotReviewCollector className="h-[52px] w-[180px]" />
             </div>
           </div>
 
