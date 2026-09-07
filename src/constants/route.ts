@@ -45,6 +45,7 @@ export const ROUTES = {
   ToolsLinksConfig: "/toolset/links/config",
   ToolsWidget: "/toolset/widget",
   ToolsWidgets: "/toolset/widgets",
+  CompetitorAnalysis: "/competitor_analysis",
   ToolsWidgetsConfig: "/toolset/widgets/config",
   FreeToolsWidget: "/free-tools/whatsapp-button",
   FreeToolsLinkGenerator: "/free-tools/whatsapp-link-generator",

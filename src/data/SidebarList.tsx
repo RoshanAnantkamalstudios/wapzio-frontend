@@ -1,5 +1,5 @@
 ​import { MenuItem } from "@/src/types/components";
-import { BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, Signpost, SquareKanban, Store, Tags, Target, Timer, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck } from "lucide-react";
+import { BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, Signpost, SquareKanban, Store, Tags, Target, Timer, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck, Radar } from "lucide-react";
 import { ROUTES } from "../constants";
 import { TwitterIcon } from "../utils/customIcon";
 
@@ -490,6 +490,14 @@ export const MENUITEMS: MenuItem[] = [
     path: ROUTES.Guide,
     section: "tools_sidebar_title",
     order: 2,
+  },
+  {
+    icon: <Radar size={20} />,
+    label: "competitor_analysis",
+    path: ROUTES.CompetitorAnalysis,
+    section: "tools_sidebar_title",
+    order: 3,
+    permission: "view.competitor_analysis",
   },
 
   // 9. TEAM MANAGEMENT

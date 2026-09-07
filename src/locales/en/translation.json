@@ -2695,6 +2695,7 @@
   "catalog_payment_link_automatic": "Send Payment Link Automatically",
   "catalog_payment_link_automatic_desc": "Automatically send payment link when order is updated to Confirmed",
   "user_guide": "User Guide",
+  "competitor_analysis": "Competitor Analysis",
   "search_help_topics": "Search help topics...",
   "no_matching_guides": "No matching guides",
   "try_different_search_term": "Try a different search term",
