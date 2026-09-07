@@ -207,8 +207,11 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
 
         {/* Band B — five tracks. Fractional widths rather than 12 integer spans:
             four link columns cannot divide nine spans evenly, and rounding each
-            down to two spans is what left the ragged column on the right. */}
-        <div className={`grid grid-cols-2 lg:grid-cols-[1.3fr_repeat(4,minmax(0,1fr))] gap-x-8 gap-y-10 lg:gap-x-10 pb-12 ${hasCta ? "pt-14" : ""}`}>
+            down to two spans is what left the ragged column on the right. The
+            brand track has a floor rather than a bare 1.3fr because the trust
+            badges below need 220px to render on one line, and 1.3fr alone falls
+            under that once the viewport is near the lg breakpoint. */}
+        <div className={`grid grid-cols-2 lg:grid-cols-[minmax(220px,1.3fr)_repeat(4,minmax(0,1fr))] gap-x-8 gap-y-10 lg:gap-x-10 pb-12 ${hasCta ? "pt-14" : ""}`}>
           {/* Brand */}
           <div className="col-span-2 lg:col-span-1 space-y-6">
             <Images
@@ -238,30 +241,28 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </div>
             )}
 
-            {/* Trust badges, side by side on one baseline. The Meta art is
-                dark-on-transparent so it needs a white chip to stay legible on
-                the dark panel, while the TrustBox paints its own white card of
-                a size this end does not control — stacked, the two read as a
-                mismatched pair, because the narrower one can never line up with
-                anything. In a row only their shared height matters, which is
-                the one dimension both sides can be held to. It wraps rather
-                than overflowing if a locale renders the TrustBox wider. */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-              <div className="flex h-[46px] w-fit items-center justify-center rounded-lg bg-white px-4">
+            {/* Trust badges, stacked to a shared 220px footprint. That width is
+                measured, not chosen: the TrustBox scales its card to whatever
+                box it is given, and below 220px it breaks "Review us on
+                Trustpilot" across two lines — at 104px it rendered as a cramped
+                little square. At 220px the card fills its box, which is also
+                what puts it flush left with the chip above: the widget centres
+                itself and ignores data-style-alignment, so the only way to
+                control where it sits is to leave it no slack. The Meta art is
+                dark-on-transparent and needs the white chip to stay legible on
+                the dark panel; matching the chip to the same width is what
+                makes the two read as a pair. */}
+            <div className="flex flex-col items-start gap-3">
+              <div className="flex h-[46px] w-[220px] items-center justify-center rounded-lg bg-white px-4">
                 <Images
                   src={MetaTechProviderBadge}
                   alt="Meta Tech Provider"
-                  className="h-7 w-auto object-contain"
+                  className="h-8 w-auto object-contain"
                   width={160}
                   height={54}
                 />
               </div>
-              {/* Width, not height: the TrustBox iframe is 52px and its card is
-                  shorter than that, so pinning the height here would only clip
-                  the padding it draws for itself. Narrowing the box to just
-                  wider than the card is what keeps it left-aligned even if
-                  data-style-alignment is ignored. */}
-              <TrustpilotReviewCollector className="w-[104px]" alignment="left" />
+              <TrustpilotReviewCollector className="w-[220px]" />
             </div>
           </div>
 
