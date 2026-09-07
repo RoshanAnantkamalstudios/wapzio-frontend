@@ -18,9 +18,25 @@ declare global {
  * that scan, so both paths call loadFromElement explicitly.
  *
  * Renders just the widget (52px tall) so the parent decides placement and
- * spacing — currently the hero, directly under the CTA buttons.
+ * spacing — currently the hero (under the CTA buttons), above the FAQ, and
+ * the footer's brand column.
+ *
+ * The TrustBox draws a fixed-size white card and centres it in whatever width
+ * it is given, which is why the footer passes alignment="left": otherwise the
+ * card sits indented from the badge stacked above it, with no way to tell from
+ * the outside how far. theme is left at its default everywhere — the dark
+ * variant makes no difference to this template, which paints its light card
+ * either way.
  */
-const TrustpilotReviewCollector = ({ className = "" }: { className?: string }) => {
+const TrustpilotReviewCollector = ({
+  className = "",
+  theme = "light",
+  alignment,
+}: {
+  className?: string;
+  theme?: "light" | "dark";
+  alignment?: "left" | "center" | "right";
+}) => {
   const widgetRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -43,6 +59,8 @@ const TrustpilotReviewCollector = ({ className = "" }: { className?: string }) =
         data-businessunit-id="6a8d5a0713d4308f9af4016e"
         data-style-height="52px"
         data-style-width="100%"
+        {...(alignment ? { "data-style-alignment": alignment } : {})}
+        data-theme={theme}
         data-token="ecd1070e-9d04-4a57-ad6b-8a49a7ce8e4e"
       >
         <a href="https://www.trustpilot.com/review/wapzio.com" target="_blank" rel="noopener">
