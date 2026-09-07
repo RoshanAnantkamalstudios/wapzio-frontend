@@ -21,21 +21,25 @@ declare global {
  * spacing — currently the hero (under the CTA buttons), above the FAQ, and
  * the footer's brand column.
  *
- * The TrustBox draws a fixed-size white card and centres it in whatever width
- * it is given, which is why the footer passes alignment="left": otherwise the
- * card sits indented from the badge stacked above it, with no way to tell from
- * the outside how far. theme is left at its default everywhere — the dark
- * variant makes no difference to this template, which paints its light card
- * either way.
+ * Two things about this template are worth knowing before styling around it,
+ * both measured against the live widget rather than inferred:
+ *
+ *  - It scales its card to the width it is given and needs at least 220px to
+ *    keep "Review us on Trustpilot" on one line. Narrower and it breaks in two;
+ *    at ~100px it collapses into a cramped square.
+ *  - It centres that card in its box and ignores data-style-alignment, so the
+ *    only way to control where the card sits is to leave it no slack. Giving
+ *    the widget a box the card fills is what puts it flush with its neighbours.
+ *
+ * data-theme is likewise inert here — the dark variant paints the same light
+ * card — so callers on dark backgrounds get no benefit from setting it.
  */
 const TrustpilotReviewCollector = ({
   className = "",
   theme = "light",
-  alignment,
 }: {
   className?: string;
   theme?: "light" | "dark";
-  alignment?: "left" | "center" | "right";
 }) => {
   const widgetRef = useRef<HTMLDivElement>(null);
 
@@ -59,7 +63,6 @@ const TrustpilotReviewCollector = ({
         data-businessunit-id="6a8d5a0713d4308f9af4016e"
         data-style-height="52px"
         data-style-width="100%"
-        {...(alignment ? { "data-style-alignment": alignment } : {})}
         data-theme={theme}
         data-token="ecd1070e-9d04-4a57-ad6b-8a49a7ce8e4e"
       >
