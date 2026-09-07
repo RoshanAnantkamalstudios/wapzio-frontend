@@ -26,6 +26,7 @@ import React, { useEffect, useRef } from "react";
 
 import HeaderBanner from "@/src/components/layouts/HeaderBanner";
 import AnnouncementModal from "@/src/components/shared/AnnouncementModal";
+import MandatoryAcceptanceModal from "@/src/components/legal/MandatoryAcceptanceModal";
 
 // Providers relocated here from the root layout. Each of these either blocks
 // rendering until client-side auth state resolves (SubscriptionGuard, RoleGuard,
@@ -205,6 +206,10 @@ const DashboardShell = ({ children }: { children: React.ReactNode }) => {
         </main>
         <ContactImportProgressPopup />
         <AnnouncementModal />
+        {/* Renders nothing unless the server says this tenant owes an
+            acceptance — see MandatoryAcceptanceModal, which fails open. Deleting
+            this line reverts the app to its previous behaviour completely. */}
+        <MandatoryAcceptanceModal />
       </div>
     </div>
   );
