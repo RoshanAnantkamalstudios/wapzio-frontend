@@ -1,23 +1,65 @@
 "use client";
 
-import WapzioWhiteLogo from "@/public/assets/logos/wapzio_white.png";
 import MetaTechProviderBadge from "@/public/assets/logos/meta.png";
 import { ROUTES } from "@/src/constants";
 import { useAppSelector } from "@/src/redux/hooks";
 import Images from "@/src/shared/Image";
-import { Facebook, Instagram, Linkedin, Twitter, ArrowUp } from "lucide-react";
+import { Facebook, Instagram, Linkedin, Twitter, Youtube } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React from "react";
 import { FooterProps } from "../../types/landingPage";
 import { useGetPublicPagesQuery } from "@/src/redux/api/pageApi";
-import { canonicalPathForCmsSlug } from "@/src/constants/cms-canonical";
+import {
+  CHANNEL_SLUGS,
+  LEGAL_SLUGS,
+  PRODUCT_SLUGS,
+  ROUTE_LABELS,
+  canonicalPathForCmsSlug,
+} from "@/src/constants/cms-canonical";
 import { useGetPublicGuidesQuery } from "@/src/redux/api/guideApi";
 import { FOOTEROPTIONS } from "@/src/data";
 import { Button } from "@/src/elements/ui/button";
 import { useTranslation } from "react-i18next";
+import { getUrlWithBasePath } from "@/src/utils";
 import LegalLinks from "@/src/components/shared/LegalLinks";
 import TrustpilotReviewCollector from "./TrustpilotReviewCollector";
+
+/**
+ * The contract documents that get their own footer column. The four consumer
+ * policies (terms / privacy / refund / cookies) are deliberately absent: they
+ * already sit in the bottom bar via LegalLinks, and listing every legal
+ * document in one column is what made this column five times taller than its
+ * neighbours. Order here is the order they render in.
+ */
+const FOOTER_LEGAL_SLUGS = [
+  "acceptable-use-policy",
+  "whatsapp-consent-policy",
+  "meta-flow-down-addendum",
+  "data-processing-agreement",
+  "service-level-agreement",
+  "dpdp-notice",
+] as const;
+
+/**
+ * Slugs that already have a home elsewhere in the site chrome — the legal
+ * column above, the header's product/channel menus, or the bottom bar. Without
+ * this, "everything else the admin published" re-lists all of them.
+ */
+const SPOKEN_FOR_SLUGS = new Set<string>([
+  ...LEGAL_SLUGS,
+  ...PRODUCT_SLUGS,
+  ...CHANNEL_SLUGS,
+  // Older CMS records holding the same document as one of the LEGAL_SLUGS
+  // above under a different slug. Listing them again here would put the same
+  // policy in the footer twice under two names.
+  "terms-of-service",
+  "refund-cancellation-chargeback-policy",
+  "grievance-redressal-intermediary-compliance-notice",
+]);
+
+const HEADING_CLASS = "text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40 mb-5";
+const LINK_CLASS = "block text-[13.5px] leading-snug text-white/60 hover:text-white transition-colors";
 
 const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
   const { t } = useTranslation();
@@ -27,13 +69,31 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
   const { data: guidesData } = useGetPublicGuidesQuery();
   const guides = (guidesData?.data || []).slice(0, 4);
 
-  const legalSlugs: string[] = [];
-  const customSlugs = ["privacy-policy", "refund-policy", "terms-and-conditions"];
-  const publicPages = allPublicPages.filter((page) => !legalSlugs.includes(page.slug) && !customSlugs.includes(page.slug) && !page.system_reserved);
+  // Only link a legal document the CMS actually publishes — a hardcoded list
+  // would otherwise send visitors (and Googlebot) to a 404 in any environment
+  // where a document has not been seeded yet.
+  const publishedSlugs = new Set(allPublicPages.map((page) => page.slug));
+  const legalPages = FOOTER_LEGAL_SLUGS.filter((slug) => publishedSlugs.has(slug)).map((slug) => ({
+    slug,
+    href: canonicalPathForCmsSlug(slug),
+    label: ROUTE_LABELS[slug] || allPublicPages.find((page) => page.slug === slug)?.title || slug,
+  }));
+
+  // Anything an admin publishes that is not already linked somewhere else.
+  // These join the Resources column rather than getting a column of their own,
+  // so the grid keeps its five fixed tracks whether or not any exist.
+  const extraPages = allPublicPages.filter((page) => !SPOKEN_FOR_SLUGS.has(page.slug) && !page.system_reserved);
 
   const socialLinks = data.social_links && data.social_links[0] ? data.social_links[0] : null;
   const { isAuthenticated, user } = useAppSelector((state) => state.auth);
-  const { app_name, logo_dark_url } = useAppSelector((state) => state.setting);
+  const { app_name, landing_logo_url, logo_dark_url } = useAppSelector((state) => state.setting);
+
+  // Same precedence as the header: the logo picked in Landing Page → Footer
+  // wins, then the landing/dark logo from Settings → Branding, and the bundled
+  // asset is the last resort (and the onError fallback), so the footer is never
+  // logo-less on a fresh install or after a broken upload.
+  const fallbackLogoUrl = getUrlWithBasePath("/assets/logos/wapzio_white.png");
+  const logoUrl = data.logo_url?.trim() || landing_logo_url?.trim() || logo_dark_url?.trim() || fallbackLogoUrl;
 
   const scrollToSection = (id: string) => {
     const mapping: Record<string, string> = {
@@ -57,16 +117,22 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
     }
   };
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
   const socialLinksArray = [
-    { icon: <Twitter size={18} />, label: "Twitter", href: socialLinks?.twitter || "#" },
-    { icon: <Facebook size={18} />, label: "Facebook", href: socialLinks?.facebook || "#" },
-    { icon: <Instagram size={18} />, label: "Instagram", href: socialLinks?.instagram || "#" },
-    { icon: <Linkedin size={18} />, label: "LinkedIn", href: socialLinks?.linkedin || "#" },
-  ].filter((link) => link.href !== "#");
+    { icon: <Twitter size={17} />, label: "Twitter", href: socialLinks?.twitter || "" },
+    { icon: <Facebook size={17} />, label: "Facebook", href: socialLinks?.facebook || "" },
+    { icon: <Instagram size={17} />, label: "Instagram", href: socialLinks?.instagram || "" },
+    { icon: <Linkedin size={17} />, label: "LinkedIn", href: socialLinks?.linkedin || "" },
+    { icon: <Youtube size={17} />, label: "YouTube", href: socialLinks?.youtube || "" },
+  ].filter((link) => link.href.trim() !== "" && link.href.trim() !== "#");
+
+  const handleCtaClick = (link?: string) => {
+    if (isAuthenticated) {
+      const isAgent = user?.role === "agent";
+      router.push(isAgent ? ROUTES.WAChat : link || ROUTES.SignUp);
+    } else {
+      router.push(ROUTES.SignUp);
+    }
+  };
 
   // Bottom bar content is admin-editable (Landing Page → Footer). Each piece is omitted
   // entirely when blank so the separators never end up doubled or dangling.
@@ -80,7 +146,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
   if (productByText) {
     bottomBarItems.push(
       productByUrl ? (
-        <a key="product-by" href={productByUrl} target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">
+        <a key="product-by" href={productByUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
           {productByText}
         </a>
       ) : (
@@ -91,175 +157,103 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
 
   if (footerPhone) {
     bottomBarItems.push(
-      <a key="phone" href={`tel:${footerPhone.replace(/[^+\d]/g, "")}`} className="hover:text-primary transition-colors">
+      <a key="phone" href={`tel:${footerPhone.replace(/[^+\d]/g, "")}`} className="hover:text-white transition-colors">
         {footerPhone}
       </a>
     );
   }
 
+  const hasCta = Boolean(data.cta_title || data.cta_description || data.cta_buttons?.length);
+
   return (
-    <footer className="relative bg-slate-900 text-white overflow-hidden">
-      {/* Background pattern */}
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 pointer-events-none" />
-      
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-8">
-        {/* Main Footer Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 pb-12 border-b border-white/10">
-          {/* Brand Column */}
-          <div className="lg:col-span-3 space-y-6">
-            <div className="flex items-center gap-3">
-              <Images src={WapzioWhiteLogo} alt={`${app_name || t("app_name")} logo`} className="h-10 object-contain" width={140} height={50} />
-            </div>
-            
-            <h3 className="text-xl lg:text-2xl font-black leading-tight">
-              {data.cta_title}
-            </h3>
-            
-            <p className="text-white/60 text-sm leading-relaxed">
-              {data.cta_description}
-            </p>
-
-            {/* Social Links */}
-            <div className="flex items-center gap-3 pt-2">
-              {socialLinksArray.map(({ icon, label, href }) => (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center w-10 h-10 rounded-full bg-white/10 hover:bg-primary transition-all duration-300 hover:scale-110"
-                >
-                  {icon}
-                </a>
-              ))}
+    // Flat ink, no gradient. The old slate→emerald wash tinted the whole panel a
+    // muddy green that no amount of spacing could make read as clean.
+    <footer className="bg-[#0B1120] text-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-8">
+        {/* Band A — the call to action, lifted out of the link grid entirely.
+            It used to occupy 3 of the 12 grid columns, which is what squeezed
+            the four link columns down to ~130px each and wrapped every label
+            onto two or three lines. */}
+        {hasCta && (
+          <div className="rounded-2xl border border-white/10 bg-white/5 px-6 py-7 sm:px-10 sm:py-8 flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
+            <div className="lg:flex-1 space-y-2">
+              {data.cta_title && (
+                <h2 className="text-xl sm:text-2xl font-bold leading-tight tracking-tight">{data.cta_title}</h2>
+              )}
+              {data.cta_description && (
+                <p className="text-sm leading-relaxed text-white/55 max-w-2xl">{data.cta_description}</p>
+              )}
             </div>
 
-          </div>
-
-          {/* Navigation Links */}
-          <div className={`lg:col-span-6 ${publicPages.length > 0 ? "grid-cols-4" : "grid-cols-3"} grid gap-8`}>
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Sections</h3>
-              <div className="space-y-4">
-                {FOOTEROPTIONS.map((col, i) => {
-                  if (col.toLowerCase() === "support") {
-                    return (
-                      <a
-                        key={i}
-                        href="https://support.anantkamalsoftwarelabs.com/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block text-sm text-white/70 hover:text-primary transition-colors cursor-pointer"
-                      >
-                        {col}
-                      </a>
-                    );
-                  }
-                  return (
-                    <a
-                      key={i}
-                      onClick={() => scrollToSection(col.toLowerCase())}
-                      className="block text-sm text-white/70 hover:text-primary transition-colors cursor-pointer"
-                    >
-                      {col}
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Resources</h3>
-              <div className="space-y-4">
-                {/* Both of these used to be absent from the crawlable markup: Help
-                    Center pointed at the external support desk, and the Guides
-                    link only rendered once a client-side query resolved. Googlebot
-                    reads the server HTML, so /help_center and /guides — and the six
-                    help-centre categories that hang off /help_center — had zero
-                    internal links and sat unindexed. They are now static links,
-                    rendered whether or not any fetch succeeds. */}
-                <Link href={ROUTES.HelpCenter} className="block text-sm text-white/70 hover:text-primary transition-colors">
-                  Help Center
-                </Link>
-                <Link href={ROUTES.PublicGuides} className="block text-sm text-white/70 hover:text-primary transition-colors">
-                  Guides
-                </Link>
-                <a onClick={() => scrollToSection("faqs")} className="block text-sm text-white/70 hover:text-primary transition-colors cursor-pointer">
-                  FAQ
-                </a>
-                {guides.map((guide) => (
-                  <Link key={guide._id} href={ROUTES.PublicGuides} className="block text-sm text-white/70 hover:text-primary transition-colors">
-                    {guide.title}
-                  </Link>
+            {(data.cta_buttons?.length ?? 0) > 0 && (
+              <div className="flex flex-col sm:flex-row gap-3 lg:shrink-0">
+                {data.cta_buttons?.map((btn, idx) => (
+                  <Button
+                    key={idx}
+                    onClick={() => handleCtaClick(btn.link)}
+                    className={
+                      idx === 0
+                        ? "h-12 px-7 bg-primary hover:bg-primary/90 text-white font-semibold text-sm rounded-xl transition-all"
+                        : "h-12 px-7 bg-transparent border border-white/20 hover:bg-white/10 text-white font-semibold text-sm rounded-xl transition-all"
+                    }
+                  >
+                    {btn.text}
+                  </Button>
                 ))}
-                {guides.length > 0 && (
-                  <Link href={ROUTES.PublicGuides} className="block text-sm text-white/70 hover:text-primary transition-colors font-semibold">
-                    View All Guides
-                  </Link>
-                )}
-              </div>
-            </div>
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">FREE Tools</h3>
-              <div className="space-y-4">
-                <Link href={ROUTES.FreeToolsWidget} className="block text-sm text-white/70 hover:text-primary transition-colors">
-                  WhatsApp Button
-                </Link>
-                <Link href={ROUTES.FreeToolsLinkGenerator} className="block text-sm text-white/70 hover:text-primary transition-colors">
-                  Generate WhatsApp Link
-                </Link>
-                <Link href={ROUTES.FreeToolsPricingCalculator} className="block text-sm text-white/70 hover:text-primary transition-colors">
-                  WhatsApp Pricing Calculator
-                </Link>
-              </div>
-            </div>
-            {publicPages.length > 0 && (
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Pages</h3>
-                <div className="space-y-4">
-                  {publicPages.map((page) => (
-                    <Link
-                      key={page._id}
-                      href={canonicalPathForCmsSlug(page.slug)}
-                      className="block text-sm text-white/70 hover:text-primary transition-colors"
-                    >
-                      {page.title}
-                    </Link>
-                  ))}
-                </div>
               </div>
             )}
           </div>
+        )}
 
-          {/* CTA Buttons */}
-          <div className="lg:col-span-3">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-6">Get Started</h3>
-            <div className="flex flex-col gap-3">
-              {data.cta_buttons?.map((btn, idx) => (
-                <Button
-                  key={idx}
-                  className={idx === 0 
-                    ? "h-12 bg-primary hover:bg-primary/90 text-white font-bold text-sm rounded-xl transition-all" 
-                    : "h-12 bg-transparent border-2 border-white/20 hover:bg-white/10 text-white font-bold text-sm rounded-xl transition-all"
-                  }
-                  onClick={() => {
-                    if (isAuthenticated) {
-                      const isAgent = user?.role === "agent";
-                      const targetLink = isAgent ? ROUTES.WAChat : (btn.link || ROUTES.SignUp);
-                      router.push(targetLink);
-                    } else {
-                      router.push(ROUTES.SignUp);
-                    }
-                  }}
-                >
-                  {btn.text}
-                </Button>
-              ))}
+        {/* Band B — five tracks. Fractional widths rather than 12 integer spans:
+            four link columns cannot divide nine spans evenly, and rounding each
+            down to two spans is what left the ragged column on the right. The
+            brand track has a floor rather than a bare 1.3fr because the trust
+            badges below need 220px to render on one line, and 1.3fr alone falls
+            under that once the viewport is near the lg breakpoint. */}
+        <div className={`grid grid-cols-2 lg:grid-cols-[minmax(220px,1.3fr)_repeat(4,minmax(0,1fr))] gap-x-8 gap-y-10 lg:gap-x-10 pb-12 ${hasCta ? "pt-14" : ""}`}>
+          {/* Brand */}
+          <div className="col-span-2 lg:col-span-1 space-y-6">
+            <Images
+              src={logoUrl}
+              fallbackSrc={fallbackLogoUrl}
+              alt={`${app_name || t("app_name")} logo`}
+              className="h-9 w-auto object-contain"
+              width={140}
+              height={50}
+              unoptimized
+            />
 
-              {/* Trust badges, stacked one by one under the CTA. */}
-              <TrustpilotReviewCollector theme="dark" className="mt-3" />
-              {/* The badge art is dark-on-transparent, so it sits on a white
-                  chip to stay legible against the dark footer. */}
-              <div className="mx-auto mt-1 w-fit rounded-lg bg-white px-4 py-2">
+            {socialLinksArray.length > 0 && (
+              <div className="flex items-center gap-2.5">
+                {socialLinksArray.map(({ icon, label, href }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    className="flex items-center justify-center w-9 h-9 rounded-full bg-white/[0.07] text-white/70 hover:bg-primary hover:text-white transition-colors"
+                  >
+                    {icon}
+                  </a>
+                ))}
+              </div>
+            )}
+
+            {/* Trust badges, stacked to a shared 220px footprint. That width is
+                measured, not chosen: the TrustBox scales its card to whatever
+                box it is given, and below 220px it breaks "Review us on
+                Trustpilot" across two lines — at 104px it rendered as a cramped
+                little square. At 220px the card fills its box, which is also
+                what puts it flush left with the chip above: the widget centres
+                itself and ignores data-style-alignment, so the only way to
+                control where it sits is to leave it no slack. The Meta art is
+                dark-on-transparent and needs the white chip to stay legible on
+                the dark panel; matching the chip to the same width is what
+                makes the two read as a pair. */}
+            <div className="flex flex-col items-start gap-3">
+              <div className="flex h-[46px] w-[220px] items-center justify-center rounded-lg bg-white px-4">
                 <Images
                   src={MetaTechProviderBadge}
                   alt="Meta Tech Provider"
@@ -268,35 +262,118 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
                   height={54}
                 />
               </div>
+              <TrustpilotReviewCollector className="w-[220px]" />
             </div>
           </div>
+
+          {/* Platform */}
+          <div>
+            <h3 className={HEADING_CLASS}>Platform</h3>
+            <div className="space-y-3">
+              {FOOTEROPTIONS.map((col, i) =>
+                col.toLowerCase() === "support" ? (
+                  <a
+                    key={i}
+                    href="https://support.anantkamalsoftwarelabs.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={LINK_CLASS}
+                  >
+                    {col}
+                  </a>
+                ) : (
+                  <a key={i} onClick={() => scrollToSection(col.toLowerCase())} className={`${LINK_CLASS} cursor-pointer`}>
+                    {col}
+                  </a>
+                )
+              )}
+            </div>
+          </div>
+
+          {/* Resources */}
+          <div>
+            <h3 className={HEADING_CLASS}>Resources</h3>
+            <div className="space-y-3">
+              {/* Both of these used to be absent from the crawlable markup: Help
+                  Center pointed at the external support desk, and the Guides
+                  link only rendered once a client-side query resolved. Googlebot
+                  reads the server HTML, so /help_center and /guides — and the six
+                  help-centre categories that hang off /help_center — had zero
+                  internal links and sat unindexed. They are now static links,
+                  rendered whether or not any fetch succeeds. */}
+              <Link href={ROUTES.HelpCenter} className={LINK_CLASS}>
+                Help Center
+              </Link>
+              <Link href={ROUTES.PublicGuides} className={LINK_CLASS}>
+                Guides
+              </Link>
+              {guides.map((guide) => (
+                <Link key={guide._id} href={ROUTES.PublicGuides} className={LINK_CLASS}>
+                  {guide.title}
+                </Link>
+              ))}
+              {guides.length > 0 && (
+                <Link href={ROUTES.PublicGuides} className={`${LINK_CLASS} text-white/80 font-medium`}>
+                  View All Guides →
+                </Link>
+              )}
+              {extraPages.map((page) => (
+                <Link key={page._id} href={canonicalPathForCmsSlug(page.slug)} className={LINK_CLASS}>
+                  {ROUTE_LABELS[page.slug] || page.title}
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          {/* Free tools */}
+          <div>
+            <h3 className={HEADING_CLASS}>Free Tools</h3>
+            <div className="space-y-3">
+              <Link href={ROUTES.FreeToolsWidget} className={LINK_CLASS}>
+                WhatsApp Button
+              </Link>
+              <Link href={ROUTES.FreeToolsLinkGenerator} className={LINK_CLASS}>
+                Link Generator
+              </Link>
+              <Link href={ROUTES.FreeToolsPricingCalculator} className={LINK_CLASS}>
+                Pricing Calculator
+              </Link>
+            </div>
+          </div>
+
+          {/* Legal */}
+          {legalPages.length > 0 && (
+            <div>
+              <h3 className={HEADING_CLASS}>Legal</h3>
+              <div className="space-y-3">
+                {legalPages.map((page) => (
+                  <Link key={page.slug} href={page.href} className={LINK_CLASS}>
+                    {page.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Bottom Bar. Both halves are flex-none: neither is ever squeezed to
-            make room for the other, so each either sits inline with room to
-            spare or drops to its own full-width row — never a half-squeezed
-            line where a two-word phone number wraps onto its own line while
-            the legal links sit crammed beside it. */}
-        <div className="pt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-          <div className="flex flex-none flex-wrap items-center gap-x-1 gap-y-2 text-sm text-white/50">
+        {/* Band C — one hairline, then identity on the left and the remaining
+            policy links on the right. Both halves are flex-none: neither is ever
+            squeezed to make room for the other, so each either sits inline with
+            room to spare or drops to its own full-width row — never a
+            half-squeezed line where a two-word phone number wraps on its own
+            while the legal links sit crammed beside it. */}
+        <div className="border-t border-white/[0.08] pt-7 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+          <div className="flex flex-none flex-wrap items-center gap-x-2 gap-y-2 text-[13px] text-white/45">
             {bottomBarItems.map((item, index) => (
-              <span key={index} className="inline-flex items-center gap-2 pr-2">
+              <span key={index} className="inline-flex items-center gap-2">
                 {item}
-                {index < bottomBarItems.length - 1 && <span className="text-white/20">|</span>}
+                {index < bottomBarItems.length - 1 && <span className="text-white/15">·</span>}
               </span>
             ))}
           </div>
-          <LegalLinks tone="dark" className="flex-none justify-end" />
+          <LegalLinks tone="dark" separator="none" className="flex-none justify-end gap-x-5" />
         </div>
       </div>
-
-      {/* Back to Top */}
-      {/* <Button variant="unstyled"
-        onClick={scrollToTop}
-        className="absolute bottom-8 right-8 flex items-center justify-center w-12 h-12 rounded-full bg-primary hover:bg-primary/90 text-white shadow-lg transition-all hover:scale-110 active:scale-95"
-      >
-        <ArrowUp size={20} />
-      </Button> */}
     </footer>
   );
 };

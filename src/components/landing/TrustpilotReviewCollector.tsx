@@ -19,8 +19,20 @@ declare global {
  *
  * Renders just the widget (52px tall) so the parent decides placement and
  * spacing — currently the hero (under the CTA buttons), above the FAQ, and
- * the footer's Get Started column (theme="dark" there so the TrustBox renders
- * its white-text variant instead of a light box on the dark background).
+ * the footer's brand column.
+ *
+ * Two things about this template are worth knowing before styling around it,
+ * both measured against the live widget rather than inferred:
+ *
+ *  - It scales its card to the width it is given and needs at least 220px to
+ *    keep "Review us on Trustpilot" on one line. Narrower and it breaks in two;
+ *    at ~100px it collapses into a cramped square.
+ *  - It centres that card in its box and ignores data-style-alignment, so the
+ *    only way to control where the card sits is to leave it no slack. Giving
+ *    the widget a box the card fills is what puts it flush with its neighbours.
+ *
+ * data-theme is likewise inert here — the dark variant paints the same light
+ * card — so callers on dark backgrounds get no benefit from setting it.
  */
 const TrustpilotReviewCollector = ({
   className = "",

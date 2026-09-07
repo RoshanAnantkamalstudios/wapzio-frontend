@@ -141,10 +141,13 @@ export interface SocialLinks {
   linkedin: string;
   facebook: string;
   instagram: string;
+  youtube?: string;
   _id?: string;
 }
 
 export interface FooterSection {
+  /** Footer logo picked in Landing Page -> Footer. Falls back to the branding logo. */
+  logo_url?: string;
   cta_title: string;
   cta_description: string;
   cta_buttons: ButtonData[];

@@ -36,12 +36,20 @@ const TONE_CLASSES: Record<Tone, { link: string; divider: string }> = {
 
 const LegalLinks = ({
   tone = "dark",
+  separator = "pipe",
   className = "",
 }: {
   tone?: Tone;
+  /**
+   * "pipe" keeps the "A | B | C" run used on the auth screens. "none" drops the
+   * dividers so the caller can space the links out instead — nine pipe-separated
+   * items read as a wall of text in the landing footer's bottom bar.
+   */
+  separator?: "pipe" | "none";
   className?: string;
 }) => {
   const classes = TONE_CLASSES[tone];
+  const showDividers = separator === "pipe";
   const cookieEnabled = useAppSelector((state) => state.setting.cookie_enabled);
   const itemCount = LEGAL_LINKS.length + (cookieEnabled ? 1 : 0);
 
@@ -51,21 +59,21 @@ const LegalLinks = ({
           nowrap) so a line break can never fall between them — a lone "|" with
           nothing after it was the giveaway that this used to wrap mid-pair. */}
       {LEGAL_LINKS.map((link, index) => (
-        <span key={link.href} className="inline-flex items-center gap-3 pr-2">
+        <span key={link.href} className={`inline-flex items-center gap-3 ${showDividers ? "pr-2" : ""}`}>
           <Link
             href={link.href}
             className={`text-sm transition-colors whitespace-nowrap ${classes.link}`}
           >
             {link.label}
           </Link>
-          {index < itemCount - 1 && <span className={classes.divider}>|</span>}
+          {showDividers && index < itemCount - 1 && <span className={classes.divider}>|</span>}
         </span>
       ))}
       {/* Reopens the cookie preferences dialog (CookieConsent.tsx, mounted
           globally in layout.tsx) — a button, not a link, since there is no
           separate page for it. Hidden when the admin has cookie consent off. */}
       {cookieEnabled && (
-        <span className="inline-flex items-center gap-3 pr-2">
+        <span className={`inline-flex items-center gap-3 ${showDividers ? "pr-2" : ""}`}>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event(COOKIE_PREFERENCES_EVENT))}

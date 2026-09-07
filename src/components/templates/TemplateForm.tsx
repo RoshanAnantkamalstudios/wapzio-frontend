@@ -6,6 +6,7 @@ import { TemplateFormProps } from "@/src/types/components/template";
 import { ArrowLeft, Eye, Loader2, Phone, Plus, Sparkles, X } from "lucide-react";
 import { CATEGORIES, INTERACTIVE_ACTIONS, LANGUAGES, TEMPLATE_TYPES } from "@/src/data/templates";
 import AITemplateModal from "./form/AITemplateModal";
+import { useAiDisclosureGate } from "@/src/components/legal/AiDisclosureGate";
 import { FormLivePreview } from "./form/FormLivePreview";
 import { useTemplateForm } from "./form/hooks/useTemplateForm";
 import { AuthenticationSection } from "./form/sections/AuthenticationSection";
@@ -39,6 +40,8 @@ const TemplateForm = ({ wabaId, templateId, adminTemplateId }: TemplateFormProps
   const { t } = useTranslation()
   const { router, isCreating, isEditing, isAIModalOpen, setIsAIModalOpen, formData, setFormData, authData, setAuthData, productCards, mediaCards, mediaButtonTemplates, isMarketingCarousel, isLimitedTimeOffer, isCouponCode, isCatalog, isCallPermission, hideHeaderFooter, headerFile, setHeaderFile, handleBodyChange, addVariable, updateVariable, addButton, removeButton, updateButton, addProductCard, removeProductCard, updateProductCard, addMediaCard, removeMediaCard, updateMediaCard, updateMediaCardBody, updateMediaCardVariable, addMediaCardVariable, duplicateMediaCard, moveMediaCard, moveMediaButtonTemplate, addMediaButtonTemplate, removeMediaButtonTemplate, updateMediaCardButtonValue, carouselMediaType, setCarouselMediaType, carouselErrors, showCarouselErrors, handleAISuccess, onSubmit, setEditor, platform } = useTemplateForm({ wabaId, templateId, adminTemplateId });
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  // Consent before anything is sent to a model provider — see AiDisclosureGate.
+  const aiConsent = useAiDisclosureGate();
 
   const isAuth = formData.category === "AUTHENTICATION";
 
@@ -96,7 +99,7 @@ const TemplateForm = ({ wabaId, templateId, adminTemplateId }: TemplateFormProps
                   <Eye size={16} />
                   <span>Live Preview</span>
                 </Button>
-                <Button onClick={() => setIsAIModalOpen(true)} variant="outline" className="btn-lining group whitespace-nowrap">
+                <Button onClick={() => aiConsent.requireAcknowledgement(() => setIsAIModalOpen(true), "template_builder:build_with_ai")} variant="outline" className="btn-lining group whitespace-nowrap">
                   <span className="btn-lining-content">
                     <Sparkles size={20} /> Build with AI
                   </span>
@@ -211,6 +214,7 @@ const TemplateForm = ({ wabaId, templateId, adminTemplateId }: TemplateFormProps
       </Dialog>
 
       <AITemplateModal isOpen={isAIModalOpen} onClose={() => setIsAIModalOpen(false)} onSuccess={handleAISuccess} />
+      {aiConsent.modal}
     </div>
   );
 };

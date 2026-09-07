@@ -74,6 +74,7 @@ import { CustomEdge } from "./edges/CustomEdge";
 import { CustomNode } from "./nodes/CustomNode";
 import { AdvancedConditionNode } from "./nodes/AdvancedConditionNode";
 import TestFlowModal from "./TestFlowModal";
+import { useAiDisclosureGate } from "@/src/components/legal/AiDisclosureGate";
 
 const edgeTypes = {
   custom: CustomEdge,
@@ -116,6 +117,8 @@ const FlowCanvas = () => {
   const [isPlatformModalOpen, setIsPlatformModalOpen] = useState(false);
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
+  // Consent before anything is sent to a model provider — see AiDisclosureGate.
+  const aiConsent = useAiDisclosureGate();
   const [isExitModalOpen, setIsExitModalOpen] = useState(false);
   const [isUnpublishConfirmOpen, setIsUnpublishConfirmOpen] = useState(false);
   const [pendingDraft, setPendingDraft] = useState<LocalFlowDraft | null>(null);
@@ -1856,6 +1859,7 @@ const FlowCanvas = () => {
         platform={selectedPlatform || "all"}
         onApplyAI={restoreFlowFromData}
       />
+      {aiConsent.modal}
       {/* Side Drawer (Now on the Right) */}
       <div
         className="flex flex-col overflow-hidden border-l border-gray-200 dark:border-(--card-border-color)  transition-all duration-300 z-999 relative top-0 right-0 md:h-auto"
@@ -2129,7 +2133,7 @@ const FlowCanvas = () => {
               </Button>
             </div>
             <Button
-              onClick={() => setIsAIModalOpen(true)}
+              onClick={() => aiConsent.requireAcknowledgement(() => setIsAIModalOpen(true), "bot_flow:build_with_ai")}
               variant="outline"
               className="gap-1.5 shadow-sm transition-all font-bold px-3 h-8.5 rounded-lg active:scale-95 md:gap-2 md:px-4 md:h-10 shrink-0 border border-emerald-200 dark:border-emerald-500/20 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400"
             >
