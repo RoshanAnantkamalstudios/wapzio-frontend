@@ -213,6 +213,8 @@ export interface CompetitorAd {
   end_date: string | null;
   is_new: boolean;
   active_duration_days: number;
+  // Meta's own "N ads use this creative and text" grouping count.
+  collation_count: number;
   content_hash: string;
   duplicate_of_ad_id: string | null;
   analysis: CompetitorAdAnalysisData | null;

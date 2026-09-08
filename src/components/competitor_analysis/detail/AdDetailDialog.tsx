@@ -106,6 +106,10 @@ const AdDetailDialog = ({
               <InfoRow label="Start Date" value={formatDate(ad.start_date)} />
               <InfoRow label="CTA" value={ad.cta_text} />
               <InfoRow label="Headline" value={ad.headline} />
+              <InfoRow label="Library ID" value={ad.ad_archive_id} />
+              {ad.collation_count > 1 && (
+                <InfoRow label="Creative Reused" value={`${ad.collation_count} ads use this creative and text`} />
+              )}
               <InfoRow
                 label="Landing Page"
                 value={

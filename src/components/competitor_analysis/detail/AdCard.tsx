@@ -1,7 +1,7 @@
 import { Badge } from "@/src/elements/ui/badge";
 import { Button } from "@/src/elements/ui/button";
 import { CompetitorAd } from "@/src/redux/api/competitorAnalysisApi";
-import { Play } from "lucide-react";
+import { Facebook, Instagram, Play } from "lucide-react";
 
 // Facebook CDN hostnames rotate per-request (confirmed against live scrapes —
 // see competitor-ads-normalizer.service.js on the backend), so these are
@@ -18,6 +18,21 @@ const AdCard = ({ ad, onView }: { ad: CompetitorAd; onView: () => void }) => {
 
   return (
     <div className="bg-white dark:bg-(--card-color) rounded-lg border border-slate-200/60 dark:border-(--card-border-color) overflow-hidden flex flex-col">
+      {/* Page header — mirrors Meta's own Ad Library card ("Page name · Sponsored") */}
+      <div className="flex items-center gap-2 px-3.5 pt-3 pb-2">
+        <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0">
+          {(ad.page_name || "?").charAt(0).toUpperCase()}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold text-slate-800 dark:text-white truncate">{ad.page_name || "Unknown Page"}</p>
+          <p className="text-[10px] text-slate-400 dark:text-slate-500">Sponsored</p>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          {ad.platform?.includes("FACEBOOK") && <Facebook size={12} className="text-slate-300 dark:text-slate-600" />}
+          {ad.platform?.includes("INSTAGRAM") && <Instagram size={12} className="text-slate-300 dark:text-slate-600" />}
+        </div>
+      </div>
+
       <div className="relative aspect-square bg-slate-100 dark:bg-(--table-hover)">
         {ad.thumbnail_url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -51,13 +66,20 @@ const AdCard = ({ ad, onView }: { ad: CompetitorAd; onView: () => void }) => {
         </div>
       </div>
 
-      <div className="p-3.5 flex flex-col gap-2 flex-1">
+      <div className="p-3.5 flex flex-col gap-1.5 flex-1">
         <p className="text-sm font-semibold text-slate-900 dark:text-white line-clamp-2 min-h-10">{title || "—"}</p>
+
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">Started running on {formatDate(ad.start_date)}</p>
+
+        {ad.collation_count > 1 && (
+          <p className="text-[11px] font-semibold text-primary">{ad.collation_count} ads use this creative and text</p>
+        )}
 
         <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
           <span className="truncate">{ad.cta_text ? `CTA: ${ad.cta_text}` : "No CTA"}</span>
-          <span className="shrink-0 ml-2">{formatDate(ad.start_date)}</span>
         </div>
+
+        <p className="text-[10px] text-slate-300 dark:text-slate-600 truncate">Library ID: {ad.ad_archive_id}</p>
 
         <Button variant="outline" size="sm" onClick={onView} className="w-full mt-1 text-xs font-semibold">
           View Analysis
