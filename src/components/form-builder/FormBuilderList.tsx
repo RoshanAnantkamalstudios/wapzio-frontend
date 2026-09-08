@@ -21,6 +21,7 @@ import Can from "../shared/Can";
 import FormCard from "./FormCard";
 import SyncMetaFlowModal from "./SyncMetaFlowModal";
 import FormDetailsModal from "./FormDetailsModal";
+import { useMetaFlowDownGate } from "../legal/MetaFlowDownGate";
 
 const FormBuilderList = () => {
   const { t } = useTranslation();
@@ -58,6 +59,18 @@ const FormBuilderList = () => {
 
   const [deleteForm, { isLoading: isDeleting }] = useDeleteFormMutation();
   const [publishForm, { isLoading: isPublishing }] = usePublishFormMutation();
+
+  /*
+   * A WhatsApp Flow is content the client authors and Wapzio then publishes to
+   * Meta under its Tech Provider relationship — the same footing as connecting
+   * a number, which is why it takes the same acceptance.
+   *
+   * Gated in two places on purpose. Building is where a client would be
+   * surprised to learn later that Meta's terms applied; publishing is the
+   * moment their form actually leaves this platform. The hook records the
+   * acceptance once per session, so asking at both costs one modal, not two.
+   */
+  const flowDown = useMetaFlowDownGate();
   const [syncStatus, { isLoading: isSyncingStatus }] = useSyncFlowsStatusMutation();
 
   const handleDelete = (id: string) => {
@@ -162,7 +175,7 @@ const FormBuilderList = () => {
               )}
 
               {!(status.toLowerCase() == "published" || status.toLowerCase() == "deprecated" || isPublishing) && (
-                <Button variant="outline" size="icon" title="Publish to Meta" className="w-10 h-10 border-none text-yellow-500 hover:text-yellow-500 hover:bg-yellow-50 rounded-lg dark:hover:bg-yellow-900/20 transition-all" onClick={() => handlePublish(row._id)} disabled={status.toLowerCase() == "published" || status.toLowerCase() == "deprecated" || isPublishing}>
+                <Button variant="outline" size="icon" title="Publish to Meta" className="w-10 h-10 border-none text-yellow-500 hover:text-yellow-500 hover:bg-yellow-50 rounded-lg dark:hover:bg-yellow-900/20 transition-all" onClick={() => flowDown.requireAcknowledgement(() => handlePublish(row._id), "whatsapp_form:publish")} disabled={status.toLowerCase() == "published" || status.toLowerCase() == "deprecated" || isPublishing}>
                   <Rocket size={16} />
                 </Button>
               )}
@@ -201,7 +214,12 @@ const FormBuilderList = () => {
                 }}
         onSyncStatus={handleSyncStatus}
         isSyncingStatus={isSyncingStatus}
-        onAddClick={() => router.push(ROUTES.WhatsappFormCreate)}
+        onAddClick={() =>
+          flowDown.requireAcknowledgement(
+            () => router.push(ROUTES.WhatsappFormCreate),
+            "whatsapp_form:build"
+          )
+        }
         addLabel={t("create_new_form")}
         addPermission="create.form_builder"
         syncStatusPermission="update.form_builder"
@@ -239,7 +257,7 @@ const FormBuilderList = () => {
         ) : (formsData?.data?.length ?? 0) > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
             {formsData?.data?.map((form: any) => (
-              <FormCard key={form._id} form={form} onDelete={handleDelete} onPublish={handlePublish} onViewInfo={(selected) => { setSelectedForm(selected); setIsInfoModalOpen(true); }} isPublishing={isPublishing} isDeleting={isDeleting} />
+              <FormCard key={form._id} form={form} onDelete={handleDelete} onPublish={(id: string) => flowDown.requireAcknowledgement(() => handlePublish(id), "whatsapp_form:publish")} onViewInfo={(selected) => { setSelectedForm(selected); setIsInfoModalOpen(true); }} isPublishing={isPublishing} isDeleting={isDeleting} />
             ))}
           </div>
         ) : (
@@ -262,6 +280,8 @@ const FormBuilderList = () => {
       <ConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={confirmDelete} isLoading={isDeleting} title="Delete Form" subtitle="Are you sure you want to delete this form? This action cannot be undone." variant="danger" />
 
       <FormDetailsModal isOpen={isInfoModalOpen} onClose={() => setIsInfoModalOpen(false)} form={selectedForm} />
+
+      {flowDown.modal}
     </div>
   );
 };
