@@ -20,6 +20,21 @@ export interface ConsentValues {
 }
 
 interface ConsentSectionProps {
+  /*
+   * One combined tick against a single signed document, instead of three.
+   *
+   * When the sign-up is backed by an eSign, the client signs ONE PDF that
+   * contains the Terms, the Privacy Policy and the data-use notice. Asking them
+   * to tick each separately and then sign the combined document would be asking
+   * the same question twice in two different shapes.
+   *
+   * The three consents are still RECORDED separately — the tick sets all three,
+   * so the ledger keeps a row per document and nothing about the evidence gets
+   * coarser. Only the screen gets simpler.
+   */
+  esignMode?: boolean;
+  /** The combined PDF the client is about to sign. */
+  documentUrl?: string;
   requirements?: ConsentRequirements;
   values: ConsentValues;
   onChange: (key: keyof ConsentValues, value: boolean) => void;
@@ -71,7 +86,7 @@ const docHref = (slug: string | undefined, fallbackSlug: string) => `/${slug || 
  * plain-language summary of what we collect and why, and an optional marketing tick.
  * Wording and versions come from the backend so what is shown matches what is stored.
  */
-export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, disabled }: ConsentSectionProps) => {
+export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, disabled, esignMode = false, documentUrl }: ConsentSectionProps) => {
   const { t } = useTranslation();
   const [showDetails, setShowDetails] = useState(false);
 
@@ -88,6 +103,40 @@ export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, 
         <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{t("consent_heading", "Your privacy choices")}</p>
       </div>
 
+      {esignMode ? (
+        <>
+          {/* One tick, three consents. See the note on `esignMode`. */}
+          <label htmlFor="consent-document" className="flex items-start gap-3 cursor-pointer">
+            <Checkbox
+              id="consent-document"
+              className="mt-0.5"
+              disabled={disabled}
+              checked={values.privacy_policy && values.terms && values.data_use}
+              onCheckedChange={(checked) => {
+                const next = checked === true;
+                onChange("privacy_policy", next);
+                onChange("terms", next);
+                onChange("data_use", next);
+              }}
+            />
+            <span className="text-sm text-slate-600 dark:text-slate-400 leading-snug select-none">
+              {t("consent_esign_document", "I have read and agree to the")}{" "}
+              <a
+                href={documentUrl || "/wapzio-legal.pdf"}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="font-semibold text-primary underline underline-offset-2 hover:text-emerald-700"
+              >
+                {t("consent_esign_document_name", "Terms & Privacy Policy")}
+              </a>
+              {", "}
+              {t("consent_esign_document_tail", "including how my data is collected and used")}
+            </span>
+          </label>
+        </>
+      ) : (
+        <>
       <label htmlFor="consent-privacy" className="flex items-start gap-3 cursor-pointer">
         <Checkbox id="consent-privacy" className="mt-0.5" disabled={disabled} checked={values.privacy_policy} onCheckedChange={(checked) => onChange("privacy_policy", checked === true)} />
         <span className="text-sm text-slate-600 dark:text-slate-400 leading-snug select-none">
@@ -111,6 +160,11 @@ export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, 
         </span>
       </label>
 
+        </>
+      )}
+
+      {!esignMode && (
+        <>
       <button type="button" onClick={() => setShowDetails((prev) => !prev)} className="flex items-center gap-1 text-xs font-semibold text-primary hover:text-emerald-700 transition-colors">
         {showDetails ? t("consent_hide_details", "Hide details") : t("consent_show_details", "What data do you collect and why?")}
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showDetails ? "rotate-180" : ""}`} />
@@ -166,7 +220,12 @@ export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, 
           </p>
         </div>
       )}
+        </>
+      )}
 
+      {/* Age stays its own tick in BOTH modes. DPDP s.9 is a declaration about
+          the person, not about the document — signing a PDF does not establish
+          how old the signatory is. */}
       <label htmlFor="consent-age" className="flex items-start gap-3 cursor-pointer">
         <Checkbox id="consent-age" className="mt-0.5" disabled={disabled} checked={values.age_confirmation} onCheckedChange={(checked) => onChange("age_confirmation", checked === true)} />
         <span className="text-sm text-slate-600 dark:text-slate-400 leading-snug select-none">
