@@ -232,62 +232,107 @@ export const RegisterPage = () => {
    * rather than relying on the TSP to append one — and the saved form is fetched
    * back from the server.
    *
-   * The status call VERIFIES with the TSP before answering. A visit to this URL
-   * proves nothing on its own; anyone can type it.
+   * TWO THINGS THIS GETS RIGHT THAT THE FIRST VERSION DID NOT:
+   *
+   * 1. The form is restored WHETHER OR NOT the signature has landed yet. The
+   *    draft is the client's own typing; withholding it until a signature
+   *    confirms is punishing them for our verification timing, and the first
+   *    version returned them to a completely blank form.
+   *
+   * 2. It polls. The certifying authority finishes the cryptography and then
+   *    assembles the signed PDF, and the browser can arrive back before that
+   *    file exists — a single check then reports "not signed" about a signature
+   *    that genuinely succeeded, which is exactly what happened on the first
+   *    live run.
    */
   useEffect(() => {
     if (typeof window === "undefined") return;
     const txn = new URLSearchParams(window.location.search).get("esign_txn");
-    if (!txn || esignTxn === txn) return;
+    if (!txn) return;
+
+    let cancelled = false;
+    let attempt = 0;
+    // Roughly half a minute of patience, backing off rather than hammering.
+    const DELAYS_MS = [0, 2000, 3000, 5000, 8000, 12000];
+    let restored = false;
 
     setEsignTxn(txn);
     setEsignChecking(true);
 
-    fetchEsignStatus(txn)
-      .unwrap()
-      .then((res) => {
-        const d = res?.data;
-        if (d?.already_used) {
-          setEsignError("This signature has already been used for another account. Please sign again.");
-          setEsignSigned(false);
-          setEsignTxn(null);
-          return;
+    const applyDraft = (draft: Record<string, unknown>, fallbackEmail?: string | null) => {
+      if (restored) return;
+      restored = true;
+      const restore: Record<string, unknown> = {
+        fullName: draft.name,
+        email: draft.email ?? fallbackEmail,
+        phone: draft.phone,
+        countryCode: draft.country_code,
+        consentPrivacyPolicy: draft.privacy_policy,
+        consentTerms: draft.terms,
+        consentDataUse: draft.data_use,
+        consentAgeConfirmation: draft.age_confirmation,
+        consentMarketing: draft.marketing,
+      };
+      Object.entries(restore).forEach(([field, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          formik.setFieldValue(field, value);
         }
-        if (!d?.signed) {
-          setEsignError(d?.message || "The document has not been signed yet.");
-          setEsignSigned(false);
-          return;
+      });
+    };
+
+    const poll = async () => {
+      while (!cancelled && attempt < DELAYS_MS.length) {
+        if (DELAYS_MS[attempt]) {
+          // eslint-disable-next-line no-await-in-loop
+          await new Promise((r) => setTimeout(r, DELAYS_MS[attempt]));
         }
+        attempt += 1;
+        if (cancelled) return;
 
-        setEsignSigned(true);
-        setEsignError(null);
+        try {
+          // eslint-disable-next-line no-await-in-loop
+          const res = await fetchEsignStatus(txn).unwrap();
+          const d = res?.data;
+          if (cancelled) return;
 
-        // Refill what was typed before leaving. The password was never stored,
-        // so it is deliberately absent and asked for again.
-        const draft = (d.signup_draft || {}) as Record<string, unknown>;
-        const restore: Record<string, unknown> = {
-          fullName: draft.name,
-          email: draft.email ?? d.signatory_email,
-          phone: draft.phone,
-          countryCode: draft.country_code,
-          consentPrivacyPolicy: draft.privacy_policy,
-          consentTerms: draft.terms,
-          consentDataUse: draft.data_use,
-          consentAgeConfirmation: draft.age_confirmation,
-          consentMarketing: draft.marketing,
-        };
-        Object.entries(restore).forEach(([field, value]) => {
-          if (value !== undefined && value !== null && value !== "") {
-            formik.setFieldValue(field, value);
+          // Their typing comes back on the first answer, signed or not.
+          applyDraft((d?.signup_draft || {}) as Record<string, unknown>, d?.signatory_email);
+
+          if (d?.already_used) {
+            setEsignError("This signature has already been used for another account. Please sign again.");
+            setEsignSigned(false);
+            setEsignTxn(null);
+            setEsignChecking(false);
+            return;
           }
-        });
-      })
-      .catch(() => setEsignError("Could not confirm the signature. Please try again."))
-      .finally(() => setEsignChecking(false));
+
+          if (d?.signed) {
+            setEsignSigned(true);
+            setEsignError(null);
+            setEsignChecking(false);
+            return;
+          }
+        } catch {
+          // A failed check is not a failed signature. Keep trying; the message
+          // below only appears once every attempt has been spent.
+        }
+      }
+
+      if (cancelled) return;
+      setEsignChecking(false);
+      setEsignError(
+        "We could not confirm your signature yet. If you completed the Aadhaar step, wait a moment and reload this page."
+      );
+    };
+
+    poll();
+    return () => {
+      cancelled = true;
+    };
     // formik is intentionally omitted: it is recreated every render, and
-    // including it would re-run this on every keystroke.
+    // including it would restart the poll on every keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [esignTxn, fetchEsignStatus]);
+  }, [fetchEsignStatus]);
 
   /**
    * Opens the signing transaction and leaves for the TSP portal.
