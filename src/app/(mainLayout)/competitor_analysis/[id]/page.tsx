@@ -12,7 +12,6 @@ import LandingPageTab from "@/src/components/competitor_analysis/detail/LandingP
 import OfferAnalysisTab from "@/src/components/competitor_analysis/detail/OfferAnalysisTab";
 import OpportunitiesTab from "@/src/components/competitor_analysis/detail/OpportunitiesTab";
 import OverviewTab from "@/src/components/competitor_analysis/detail/OverviewTab";
-import PersuasionTab from "@/src/components/competitor_analysis/detail/PersuasionTab";
 import RecommendedAdIdeasTab from "@/src/components/competitor_analysis/detail/RecommendedAdIdeasTab";
 import { Button } from "@/src/elements/ui/button";
 import { Tabs } from "@/src/elements/ui/tabs";
@@ -27,7 +26,6 @@ import { exportToCSV } from "@/src/utils/exportUtils";
 import {
   AlertCircle,
   BarChart3,
-  Brain,
   Crown,
   Download,
   FileDown,
@@ -52,21 +50,24 @@ import { toast } from "sonner";
 
 const IN_PROGRESS_STATUSES: CompetitorReportStatus[] = ["pending", "scraping", "analyzing"];
 
-const TABS = [
-  { id: "overview", label: "Overview", icon: BarChart3 },
-  { id: "ad_library", label: "Ad Library", icon: LayoutGrid },
-  { id: "hooks", label: "Hooks", icon: Lightbulb },
-  { id: "offers", label: "Offers", icon: Tag },
-  { id: "cta", label: "CTA", icon: MousePointerClick },
-  { id: "audience", label: "Audience", icon: Users },
-  { id: "persuasion", label: "Persuasion", icon: Brain },
-  { id: "creative_patterns", label: "Creative Patterns", icon: Palette },
-  { id: "campaign", label: "Campaign Timeline", icon: History },
-  { id: "landing_pages", label: "Landing Pages", icon: Link2 },
-  { id: "competitive_intelligence", label: "Competitive Intel", icon: Crown },
-  { id: "opportunities", label: "Opportunities", icon: Target },
-  { id: "recommendations", label: "Ad Ideas", icon: Sparkles },
-  { id: "action_plan", label: "Action Plan", icon: ListChecks },
+const TAB_ROWS = [
+  [
+    { id: "overview", label: "Overview", icon: BarChart3 },
+    { id: "ad_library", label: "Ad Library", icon: LayoutGrid },
+    { id: "hooks", label: "Hooks", icon: Lightbulb },
+    { id: "offers", label: "Offers", icon: Tag },
+    { id: "cta", label: "CTA", icon: MousePointerClick },
+    { id: "audience", label: "Audience", icon: Users },
+    { id: "creative_patterns", label: "Creative Patterns", icon: Palette },
+  ],
+  [
+    { id: "campaign", label: "Campaign Timeline", icon: History },
+    { id: "landing_pages", label: "Landing Pages", icon: Link2 },
+    { id: "competitive_intelligence", label: "Competitive Intel", icon: Crown },
+    { id: "opportunities", label: "Opportunities", icon: Target },
+    { id: "recommendations", label: "Ad Ideas", icon: Sparkles },
+    { id: "action_plan", label: "Action Plan", icon: ListChecks },
+  ],
 ];
 
 const CompetitorDetailPage = () => {
@@ -172,27 +173,31 @@ const CompetitorDetailPage = () => {
   );
 
   const headerTabs = (
-    <div className="flex flex-wrap items-center gap-1.5 bg-slate-100/85 dark:bg-(--page-body-bg) p-1.5 rounded-lg border border-slate-200/50 dark:border-(--card-border-color) shadow-xs max-w-full">
-      {TABS.map((tab) => {
-        const Icon = tab.icon;
-        const isActive = activeTab === tab.id;
-        return (
-          <Button
-            variant="unstyled"
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg transition-all duration-200 cursor-pointer whitespace-nowrap ${
-              isActive
-                ? "bg-primary text-white shadow-sm shadow-primary/10"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/50"
-            }`}
-          >
-            <Icon size={14} />
-            {tab.label}
-          </Button>
-        );
-      })}
+    <div className="flex flex-col gap-1.5 bg-slate-100/85 dark:bg-(--page-body-bg) p-1.5 rounded-lg border border-slate-200/50 dark:border-(--card-border-color) shadow-xs max-w-full">
+      {TAB_ROWS.map((row, rowIndex) => (
+        <div key={rowIndex} className="flex items-center gap-1.5 w-full overflow-x-auto no-scrollbar">
+          {row.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <Button
+                variant="unstyled"
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                  isActive
+                    ? "px-4 py-2.5 text-sm bg-primary text-white shadow-md shadow-primary/30 ring-1 ring-primary/40 scale-[1.05] z-10"
+                    : "px-3 py-2 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/50"
+                }`}
+              >
+                <Icon size={isActive ? 16 : 14} />
+                {tab.label}
+              </Button>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 
@@ -252,7 +257,6 @@ const CompetitorDetailPage = () => {
           <OfferAnalysisTab report={report} ads={ads} active={activeTab === "offers"} />
           <CtaAnalysisTab report={report} active={activeTab === "cta"} />
           <AudienceAnalysisTab report={report} active={activeTab === "audience"} />
-          <PersuasionTab report={report} ads={ads} active={activeTab === "persuasion"} />
           <CreativePatternTab report={report} ads={ads} active={activeTab === "creative_patterns"} />
           <CampaignTimelineTab report={report} active={activeTab === "campaign"} />
           <LandingPageTab report={report} ads={ads} active={activeTab === "landing_pages"} />
