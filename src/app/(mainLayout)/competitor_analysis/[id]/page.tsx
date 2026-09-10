@@ -185,13 +185,13 @@ const CompetitorDetailPage = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                className={`flex flex-1 items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? "px-4 py-2.5 text-sm bg-primary text-white shadow-md shadow-primary/30 ring-1 ring-primary/40 scale-[1.05] z-10"
-                    : "px-3 py-2 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/50"
+                    ? "bg-primary text-white shadow-md shadow-primary/30 ring-1 ring-primary/40 scale-[1.05] z-10"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/50"
                 }`}
               >
-                <Icon size={isActive ? 16 : 14} />
+                <Icon size={16} />
                 {tab.label}
               </Button>
             );
