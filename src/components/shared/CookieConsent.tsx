@@ -141,53 +141,54 @@ export default function CookieConsent() {
     <>
       {/* Banner — first-visit only, landing routes only */}
       {showBanner && (
-      <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md z-[999] animate-in slide-in-from-bottom-5 duration-300">
-        <div className="bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md border border-zinc-200/50 dark:border-zinc-800/80 shadow-2xl rounded-2xl p-5 flex flex-col gap-4">
-          <div className="flex gap-3 items-start">
-            <div className="p-2 bg-primary/10 rounded-lg text-primary shrink-0">
-              <CookieIcon className="size-5" />
+        <div className="cookie-consent-banner animate-in slide-in-from-bottom-5 duration-300">
+          <div className="bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xl rounded-2xl p-4 sm:p-5 flex flex-col gap-3 sm:gap-4">
+            <div className="flex gap-3 items-start">
+              <div className="p-2 bg-emerald-500/10 dark:bg-emerald-500/20 rounded-xl text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5">
+                <CookieIcon className="size-5" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="font-bold text-sm text-zinc-900 dark:text-zinc-50">
+                  Cookie Preferences
+                </h3>
+                <p className="text-[11.5px] sm:text-xs text-zinc-600 dark:text-zinc-400 mt-1 leading-relaxed">
+                  We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. By clicking &quot;Accept All&quot;, you consent to our use of cookies.
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-semibold text-sm text-zinc-900 dark:text-zinc-50">
-                Cookie Preferences
-              </h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
-                We use cookies to enhance your browsing experience, serve
-                personalized ads or content, and analyze our traffic. By
-                clicking &quot;Accept All&quot;, you consent to our use of
-                cookies.
-              </p>
+            
+            {/* Actions: Responsive layout with Manage Settings + Reject/Accept actions */}
+            <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/60 sm:items-center sm:justify-between">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowPreferences(true)}
+                className="w-full sm:w-auto h-8.5 text-xs font-semibold px-3 flex items-center justify-center gap-1.5 bg-transparent hover:bg-zinc-100 dark:hover:bg-zinc-800 border-zinc-200 dark:border-zinc-800"
+              >
+                <SettingsIcon className="size-3.5 shrink-0" />
+                <span>Manage Settings</span>
+              </Button>
+              <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleConsent("decline")}
+                  className="h-8.5 text-xs font-semibold px-3 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200/60 dark:border-zinc-800"
+                >
+                  Reject All
+                </Button>
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => handleConsent("accept")}
+                  className="h-8.5 text-xs font-bold px-3.5 bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"
+                >
+                  Accept All
+                </Button>
+              </div>
             </div>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2 justify-end text-xs">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowPreferences(true)}
-              className="w-full sm:w-auto flex items-center justify-center gap-1 bg-transparent hover:bg-zinc-100 dark:hover:bg-zinc-800"
-            >
-              <SettingsIcon className="size-3.5" />
-              Manage Settings
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => handleConsent("decline")}
-              className="w-full sm:w-auto hover:bg-zinc-100 dark:hover:bg-zinc-800"
-            >
-              Reject All
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => handleConsent("accept")}
-              className="w-full sm:w-auto"
-            >
-              Accept All
-            </Button>
           </div>
         </div>
-      </div>
       )}
 
       {/* Settings Modal — always available, reopenable from the footer */}

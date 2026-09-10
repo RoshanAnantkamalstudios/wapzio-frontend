@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { useGetLandingPageQuery } from "../../redux/api/landingPageApi";
 import Images from "../../shared/Image";
 import CurrencyDropdown from "../layouts/CurrencyDropdown";
-import ProductDropdown from "./ProductDropdown";
+import ProductDropdown, { getBrandTheme } from "./ProductDropdown";
 import { defaultMenuItems } from "@/src/data/landing";
 
 // Icons are looked up by name from admin-configured menu data, so the index has to
@@ -205,44 +205,68 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
   };
 
   return (
-    <header className="fixed top-0 left-0 w-full z-50">
-      <div
-        className={`
-          px-4 sm:px-6 lg:px-10 xl:px-16
-          flex items-center justify-between
-          py-3 border-b border-white-opacity-15
-          transition-all duration-300
-          bg-landing-theme-dark/95 backdrop-blur-md shadow-md
-        `}
-      >
-        <Link href="/" className="flex items-center gap-2 shrink-0">
-          <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || t("app_name")} logo`} width={100} height={40} unoptimized className="h-7.75 w-auto object-contain" />
-        </Link>
+    <>
+      <header className="fixed top-0 left-0 w-full z-40 bg-landing-theme-dark/95 backdrop-blur-md shadow-md border-b border-white-opacity-15">
+        <div
+          className={`
+            max-w-[1440px] mx-auto
+            px-4 sm:px-6 lg:px-10 xl:px-16
+            flex items-center justify-between
+            py-3
+            transition-all duration-300
+          `}
+        >
+          <Link href="/" className="flex items-center gap-2 shrink-0">
+            <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || t("app_name")} logo`} width={100} height={40} unoptimized className="h-7.75 w-auto object-contain" />
+          </Link>
 
-        {/* ─── Desktop navigation ─── */}
-        <nav className="hidden min-[1100px]:flex items-center gap-8 flex-1 justify-center">
-          {menuItems.filter((item) => item.status).map((item) => {
-            if (item.link_type === "Sub") {
+          {/* ─── Desktop navigation ─── */}
+          <nav className="header-desktop-nav items-center gap-8 flex-1 justify-center">
+            {menuItems.filter((item) => item.status).map((item) => {
+              if (item.link_type === "Sub") {
+                return (
+                  <ProductDropdown
+                    key={item.title}
+                    item={item}
+                    scrollToSection={scrollToSection}
+                  />
+                );
+              }
+
+              const isAnchor = item.path && (item.path.startsWith("#") || !item.path.startsWith("/"));
+              const cleanPath = item.path ? item.path.replace("#", "") : "";
+              const isActive = activeSection === cleanPath;
+
+              if (isAnchor) {
+                return (
+                  <a
+                    key={item.title}
+                    onClick={(e) => handleLinkClick(item, e)}
+                    className={`relative text-[17px] font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5
+                      ${isActive ? "text-white!" : "text-slate-300! hover:text-primary"}`}
+                  >
+                    {item.title}
+                    {item.badge_text && (
+                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white! ${item.badge_color === "green" ? "bg-emerald-500!" : item.badge_color === "black" ? "bg-black!" : item.badge_color === "yellow" ? "bg-amber-500!" : "bg-red-500!"}`}>
+                        {item.badge_text}
+                      </span>
+                    )}
+                    {isActive && (
+                      <span className="absolute -bottom-5.75 left-1/2 -translate-x-1/2 flex flex-col items-center">
+                        <span className="w-1 h-1 bg-primary rounded-full absolute -top-1.5" />
+                        <span className="w-5 h-0.5 bg-primary rounded-full mt-1.5" />
+                      </span>
+                    )}
+                  </a>
+                );
+              }
+
               return (
-                <ProductDropdown
+                <Link
                   key={item.title}
-                  item={item}
-                  scrollToSection={scrollToSection}
-                />
-              );
-            }
-
-            const isAnchor = item.path && (item.path.startsWith("#") || !item.path.startsWith("/"));
-            const cleanPath = item.path ? item.path.replace("#", "") : "";
-            const isActive = activeSection === cleanPath;
-
-            if (isAnchor) {
-              return (
-                <a
-                  key={item.title}
-                  onClick={(e) => handleLinkClick(item, e)}
-                  className={`relative text-[17px] font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5
-                    ${isActive ? "text-white!" : "text-slate-300! hover:text-primary"}`}
+                  href={item.path || "#"}
+                  target={item.target_blank ? "_blank" : undefined}
+                  className="text-[17px] font-medium text-slate-300! hover:text-primary transition-colors whitespace-nowrap flex items-center gap-1.5"
                 >
                   {item.title}
                   {item.badge_text && (
@@ -250,118 +274,125 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
                       {item.badge_text}
                     </span>
                   )}
-                  {isActive && (
-                    <span className="absolute -bottom-5.75 left-1/2 -translate-x-1/2 flex flex-col items-center">
-                      <span className="w-1 h-1 bg-primary rounded-full absolute -top-1.5" />
-                      <span className="w-5 h-0.5 bg-primary rounded-full mt-1.5" />
-                    </span>
-                  )}
-                </a>
+                </Link>
               );
-            }
+            })}
+          </nav>
 
-            return (
-              <Link
-                key={item.title}
-                href={item.path || "#"}
-                target={item.target_blank ? "_blank" : undefined}
-                className="text-[17px] font-medium text-slate-300! hover:text-primary transition-colors whitespace-nowrap flex items-center gap-1.5"
+          {/* Right: Actions */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <CurrencyDropdown onDark />
+
+            {/* Sign In — desktop only */}
+            <div className="header-desktop-nav items-center">
+              <Button
+                className="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 h-10 rounded-xl font-bold text-[15px] transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap shadow-sm cursor-pointer"
+                onClick={handleAuthAction}
               >
-                {item.title}
-                {item.badge_text && (
-                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white! ${item.badge_color === "green" ? "bg-emerald-500!" : item.badge_color === "black" ? "bg-black!" : item.badge_color === "yellow" ? "bg-amber-500!" : "bg-red-500!"}`}>
-                    {item.badge_text}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+                {isAuthenticated ? "Dashboard" : "Sign In"}
+              </Button>
+            </div>
 
-        {/* Right: Actions */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <CurrencyDropdown onDark />
-
-          {/* Sign In / Get Started — desktop only */}
-          <div className="hidden min-[1100px]:block">
-            <Button className="bg-primary hover:bg-primary/90 text-white px-6 py-2.5 h-10 rounded-lg font-semibold text-[15px] transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap" onClick={handleAuthAction}>
-              {isAuthenticated ? "Get Started" : "Sign In"}
-            </Button>
+            {/* Hamburger — mobile/tablet only */}
+            <button
+              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+              type="button"
+              className="header-mobile-toggle text-white p-2 hover:bg-white/10 rounded-xl transition-colors cursor-pointer items-center justify-center bg-white/5 border border-white/10"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+            >
+              {isMenuOpen ? <X size={24} className="text-white" /> : <Menu size={24} className="text-white" />}
+            </button>
           </div>
-
-          {/* Hamburger — mobile/tablet only */}
-          <Button aria-label={isMenuOpen ? "Close menu" : "Open menu"} className="min-[1100px]:hidden! text-white! p-2! hover:bg-white-opacity-10! rounded-lg! bg-[unset]! transition-colors" onClick={() => setIsMenuOpen(!isMenuOpen)}>
-            {isMenuOpen ? <X size={26} /> : <Menu size={26} />}
-          </Button>
         </div>
-      </div>
+      </header>
 
-      {/* ─── Overlay ─── */}
-      {isMenuOpen && <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 min-[1100px]:hidden" onClick={() => setIsMenuOpen(false)} />}
+      {/* ─── Overlay (Outside header for full-viewport stacking) ─── */}
+      {isMenuOpen && (
+        <div
+          id="mobile-drawer-overlay"
+          className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+          style={{ zIndex: 99998 }}
+          onClick={() => setIsMenuOpen(false)}
+        />
+      )}
 
-      {/* ─── Mobile drawer ─── */}
+      {/* ─── Mobile drawer (Outside header with full viewport height & top-level z-index) ─── */}
       <div
-        className={`
-          fixed top-0 right-0 h-full w-80 max-w-[85vw]
-          bg-landing-theme-dark z-50 shadow-2xl
-          transition-transform duration-300 ease-in-out
-          min-[1100px]:hidden
-          ${isMenuOpen ? "translate-x-0" : "translate-x-full"}
-        `}
+        id="mobile-navigation-drawer"
+        className="fixed top-0 right-0 bottom-0 w-[300px] sm:w-[360px] max-w-[85vw] bg-[#07241b] border-l border-emerald-500/20 shadow-[0_0_50px_rgba(0,0,0,0.8)] flex flex-col transition-transform duration-300 ease-in-out text-white"
+        style={{
+          zIndex: 99999,
+          transform: isMenuOpen ? "translateX(0)" : "translateX(100%)",
+          visibility: isMenuOpen ? "visible" : "hidden",
+          height: "100dvh",
+        }}
       >
         <div className="flex flex-col h-full overflow-y-auto custom-scrollbar">
           {/* Drawer header */}
-          <div className="flex items-center justify-between px-5 pt-5 pb-6 border-b border-white/10">
+          <div className="flex items-center justify-between px-5 pt-5 pb-5 border-b border-white/10 shrink-0 bg-[#061e16]">
             <Link href="/" onClick={() => setIsMenuOpen(false)}>
-              <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || t("app_name")} logo`} width={90} height={34} unoptimized className="h-7.75 w-auto object-contain" />
+              <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || t("app_name")} logo`} width={90} height={34} unoptimized className="h-7 w-auto object-contain" />
             </Link>
-            <Button aria-label="Close menu" className="text-white! p-2! bg-[unset]! hover:bg-white-opacity-10! rounded-lg! transition-colors" onClick={() => setIsMenuOpen(false)}>
-              <X size={22} />
-            </Button>
+            <button
+              aria-label="Close menu"
+              type="button"
+              className="text-white p-2 hover:bg-white/10 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              <X size={22} className="text-white" />
+            </button>
           </div>
 
           {/* Drawer nav */}
-          <nav className="flex flex-col gap-1 px-4 pt-4 pb-6">
+          <nav className="flex flex-col gap-1 px-4 pt-4 pb-8 flex-1">
             {menuItems.filter((item) => item.status).map((item) => {
               if (item.link_type === "Sub") {
                 const isSubOpen = !!openMobileSubMenus[item.title];
                 const subChildren = item.children || [];
                 return (
-                  <div key={item.title}>
-                    <Button
+                  <div key={item.title} className="mb-1">
+                    <button
+                      type="button"
                       onClick={() => toggleMobileSubMenu(item.title)}
-                      className={`w-full! flex items-center bg-[unset]! justify-between px-3! py-3! rounded-lg! text-[15px]! font-medium! transition-colors
-                        ${isSubOpen ? "text-primary! h-11.5! bg-white/5!" : "text-white/80! h-11.5! hover:text-primary! hover:bg-white/5!"}`}
+                      className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[15px] font-semibold transition-all cursor-pointer ${
+                        isSubOpen ? "text-emerald-400 bg-white/10 shadow-sm" : "text-slate-200 hover:text-white hover:bg-white/5"
+                      }`}
                     >
-                      <span className="flex items-center gap-1.5">
+                      <span className="flex items-center gap-2">
                         <span>{item.title}</span>
                         {item.badge_text && (
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white! ${item.badge_color === "green" ? "bg-emerald-500!" : item.badge_color === "black" ? "bg-black!" : item.badge_color === "yellow" ? "bg-amber-500!" : "bg-red-500!"}`}>
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded text-white ${
+                            item.badge_color === "green" ? "bg-emerald-500" : item.badge_color === "black" ? "bg-black" : item.badge_color === "yellow" ? "bg-amber-500" : "bg-red-500"
+                          }`}>
                             {item.badge_text}
                           </span>
                         )}
                       </span>
-                      <ChevronDown size={17} className={`transition-transform duration-300 ${isSubOpen ? "rotate-180" : ""}`} />
-                    </Button>
+                      <ChevronDown size={18} className={`transition-transform duration-300 ${isSubOpen ? "rotate-180 text-emerald-400" : "text-slate-400"}`} />
+                    </button>
 
                     {isSubOpen && (
-                      <div className="mt-1 ml-2 flex flex-col gap-0.5 border-l border-white/10 pl-3 animate-in fade-in slide-in-from-top-2 duration-300">
+                      <div className="mt-1.5 ml-2 flex flex-col gap-1 border-l-2 border-emerald-500/30 pl-3">
                         {subChildren.filter((c) => c.status).map((child) => {
-                          const icon = getMenuIcon(child.icon);
+                          const brand = getBrandTheme(child.title, child.icon);
                           const isAnchor = child.path && (child.path.startsWith("#") || !child.path.startsWith("/"));
 
                           const imageOrIcon = child.link_image ? (
-                            <Images src={child.link_image} alt="" className="w-6 h-6 rounded object-cover bg-white/5 border border-white/10 shrink-0 animate-in fade-in duration-300" width={24} height={24} unoptimized />
+                            <Images src={child.link_image} alt="" className="w-6 h-6 rounded-lg object-cover bg-white/5 border border-white/10 shrink-0" width={24} height={24} unoptimized />
                           ) : (
-                            <span className="text-white/40 group-hover:text-primary transition-colors shrink-0">{icon || <Sparkles className="w-4 h-4" />}</span>
+                            <div className={`w-6 h-6 rounded-md border flex items-center justify-center transition-all shrink-0 ${brand.pillClass}`}>
+                              {brand.icon}
+                            </div>
                           );
 
                           const content = (
                             <>
                               {imageOrIcon}
-                              <span className="flex-1 leading-snug text-white">{child.title}</span>
+                              <span className={`flex-1 text-[13.5px] font-medium leading-snug text-slate-200 ${brand.hoverText} transition-colors`}>{child.title}</span>
                               {child.badge_text && (
-                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white! ${child.badge_color === "green" ? "bg-emerald-500!" : child.badge_color === "black" ? "bg-black!" : child.badge_color === "yellow" ? "bg-amber-500!" : "bg-red-500!"}`}>
+                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white ${
+                                  child.badge_color === "green" ? "bg-emerald-500" : child.badge_color === "black" ? "bg-black" : child.badge_color === "yellow" ? "bg-amber-500" : "bg-red-500"
+                                }`}>
                                   {child.badge_text}
                                 </span>
                               )}
@@ -376,7 +407,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
                                   handleLinkClick(child, e);
                                   setIsMenuOpen(false);
                                 }}
-                                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[14px] text-white/65 hover:text-primary hover:bg-white/5 transition-colors group cursor-pointer"
+                                className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors group cursor-pointer"
                               >
                                 {content}
                               </a>
@@ -389,7 +420,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
                               href={child.path || "#"}
                               target={child.target_blank ? "_blank" : undefined}
                               onClick={() => setIsMenuOpen(false)}
-                              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[14px] text-white/65 hover:text-primary hover:bg-white/5 transition-colors group"
+                              className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors group"
                             >
                               {content}
                             </Link>
@@ -413,10 +444,11 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
                       handleLinkClick(item, e);
                       setIsMenuOpen(false);
                     }}
-                    className={`flex items-center gap-3 px-3 py-3 rounded-lg text-[15px] font-medium transition-colors cursor-pointer
-                      ${isActive ? "text-primary! bg-white/5" : "text-white/80! hover:text-primary hover:bg-white/5"}`}
+                    className={`flex items-center justify-between px-3.5 py-3 rounded-xl text-[15px] font-semibold transition-all cursor-pointer ${
+                      isActive ? "text-emerald-400 bg-white/10 shadow-sm" : "text-slate-200 hover:text-white hover:bg-white/5"
+                    }`}
                   >
-                    {item.title}
+                    <span>{item.title}</span>
                   </a>
                 );
               }
@@ -427,17 +459,17 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
                   href={item.path || "#"}
                   target={item.target_blank ? "_blank" : undefined}
                   onClick={() => setIsMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-3 rounded-lg text-[15px] text-white/80! font-medium hover:text-primary hover:bg-white/5 transition-colors"
+                  className="flex items-center justify-between px-3.5 py-3 rounded-xl text-[15px] font-semibold text-slate-200 hover:text-white hover:bg-white/5 transition-all"
                 >
-                  {item.title}
+                  <span>{item.title}</span>
                 </Link>
               );
             })}
 
             {/* CTA inside drawer */}
-            <div className="mt-4 pt-4 border-t border-white/10">
+            <div className="mt-5 pt-5 border-t border-white/10">
               <Button
-                className="bg-primary hover:bg-primary/90 text-white w-full h-11 rounded-lg font-semibold text-[15px] transition-all hover:scale-[1.01] active:scale-[0.99]"
+                className="bg-emerald-600 hover:bg-emerald-500 text-white w-full h-11 rounded-xl font-bold text-[15px] shadow-lg shadow-emerald-950/40 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
                 onClick={() => {
                   handleAuthAction();
                   setIsMenuOpen(false);
@@ -449,7 +481,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
           </nav>
         </div>
       </div>
-    </header>
+    </>
   );
 };
 

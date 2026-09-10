@@ -2,13 +2,22 @@
 "use client";
 
 import { useContactInquiriesMutation } from "@/src/redux/api/contactApi";
-import { Mail, Phone, MapPin, ArrowRight } from "lucide-react";
+import { Mail, Phone, Clock, ArrowRight, ShieldCheck, CheckCircle2, MessageSquare, Sparkles } from "lucide-react";
 import React, { useState } from "react";
 import { toast } from "sonner";
 import { ConnectProps } from "../../types/landingPage";
 import { Button } from "@/src/elements/ui/button";
 import { Textarea } from "@/src/elements/ui/textarea";
 import { Input } from "@/src/elements/ui/input";
+import ScrollReveal from "./ScrollReveal";
+
+function WhatsAppBrandIcon({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.888 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+    </svg>
+  );
+}
 
 const Connect: React.FC<ConnectProps> = ({ data }) => {
   const [formData, setFormData] = useState({
@@ -44,129 +53,232 @@ const Connect: React.FC<ConnectProps> = ({ data }) => {
     setLoading(false);
   };
 
+  const phoneValue = data?.phone_no || "+91 7776953337";
+  const emailValue = data?.email || "support@wapzio.com";
+
   return (
-    <section id="contact" className="py-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))] bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section id="connect" className="py-8 sm:py-10 lg:py-12 bg-[#f8fafc] select-none overflow-hidden relative">
+      {/* Background Ambient Glow */}
+      <div className="absolute top-1/3 right-1/4 w-[650px] h-[450px] bg-emerald-100/35 rounded-full blur-3xl pointer-events-none -z-10" />
+
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 xl:px-16">
+        
         {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-[calc(10px+(64-10)*((100vw-320px)/(1920-320)))]">
-          <span className="inline-block text-[12px] font-bold text-primary bg-primary/10 px-4 py-1.5 rounded-full mb-4">
-            CONNECT WITH US
-          </span>
-
-          <h2 className="text-[calc(20px+(36-20)*((100vw-320px)/(1920-320)))] font-black text-slate-900 mb-[calc(14px+(24-14)*((100vw-320px)/(1920-320)))] leading-tight">
-            {data.title}
-          </h2>
-
-          {data.description && (
-            <p className="text-lg text-slate-600 leading-relaxed">
-              {data.description}
-            </p>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-[calc(16px+(48-16)*((100vw-320px)/(1920-320)))]">
-          {/* Left: Contact Info */}
-          <div className="lg:col-span-2 h-full flex flex-col justify-center space-y-8">
-            {/* <div>
-              <h3 className="text-xl font-bold text-slate-900 mb-6">Get in touch</h3>
-              <p className="text-slate-600 leading-relaxed mb-8">
-                {data.subtitle || "Have a question or need help? We're here for you."}
-              </p>
-            </div> */}
-
-            <div className="space-y-6">
-              {data.phone_no && (
-                <div className="flex items-center gap-4 p-4 bg-white rounded-lg border border-slate-200">
-                  <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-primary/10 text-primary shrink-0">
-                    <Phone size={20} strokeWidth={2.5} />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Phone</p>
-                    <p className="text-md font-medium text-slate-900">{data.phone_no}</p>
-                  </div>
-                </div>
-              )}
-
-              {data.email && (
-                <div className="flex items-center gap-4 p-4 bg-white rounded-xl border border-slate-200">
-                  <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-primary/10 text-primary shrink-0">
-                    <Mail size={20} strokeWidth={2.5} />
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Email</p>
-                    <p className="text-md font-medium text-slate-900">{data.email}</p>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-center gap-4 p-4 bg-white rounded-xl border border-slate-200">
-                <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-primary/10 text-primary shrink-0">
-                  <MapPin size={20} strokeWidth={2.5} />
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Response Time</p>
-                  <p className="text-md font-medium text-slate-900">Usually within 2 hours</p>
-                </div>
-              </div>
+        <ScrollReveal variant="fade-up" duration={700}>
+          <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-8">
+            <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 mb-4 shadow-2xs">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider">
+                {data?.subtitle || "CONNECT WITH US"}
+              </span>
             </div>
+
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-950 tracking-tight leading-tight mb-4">
+              {data?.title || "Get in Touch With Us"}
+            </h2>
+
+            {data?.description && (
+              <p className="text-slate-600 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto font-normal">
+                {data.description}
+              </p>
+            )}
+          </div>
+        </ScrollReveal>
+
+        {/* 2-Column Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+          
+          {/* ── Left Column: Direct WhatsApp & Contact Channels ── */}
+          <div className="lg:col-span-5 flex flex-col justify-between space-y-5">
+            
+            {/* 1-Click WhatsApp Direct Card */}
+            <ScrollReveal variant="card" delay={100} duration={750}>
+              <div className="bg-gradient-to-br from-[#064e3b] via-[#047857] to-[#022c22] rounded-3xl p-6 sm:p-7 text-white shadow-xl shadow-emerald-950/15 relative overflow-hidden group">
+                <div className="absolute top-0 right-0 w-36 h-36 bg-emerald-400/10 rounded-full blur-2xl pointer-events-none" />
+                
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-[#25D366] shadow-sm group-hover:scale-105 transition-transform">
+                    <WhatsAppBrandIcon className="w-6 h-6 fill-[#25D366]" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider block">FASTEST RESPONSE</span>
+                    <h3 className="text-lg font-bold text-white leading-tight">Chat on WhatsApp</h3>
+                  </div>
+                </div>
+
+                <p className="text-emerald-100/90 text-sm leading-relaxed mb-5 font-normal">
+                  Connect instantly with our product &amp; solutions specialists for live demos, API onboarding, and custom plans.
+                </p>
+
+                <a
+                  href={`https://wa.me/${phoneValue.replace(/[^0-9]/g, "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-bold py-3 px-4 rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-[#25D366]/20 hover:shadow-xl transition-all active:scale-[0.99] text-sm cursor-pointer"
+                >
+                  <WhatsAppBrandIcon className="w-4 h-4 fill-slate-950 shrink-0" />
+                  <span>Start WhatsApp Chat</span>
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </a>
+              </div>
+            </ScrollReveal>
+
+            {/* Direct Support Information Card */}
+            <ScrollReveal variant="card" delay={200} duration={750}>
+              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-[0_4px_20px_rgba(0,0,0,0.03)] space-y-4">
+                
+                {/* Phone row */}
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
+                    <Phone className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">PHONE SUPPORT</span>
+                    <a
+                      href={`tel:${phoneValue.replace(/\s+/g, "")}`}
+                      className="text-sm sm:text-base font-bold text-slate-900 hover:text-emerald-700 transition-colors"
+                    >
+                      {phoneValue}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-100" />
+
+                {/* Email row */}
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
+                    <Mail className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">EMAIL US</span>
+                    <a
+                      href={`mailto:${emailValue}`}
+                      className="text-sm sm:text-base font-bold text-slate-900 hover:text-emerald-700 transition-colors"
+                    >
+                      {emailValue}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="border-t border-slate-100" />
+
+                {/* Response SLA */}
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100">
+                    <Clock className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">RESPONSE TIME</span>
+                    <span className="text-sm sm:text-base font-bold text-slate-900">Usually under 2 hours</span>
+                  </div>
+                </div>
+
+                {/* Trust guarantee badge */}
+                <div className="pt-2 flex items-center gap-2 text-[11px] text-emerald-700 font-semibold bg-emerald-50/60 rounded-xl p-2.5 border border-emerald-100/80">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Official Meta Tech Provider · 99.9% Uptime SLA</span>
+                </div>
+
+              </div>
+            </ScrollReveal>
+
           </div>
 
-          {/* Right: Form */}
-          <div className="lg:col-span-3">
-            {data.form_enabled ? (
-              <div className="bg-white rounded-lg p-[calc(14px+(32-14)*((100vw-320px)/(1920-320)))] shadow-sm border border-slate-200">
-                <form className="space-y-5" onSubmit={handleSubmit}>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {/* ── Right Column: Form Card ── */}
+          <div className="lg:col-span-7 flex flex-col">
+            <ScrollReveal variant="card" delay={150} duration={750}>
+              <div className="bg-white rounded-3xl p-6 sm:p-8 lg:p-10 border border-slate-200/90 shadow-[0_4px_24px_rgba(0,0,0,0.03)] h-full flex flex-col justify-between">
+                
+                <div className="mb-6">
+                  <h3 className="text-xl sm:text-2xl font-bold text-slate-950 tracking-tight">
+                    Send Us a Message
+                  </h3>
+                  <p className="text-sm text-slate-500 mt-1">
+                    Fill out the form below and our team will get back to you with custom solutions.
+                  </p>
+                </div>
+
+                <form className="space-y-4 sm:space-y-5" onSubmit={handleSubmit}>
+                  
+                  {/* Full Name & Email Address Row */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Full Name
+                      </label>
+                      <Input
+                        name="name"
+                        value={formData.name}
+                        onChange={handleChange}
+                        type="text"
+                        placeholder="Rahul Sharma"
+                        className="w-full h-12 rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                        Email Address
+                      </label>
+                      <Input
+                        name="email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        type="email"
+                        placeholder="rahul@company.com"
+                        className="w-full h-12 rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Subject Input */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Subject
+                    </label>
                     <Input
-                      name="name"
-                      value={formData.name}
+                      name="subject"
+                      value={formData.subject}
                       onChange={handleChange}
                       type="text"
-                      placeholder="Full Name"
-                      className="w-full h-12 rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                    />
-                    <Input
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      type="email"
-                      placeholder="Email Address"
-                      className="w-full h-12 rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                      placeholder="e.g. Enterprise WhatsApp API & AI Voice Setup"
+                      className="w-full h-12 rounded-xl border border-slate-200 bg-slate-50/40 px-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
                     />
                   </div>
-                  <Input
-                    name="subject"
-                    value={formData.subject}
-                    onChange={handleChange}
-                    type="text"
-                    placeholder="Subject"
-                    className="w-full h-12 rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                  />
-                  <Textarea
-                    name="message"
-                    value={formData.message}
-                    onChange={handleChange}
-                    placeholder="Tell us more about your needs..."
-                    rows={5}
-                    className="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
-                  />
+
+                  {/* Message Textarea */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                      Message
+                    </label>
+                    <Textarea
+                      name="message"
+                      value={formData.message}
+                      onChange={handleChange}
+                      placeholder="Tell us about your team size, expected message volume, or specific automation requirements..."
+                      rows={5}
+                      className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50/40 px-4 py-3 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:bg-white focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
+                    />
+                  </div>
+
+                  {/* Submit Button */}
                   <Button
                     disabled={loading}
                     type="submit"
-                    className="w-full h-12! rounded-lg! bg-primary px-6 text-sm font-bold text-white transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    className="w-full h-13 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-sm font-bold text-white transition-all shadow-md shadow-emerald-700/25 active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    {loading ? "Submitting..." : "Send Message"}
+                    {loading ? "Sending Message..." : "Send Message"}
                     {!loading && <ArrowRight className="w-4 h-4" />}
                   </Button>
+
                 </form>
               </div>
-            ) : (
-              <div className="w-full flex items-center justify-center p-12 bg-white rounded-2xl border-2 border-dashed border-slate-200">
-                <p className="text-slate-400 font-medium">Online contact form is currently disabled.</p>
-              </div>
-            )}
+            </ScrollReveal>
           </div>
+
         </div>
+
       </div>
     </section>
   );

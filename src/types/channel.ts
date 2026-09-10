@@ -148,8 +148,8 @@ export interface TelegramFeaturesProps {
     features: Feature[];
   };
   getResolvedImageUrl: (src: any, fallbackSrc?: string) => string;
-  tgGradient: string;
-  primaryColor: string;
+  tgGradient?: string;
+  primaryColor?: string;
 }
 
 export interface TelegramSalesCTAProps {
@@ -165,8 +165,8 @@ export interface TelegramSalesCTAProps {
   };
   isAuthenticated: boolean;
   router: { push: (url: string) => void };
-  primaryColor: string;
-  tgGradient: string;
+  primaryColor?: string;
+  tgGradient?: string;
 }
 
 export interface Step {
@@ -181,8 +181,8 @@ export interface TelegramStepsProps {
     subtitle?: string;
     steps?: Step[];
   };
-  primaryColor: string;
-  tgGradient: string;
+  primaryColor?: string;
+  tgGradient?: string;
 }
 
 export interface TelegramPageProps {

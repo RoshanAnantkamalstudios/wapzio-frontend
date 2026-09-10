@@ -1,68 +1,79 @@
 "use client";
 
 import { BookingCapabilitiesProps } from "@/src/types/product";
-import { Clock, Globe, Link, Settings, Workflow } from "lucide-react";
+import { Clock, Globe, Link, Settings, Sparkles, Workflow } from "lucide-react";
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
 
 export default function BookingCapabilities({
   architecture,
-  primaryColor,
 }: BookingCapabilitiesProps) {
   const steps = Array.isArray(architecture.steps) ? architecture.steps : [];
 
   const getArchIcon = (index: number) => {
-    const icons = [
-      <Workflow key="0" className="w-5 h-5" />,
-      <Link key="1" className="w-5 h-5" />,
-      <Clock key="2" className="w-5 h-5" />,
-      <Globe key="3" className="w-5 h-5" />,
-    ];
-    return (
-      icons[index % icons.length] || (
-        <Settings key="default" className="w-5 h-5" />
-      )
-    );
+    switch (index % 4) {
+      case 0:
+        return <Workflow className="w-5 h-5 text-emerald-600" />;
+      case 1:
+        return <Link className="w-5 h-5 text-emerald-600" />;
+      case 2:
+        return <Clock className="w-5 h-5 text-emerald-600" />;
+      case 3:
+        return <Globe className="w-5 h-5 text-emerald-600" />;
+      default:
+        return <Settings className="w-5 h-5 text-emerald-600" />;
+    }
   };
 
   return (
-    <section className="py-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))] bg-slate-50 border-b border-slate-200/50">
-      <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16 text-left">
-        <div className="text-center max-w-4xl mx-auto mb-[calc(20px+(48-20)*((100vw-320px)/(1920-320)))]">
-          <span
-            className="text-xs  px-4 py-1.5 rounded-full uppercase tracking-wide font-bold text-primary font-mono bg-[#e11d4810]"
-            style={{ color: primaryColor }}
-          >
-            {architecture.description || "Engine Features"}
-          </span>
-          <h2 className="text-[calc(20px+12*((100vw-320px)/1600))] font-black text-slate-900 tracking-tight leading-tight mt-2.5">
-            {architecture.title || "Robust Appointment Scheduling Architecture"}
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-[calc(14px+(32-14)*((100vw-320px)/(1920-320)))] max-w-7xl mx-auto">
-          {steps.map((step, idx) => (
+    <section className="py-16 sm:py-24 bg-gradient-to-b from-slate-50/70 via-white to-slate-50/80 border-t border-slate-100 select-none overflow-hidden">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16 text-left">
+        {/* Section Header */}
+        <ScrollReveal variant="fade-up" duration={800}>
+          <div className="text-center max-w-4xl mx-auto mb-12 sm:mb-16">
             <div
-              key={idx}
-              className="bg-white sm:p-6 p-4 rounded-lg border border-slate-200/60 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+              className="inline-flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider px-4 py-1.5 rounded-full mb-4 shadow-md shadow-emerald-500/20"
+              style={{
+                background:
+                  "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
+              }}
             >
-              <div>
-                <div
-                  className="w-12 h-12 rounded-lg flex items-center justify-center mb-5 shrink-0 border"
-                  style={{
-                    backgroundColor: primaryColor + "10",
-                    borderColor: primaryColor + "20",
-                    color: primaryColor,
-                  }}
-                >
-                  {getArchIcon(idx)}
-                </div>
-                <h3 className="text-md font-black text-slate-805">
-                  {step.title}
-                </h3>
-                <p className="text-[15px] font-medium text-slate-500 mt-3 leading-relaxed font-sans">
-                  {step.description}
-                </p>
-              </div>
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{architecture.description || "Engine Features"}</span>
             </div>
+            <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-black text-slate-950 tracking-tight leading-tight">
+              {architecture.title || "Robust Appointment Scheduling Architecture"}
+            </h2>
+          </div>
+        </ScrollReveal>
+
+        {/* 4 Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 max-w-7xl mx-auto">
+          {steps.map((step, idx) => (
+            <ScrollReveal
+              key={idx}
+              variant="fade-up"
+              duration={700}
+              delay={idx * 80}
+            >
+              <div className="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200/90 shadow-xl shadow-slate-100/60 hover:shadow-2xl hover:shadow-emerald-950/10 hover:border-emerald-300 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between h-full group">
+                <div>
+                  <div className="flex items-center justify-between mb-5">
+                    <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform">
+                      {getArchIcon(idx)}
+                    </div>
+                    <span className="text-xs font-mono font-bold text-slate-400">
+                      0{idx + 1}
+                    </span>
+                  </div>
+                  <h3 className="text-base sm:text-lg font-black text-slate-900 group-hover:text-emerald-700 transition-colors">
+                    {step.title}
+                  </h3>
+                  <p className="text-sm font-normal text-slate-600 mt-2.5 leading-relaxed">
+                    {step.description}
+                  </p>
+                </div>
+              </div>
+            </ScrollReveal>
           ))}
         </div>
       </div>

@@ -4,9 +4,19 @@ import ProductLayout from "@/src/components/product/ProductLayout";
 import { ROUTES } from "@/src/constants";
 import { useAppSelector } from "@/src/redux/hooks";
 import { getResolvedImageUrl } from "@/src/utils/image";
-import { ArrowUpRight, CheckCircle2, FormInput } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  FileText,
+  FormInput,
+  Layers,
+  ShieldCheck,
+  Sparkles,
+  Zap,
+} from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
 
 import {
   capabilitiesFallback,
@@ -30,12 +40,11 @@ export default function FormsPage({ pageData }: FormsPageProps) {
   const isPageValid = page && page.status && page.dynamic_content;
   const dc = isPageValid ? page.dynamic_content : {};
 
-  const colorConfig = page?.color_config || {};
-  const primaryColor = colorConfig.primary_color || "#059669";
+  const primaryColor = "#059669";
 
   const hero = {
-    badge: dc.hero?.badge || "WhatsApp Forms",
-    title: dc.hero?.title || "",
+    badge: dc.hero?.badge || "WhatsApp Interactive Forms",
+    title: dc.hero?.title || "Interactive forms that live inside WhatsApp chats",
     subtitle:
       dc.hero?.subtitle ||
       "Capture leads, feedback, and bookings with drag-and-drop forms that render natively in WhatsApp. No external links, no website redirects — just seamless inline data collection.",
@@ -86,114 +95,190 @@ export default function FormsPage({ pageData }: FormsPageProps) {
     items: Array.isArray(dc.faqs?.items) ? dc.faqs.items : faqsFallback,
   };
 
+  const counters = [
+    { value: "3x", label: "Higher Completion", desc: "Native in-chat forms beat external links" },
+    { value: "1-Click", label: "Instant Submit", desc: "Seamless inline data collection" },
+    { value: "100%", label: "Meta Flows Engine", desc: "Official WhatsApp interactive form API" },
+    { value: "0%", label: "Redirect Drop-off", desc: "Zero external browser loading delays" },
+  ];
+
   return (
     <ProductLayout>
-      <div className="relative overflow-x-hidden bg-[#FCFCFD] text-slate-800 font-sans text-left">
-        <div
-          className="absolute top-[3%] left-[-15%] w-[60vw] h-[60vw] rounded-full blur-[130px] pointer-events-none"
-          style={{ backgroundColor: primaryColor, opacity: 0.08 }}
-        />
-        <div
-          className="absolute top-[35%] right-[-10%] w-[55vw] h-[55vw] rounded-full blur-[120px] pointer-events-none"
-          style={{ backgroundColor: primaryColor, opacity: 0.06 }}
-        />
+      <div className="relative overflow-x-hidden bg-white text-slate-800 font-sans text-left select-none">
+        
+        {/* ──── HERO SECTION (Centered Header Above + Wide Showcase Below) ──── */}
+        <section className="relative pt-0 sm:pt-2 lg:pt-3 pb-16 sm:pb-24 overflow-visible">
+          {/* Ambient Background Glow */}
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-emerald-50/60 via-transparent to-transparent pointer-events-none -z-10" />
+          <div className="absolute top-10 left-1/4 w-72 h-72 bg-emerald-400/10 rounded-full blur-3xl pointer-events-none -z-10" />
+          <div className="absolute top-20 right-1/4 w-80 h-80 bg-teal-400/10 rounded-full blur-3xl pointer-events-none -z-10" />
 
-        <div
-          className="absolute inset-0 opacity-40 pointer-events-none -z-10"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at center, #e2e8f0 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        />
-
-        <section className="relative pt-[calc(25px+(65-25)*((100vw-320px)/(1920-320)))] pb-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))]">
-          <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16">
-            <div className="flex justify-center mb-[calc(12px+(32-12)*((100vw-320px)/(1920-320)))]">
-              <span
-                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full uppercase tracking-wide text-xs font-bold font-mono"
-                style={{
-                  backgroundColor: primaryColor + "10",
-                  borderColor: primaryColor + "20",
-                  color: primaryColor,
-                }}
-              >
-                <FormInput size={12} />
-                {hero.badge}
-              </span>
-            </div>
-
-            <div className="text-center max-w-5xl mx-auto">
-              <h1 className="text-[calc(20px+(57-20)*((100vw-320px)/(1920-320)))] font-bold text-slate-900 leading-[1.08] tracking-tight whitespace-pre-line">
-                {hero.title ? (
-                  hero.title
-                ) : (
-                  <>
-                    Interactive forms that live{" "}
-                    <span style={{ color: primaryColor }}>
-                      inside WhatsApp chats
-                    </span>
-                  </>
-                )}
-              </h1>
-              <p className="text-[calc(14px+(17-14)*((100vw-320px)/(1920-320)))] text-slate-600 mt-[calc(10px+(24-10)*((100vw-320px)/(1920-320)))] max-w-2xl mx-auto leading-relaxed font-medium font-sans">
-                {hero.subtitle}
-              </p>
-
-              <div className="flex flex-wrap justify-center gap-4 mt-[calc(14px+(40-14)*((100vw-320px)/(1920-320)))]">
-                <Button
-                  onClick={() => {
-                    const url = isAuthenticated
-                      ? ROUTES.Dashboard
-                      : hero.button_url;
-                    if (url.startsWith("#")) {
-                      const el = document.getElementById(url.substring(1));
-                      el?.scrollIntoView({ behavior: "smooth" });
-                    } else {
-                      router.push(url);
-                    }
-                  }}
-                  className="text-white px-8! py-4! h-12! rounded-lg font-bold text-[15px] transition-all border-none cursor-pointer flex items-center gap-2"
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+            
+            {/* ──── TITLE & CTAS ABOVE (CENTERED) ──── */}
+            <ScrollReveal variant="fade-up" duration={700}>
+              <div className="text-center max-w-4xl mx-auto flex flex-col items-center">
+                {/* Pill Badge */}
+                <div
+                  className="inline-flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider px-4 py-1.5 rounded-full mb-5 shadow-md shadow-emerald-500/20"
                   style={{
-                    backgroundColor: primaryColor,
-                    boxShadow: `0 10px 24px ${primaryColor}20`,
+                    background:
+                      "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
                   }}
                 >
-                  {hero.button_text} <ArrowUpRight size={16} />
-                </Button>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{hero.badge}</span>
+                </div>
+
+                {/* Main Headline */}
+                <h1 className="text-3xl sm:text-5xl lg:text-[56px] font-black text-slate-950 tracking-tight leading-[1.08] mb-5 max-w-3xl">
+                  {hero.title || (
+                    <>
+                      Interactive forms that live{" "}
+                      <span className="text-emerald-700">inside WhatsApp</span>
+                    </>
+                  )}
+                </h1>
+
+                {/* Subtitle */}
+                <p className="text-base sm:text-lg lg:text-xl font-normal text-slate-600 leading-relaxed mb-8 max-w-2xl">
+                  {hero.subtitle}
+                </p>
+
+                {/* Dual Rounded CTAs */}
+                <div className="flex flex-wrap justify-center items-center gap-3.5 mb-8 w-full sm:w-auto">
+                  <Button
+                    onClick={() =>
+                      router.push(
+                        isAuthenticated ? ROUTES.Dashboard : hero.button_url,
+                      )
+                    }
+                    className="rounded-full text-white font-bold text-sm sm:text-base px-8 py-3.5 h-12 shadow-lg shadow-emerald-500/25 transition-all hover:scale-[1.02] active:scale-95 border-none flex items-center justify-center gap-2 cursor-pointer"
+                    style={{
+                      background:
+                        "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
+                    }}
+                  >
+                    <Zap size={16} className="fill-white" />
+                    <span>{hero.button_text}</span>
+                  </Button>
+
+                  <Button
+                    onClick={() => {
+                      const el = document.getElementById("forms-workflow");
+                      if (el) el.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className="rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-900 font-bold text-sm sm:text-base px-7 py-3.5 h-12 transition-all hover:scale-[1.02] border border-slate-200/80 flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <FileText size={16} className="text-emerald-700" />
+                    <span>{hero.button_2_text}</span>
+                  </Button>
+                </div>
+
+                {/* Checkmark Feature Pills */}
+                {hero.bullets.length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-2.5">
+                    {hero.bullets.map((bullet: string, idx: number) => (
+                      <div
+                        key={idx}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-50 px-3.5 py-1.5 rounded-full border border-slate-200/70 shadow-2xs"
+                      >
+                        <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+                        <span>{bullet}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
+            </ScrollReveal>
 
-              <div className="flex flex-wrap justify-center gap-x-8 gap-y-2 mt-[calc(14px+(40-14)*((100vw-320px)/(1920-320)))] text-[13px] font-bold text-slate-600">
-                {hero.bullets.map((bullet: string, i: number) => (
-                  <span key={i} className="flex items-center gap-1.5">
-                    <CheckCircle2 size={15} style={{ color: primaryColor }} />{" "}
-                    {bullet}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="relative mt-16 max-w-4xl mx-auto">
-              <div
-                className="absolute -inset-4 bg-gradient-to-r rounded-3xl blur-2xl pointer-events-none -z-10"
-                style={{
-                  backgroundImage: `linear-gradient(to right, ${primaryColor}05, #10b9810a, ${primaryColor}05)`,
-                }}
-              />
-
-              <div className="relative w-full aspect-[12/5] rounded-lg overflow-hidden">
-                <Image
-                  src={getResolvedImageUrl(hero.image)}
-                  alt={hero.title || "WhatsApp Forms Preview"}
-                  fill
-                  unoptimized
-                  className="object-cover"
+            {/* ──── WIDE SHOWCASE MOCKUP CARD BELOW ──── */}
+            <ScrollReveal
+              variant="scale-up"
+              duration={800}
+              delay={150}
+              className="w-full flex justify-center mt-12 sm:mt-16"
+            >
+              <div className="relative w-full max-w-5xl rounded-3xl sm:rounded-[36px] p-5 sm:p-7 lg:p-9 bg-gradient-to-br from-[#059669] via-[#047857] to-[#022c22] border border-emerald-500/30 shadow-2xl shadow-emerald-950/25 overflow-hidden group">
+                {/* Background Grid Lines Texture */}
+                <div
+                  className="absolute inset-0 opacity-20 pointer-events-none"
+                  style={{
+                    backgroundImage:
+                      "linear-gradient(to right, rgba(255,255,255,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.12) 1px, transparent 1px)",
+                    backgroundSize: "32px 32px",
+                  }}
                 />
+
+                {/* Radial Glow Orbs */}
+                <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-400/25 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute bottom-0 left-0 w-80 h-80 bg-teal-400/20 rounded-full blur-3xl pointer-events-none" />
+
+                {/* Top Floating Glass Pills */}
+                <div className="relative z-10 flex items-center justify-between gap-2 mb-4 sm:mb-5">
+                  <div className="inline-flex items-center gap-2 bg-slate-900/60 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/15 text-white text-xs font-bold shadow-lg">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>Live Meta Flows Form</span>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/20 text-white text-xs font-bold shadow-lg">
+                    <Layers className="w-3.5 h-3.5 text-emerald-300" />
+                    <span>Drag & Drop Builder</span>
+                  </div>
+                </div>
+
+                {/* Inner White Mockup Frame - Sized Generously with aspect-[16/9] and object-contain */}
+                <div className="relative z-10 w-full aspect-[16/10] sm:aspect-[16/9] md:aspect-[16/8.5] rounded-2xl sm:rounded-3xl overflow-hidden bg-white shadow-2xl border border-white/20 p-3 sm:p-5 flex items-center justify-center">
+                  <Image
+                    src={getResolvedImageUrl(hero.image)}
+                    alt={hero.title || "WhatsApp Forms Preview"}
+                    fill
+                    priority
+                    unoptimized
+                    className="object-contain p-2 sm:p-3 rounded-2xl group-hover:scale-[1.015] transition-transform duration-500"
+                  />
+                </div>
+
+                {/* Bottom Status Bar */}
+                <div className="relative z-10 mt-4 sm:mt-5 flex items-center justify-between text-white/90 text-xs font-semibold px-2">
+                  <span className="flex items-center gap-1.5 text-emerald-200">
+                    <ShieldCheck size={15} className="text-emerald-300" />
+                    Native WhatsApp In-Chat Form Submission
+                  </span>
+                  <span className="text-white/60 font-mono text-[11px] hidden sm:inline-block">
+                    Webhook & CRM Instant Sync
+                  </span>
+                </div>
               </div>
-            </div>
+            </ScrollReveal>
+
           </div>
         </section>
 
+        {/* ──── PERFORMANCE COUNTERS STRIP (Dark #0B1120) ──── */}
+        <section className="bg-[#0B1120] text-white py-12 border-y border-slate-800 relative overflow-hidden">
+          <div className="absolute inset-0 opacity-10 pointer-events-none bg-[radial-gradient(#10B981_1px,transparent_1px)] [background-size:24px_24px]" />
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16 relative z-10">
+            <ScrollReveal variant="fade-up" duration={700}>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-y md:divide-y-0 md:divide-x divide-slate-800">
+                {counters.map((c, idx) => (
+                  <div key={idx} className={`flex flex-col items-center ${idx > 0 ? "pt-6 md:pt-0" : ""}`}>
+                    <span className="text-3xl sm:text-4xl lg:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300 font-mono tracking-tight">
+                      {c.value}
+                    </span>
+                    <span className="text-sm sm:text-base font-bold text-white mt-1">
+                      {c.label}
+                    </span>
+                    <span className="text-xs text-slate-400 font-medium mt-1 leading-relaxed">
+                      {c.desc}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </ScrollReveal>
+          </div>
+        </section>
+
+        {/* ──── SUB-COMPONENTS ──── */}
         <FormsWorkflow workflow={workflow} primaryColor={primaryColor} />
 
         <FormsCapabilities

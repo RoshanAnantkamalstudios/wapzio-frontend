@@ -4,9 +4,20 @@ import ProductLayout from "@/src/components/product/ProductLayout";
 import { ROUTES } from "@/src/constants";
 import { useAppSelector } from "@/src/redux/hooks";
 import { getResolvedImageUrl } from "@/src/utils/image";
-import { ArrowUpRight, Calendar, CheckCircle2 } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Globe,
+  MessageSquare,
+  ShieldCheck,
+  Sparkles,
+  Zap,
+} from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
 
 import {
   architectureSteps,
@@ -30,11 +41,10 @@ export default function BookingPage({ pageData }: BookingPageProps) {
   const isPageValid = page && page.status && page.dynamic_content;
   const dc = isPageValid ? page.dynamic_content : {};
 
-  const colorConfig = page?.color_config || {};
-  const primaryColor = colorConfig.primary_color || "#e11d48";
+  const primaryColor = "#059669";
 
   const hero = {
-    badge: dc.hero?.badge || "Automated Booking",
+    badge: dc.hero?.badge || "Automated WhatsApp Booking",
     title:
       dc.hero?.title || "Automate Appointments and Timelines on WhatsApp Flows",
     subtitle:
@@ -46,7 +56,7 @@ export default function BookingPage({ pageData }: BookingPageProps) {
       ? dc.hero.bullet_points
       : [
           "Google & Outlook Sync",
-          "Interactive booking maps",
+          "Interactive in-chat calendar",
           "80% lower no-show rates",
         ],
     image: dc.hero?.image || dc.hero?.side_image || null,
@@ -86,101 +96,191 @@ export default function BookingPage({ pageData }: BookingPageProps) {
     items: Array.isArray(dc.faqs?.items) ? dc.faqs.items : bookingFaqItems,
   };
 
+  const counters = [
+    { value: "80%", label: "Lower No-Shows", desc: "Automated WhatsApp reminders" },
+    { value: "1-Click", label: "In-Chat Booking", desc: "Native calendar flows inside chat" },
+    { value: "100%", label: "Calendar Sync", desc: "Instant Google & Outlook 2-way sync" },
+    { value: "0", label: "App Downloads", desc: "Zero friction for clients & patients" },
+  ];
+
   return (
     <ProductLayout>
-      <div className="relative overflow-x-hidden bg-[#FCFCFD] text-slate-800 font-sans text-left">
-        <div
-          className="absolute top-[2%] left-[-15%] w-[60vw] h-[60vw] rounded-full blur-[130px] pointer-events-none"
-          style={{ backgroundColor: "#e11d48", opacity: 0.07 }}
-        />
-        <div
-          className="absolute top-[35%] right-[-10%] w-[50vw] h-[50vw] rounded-full blur-[120px] pointer-events-none"
-          style={{ backgroundColor: "#a855f7", opacity: 0.05 }}
-        />
+      <div className="relative overflow-x-hidden bg-white text-slate-800 font-sans text-left select-none">
+        
+        {/* ──── HERO SECTION ──── */}
+        <section className="relative pt-0 sm:pt-2 lg:pt-3 pb-16 sm:pb-20 overflow-hidden">
+          {/* Subtle Ambient Background */}
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-b from-emerald-50/60 via-transparent to-transparent pointer-events-none -z-10" />
+          <div className="absolute top-10 left-1/4 w-72 h-72 bg-emerald-400/10 rounded-full blur-3xl pointer-events-none -z-10" />
+          <div className="absolute top-20 right-1/4 w-80 h-80 bg-teal-400/10 rounded-full blur-3xl pointer-events-none -z-10" />
 
-        <div
-          className="absolute inset-0 opacity-45 pointer-events-none -z-10"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at center, #e2e8f0 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        />
-
-        <section className="relative pt-[calc(16px+(40-16)*((100vw-320px)/(1920-320)))] pb-[calc(16px+(60-16)*((100vw-320px)/(1920-320)))] overflow-visible">
-          <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16">
-            <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-[calc(16px+(48-16)*((100vw-320px)/(1920-320)))] items-center max-w-8xl mx-auto">
-              <div className="flex flex-col text-left items-start z-10">
-                <div
-                  className="inline-flex items-center gap-2 px-3 py-1 mb-6 rounded-full uppercase tracking-wide shadow-sm w-fit"
-                  style={{ backgroundColor: primaryColor + "10" }}
-                >
-                  <Calendar size={14} style={{ color: primaryColor }} />
-                  <span
-                    className="text-xs font-bold font-mono"
-                    style={{ color: primaryColor }}
-                  >
-                    {hero.badge}
-                  </span>
-                </div>
-
-                <h1 className="text-[calc(18px+(50-18)*((100vw-320px)/(1920-320)))] font-black text-slate-900 leading-[1.08] mb-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] tracking-tight">
-                  {hero.title}
-                </h1>
-
-                <p className="text-[calc(14px+(17-14)*((100vw-320px)/(1920-320)))] text-slate-600 mb-[calc(12px+(32-12)*((100vw-320px)/(1920-320)))] max-w-xl leading-relaxed font-semibold">
-                  {hero.subtitle}
-                </p>
-
-                <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-                  <Button
-                    onClick={() =>
-                      router.push(
-                        isAuthenticated ? ROUTES.Dashboard : hero.button_url,
-                      )
-                    }
-                    className="text-white px-8! py-5! h-12! rounded-lg font-bold text-[16px] transition-all hover:scale-[1.02] active:scale-98 border-none cursor-pointer flex items-center justify-center gap-2"
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+              
+              {/* Left Column: Hero Content */}
+              <div className="lg:col-span-6 flex flex-col items-start text-left z-10">
+                <ScrollReveal variant="fade-up" duration={700}>
+                  {/* Badge */}
+                  <div
+                    className="inline-flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider px-4 py-1.5 rounded-full mb-5 shadow-md shadow-emerald-500/20"
                     style={{
-                      backgroundColor: primaryColor,
-                      boxShadow: `0 10px 30px ${primaryColor}30`,
+                      background:
+                        "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
                     }}
                   >
-                    {hero.button_text} <ArrowUpRight size={16} />
-                  </Button>
-                </div>
-
-                {hero.bullet_points.length > 0 && (
-                  <div className="mt-[calc(16px+(32-16)*((100vw-320px)/(1920-320)))] flex flex-wrap gap-y-3 gap-x-6 text-[12.5px] font-bold text-slate-600">
-                    {hero.bullet_points.map((bullet: string, idx: number) => (
-                      <span key={idx} className="flex items-center gap-1.5">
-                        <CheckCircle2
-                          size={16}
-                          style={{ color: primaryColor }}
-                        />{" "}
-                        {bullet}
-                      </span>
-                    ))}
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>{hero.badge}</span>
                   </div>
-                )}
+
+                  {/* Headline */}
+                  <h1 className="text-3xl sm:text-4xl lg:text-[44px] xl:text-[50px] font-black text-slate-950 tracking-tight leading-[1.08] mb-4">
+                    {hero.title}
+                  </h1>
+
+                  {/* Subtitle */}
+                  <p className="text-base sm:text-lg font-normal text-slate-600 leading-relaxed mb-8 max-w-xl">
+                    {hero.subtitle}
+                  </p>
+
+                  {/* Dual Rounded CTAs */}
+                  <div className="flex flex-wrap items-center gap-3.5 mb-8 w-full sm:w-auto">
+                    <Button
+                      onClick={() =>
+                        router.push(
+                          isAuthenticated ? ROUTES.Dashboard : hero.button_url,
+                        )
+                      }
+                      className="rounded-full text-white font-bold text-sm sm:text-base px-7 py-3.5 h-12 shadow-lg shadow-emerald-500/25 transition-all hover:scale-[1.02] active:scale-95 border-none flex items-center justify-center gap-2 cursor-pointer"
+                      style={{
+                        background:
+                          "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
+                      }}
+                    >
+                      <Zap size={16} className="fill-white" />
+                      <span>{hero.button_text}</span>
+                    </Button>
+
+                    <Button
+                      onClick={() => {
+                        const el = document.getElementById("booking-details");
+                        if (el) el.scrollIntoView({ behavior: "smooth" });
+                      }}
+                      className="rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-900 font-bold text-sm sm:text-base px-6 py-3.5 h-12 transition-all hover:scale-[1.02] border border-slate-200/80 flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Calendar size={16} className="text-emerald-700" />
+                      <span>See Booking Flow</span>
+                    </Button>
+                  </div>
+
+                  {/* Checkmark Feature Pills */}
+                  {hero.bullet_points.length > 0 && (
+                    <div className="flex flex-wrap gap-2.5 pt-2 border-t border-slate-100">
+                      {hero.bullet_points.map((bullet: string, idx: number) => (
+                        <div
+                          key={idx}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200/70 shadow-2xs"
+                        >
+                          <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+                          <span>{bullet}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </ScrollReveal>
               </div>
 
-              <div className="relative w-full max-w-[500px] mx-auto z-10 p-1">
-                <div className="w-full hover:-translate-y-1 transition-all duration-300">
-                  <div className="relative w-full aspect-[4/3] rounded-lg overflow-hidden bg-slate-50">
-                    <Image
-                      src={getResolvedImageUrl(hero.image)}
-                      alt={hero.title || "Appointment booking preview"}
-                      fill
-                      unoptimized
-                      className="object-cover rounded-lg"
+              {/* Right Column: Hero Showcase Visual Card */}
+              <div className="lg:col-span-6 flex items-center justify-center">
+                <ScrollReveal
+                  variant="scale-up"
+                  duration={800}
+                  delay={150}
+                  className="w-full flex justify-center"
+                >
+                  <div className="relative w-full max-w-[560px] rounded-3xl p-4 sm:p-6 lg:p-7 bg-gradient-to-br from-[#059669] via-[#047857] to-[#022c22] border border-emerald-500/30 shadow-2xl shadow-emerald-950/25 overflow-hidden group">
+                    {/* Background Grid Lines Texture */}
+                    <div
+                      className="absolute inset-0 opacity-20 pointer-events-none"
+                      style={{
+                        backgroundImage:
+                          "linear-gradient(to right, rgba(255,255,255,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.12) 1px, transparent 1px)",
+                        backgroundSize: "32px 32px",
+                      }}
                     />
+
+                    {/* Radial Glow Orbs */}
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-400/25 rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute bottom-0 left-0 w-64 h-64 bg-teal-400/20 rounded-full blur-3xl pointer-events-none" />
+
+                    {/* Top Floating Glass Pills */}
+                    <div className="relative z-10 flex items-center justify-between gap-2 mb-4">
+                      <div className="inline-flex items-center gap-2 bg-slate-900/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/15 text-white text-xs font-bold shadow-lg">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                        <span>Live WhatsApp Flow</span>
+                      </div>
+                      <div className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/20 text-white text-xs font-bold shadow-lg">
+                        <Calendar className="w-3.5 h-3.5 text-emerald-300" />
+                        <span>2-Way Calendar Sync</span>
+                      </div>
+                    </div>
+
+                    {/* Inner Mockup Container */}
+                    <div className="relative z-10 w-full rounded-2xl overflow-hidden bg-white shadow-2xl border border-white/20 p-2 sm:p-2.5">
+                      <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-50 flex items-center justify-center">
+                        <Image
+                          src={getResolvedImageUrl(hero.image)}
+                          alt={hero.title || "Appointment booking preview"}
+                          fill
+                          priority
+                          unoptimized
+                          className="object-contain rounded-xl group-hover:scale-[1.02] transition-transform duration-500"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Bottom Status Pill */}
+                    <div className="relative z-10 mt-4 flex items-center justify-between text-white/90 text-xs font-semibold px-2">
+                      <span className="flex items-center gap-1.5 text-emerald-200">
+                        <ShieldCheck size={14} className="text-emerald-300" />
+                        Automated Slot Booking & Reminders
+                      </span>
+                      <span className="text-white/60 font-mono text-[11px]">
+                        Google • Outlook • Apple
+                      </span>
+                    </div>
                   </div>
-                </div>
+                </ScrollReveal>
               </div>
+
             </div>
           </div>
         </section>
 
+        {/* ──── PERFORMANCE COUNTERS STRIP (Dark #0B1120) ──── */}
+        <section className="bg-[#0B1120] text-white py-12 border-y border-slate-800 relative overflow-hidden">
+          <div className="absolute inset-0 opacity-10 pointer-events-none bg-[radial-gradient(#10B981_1px,transparent_1px)] [background-size:24px_24px]" />
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16 relative z-10">
+            <ScrollReveal variant="fade-up" duration={700}>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center divide-y md:divide-y-0 md:divide-x divide-slate-800">
+                {counters.map((c, idx) => (
+                  <div key={idx} className={`flex flex-col items-center ${idx > 0 ? "pt-6 md:pt-0" : ""}`}>
+                    <span className="text-3xl sm:text-4xl lg:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-300 font-mono tracking-tight">
+                      {c.value}
+                    </span>
+                    <span className="text-sm sm:text-base font-bold text-white mt-1">
+                      {c.label}
+                    </span>
+                    <span className="text-xs text-slate-400 font-medium mt-1 leading-relaxed">
+                      {c.desc}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </ScrollReveal>
+          </div>
+        </section>
+
+        {/* ──── SUB-COMPONENTS ──── */}
         <BookingJourney
           bookingJourney={bookingJourney}
           primaryColor={primaryColor}

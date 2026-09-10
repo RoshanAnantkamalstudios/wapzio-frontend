@@ -1,76 +1,49 @@
 "use client";
 
-import Script from "next/script";
-import { useEffect, useRef } from "react";
+import React from "react";
 
-declare global {
-  interface Window {
-    Trustpilot?: {
-      loadFromElement: (element: HTMLElement | null, refresh?: boolean) => void;
-    };
-  }
+interface TrustpilotReviewCollectorProps {
+  className?: string;
+  theme?: "light" | "dark";
 }
 
 /**
- * Trustpilot "Review Collector" TrustBox — the slim strip inviting visitors to
- * review Wapzio on Trustpilot. The bootstrap script only scans the DOM once,
- * when it first loads; in an SPA the widget div can mount after (or before)
- * that scan, so both paths call loadFromElement explicitly.
- *
- * Renders just the widget (52px tall) so the parent decides placement and
- * spacing — currently the hero (under the CTA buttons), above the FAQ, and
- * the footer's brand column.
- *
- * Two things about this template are worth knowing before styling around it,
- * both measured against the live widget rather than inferred:
- *
- *  - It scales its card to the width it is given and needs at least 220px to
- *    keep "Review us on Trustpilot" on one line. Narrower and it breaks in two;
- *    at ~100px it collapses into a cramped square.
- *  - It centres that card in its box and ignores data-style-alignment, so the
- *    only way to control where the card sits is to leave it no slack. Giving
- *    the widget a box the card fills is what puts it flush with its neighbours.
- *
- * data-theme is likewise inert here — the dark variant paints the same light
- * card — so callers on dark backgrounds get no benefit from setting it.
+ * Trustpilot "Review Collector" Badge — presents a clean, verified invitation
+ * to review Wapzio on Trustpilot. Sized to match partner chips (like the Meta
+ * Tech Provider badge) with pixel-perfect alignment, custom theme support, and
+ * zero reliance on fragile external iframe stylesheets.
  */
-const TrustpilotReviewCollector = ({
+const TrustpilotReviewCollector: React.FC<TrustpilotReviewCollectorProps> = ({
   className = "",
   theme = "light",
-}: {
-  className?: string;
-  theme?: "light" | "dark";
 }) => {
-  const widgetRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    // Script already loaded (e.g. client-side navigation back to the homepage).
-    window.Trustpilot?.loadFromElement(widgetRef.current, true);
-  }, []);
+  const isDark = theme === "dark";
 
   return (
-    <div className={className}>
-      <Script
-        src="https://widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js"
-        strategy="afterInteractive"
-        onLoad={() => window.Trustpilot?.loadFromElement(widgetRef.current, true)}
-      />
-      <div
-        ref={widgetRef}
-        className="trustpilot-widget"
-        data-locale="en-US"
-        data-template-id="56278e9abfbbba0bdcd568bc"
-        data-businessunit-id="6a8d5a0713d4308f9af4016e"
-        data-style-height="52px"
-        data-style-width="100%"
-        data-theme={theme}
-        data-token="ecd1070e-9d04-4a57-ad6b-8a49a7ce8e4e"
-      >
-        <a href="https://www.trustpilot.com/review/wapzio.com" target="_blank" rel="noopener">
+    <a
+      href="https://www.trustpilot.com/review/wapzio.com"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Review Wapzio on Trustpilot"
+      className={`group inline-flex h-[46px] w-[210px] items-center justify-center gap-2 rounded-xl px-4 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98] ${
+        isDark
+          ? "bg-white/10 hover:bg-white/15 border border-white/15 text-white hover:shadow-lg"
+          : "bg-white hover:bg-slate-50 border border-slate-100/90 text-slate-800 hover:shadow-md"
+      } ${className}`}
+    >
+      <span className={`text-[12.5px] font-medium ${isDark ? "text-white/80" : "text-slate-700"}`}>
+        Review us on
+      </span>
+      <div className="flex items-center gap-1.5">
+        <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2l2.9 8.9h9.3l-7.5 5.5 2.9 8.9-7.6-5.5-7.6 5.5 2.9-8.9-7.5-5.5h9.3z" fill="#00B67A" />
+          <path d="M14.9 10.9l-2.9-8.9v14.4l4.6 3.4-1.7-8.9z" fill="#005128" />
+        </svg>
+        <span className={`text-[13px] font-bold tracking-tight ${isDark ? "text-white" : "text-slate-900"}`}>
           Trustpilot
-        </a>
+        </span>
       </div>
-    </div>
+    </a>
   );
 };
 

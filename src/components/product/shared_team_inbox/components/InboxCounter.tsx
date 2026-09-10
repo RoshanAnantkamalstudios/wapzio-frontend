@@ -1,67 +1,78 @@
 "use client";
 
 import { InboxCounterProps } from "@/src/types/product";
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
+import { Sparkles, TrendingUp } from "lucide-react";
 
 export default function InboxCounter({
   counter,
-  primaryColor,
 }: InboxCounterProps) {
   const counterItems = Array.isArray(counter.counters) ? counter.counters : [];
 
   if (counterItems.length === 0) return null;
 
   return (
-    <section className="relative py-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))] bg-white border-b border-slate-200/50">
-      <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16">
-        <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-[calc(4px+(20-4)*((100vw-320px)/(1920-320)))]  items-center max-w-7xl mx-auto">
+    <section className="relative py-16 sm:py-24 bg-white border-t border-slate-100 select-none overflow-hidden">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center max-w-7xl mx-auto">
+          
           {/* Left Column: Heading and Context */}
-          <div className="text-left">
-            <span
-              className="text-sm font-bold bg-primary/10 rounded-full text-primary px-4.5 py-1 uppercase tracking-wide font-mono inline-block"
-              style={{ color: primaryColor }}
-            >
-              {counter.badge || "Performance Impact"}
-            </span>
-            <h2 className="text-[calc(20px+10*((100vw-320px)/1600))] font-black text-slate-900 tracking-tight leading-[1.1] mt-2.5">
-              {counter.title || "Grow Your Business on Solid Numbers"}
-            </h2>
-            {counter.subtitle && (
-              <p className="text-[14.5px] font-semibold text-slate-500 leading-relaxed mt-4">
-                {counter.subtitle}
-              </p>
-            )}
+          <div className="lg:col-span-5 text-left">
+            <ScrollReveal variant="fade-up" duration={800}>
+              <div
+                className="inline-flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider px-4 py-1.5 rounded-full mb-5 shadow-md shadow-emerald-500/20"
+                style={{
+                  background:
+                    "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
+                }}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{counter.badge || "Performance Impact"}</span>
+              </div>
+
+              <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-black text-slate-950 tracking-tight leading-tight mb-4">
+                {counter.title || "Grow Your Business on Solid Numbers"}
+              </h2>
+
+              {counter.subtitle && (
+                <p className="text-base sm:text-lg font-normal text-slate-600 leading-relaxed">
+                  {counter.subtitle}
+                </p>
+              )}
+            </ScrollReveal>
           </div>
 
           {/* Right Column: Dynamic Light Metrics Row Cards */}
-          <div className="space-y-5 text-left">
+          <div className="lg:col-span-7 space-y-4 text-left">
             {counterItems.map((item: any, idx: number) => (
-              <div
+              <ScrollReveal
                 key={idx}
-                className="sm:p-5 p-4 rounded-lg flex-col sm:flex-row bg-slate-50/50 border border-slate-200/60 shadow-sm flex items-center gap-6 hover:border-emerald-300 transition-colors"
+                variant="fade-up"
+                duration={750}
+                delay={idx * 80}
               >
-                <div className="w-24 shrink-0 text-left">
-                  <span
-                    className="text-[44px] font-black bg-clip-text text-transparent leading-none font-mono"
-                    style={{
-                      backgroundImage: `linear-gradient(to right, ${primaryColor}, ${primaryColor}cc)`,
-                    }}
-                  >
-                    {item.counts}
-                  </span>
+                <div className="p-5 sm:p-6 rounded-2xl bg-slate-50/80 border border-slate-200/80 hover:border-emerald-300 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col sm:flex-row sm:items-center gap-5 group">
+                  <div className="w-28 shrink-0 text-left">
+                    <span className="text-3xl sm:text-4xl font-black bg-gradient-to-r from-[#059669] via-[#10B981] to-[#047857] bg-clip-text text-transparent leading-none font-mono tracking-tight group-hover:scale-105 transition-transform duration-300 inline-block origin-left">
+                      {item.counts}
+                    </span>
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug group-hover:text-emerald-600 transition-colors">
+                      {item.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm font-normal text-slate-500 mt-1 leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <p className="text-sm font-bold text-slate-800">
-                    {item.title}
-                  </p>
-                  <p className="text-xs font-medium text-slate-500 mt-1 leading-normal">
-                    {item.description}
-                  </p>
-                </div>
-              </div>
+              </ScrollReveal>
             ))}
           </div>
+
         </div>
       </div>
     </section>
   );
 }
+

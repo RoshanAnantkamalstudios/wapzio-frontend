@@ -241,28 +241,19 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </div>
             )}
 
-            {/* Trust badges, stacked to a shared 220px footprint. That width is
-                measured, not chosen: the TrustBox scales its card to whatever
-                box it is given, and below 220px it breaks "Review us on
-                Trustpilot" across two lines — at 104px it rendered as a cramped
-                little square. At 220px the card fills its box, which is also
-                what puts it flush left with the chip above: the widget centres
-                itself and ignores data-style-alignment, so the only way to
-                control where it sits is to leave it no slack. The Meta art is
-                dark-on-transparent and needs the white chip to stay legible on
-                the dark panel; matching the chip to the same width is what
-                makes the two read as a pair. */}
-            <div className="flex flex-col items-start gap-3">
-              <div className="flex h-[46px] w-[220px] items-center justify-center rounded-lg bg-white px-4">
+            {/* Trust badges — Meta Tech Provider & Trustpilot */}
+            <div className="flex flex-col items-start gap-2.5">
+              <div className="flex h-[46px] w-[210px] items-center justify-center rounded-xl bg-white px-4 shadow-xs border border-slate-100/90 hover:shadow-md transition-all hover:scale-[1.02]">
                 <Images
                   src={MetaTechProviderBadge}
                   alt="Meta Tech Provider"
-                  className="h-8 w-auto object-contain"
-                  width={160}
-                  height={54}
+                  className="h-7 w-auto object-contain"
+                  width={150}
+                  height={46}
+                  unoptimized
                 />
               </div>
-              <TrustpilotReviewCollector className="w-[220px]" />
+              <TrustpilotReviewCollector className="w-[210px]" />
             </div>
           </div>
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Mona_Sans } from "next/font/google";
+import { Geist } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import Script from "next/script";
 import { ReactNode } from "react";
@@ -20,9 +20,10 @@ import { ThemeProvider } from "./ThemeProvider";
 import JsonLd from "../components/seo/JsonLd";
 import { organizationSchema, websiteSchema } from "../lib/structured-data";
 
-const geistSans = Mona_Sans({
-  variable: "--font-mona-sans",
+const geistSans = Geist({
+  variable: "--font-geist-sans",
   subsets: ["latin"],
+  fallback: ["Arial", "sans-serif"],
 });
 
 // const geistMono = Geist_Mono({
@@ -69,14 +70,14 @@ export const metadata: Metadata = {
 // browser instead; the dashboard guards already render <Loading /> while it does.
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="h-full" suppressHydrationWarning>
+    <html lang="en" className={`h-full ${geistSans.variable}`} suppressHydrationWarning>
       <head>
         <link rel="manifest" href={`${BASE_PATH}/manifest.json`} />
         {/* Speeds up the first analytics request: the DNS/TLS handshake to
             Google's tag hosts starts while the document is still parsing. */}
         <link rel="preconnect" href="https://www.googletagmanager.com" />
       </head>
-      <body className={`${geistSans.variable} antialiased h-full custom-scrollbar`} suppressHydrationWarning>
+      <body className={`${geistSans.variable} ${geistSans.className} font-sans antialiased h-full custom-scrollbar`} suppressHydrationWarning>
         {/* Google Tag Manager (noscript fallback). Must be the first thing in
             <body>; next/script cannot emit a <noscript>, so it stays inline. */}
         {GTM_ID ? (

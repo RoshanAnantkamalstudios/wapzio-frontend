@@ -3,203 +3,293 @@
 import { ROUTES } from "@/src/constants";
 import { Button } from "@/src/elements/ui/button";
 import { useAppSelector } from "@/src/redux/hooks";
-import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { getUrlWithBasePath } from "@/src/utils";
-import Images from "../../shared/Image";
+import React, { useState, useEffect } from "react";
+import { Play, X, ChevronDown, ArrowRight, Sparkles, CreditCard, Check, ArrowUpRight } from "lucide-react";
 import { HomeProps } from "../../types/landingPage";
 import TrustpilotReviewCollector from "./TrustpilotReviewCollector";
+import ScrollReveal from "./ScrollReveal";
+import { getResolvedImageUrl } from "@/src/utils/image";
 
 const Home: React.FC<HomeProps> = ({ data }) => {
   const router = useRouter();
   const { isAuthenticated } = useAppSelector((state) => state.auth);
-
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [startX, setStartX] = useState(0);
-  const [scrollLeft, setScrollLeft] = useState(0);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (!scrollRef.current) return;
-    setIsDragging(true);
-    setStartX(e.pageX - scrollRef.current.offsetLeft);
-    setScrollLeft(scrollRef.current.scrollLeft);
-  };
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsVideoPlaying(false);
+      }
+    };
+    if (isVideoPlaying) {
+      document.body.style.overflow = "hidden";
+      window.addEventListener("keydown", handleKeyDown);
+    } else {
+      document.body.style.overflow = "unset";
+    }
+    return () => {
+      document.body.style.overflow = "unset";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isVideoPlaying]);
 
-  const handleMouseLeave = () => {
-    setIsDragging(false);
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging || !scrollRef.current) return;
-    e.preventDefault();
-    const x = e.pageX - scrollRef.current.offsetLeft;
-    const walk = (x - startX) * 2;
-    scrollRef.current.scrollLeft = scrollLeft - walk;
+  const handleAuthAction = () => {
+    if (isAuthenticated) {
+      router.push(ROUTES.Dashboard);
+    } else {
+      router.push(ROUTES.Login);
+    }
   };
 
   return (
-    <section id="home" className="relative overflow-hidden pt-16 flex flex-col" style={{ background: "radial-gradient(ellipse 80% 60% at 50% -10%, rgba(16,185,129,0.12) 0%, rgba(255,255,255,0) 70%), linear-gradient(160deg, #f0fdf4 0%, #ffffff 40%, #f8fafc 100%)" }}>
-
-      {/* Decorative background blobs */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-32 -left-32 w-[600px] h-[600px] rounded-full bg-emerald-100/40 blur-3xl" />
-        <div className="absolute -top-20 right-0 w-[500px] h-[500px] rounded-full bg-teal-100/30 blur-3xl" />
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] rounded-full bg-emerald-50/50 blur-3xl" />
+    <section id="home" className="relative bg-white text-slate-900 overflow-hidden pt-20 sm:pt-24 lg:pt-16 pb-8 sm:pb-10">
+      {/* Background Architectural Grid Guidelines */}
+      <div className="pointer-events-none absolute inset-0 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-4 lg:grid-cols-6 divide-x divide-slate-100">
+        <div className="h-full" />
+        <div className="h-full" />
+        <div className="h-full" />
+        <div className="h-full" />
+        <div className="hidden lg:block h-full" />
+        <div className="hidden lg:block h-full" />
       </div>
 
-      {/* Hero Section */}
-      <div className="relative flex-1 flex flex-col justify-center pt-[calc(30px+(64-30)*((100vw-320px)/(1920-320)))] pb-[calc(20px+(48-20)*((100vw-320px)/(1920-320)))]">
-        <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-[calc(5px+(48-5)*((100vw-320px)/(1920-320)))] items-center">
-            {/* Left Content */}
-            <div className="text-center lg:text-left">
-              {data.badge && (
-                <div className="inline-flex items-center gap-2 px-4 py-2 mb-6 rounded-full bg-primary/10 tracking-wide uppercase">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-                  </span>
-                  <span className="text-sm font-bold text-primary">{data.badge}</span>
-                </div>
-              )}
+      {/* Hero Content Container */}
+      <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 pt-2 sm:pt-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-14 items-center">
+          
+          {/* ════════════════ LEFT COLUMN: WAPZIO EMERALD HERO SHOWCASE CARD ════════════════ */}
+          <div className="order-2 lg:order-1 lg:col-span-6 w-full flex justify-center lg:justify-start">
+            <ScrollReveal variant="scale-up" duration={900} delay={100} className="w-full flex justify-center lg:justify-start">
+              <div className="relative w-full max-w-[580px] lg:max-w-full min-h-[440px] sm:min-h-[480px] lg:min-h-[510px] rounded-[28px] sm:rounded-[36px] lg:rounded-[40px] bg-gradient-to-br from-[#059669] via-[#047857] to-[#022c22] py-5 sm:py-7 lg:py-8 px-4 sm:px-6 lg:px-7 overflow-hidden shadow-2xl shadow-emerald-950/30 border border-emerald-500/30 ring-1 ring-white/10 flex flex-col justify-between text-white select-none group">
+                
+                {/* Background Coordinate Grid Overlay */}
+                <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff0f_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0f_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none" />
 
-              <h1 className="text-[calc(18px+(50-18)*((100vw-320px)/(1920-320)))] font-bold text-slate-900 leading-[1.1] sm:mb-6 mb-4 tracking-tight">
-                {data.title}
+                {/* Background Ambient Radial Glow */}
+                <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-400/20 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute bottom-0 left-0 w-72 h-72 bg-teal-400/20 rounded-full blur-2xl pointer-events-none" />
+
+                {/* ──── TOP ROW: FLOATING META BADGE & DECORATIVE STARBURST ──── */}
+                <div className="relative z-10 flex items-center justify-between w-full mb-3">
+                  {/* Floating Meta Partner Glass Tag */}
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/70 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold shadow-md">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>Official Meta Tech Partner</span>
+                  </div>
+
+                  {/* Mint Cyan 8-Point Geometric Starburst Icon */}
+                  <div className="relative flex items-center gap-1.5">
+                    <svg
+                      viewBox="0 0 100 100"
+                      className="w-7 h-7 sm:w-8 sm:h-8 text-emerald-300 filter drop-shadow-md hover:rotate-45 transition-transform duration-700"
+                      fill="currentColor"
+                    >
+                      <g transform="translate(50,50)">
+                        {[0, 45, 90, 135, 180, 225, 270, 315].map((angle, i) => (
+                          <rect
+                            key={i}
+                            x="-5.5"
+                            y="-38"
+                            width="11"
+                            height="30"
+                            rx="5.5"
+                            transform={`rotate(${angle})`}
+                          />
+                        ))}
+                      </g>
+                    </svg>
+
+                    <div className="w-8 h-8 opacity-75 pointer-events-none -mt-1">
+                      <svg viewBox="0 0 100 100" fill="none" className="w-full h-full text-white/70">
+                        <path
+                          d="M 20 20 C 50 10, 80 40, 50 70 C 20 100, 70 90, 85 60"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          fill="none"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ──── CENTER / BOTTOM: INTERACTIVE MOCKUP WITH PLAY ACTION ──── */}
+                <div className="relative z-10 w-full flex-1 flex items-center justify-center my-auto py-1">
+                  <div
+                    onClick={() => setIsVideoPlaying(true)}
+                    className="relative w-full rounded-2xl overflow-hidden cursor-pointer group/img transition-transform duration-500 hover:scale-[1.015]"
+                  >
+                    {(() => {
+                      const rawHeroImage = data?.hero_image;
+                      const isValidHeroImage =
+                        rawHeroImage &&
+                        typeof rawHeroImage === "string" &&
+                        !rawHeroImage.toLowerCase().includes("default") &&
+                        !rawHeroImage.includes("1000") &&
+                        !rawHeroImage.includes("550");
+                      const heroImgSrc = isValidHeroImage
+                        ? getResolvedImageUrl(rawHeroImage)
+                        : "/assets/images2/home_hero_showcase.png";
+
+                      return (
+                        <img
+                          src={heroImgSrc}
+                          alt="Wapzio Analytics & Campaigns"
+                          className="w-full h-auto object-contain rounded-2xl shadow-xl border border-white/10"
+                          onError={(e) => {
+                            e.currentTarget.src = "/assets/images2/home_hero_showcase.png";
+                          }}
+                        />
+                      );
+                    })()}
+
+                    {/* Centered Play Button with Pulsing Ring */}
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="relative flex items-center justify-center">
+                        <span className="absolute w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-emerald-400/30 animate-ping pointer-events-none" />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setIsVideoPlaying(true);
+                          }}
+                          className="pointer-events-auto relative w-12 h-12 sm:w-14 sm:h-14 bg-emerald-600 hover:bg-emerald-500 text-white rounded-full flex items-center justify-center shadow-xl border-2 border-white transition-all hover:scale-110 active:scale-95 cursor-pointer"
+                          aria-label="Play video tour"
+                        >
+                          <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-white text-white translate-x-0.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Bottom Floating Watch Video Tour Pill */}
+                    <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-md border border-white/20 text-white text-[11px] sm:text-xs font-semibold transition-all shadow-md">
+                        <Play className="w-3 h-3 fill-white text-white translate-x-0.5" />
+                        <span>Watch 2 Min Tour</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </ScrollReveal>
+          </div>
+
+          {/* ════════════════ VIDEO LIGHTBOX MODAL OVERLAY ════════════════ */}
+          {isVideoPlaying && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 sm:p-6 md:p-10 animate-in fade-in duration-300"
+              onClick={() => setIsVideoPlaying(false)}
+            >
+              <div
+                className="relative w-full max-w-4xl bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/20 aspect-video flex items-center justify-center"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {/* Close Button */}
+                <button
+                  type="button"
+                  onClick={() => setIsVideoPlaying(false)}
+                  className="absolute top-3 right-3 z-30 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/70 hover:bg-black text-white flex items-center justify-center border border-white/30 transition-all hover:scale-110 active:scale-95 cursor-pointer shadow-lg"
+                  aria-label="Close video modal"
+                >
+                  <X size={18} />
+                </button>
+
+                <video
+                  controls
+                  autoPlay
+                  playsInline
+                  className="w-full h-full object-contain"
+                >
+                  <source src="/wapzio.mp4" type="video/mp4" />
+                  <source src="/assets/videos/login-flow-edit.mp4" type="video/mp4" />
+                  Your browser does not support the video tag.
+                </video>
+              </div>
+            </div>
+          )}
+
+          {/* ════════════════ RIGHT COLUMN: TYPOGRAPHY & CONVERSION ACTIONS ════════════════ */}
+          <div className="order-1 lg:order-2 lg:col-span-6 w-full flex flex-col justify-center text-left">
+            <ScrollReveal variant="fade-up" duration={850} delay={200}>
+              
+              {/* Announcement Badge Pill */}
+              <div className="mb-4 sm:mb-5 flex justify-start">
+                <div
+                  onClick={() => router.push(ROUTES.Login)}
+                  className="inline-flex max-w-full items-center gap-2 px-3.5 sm:px-4 py-1.5 rounded-full border border-emerald-200/90 bg-emerald-50/80 shadow-2xs hover:bg-emerald-100/70 hover:border-emerald-300 transition-all cursor-pointer group"
+                >
+                  <Sparkles size={13} className="text-emerald-600 fill-emerald-600/30" />
+                  <span className="text-[11px] xs:text-[11.5px] sm:text-xs font-bold text-emerald-950 tracking-tight truncate">
+                    {data?.badge || "Grow Your Business with Smarter Conversations"}
+                  </span>
+                  <ArrowRight size={13} className="text-emerald-700 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                </div>
+              </div>
+
+              {/* Massive Bold Stacked Headline with Gradient Accent */}
+              <h1 className="text-[39px] xs:text-[43px] sm:text-[55px] lg:text-[63px] xl:text-[67px] font-black text-slate-950 leading-[1.05] tracking-tight uppercase mb-4 sm:mb-6">
+                {data?.title ? (
+                  data.title.includes("CONVERSATIONAL") ? (
+                    <>
+                      {data.title.split("CONVERSATIONAL")[0]}
+                      <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-700 bg-clip-text text-transparent font-black">
+                        CONVERSATIONAL
+                      </span>
+                      {data.title.split("CONVERSATIONAL")[1]}
+                    </>
+                  ) : (
+                    data.title
+                  )
+                ) : (
+                  <>
+                    THE FUTURE IS{" "}
+                    <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-700 bg-clip-text text-transparent font-black">
+                      CONVERSATIONAL
+                    </span>
+                  </>
+                )}
               </h1>
 
-              <p className="text-[17px] text-slate-600 font-medium mb-[calc(12px+(32-12)*((100vw-320px)/(1920-320)))] leading-relaxed max-w-xl mx-auto lg:mx-0">
-                {data.description}
+              {/* Subtitle Description */}
+              <p className="text-sm sm:text-base lg:text-[17px] text-slate-600 font-normal leading-relaxed mb-6 sm:mb-8 max-w-xl">
+                {data?.description ||
+                  "AI-powered messaging, social commerce, and omnichannel engagement are redefining how businesses connect, sell, and support customers."}
               </p>
 
-              {/* CTA Buttons. The wrapper is w-fit on sm+ so the Trustpilot
-                  collector below spans exactly the width of the button pair and
-                  its box sits centered between them. */}
-              <div className="mb-8 flex w-full flex-col gap-4 sm:w-fit">
-                <div className="flex flex-col sm:flex-row gap-6">
-                  {data.primary_button?.text && (
-                    <Button
-                      className="group bg-primary hover:bg-primary/90 text-white px-8! py-4! h-12! rounded-lg font-bold text-lg transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/25 flex items-center justify-center gap-2"
-                      onClick={() => {
-                        if (isAuthenticated) {
-                          router.push(ROUTES.Dashboard);
-                        } else {
-                          router.push(ROUTES.Login);
-                        }
-                      }}
-                    >
-                      {data.primary_button.text}
-                      <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                    </Button>
-                  )}
+              {/* CTA Buttons Row */}
+              <div className="flex flex-col items-start w-full space-y-5">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-fit">
                   <Button
-                    className="group bg-primary hover:bg-primary/90 text-white px-8! py-4! h-12! rounded-lg font-bold text-lg transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary/25 flex items-center justify-center gap-2"
-                    onClick={() => window.open('https://support.anantkamalsoftwarelabs.com/schedule', '_blank')}
+                    className="rounded-full bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-bold text-sm sm:text-base px-8 py-3.5 h-12 shadow-lg shadow-emerald-600/25 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer border-none"
+                    onClick={handleAuthAction}
                   >
-                    Book Demo
-                    <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                    <span>{data?.primary_button?.text || "Start Free Trial"}</span>
+                    <ArrowRight size={16} />
+                  </Button>
+                  
+                  <Button
+                    variant="outline"
+                    className="rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-900 font-bold text-sm sm:text-base px-6 sm:px-7 py-3.5 h-12 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer group"
+                    onClick={() => window.open("https://support.anantkamalsoftwarelabs.com/schedule", "_blank")}
+                  >
+                    <span>Contact Sales</span>
+                    <ArrowUpRight size={15} className="text-slate-400 group-hover:text-slate-900 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                   </Button>
                 </div>
-                {/* Trustpilot Review Collector — centered under the two CTAs */}
-                <TrustpilotReviewCollector />
+
+                {/* Trustpilot Review Collector */}
+                <div className="flex justify-center sm:justify-start items-center w-full sm:w-[220px]">
+                  <TrustpilotReviewCollector className="w-[220px]" />
+                </div>
               </div>
 
-              {/* Social Proof */}
-              {/* <div className="flex items-center justify-center lg:justify-start gap-4">
-                <div className="flex -space-x-3">
-                  {[...Array(5)].map((_, i) => (
-                    <div key={i} className="w-10 h-10 rounded-full border-2 border-white bg-gray-200 overflow-hidden">
-                      <Images
-                        src={`https://i.pravatar.cc/100?img=${i + 10}`}
-                        alt="user"
-                        width={40}
-                        height={40}
-                        className="w-full h-full object-cover"
-                        unoptimized
-                      />
-                    </div>
-                  ))}
-                </div>
-                <div className="flex items-center gap-1">
-                  <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
-                  <span className="text-slate-900 font-bold">4.9/5</span>
-                  <span className="text-slate-500 text-sm">from 2000+ users</span>
-                </div>
-              </div> */}
-            </div>
-
-            {/* Right Video Showcase */}
-            <div className="relative w-full group">
-              <div className="absolute -inset-2 bg-linear-to-tr from-primary/20 via-emerald-400/20 to-teal-300/20 rounded-3xl blur-2xl pointer-events-none" />
-              <div className="relative rounded-2xl border border-slate-200/80 bg-black shadow-2xl overflow-hidden aspect-video flex items-center justify-center">
-                {!isVideoPlaying ? (
-                  <>
-                    <img 
-                      src="https://img.youtube.com/vi/acG7RAQRw8U/maxresdefault.jpg" 
-                      alt="Wapzio Video Thumbnail" 
-                      className="w-full h-full absolute top-0 left-0 object-cover cursor-pointer opacity-70 transition-opacity hover:opacity-90"
-                      onClick={() => setIsVideoPlaying(true)}
-                    />
-                    <button 
-                      onClick={() => setIsVideoPlaying(true)}
-                      className="absolute z-10 w-20 h-20 bg-red-600 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(220,38,38,0.6)] transition-transform hover:scale-110 focus:outline-none"
-                    >
-                      <div className="w-0 h-0 border-t-[14px] border-t-transparent border-l-[24px] border-l-white border-b-[14px] border-b-transparent ml-2"></div>
-                    </button>
-                  </>
-                ) : (
-                  <iframe
-                    className="w-full h-full absolute top-0 left-0 border-none outline-none"
-                    src="https://www.youtube.com/embed/acG7RAQRw8U?autoplay=1&mute=0&rel=0&modestbranding=1"
-                    title="YouTube video player"
-                    frameBorder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                  ></iframe>
-                )}
-              </div>
-            </div>
+            </ScrollReveal>
           </div>
+
         </div>
       </div>
-
-      {/* Brand Logos */}
-      {data.brand_logos && data.brand_logos.length > 0 && (
-        <div className="border-t border-slate-200 py-[calc(18px+(40-18)*((100vw-320px)/(1920-320)))] bg-gray-50 mt-auto">
-          <div className="max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
-            <p className="text-center text-sm font-bold text-slate-600 mb-[calc(20px+(32-20)*((100vw-320px)/(1920-320)))]">
-              {data.trusted_label || "Trusted by 5,000+ Teams Worldwide"}
-            </p>
-            <div
-              ref={scrollRef}
-              onMouseDown={handleMouseDown}
-              onMouseLeave={handleMouseLeave}
-              onMouseUp={handleMouseUp}
-              onMouseMove={handleMouseMove}
-              className={`flex overflow-x-auto items-center justify-center gap-8 pb-4 no-scrollbar ${isDragging ? 'cursor-grabbing select-none snap-none' : 'cursor-grab snap-x'}`}
-            >
-              {data.brand_logos.map((logoUrl, i) => (
-                <div key={i} className={`shrink-0 snap-center ${isDragging ? 'pointer-events-none' : ''}`}>
-                  <Images
-                    src={logoUrl}
-                    alt={`Brand ${i + 1}`}
-                    width={140}
-                    height={48}
-                    className="h-8 w-auto object-contain grayscale"
-                    unoptimized
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 };

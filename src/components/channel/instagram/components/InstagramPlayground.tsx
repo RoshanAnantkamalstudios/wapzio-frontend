@@ -3,28 +3,32 @@
 import { Button } from "@/src/elements/ui/button";
 import { InstagramPlaygroundProps } from "@/src/types/channel";
 import { AnimatePresence, motion } from "framer-motion";
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
 import {
   ArrowRight,
   CheckCircle2,
+  Heart,
+  Instagram,
   MessageCircle,
-  MessageSquare,
+  RefreshCw,
   Send,
+  ShoppingBag,
+  Sparkles,
+  Zap,
 } from "lucide-react";
 import { useState } from "react";
-import { Label } from "@/src/elements/ui/label";
-import { Input } from "@/src/elements/ui/input";
-
-
 
 export default function InstagramPlayground({
   commentSection,
 }: InstagramPlaygroundProps) {
-  const keywords = Array.isArray(commentSection.keywords)
+  const keywords = Array.isArray(commentSection.keywords) && commentSection.keywords.length > 0
     ? commentSection.keywords
-    : ["VOUCHER"];
+    : ["VOUCHER", "CATALOG", "PRICE", "DISCOUNT", "LINK"];
+  
   const sandboxBullets = Array.isArray(commentSection.bullets)
     ? commentSection.bullets
     : [];
+
   const triggerKeyword = keywords[0] || "VOUCHER";
 
   const [playgroundKeyword, setPlaygroundKeyword] = useState(triggerKeyword);
@@ -39,7 +43,7 @@ export default function InstagramPlayground({
     setTypedComment("");
 
     let currentText = "";
-    const phrase = playgroundKeyword;
+    const phrase = playgroundKeyword.trim() || "VOUCHER";
     let charIdx = 0;
 
     const typingTimer = setInterval(() => {
@@ -54,10 +58,10 @@ export default function InstagramPlayground({
           setTimeout(() => {
             setSimStep(3);
             setIsSimulating(false);
-          }, 1500);
-        }, 1500);
+          }, 1200);
+        }, 1200);
       }
-    }, 120);
+    }, 100);
   };
 
   const resetPlayground = () => {
@@ -70,427 +74,409 @@ export default function InstagramPlayground({
     if (sandboxBullets.length > 0) {
       return sandboxBullets[sandboxBullets.length - 1];
     }
-    return "Thanks for your comment! Here is your exclusive 30% OFF code: OFF30. Enjoy shopping!";
+    return `Hey there! 👋 Here is your exclusive 30% OFF discount code for today's drop: WAPZIO30. Click below to shop!`;
   };
 
   return (
     <section
       id="playground"
-      className="py-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))] bg-slate-50/70 border-y border-slate-200/60"
+      className="relative py-16 sm:py-24 bg-gradient-to-b from-slate-50 via-white to-slate-50/80 border-y border-slate-200/70 overflow-hidden"
     >
-      <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16">
-        <div className="text-center max-w-4xl mx-auto mb-[calc(20px+(48-20)*((100vw-320px)/(1920-320)))]">
-          <span
-            className="text-[12px] font-bold text-white px-4 py-1.5 rounded-full inline-block mb-3.5"
-            style={{
-              background:
-                "linear-gradient(135deg, oklch(0.86 0.14 85) 0%, oklch(0.74 0.16 45) 25%, oklch(0.66 0.2 5) 55%, oklch(0.58 0.19 310) 85%, oklch(0.58 0.17 265) 100%)",
-            }}
-          >
-            Interactive Trigger Demo
-          </span>
-          <h2 className="text-[calc(22px+14*((100vw-320px)/1600))] font-bold text-slate-900 tracking-tight leading-tight">
-            {commentSection.title || "Test Our Comment-to-DM Flow Live"}
-          </h2>
-          {commentSection.subtitle && (
-            <p className="mt-4 text-[15px] font-medium text-slate-600 leading-relaxed">
-              {commentSection.subtitle}
-            </p>
-          )}
-        </div>
+      {/* Background Soft Glow Accents */}
+      <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-gradient-to-r from-pink-400/10 via-purple-400/10 to-amber-400/10 rounded-full blur-[120px] pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-[calc(12px+(40-12)*((100vw-320px)/(1920-320)))] items-stretch bg-white rounded-lg border border-slate-200 shadow-xl shadow-slate-100/50 p-4 sm:p-6">
-          {/* Left Box: Controls & Workflow logs */}
-          <div className="flex flex-col justify-between text-left space-y-6">
-            <div className="space-y-4">
-              <Label className="text-[14px] font-extrabold text-slate-700 block">
-                1. Configure Your Comment Trigger Keyword
-              </Label>
-              <div className="flex flex-wrap gap-2">
-                <Input unstyled
-                  type="text"
-                  disabled={isSimulating}
-                  value={playgroundKeyword}
-                  onChange={(e) =>
-                    setPlaygroundKeyword(e.target.value.toUpperCase())
-                  }
-                  placeholder="E.g., VOUCHER or CATALOG"
-                  className="flex-1 bg-slate-50 border-2 border-slate-200 focus:bg-white rounded-lg h-11! px-4 py-3 text-[14px] font-bold text-slate-800 outline-none transition-all"
-                />
-                <motion.div
-                  animate={
-                    !isSimulating && playgroundKeyword.trim()
-                      ? {
-                          scale: [1, 1.02, 1],
-                          boxShadow: [
-                            "0 0 0 0px rgba(225, 48, 108, 0.6)",
-                            "0 0 0 10px rgba(225, 48, 108, 0)",
-                            "0 0 0 0px rgba(225, 48, 108, 0)",
-                          ],
-                        }
-                      : {}
-                  }
-                  transition={{
-                    repeat: Infinity,
-                    duration: 1.8,
-                    ease: "easeInOut",
-                  }}
-                  className="rounded-lg"
-                >
-                  <Button
-                    onClick={handleSimulateFlow}
-                    disabled={isSimulating || !playgroundKeyword.trim()}
-                    className="relative text-white font-black text-[13px] px-6 rounded-lg h-11 border-none cursor-pointer hover:opacity-95 disabled:opacity-40 flex items-center gap-1.5 z-10"
-                    style={{
-                      background:
-                        "linear-gradient(135deg, oklch(0.86 0.14 85) 0%, oklch(0.74 0.16 45) 25%, oklch(0.66 0.2 5) 55%, oklch(0.58 0.19 310) 85%, oklch(0.58 0.17 265) 100%)",
-                    }}
-                  >
-                    Simulate DM <ArrowRight size={14} />
-                  </Button>
-                </motion.div>
+      <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+        
+        {/* Section Header */}
+        <ScrollReveal variant="fade-up" duration={800}>
+          <div className="text-center max-w-5xl mx-auto mb-12 sm:mb-16">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-white text-xs font-bold uppercase tracking-wider shadow-md shadow-pink-500/20 mb-4"
+              style={{
+                background: "linear-gradient(135deg, #F56040 0%, #E1306C 50%, #833AB4 100%)",
+              }}
+            >
+              <Sparkles size={13} className="text-white" />
+              <span>Live Interactive Demo</span>
+            </div>
+
+            <h2 className="text-3xl sm:text-4xl lg:text-[42px] xl:text-[46px] font-black text-slate-950 tracking-tight leading-[1.15] mb-4">
+              Test Our{" "}
+              <span className="bg-gradient-to-r from-[#833AB4] via-[#E1306C] to-[#F56040] bg-clip-text text-transparent">
+                Comment-to-DM Flow
+              </span>{" "}
+              Live
+            </h2>
+
+            <p className="text-base sm:text-lg text-slate-600 font-normal leading-relaxed max-w-3xl mx-auto">
+              {commentSection.subtitle ||
+                "Select or type a keyword below, hit simulate, and experience how Wapzio auto-replies to comments and triggers instant Instagram DMs in real time."}
+            </p>
+          </div>
+        </ScrollReveal>
+
+        {/* Interactive Workspace Container */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch bg-white rounded-3xl border border-slate-200/90 shadow-2xl shadow-slate-200/60 p-5 sm:p-8 lg:p-10">
+          
+          {/* ════════════════ LEFT COLUMN: CONFIGURATION & WORKFLOW ════════════════ */}
+          <div className="lg:col-span-7 flex flex-col justify-between space-y-6 sm:space-y-8">
+            <ScrollReveal variant="fade-up" duration={800} delay={150} className="h-full flex flex-col justify-between space-y-6 sm:space-y-8">
+            
+            {/* Keyword Input Configuration */}
+            <div className="bg-slate-50/80 rounded-2xl border border-slate-200/70 p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-2 mb-3.5">
+                <label className="text-base sm:text-lg font-black text-slate-900 tracking-tight flex items-center gap-2.5">
+                  <span className="w-6 h-6 rounded-full bg-pink-500 text-white text-xs flex items-center justify-center font-bold">1</span>
+                  Configure Trigger Keyword
+                </label>
+                <span className="text-xs sm:text-sm font-semibold text-slate-500">Case-insensitive</span>
               </div>
-              <div className="flex flex-wrap gap-2 pt-1.5">
-                {keywords.map((tag) => (
-                  <Button variant="unstyled"
-                    key={tag}
+
+              <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                <div className="relative flex-1">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-black text-lg select-none">
+                    #
+                  </span>
+                  <input
+                    type="text"
                     disabled={isSimulating}
-                    onClick={() => {
-                      setPlaygroundKeyword(tag);
-                      resetPlayground();
-                    }}
-                    className="text-[10px] font-extrabold px-3 py-1 rounded-full border transition-all cursor-pointer"
-                    style={
-                      playgroundKeyword === tag
-                        ? {
-                            background:
-                              "linear-gradient(135deg, oklch(0.86 0.14 85) 0%, oklch(0.74 0.16 45) 25%, oklch(0.66 0.2 5) 55%, oklch(0.58 0.19 310) 85%, oklch(0.58 0.17 265) 100%)",
-                            color: "white",
-                            border: "1px solid transparent",
-                          }
-                        : {
-                            background: "#f1f5f9",
-                            color: "#64748b",
-                            border: "1px solid #e2e8f0",
-                          }
-                    }
-                  >
-                    {tag}
-                  </Button>
-                ))}
+                    value={playgroundKeyword}
+                    onChange={(e) => setPlaygroundKeyword(e.target.value.toUpperCase())}
+                    placeholder="e.g. VOUCHER, LINK, CATALOG"
+                    className="w-full bg-white border border-slate-200 focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 rounded-xl h-12 pl-9 pr-4 text-base font-bold text-slate-900 outline-none transition-all shadow-2xs"
+                  />
+                </div>
+
+                <Button
+                  onClick={handleSimulateFlow}
+                  disabled={isSimulating || !playgroundKeyword.trim()}
+                  className="rounded-xl text-white font-bold text-base px-7 h-12 shadow-lg shadow-pink-500/25 transition-all hover:scale-[1.02] active:scale-[0.98] border-none flex items-center justify-center gap-2 cursor-pointer shrink-0 disabled:opacity-50"
+                  style={{
+                    background: "linear-gradient(135deg, #F56040 0%, #E1306C 50%, #833AB4 100%)",
+                  }}
+                >
+                  <Zap size={18} className="fill-white" />
+                  <span>{isSimulating ? "Simulating..." : "Simulate DM"}</span>
+                  <ArrowRight size={16} />
+                </Button>
+              </div>
+
+              {/* Quick Preset Keyword Badges */}
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                <span className="text-sm font-bold text-slate-600 mr-1">Quick Select:</span>
+                {keywords.map((kw: string) => {
+                  const isActive = playgroundKeyword === kw;
+                  return (
+                    <button
+                      key={kw}
+                      disabled={isSimulating}
+                      onClick={() => {
+                        setPlaygroundKeyword(kw);
+                        resetPlayground();
+                      }}
+                      className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                        isActive
+                          ? "bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow-sm shadow-pink-500/30 border border-transparent scale-105"
+                          : "bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/90"
+                      }`}
+                    >
+                      #{kw}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Workflow log details */}
-            <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-6 flex flex-col justify-between flex-1 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-slate-100 rounded-full blur-2xl pointer-events-none -mr-16 -mt-16" />
-
-              <div className="relative z-10 w-full">
-                <div className="flex items-center gap-2 mb-6">
-                  <span className="flex h-2 w-2 relative">
-                    <span
-                      className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isSimulating ? "bg-[#E1306C]" : "bg-slate-400"}`}
-                    />
-                    <span
-                      className={`relative inline-flex rounded-full h-2 w-2 ${isSimulating ? "bg-[#E1306C]" : "bg-slate-400"}`}
-                    />
-                  </span>
-                  <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
-                    {isSimulating
-                      ? "Simulation Active"
-                      : "Automation Workflow Diagram"}
-                  </span>
+            {/* Live Step-by-Step Automation Pipeline */}
+            <div className="bg-slate-50/60 rounded-2xl border border-slate-200/80 p-5 sm:p-7 flex-1 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-2.5">
+                    <span className="relative flex h-3 w-3">
+                      <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${isSimulating ? "bg-pink-500" : "bg-emerald-500"}`} />
+                      <span className={`relative inline-flex rounded-full h-3 w-3 ${isSimulating ? "bg-pink-500" : "bg-emerald-500"}`} />
+                    </span>
+                    <span className="text-sm sm:text-base font-black text-slate-900 uppercase tracking-wider">
+                      {isSimulating ? "Simulation in progress" : simStep === 3 ? "Automation Completed" : "Workflow Pipeline"}
+                    </span>
+                  </div>
+                  {simStep > 0 && (
+                    <button
+                      onClick={resetPlayground}
+                      className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-900 transition-colors cursor-pointer"
+                    >
+                      <RefreshCw size={13} />
+                      <span>Reset</span>
+                    </button>
+                  )}
                 </div>
 
-                <div className="relative pl-6 space-y-6">
-                  {/* Vertical connecting line */}
-                  <div className="absolute left-[9px] top-2 bottom-2 w-0.5 border-l-2 border-dashed border-slate-200" />
-
+                {/* Pipeline Steps List */}
+                <div className="space-y-4 relative">
+                  
                   {/* Step 1 */}
-                  <div className="relative flex items-start gap-4">
-                    <div
-                      className={`absolute -left-[23px] w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black z-10 transition-colors duration-300 ${
-                        simStep >= 1
-                          ? "bg-gradient-to-tr from-[#F56040] to-[#E1306C] text-white"
-                          : "bg-white border-2 border-slate-200 text-slate-400"
-                      }`}
-                    >
+                  <div className={`p-4 sm:p-5 rounded-2xl border transition-all duration-300 flex items-start gap-4 ${
+                    simStep >= 1 ? "bg-white border-pink-200 shadow-md shadow-pink-100/50" : "bg-white/70 border-slate-200/80 opacity-75"
+                  }`}>
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-black shrink-0 transition-colors ${
+                      simStep >= 1 ? "bg-pink-500 text-white shadow-sm shadow-pink-500/30" : "bg-slate-100 text-slate-500"
+                    }`}>
                       1
                     </div>
-                    <div
-                      className={`flex-1 p-4 rounded-lg border transition-all duration-300 ${
-                        simStep >= 1
-                          ? "bg-white border-pink-100 shadow-sm shadow-pink-50/50"
-                          : "bg-white/50 border-slate-100"
-                      }`}
-                    >
+                    <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`text-xs font-black flex items-center gap-1.5 ${simStep >= 1 ? "text-slate-900" : "text-slate-500"}`}
-                        >
-                          <MessageCircle
-                            size={14}
-                            className={
-                              simStep >= 1 ? "text-[#E1306C]" : "text-slate-450"
-                            }
-                          />
-                          Comment Trigger Detected
-                        </span>
+                        <span className="text-sm sm:text-base font-extrabold text-slate-900">User Comments on Post / Reel</span>
                         {simStep >= 1 && (
-                          <span className="text-[9px] px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full font-bold">
-                            Active
+                          <span className="px-2.5 py-1 rounded-full bg-pink-50 text-pink-700 text-xs font-bold border border-pink-200/60">
+                            Triggered
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-1 font-medium leading-relaxed">
-                        Listens to public comments. Triggers when a user leaves
-                        a comment containing your keyword.
+                      <p className="text-xs sm:text-sm text-slate-600 mt-1 font-medium leading-relaxed">
+                        Detects comment containing <strong className="text-pink-600 font-bold">&quot;{playgroundKeyword}&quot;</strong>
                       </p>
-                      {simStep >= 1 ? (
-                        <div className="mt-2.5 p-2 bg-slate-50 rounded border border-slate-100 text-[11px] font-bold text-slate-700 flex items-center justify-between">
-                          <span>
-                            User Commented: &quot;
-                            {typedComment || playgroundKeyword}&quot;
-                          </span>
-                          <span className="text-[#E1306C] text-[10px] font-black">
-                            Match Found
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="mt-2 text-[10px] text-slate-400/80 font-bold italic">
-                          Waiting for trigger: &quot;{playgroundKeyword}&quot;
-                        </div>
-                      )}
                     </div>
                   </div>
 
                   {/* Step 2 */}
-                  <div className="relative flex items-start gap-4">
-                    <div
-                      className={`absolute -left-[23px] w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black z-10 transition-colors duration-300 ${
-                        simStep >= 2
-                          ? "bg-gradient-to-tr from-[#F56040] to-[#E1306C] text-white"
-                          : "bg-white border-2 border-slate-200 text-slate-400"
-                      }`}
-                    >
+                  <div className={`p-4 sm:p-5 rounded-2xl border transition-all duration-300 flex items-start gap-4 ${
+                    simStep >= 2 ? "bg-white border-purple-200 shadow-md shadow-purple-100/50" : "bg-white/70 border-slate-200/80 opacity-75"
+                  }`}>
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-black shrink-0 transition-colors ${
+                      simStep >= 2 ? "bg-purple-600 text-white shadow-sm shadow-purple-600/30" : "bg-slate-100 text-slate-500"
+                    }`}>
                       2
                     </div>
-                    <div
-                      className={`flex-1 p-4 rounded-lg border transition-all duration-300 ${
-                        simStep >= 2
-                          ? "bg-white border-pink-100 shadow-sm shadow-pink-50/50"
-                          : "bg-white/50 border-slate-100"
-                      }`}
-                    >
+                    <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`text-xs font-black flex items-center gap-1.5 ${simStep >= 2 ? "text-slate-900" : "text-slate-500"}`}
-                        >
-                          <Send
-                            size={14}
-                            className={
-                              simStep >= 2 ? "text-[#E1306C]" : "text-slate-450"
-                            }
-                          />
-                          Public Auto-Response
-                        </span>
+                        <span className="text-sm sm:text-base font-extrabold text-slate-900">Instant Public Reply & Like</span>
                         {simStep >= 2 && (
-                          <span className="text-[9px] px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full font-bold">
-                            Sent
+                          <span className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 text-xs font-bold border border-purple-200/60">
+                            Replied
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-1 font-medium leading-relaxed">
-                        Instantly posts a public reply to the comment to boost
-                        engagement and direct them to checkout.
+                      <p className="text-xs sm:text-sm text-slate-600 mt-1 font-medium leading-relaxed">
+                        Replies publicly: &quot;Check your DM inbox! Sent you the details 📥&quot;
                       </p>
-                      {simStep >= 2 && (
-                        <div className="mt-2.5 p-2 bg-pink-50/40 rounded border border-pink-100/30 text-[11px] font-bold text-slate-700">
-                          Reply:{" "}
-                          <span className="text-slate-500 font-medium">
-                            @customer check your DM inbox! Sent you the discount
-                            code 📥❤️
-                          </span>
-                        </div>
-                      )}
                     </div>
                   </div>
 
                   {/* Step 3 */}
-                  <div className="relative flex items-start gap-4">
-                    <div
-                      className={`absolute -left-[23px] w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black z-10 transition-colors duration-300 ${
-                        simStep >= 3
-                          ? "bg-gradient-to-tr from-[#F56040] to-[#E1306C] text-white"
-                          : "bg-white border-2 border-slate-200 text-slate-400"
-                      }`}
-                    >
+                  <div className={`p-4 sm:p-5 rounded-2xl border transition-all duration-300 flex items-start gap-4 ${
+                    simStep >= 3 ? "bg-white border-emerald-200 shadow-md shadow-emerald-100/50" : "bg-white/70 border-slate-200/80 opacity-75"
+                  }`}>
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-sm font-black shrink-0 transition-colors ${
+                      simStep >= 3 ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/30" : "bg-slate-100 text-slate-500"
+                    }`}>
                       3
                     </div>
-                    <div
-                      className={`flex-1 p-4 rounded-lg border transition-all duration-300 ${
-                        simStep >= 3
-                          ? "bg-white border-pink-100 shadow-sm shadow-pink-50/50"
-                          : "bg-white/50 border-slate-100"
-                      }`}
-                    >
+                    <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`text-xs font-black flex items-center gap-1.5 ${simStep >= 3 ? "text-slate-900" : "text-slate-500"}`}
-                        >
-                          <CheckCircle2
-                            size={14}
-                            className={
-                              simStep >= 3
-                                ? "text-emerald-500"
-                                : "text-slate-450"
-                            }
-                          />
-                          Private DM Delivered
-                        </span>
+                        <span className="text-sm sm:text-base font-extrabold text-slate-900">Direct Message with Link Delivered</span>
                         {simStep >= 3 && (
-                          <span className="text-[9px] px-2 py-0.5 bg-emerald-50 text-emerald-600 rounded-full font-bold">
+                          <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200/60 flex items-center gap-1">
+                            <CheckCircle2 size={12} />
                             Delivered
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-1 font-medium leading-relaxed">
-                        Sends the discount voucher, brochure, or shop link
-                        directly to their private Instagram inbox.
+                      <p className="text-xs sm:text-sm text-slate-600 mt-1 font-medium leading-relaxed">
+                        Private message with promo voucher and checkout link sent straight to DM.
                       </p>
-                      {simStep >= 3 && (
-                        <div className="mt-2.5 p-2 bg-emerald-50/40 rounded border border-emerald-100/30 text-[11px] font-bold text-slate-700">
-                          Inbox payload:{" "}
-                          <span className="text-slate-500 font-medium">
-                            {getDmResponseText()}
-                          </span>
-                        </div>
-                      )}
                     </div>
                   </div>
+
                 </div>
               </div>
-            </div>
 
-            {(simStep > 0 || isSimulating) && (
-              <Button variant="unstyled"
-                onClick={resetPlayground}
-                className="w-full bg-slate-100 hover:bg-slate-200 text-slate-655 font-extrabold text-[12px] py-2.5 rounded-xl border-none cursor-pointer transition-all"
-              >
-                Reset & Try New Keyword
-              </Button>
-            )}
-          </div>
-
-          {/* Right Box: Phone mockup representing real time changes */}
-          <div className="flex items-center justify-center bg-slate-50 rounded-lg p-4.5 border border-slate-150">
-            <div className="w-[300px] h-[600px] bg-slate-950 p-2 rounded-[36px] border-[3px] border-slate-800 shadow-md relative overflow-hidden shrink-0">
-              <div className="rounded-[28px] overflow-hidden bg-white h-full flex flex-col justify-between relative">
-                <div className="bg-white border-b border-slate-100 pt-5 pb-2 px-3.5 flex justify-between items-center text-slate-800 shadow-inner">
-                  <span className="text-xs font-black bg-gradient-to-r from-[#833AB4] to-[#E1306C] bg-clip-text text-transparent font-extrabold">
-                    Instagram
+              {simStep === 3 && (
+                <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between">
+                  <span className="text-xs sm:text-sm font-bold text-emerald-700 flex items-center gap-1.5">
+                    <CheckCircle2 size={16} />
+                    Entire workflow executed in under 2 seconds!
                   </span>
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <button
+                    onClick={handleSimulateFlow}
+                    className="text-xs sm:text-sm font-extrabold text-pink-600 hover:text-pink-700 cursor-pointer underline"
+                  >
+                    Replay Demo
+                  </button>
+                </div>
+              )}
+            </div>
+            </ScrollReveal>
+          </div>
+
+          {/* ════════════════ RIGHT COLUMN: REALISTIC INSTAGRAM PHONE MOCKUP ════════════════ */}
+          <div
+            className="lg:col-span-5 flex items-center justify-center rounded-[28px] sm:rounded-[36px] p-4 sm:p-6 lg:p-8 relative overflow-hidden shadow-2xl shadow-rose-950/20 border border-pink-400/30 ring-1 ring-white/20"
+            style={{
+              background:
+                "linear-gradient(135deg, #4c1d95 0%, #831843 30%, #be123c 60%, #ea580c 100%)",
+            }}
+          >
+            {/* Background Coordinate Grid Overlay */}
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff12_1px,transparent_1px),linear-gradient(to_bottom,#ffffff12_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
+
+            {/* Ambient Radial Glow */}
+            <div className="absolute top-0 right-0 w-48 h-48 bg-amber-400/25 rounded-full blur-2xl pointer-events-none" />
+            <div className="absolute bottom-0 left-0 w-44 h-44 bg-pink-500/25 rounded-full blur-xl pointer-events-none" />
+
+            <ScrollReveal variant="scale-up" duration={850} delay={200} className="relative z-10 w-full flex items-center justify-center">
+            {/* Phone Bezel */}
+            <div className="w-[300px] sm:w-[320px] bg-slate-950 rounded-[44px] p-2.5 shadow-2xl shadow-slate-400/50 border-[4px] border-slate-800 relative">
+              
+              {/* Dynamic Island Notch */}
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 w-20 h-4 bg-slate-900 rounded-full z-30 flex items-center justify-center">
+                <div className="w-2 h-2 rounded-full bg-slate-950/80 ml-auto mr-2.5" />
+              </div>
+
+              {/* Phone Inner Screen */}
+              <div className="bg-white rounded-[36px] overflow-hidden flex flex-col h-[560px] relative text-slate-900">
+                
+                {/* Instagram App Header */}
+                <div className="pt-6 pb-2.5 px-4 bg-white border-b border-slate-100 flex items-center justify-between shrink-0">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-400 via-pink-500 to-purple-600 p-[1.5px]">
+                      <div className="w-full h-full rounded-full bg-white flex items-center justify-center">
+                        <Instagram size={14} className="text-pink-600" />
+                      </div>
+                    </div>
+                    <div>
+                      <span className="block text-xs font-black text-slate-900 leading-none">wapzio_store</span>
+                      <span className="text-[10px] text-emerald-600 font-bold flex items-center gap-1 mt-0.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        Active now
+                      </span>
+                    </div>
+                  </div>
+                  <Instagram size={18} className="text-slate-700" />
                 </div>
 
-                <div className="flex-1 p-3 flex flex-col justify-end space-y-2.5 bg-slate-50/50">
-                  {simStep === 0 && (
-                    <div className="flex flex-col items-center justify-center text-center p-3 h-full text-slate-400">
-                      <MessageSquare
-                        size={24}
-                        className="mb-2 animate-bounce text-[#E1306C]"
-                      />
-                      <p className="text-sm font-extrabold text-slate-600">
-                        Awaiting Comment...
-                      </p>
-                      <p className="text-xs font-semibold text-slate-400 mt-1 leading-normal">
-                        Configure keyword and hit Simulate DM above to trigger.
-                      </p>
+                {/* Main Screen Content Area */}
+                <div className="flex-1 p-3.5 flex flex-col justify-between overflow-y-auto bg-slate-50/50">
+                  
+                  {/* Post Snippet Card */}
+                  <div className="bg-white rounded-2xl border border-slate-200/80 p-2.5 shadow-xs">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-5 h-5 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 text-white text-[8px] font-black flex items-center justify-center">
+                        W
+                      </div>
+                      <span className="text-[11px] font-bold text-slate-900">wapzio_store</span>
+                      <span className="text-[10px] text-slate-400 ml-auto">Sponsored</span>
                     </div>
-                  )}
 
-                  {simStep >= 1 && (
-                    <div className="bg-white border border-slate-200/50 p-2 rounded-lg text-xs text-left">
-                      <strong className="text-slate-800 mr-1">
-                        your_brand
-                      </strong>
-                      Comment{" "}
-                      <strong className="text-[#E1306C]">
-                        {playgroundKeyword}
-                      </strong>{" "}
-                      to get code sent to DMs instantly!
+                    <div className="relative w-full h-32 rounded-xl bg-gradient-to-br from-pink-100 via-purple-100 to-amber-100 overflow-hidden flex flex-col items-center justify-center p-3 text-center border border-pink-200/50">
+                      <ShoppingBag size={28} className="text-pink-600 mb-1" />
+                      <span className="text-xs font-black text-slate-900">NEW SUMMER DROP 🔥</span>
+                      <span className="text-[10px] text-slate-600 mt-0.5 font-medium">Comment &quot;{playgroundKeyword}&quot; for 30% OFF!</span>
                     </div>
-                  )}
 
-                  {simStep >= 1 && (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="flex items-start gap-1.5 self-end max-w-[85%] flex-row-reverse"
-                    >
-                      <div className="w-4 h-4 rounded-full bg-slate-350 text-[6.5px] font-bold flex items-center justify-center text-white shrink-0">
-                        JK
+                    <div className="flex items-center justify-between pt-2 px-1 text-slate-700">
+                      <div className="flex items-center gap-3">
+                        <Heart size={14} className="text-rose-500 fill-rose-500" />
+                        <MessageCircle size={14} className="text-slate-700" />
+                        <Send size={14} className="text-slate-700" />
                       </div>
-                      <div className="p-2 bg-slate-100 border border-slate-250/30 rounded-xl rounded-tr-none text-[8.5px] font-bold text-slate-800">
-                        {typedComment} 🔥
-                      </div>
-                    </motion.div>
-                  )}
+                      <span className="text-[10px] font-bold text-slate-500">1,248 likes</span>
+                    </div>
+                  </div>
 
-                  {simStep >= 2 && (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="flex items-start gap-1.5 self-start max-w-[85%] text-left"
-                    >
-                      <div className="w-4 h-4 rounded-full bg-gradient-to-tr from-[#F56040] to-[#833AB4] text-[6.5px] font-bold flex items-center justify-center text-white shrink-0">
-                        WA
-                      </div>
-                      <div className="p-2 bg-pink-50 border border-pink-100/50 rounded-lg rounded-tl-none text-xs font-bold text-slate-800">
-                        @customer check your DM inbox! Sent you the discount
-                        code 📥❤️
-                      </div>
-                    </motion.div>
-                  )}
-                </div>
-
-                <AnimatePresence>
-                  {simStep >= 3 && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 100 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 100 }}
-                      className="absolute inset-x-0 bottom-0 bg-white border-t border-slate-200 p-3 flex flex-col justify-between z-20 h-[180px] shadow-[0_-8px_20px_rgba(0,0,0,0.06)]"
-                    >
-                      <div className="flex justify-between items-center pb-1.5 border-b border-slate-100 text-xs font-black text-slate-500">
-                        <span>📥 Direct Message Inbox</span>
-                        <span className="text-[#E1306C] font-bold">1s ago</span>
-                      </div>
-                      <div className="flex-1 py-2 text-left">
-                        <div className="bg-slate-100 border border-slate-200/50 p-2 rounded-xl text-xs font-bold text-slate-700 leading-normal">
-                          <span className="block text-xs font-black text-[#833AB4] leading-none mb-0.5 font-bold">
-                            your_brand
-                          </span>
-                          {getDmResponseText()}
+                  {/* Comment Stream Area */}
+                  <div className="space-y-2 my-auto">
+                    {simStep === 0 && (
+                      <div className="text-center py-4 px-2">
+                        <div className="w-10 h-10 rounded-full bg-pink-50 text-pink-600 flex items-center justify-center mx-auto mb-2">
+                          <MessageCircle size={18} />
                         </div>
+                        <p className="text-xs font-bold text-slate-700">Ready to test!</p>
+                        <p className="text-[11px] text-slate-400 mt-0.5">Click &quot;Simulate DM&quot; to see comment automation in action.</p>
                       </div>
-                      <Button
-                        className="w-full hover:opacity-95 text-white! font-black text-xs py-2 rounded-lg border-none text-center flex items-center justify-center gap-1.5 cursor-pointer"
-                        style={{
-                          background:
-                            "linear-gradient(135deg, oklch(0.86 0.14 85) 0%, oklch(0.74 0.16 45) 25%, oklch(0.66 0.2 5) 55%, oklch(0.58 0.19 310) 85%, oklch(0.58 0.17 265) 100%)",
-                        }}
+                    )}
+
+                    {/* Customer Comment Bubble */}
+                    {simStep >= 1 && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="flex items-start gap-2 bg-white p-2 rounded-xl border border-slate-200/70 shadow-2xs"
                       >
-                        Apply Code Now
-                      </Button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                        <div className="w-6 h-6 rounded-full bg-slate-800 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
+                          AK
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-extrabold text-slate-900">alex_k</span>
+                            <span className="text-[9px] text-slate-400">Just now</span>
+                          </div>
+                          <p className="text-xs font-bold text-slate-800 mt-0.5">
+                            {typedComment} <span className="text-pink-600">🔥</span>
+                          </p>
+                        </div>
+                        <Heart size={12} className="text-slate-300 hover:text-rose-500 mt-1" />
+                      </motion.div>
+                    )}
+
+                    {/* Wapzio Bot Public Reply */}
+                    {simStep >= 2 && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="flex items-start gap-2 bg-pink-50/70 p-2 rounded-xl border border-pink-200/60 shadow-2xs ml-4"
+                      >
+                        <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-pink-500 to-purple-600 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
+                          W
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-extrabold text-slate-900">wapzio_store</span>
+                            <span className="text-[9px] px-1 bg-pink-200/60 text-pink-800 rounded font-bold">Bot</span>
+                          </div>
+                          <p className="text-[11px] font-medium text-slate-700 mt-0.5">
+                            @alex_k check your DM inbox! Sent you the discount code 📥✨
+                          </p>
+                        </div>
+                        <Heart size={12} className="text-rose-500 fill-rose-500 mt-1" />
+                      </motion.div>
+                    )}
+                  </div>
+
+                  {/* Bottom DM Toast Popup */}
+                  <AnimatePresence>
+                    {simStep >= 3 && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 40, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 40 }}
+                        className="bg-white rounded-2xl border border-pink-200 p-3 shadow-xl shadow-pink-500/15"
+                      >
+                        <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                          <span className="text-[10px] font-black text-pink-600 flex items-center gap-1">
+                            <Send size={10} />
+                            Direct Message Sent
+                          </span>
+                          <span className="text-[9px] text-slate-400 font-semibold">1s ago</span>
+                        </div>
+                        <p className="text-[11px] text-slate-700 font-medium my-2 leading-relaxed">
+                          {getDmResponseText()}
+                        </p>
+                        <div className="p-2 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white text-center text-xs font-black shadow-md cursor-pointer hover:opacity-95 transition-opacity">
+                          CLAIM 30% OFF →
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                </div>
               </div>
             </div>
+            </ScrollReveal>
           </div>
+
         </div>
+
       </div>
     </section>
   );
 }
+

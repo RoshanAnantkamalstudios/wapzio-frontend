@@ -1,10 +1,11 @@
 "use client";
 
+import React from "react";
 import ProductLayout from "@/src/components/product/ProductLayout";
 import { ROUTES } from "@/src/constants";
 import { useAppSelector } from "@/src/redux/hooks";
 import { getResolvedImageUrl } from "@/src/utils/image";
-import { ArrowUpRight, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Check, Sparkles, Zap } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
@@ -19,6 +20,7 @@ import AutomationCatalog from "./components/AutomationCatalog";
 import AutomationFAQs from "./components/AutomationFAQs";
 import AutomationUseCases from "./components/AutomationUseCases";
 import RelatedPages from "@/src/components/seo/RelatedPages";
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
 
 export default function AutomationPage({ pageData }: AutomationPageProps) {
   const router = useRouter();
@@ -28,18 +30,16 @@ export default function AutomationPage({ pageData }: AutomationPageProps) {
   const isPageValid = page && page.status && page.dynamic_content;
   const dc = isPageValid ? page.dynamic_content : {};
 
-  const colorConfig = page?.color_config || {};
-  const primaryColor = colorConfig.primary_color || "#059669";
-
   const hero = {
     badge: dc.hero?.badge || "No-Code Chatbot Builder",
-    title: dc.hero?.title || "",
+    title: dc.hero?.title || "Automate Conversations Visually Without Any Code",
     subtitle:
       dc.hero?.subtitle ||
       "Create smart WhatsApp chatbots using a simple drag-and-drop builder. Answer customer FAQs, capture contact parameters, branch logic conditionally, and trigger instant webhook lookups automatically.",
     button_text: dc.hero?.button_text || "Start Building For Free",
     button_url: dc.hero?.button_url || ROUTES.SignUp,
-    button_2_text: dc.hero?.button_2_text || "Explore Flow Nodes",
+    button_2_text: "View Pricing Plans",
+    button_2_url: ROUTES.BillingPlans,
     bullets: Array.isArray(dc.hero?.bullets)
       ? dc.hero.bullets
       : [
@@ -47,8 +47,15 @@ export default function AutomationPage({ pageData }: AutomationPageProps) {
           "Built-in template integration",
           "API webhooks enabled",
         ],
-    image: dc.hero?.image || null,
+    image: "/assets/images2/automation_builder_showcase.png",
   };
+
+  const counters = [
+    { count: "100%", title: "No-Code Visual Builder", desc: "Drag & drop canvas for custom workflows" },
+    { count: "<50ms", title: "Instant Webhook Lookups", desc: "Real-time sync with CRM & databases" },
+    { count: "24/7", title: "Autonomous Responses", desc: "Resolve customer inquiries without agents" },
+    { count: "50+", title: "Visual Block Nodes", desc: "Buttons, lists, media, logic & API triggers" },
+  ];
 
   const flowNodes = {
     badge: dc.flow_nodes?.badge || "Visual Blocks Directory",
@@ -80,124 +87,155 @@ export default function AutomationPage({ pageData }: AutomationPageProps) {
 
   return (
     <ProductLayout>
-      <div className="relative overflow-x-hidden bg-[#FCFCFD] text-slate-800 font-sans text-left">
-        <div
-          className="absolute top-[3%] left-[-15%] w-[60vw] h-[60vw] rounded-full blur-[130px] pointer-events-none"
-          style={{ backgroundColor: primaryColor, opacity: 0.08 }}
-        />
-        <div
-          className="absolute top-[35%] right-[-10%] w-[55vw] h-[55vw] rounded-full blur-[120px] pointer-events-none"
-          style={{ backgroundColor: primaryColor, opacity: 0.06 }}
-        />
-
-        <div
-          className="absolute inset-0 opacity-40 pointer-events-none -z-10"
-          style={{
-            backgroundImage:
-              "radial-gradient(ellipse at center, #e2e8f0 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        />
-
-        <section className="relative pt-[calc(16px+(40-16)*((100vw-320px)/(1920-320)))] pb-[calc(16px+(60-16)*((100vw-320px)/(1920-320)))] overflow-visible">
-          <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16">
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-[calc(18px+(48-18)*((100vw-320px)/(1920-320)))] items-center">
-              <div className="flex flex-col text-center lg:text-left items-center lg:items-start z-10">
-                <div
-                  className="inline-flex items-center gap-2.5 px-4 py-2 mb-6 rounded-full"
-                  style={{ backgroundColor: primaryColor + "10" }}
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full animate-pulse uppercase tracking-wide"
-                    style={{ backgroundColor: primaryColor }}
-                  />
-                  <span
-                    className="text-sm font-bold font-mono"
-                    style={{ color: primaryColor }}
-                  >
-                    {hero.badge}
-                  </span>
-                </div>
-
-                <h1 className="text-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))] font-bold text-slate-900 leading-[1.08] mb-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] tracking-tight max-w-2xl">
-                  {hero.title ? (
-                    hero.title
-                  ) : (
-                    <>
-                      Automate Conversations Visually Without{" "}
-                      <span
-                        className="bg-gradient-to-r bg-clip-text text-transparent"
-                        style={{
-                          backgroundImage: `linear-gradient(to right, ${primaryColor}, #10b981)`,
-                          WebkitBackgroundClip: "text",
-                        }}
-                      >
-                        Any Code
-                      </span>
-                    </>
+      <div className="relative overflow-x-hidden bg-white text-slate-800 font-sans selection:bg-emerald-500 selection:text-white">
+        
+        {/* ════════════════ HERO SECTION ════════════════ */}
+        <section className="relative pt-0 sm:pt-2 lg:pt-3 pb-14 sm:pb-20 lg:pb-22 overflow-hidden border-b border-slate-100 bg-gradient-to-b from-emerald-50/40 via-white to-slate-50/50">
+          
+          {/* Subtle Ambient Glow */}
+          <div className="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-emerald-400/10 blur-[120px] pointer-events-none" />
+          <div className="absolute bottom-[-10%] left-[-5%] w-[450px] h-[450px] rounded-full bg-teal-400/10 blur-[120px] pointer-events-none" />
+          
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16 relative z-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 xl:gap-14 items-center">
+              
+              {/* ──── LEFT COLUMN: HERO CONTENT ──── */}
+              <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left">
+                <ScrollReveal variant="fade-up" duration={800}>
+                  
+                  {/* Badge */}
+                  {hero.badge && (
+                    <div
+                      className="inline-flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider px-4 py-1.5 rounded-full mb-5 shadow-md shadow-emerald-500/20"
+                      style={{
+                        background:
+                          "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
+                      }}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>{hero.badge}</span>
+                    </div>
                   )}
-                </h1>
 
-                <p className="text-[calc(14px+(17-14)*((100vw-320px)/(1920-320)))] text-slate-600 mb-[calc(14px+(32-14)*((100vw-320px)/(1920-320)))] max-w-xl leading-relaxed font-semibold">
-                  {hero.subtitle}
-                </p>
+                  {/* Title */}
+                  <h1 className="text-3xl sm:text-4xl lg:text-[42px] xl:text-[46px] font-black text-slate-950 tracking-tight leading-[1.15] mb-4">
+                    {hero.title.includes("Any Code") ? (
+                      <>
+                        {hero.title.split("Any Code")[0]}
+                        <span className="bg-gradient-to-r from-[#059669] via-[#10B981] to-[#047857] bg-clip-text text-transparent">
+                          Any Code
+                        </span>
+                        {hero.title.split("Any Code")[1]}
+                      </>
+                    ) : (
+                      hero.title
+                    )}
+                  </h1>
 
-                <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-                  <Button
-                    onClick={() =>
-                      router.push(
-                        isAuthenticated ? ROUTES.Dashboard : hero.button_url,
-                      )
-                    }
-                    className="text-white px-8! py-5! h-12! rounded-lg font-bold text-[16px] transition-all hover:scale-[1.02] active:scale-98 border-none cursor-pointer flex items-center justify-center gap-2"
-                    style={{
-                      backgroundColor: primaryColor,
-                      boxShadow: `0 10px 24px ${primaryColor}20`,
-                    }}
-                  >
-                    {hero.button_text} <ArrowUpRight size={16} />
-                  </Button>
-                </div>
+                  {/* Subtitle */}
+                  <p className="text-base sm:text-lg font-normal text-slate-600 leading-relaxed max-w-xl mb-7">
+                    {hero.subtitle}
+                  </p>
 
-                <div className="mt-[calc(16px+(32-16)*((100vw-320px)/(1920-320)))] flex flex-wrap justify-center lg:justify-start gap-y-3 gap-x-6 text-[12.5px] font-bold text-slate-600">
-                  {hero.bullets.map((b: string, i: number) => (
-                    <span key={i} className="flex items-center gap-1.5">
-                      <CheckCircle2 size={16} style={{ color: primaryColor }} />{" "}
-                      {b}
-                    </span>
-                  ))}
-                </div>
+                  {/* Dual CTA Action Row */}
+                  <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 w-full sm:w-auto mb-7">
+                    <Button
+                      onClick={() =>
+                        router.push(
+                          isAuthenticated ? ROUTES.Dashboard : hero.button_url,
+                        )
+                      }
+                      className="rounded-xl text-white font-bold text-base px-7 py-3.5 h-12 shadow-lg shadow-emerald-500/25 transition-all hover:scale-[1.02] active:scale-[0.98] border-none flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
+                      style={{
+                        background:
+                          "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
+                      }}
+                    >
+                      <Zap size={18} className="fill-white" />
+                      <span>{hero.button_text}</span>
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      onClick={() => router.push(hero.button_2_url)}
+                      className="rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-900 font-bold text-base px-6 py-3.5 h-12 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer group w-full sm:w-auto"
+                    >
+                      <span>{hero.button_2_text}</span>
+                      <ArrowRight size={15} className="text-slate-500 group-hover:text-slate-900 group-hover:translate-x-0.5 transition-all" />
+                    </Button>
+                  </div>
+
+                  {/* Feature Bullet Points */}
+                  {hero.bullets.length > 0 && (
+                    <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-3 text-xs sm:text-sm font-semibold text-slate-700">
+                      {hero.bullets.map((b: string, i: number) => (
+                        <div key={i} className="inline-flex items-center gap-2">
+                          <Check size={16} strokeWidth={3} className="text-[#059669] shrink-0" />
+                          <span>{b}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                </ScrollReveal>
               </div>
 
-              <div className="relative">
-                <div
-                  className="absolute inset-0 bg-gradient-to-tr blur-[30px] rounded-3xl -z-10"
-                  style={{
-                    backgroundImage: `linear-gradient(to top right, ${primaryColor}15, #10b98115)`,
-                  }}
-                />
-
-                <div className="relative w-full aspect-[16/9] rounded-lg overflow-hidden">
-                  <Image
-                    src={getResolvedImageUrl(hero.image)}
-                    alt={hero.title || "Automation Builder Preview"}
-                    fill
-                    unoptimized
-                    className="object-contain"
-                  />
-                </div>
+              {/* ──── RIGHT COLUMN: HERO VISUAL ──── */}
+              <div className="lg:col-span-6 w-full flex justify-center lg:justify-end">
+                <ScrollReveal variant="scale-up" duration={850} delay={150} className="w-full flex justify-center lg:justify-end">
+                  <div className="relative w-full max-w-[580px] lg:max-w-[620px] xl:max-w-[660px] flex items-center justify-center pt-0 pb-2">
+                    <Image
+                      src={getResolvedImageUrl(hero.image)}
+                      alt="Automation Flow Builder Workspace"
+                      width={1200}
+                      height={900}
+                      priority
+                      unoptimized
+                      className="w-full h-auto min-h-[380px] sm:min-h-[460px] lg:min-h-[520px] object-contain scale-[1.08] sm:scale-[1.10] origin-center transition-transform duration-500 hover:scale-[1.12]"
+                    />
+                  </div>
+                </ScrollReveal>
               </div>
+
             </div>
           </div>
         </section>
 
-        <AutomationCatalog flowNodes={flowNodes} primaryColor={primaryColor} />
+        {/* ════════════════ METRICS STRIP ════════════════ */}
+        <section className="bg-[#0B1120] border-y border-white/10 relative overflow-hidden text-white">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+            <ScrollReveal variant="fade" duration={700} className="w-full">
+              <div className="grid grid-cols-2 lg:grid-cols-4 divide-y-0 sm:divide-y-0 divide-x-0 lg:divide-x divide-white/10 gap-y-6 sm:gap-y-8 lg:gap-y-0 py-6 sm:py-10">
+                {counters.map((c: any, idx: number) => (
+                  <div
+                    key={idx}
+                    className="flex flex-col justify-center items-center sm:items-start px-3 sm:px-6 lg:px-8 hover:bg-white/[0.04] transition-colors text-center sm:text-left group"
+                  >
+                    <span className="text-2xl sm:text-3xl lg:text-5xl font-black text-emerald-400 tracking-tight leading-none mb-1.5 sm:mb-2.5 group-hover:scale-105 transition-transform duration-300 origin-center sm:origin-left inline-block">
+                      {c.count}
+                    </span>
+                    <span className="text-xs sm:text-sm lg:text-base font-bold text-white leading-snug">
+                      {c.title}
+                    </span>
+                    {c.desc && (
+                      <span className="text-[11px] sm:text-xs text-slate-400 font-medium mt-1 leading-relaxed">
+                        {c.desc}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </ScrollReveal>
+          </div>
+        </section>
 
-        <AutomationUseCases useCases={useCases} primaryColor={primaryColor} />
+        <AutomationCatalog flowNodes={flowNodes} />
+
+        <AutomationUseCases useCases={useCases} />
 
         <RelatedPages slug="automation_builder" />
 
-        <AutomationFAQs faqs={faqs} primaryColor={primaryColor} />
+        <AutomationFAQs faqs={faqs} />
       </div>
     </ProductLayout>
   );
