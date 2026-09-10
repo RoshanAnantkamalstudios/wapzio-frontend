@@ -406,6 +406,20 @@ export const RegisterPage = () => {
    */
   const canSubmit = requiredConsentGiven && (!esignEnabled || esignSigned);
 
+  /*
+   * The password is asked for AFTER signing, not before.
+   *
+   * It is only needed at the final Sign Up — the signing step needs a name and
+   * an email and nothing else. Asking early meant the client typed a password,
+   * left for the certifying authority, and came back to an empty pair of fields,
+   * because a password is the one thing that must not be stored in a
+   * half-finished sign-up in any form we could read back.
+   *
+   * Not asking early removes the problem instead of working around it: nothing
+   * is stored anywhere, and nobody types it twice.
+   */
+  const passwordLocked = esignEnabled && !esignSigned;
+
   const handleConsentChange = (key: keyof ConsentValues, value: boolean) => {
     const fieldByKey: Record<keyof ConsentValues, string> = {
       privacy_policy: "consentPrivacyPolicy",
@@ -595,7 +609,8 @@ export const RegisterPage = () => {
                       <Button
                         type="button"
                         onClick={handleSuggestPassword}
-                        className="h-auto p-0 bg-transparent hover:bg-transparent text-xs font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 flex items-center gap-1"
+                        disabled={passwordLocked}
+                        className="h-auto p-0 bg-transparent hover:bg-transparent text-xs font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 flex items-center gap-1 disabled:opacity-40"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         {t("suggest_password", "Suggest password")}
@@ -603,7 +618,7 @@ export const RegisterPage = () => {
                     </div>
                     <div className="relative group">
                       <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
-                      <Input id="password" name="password" type={showPassword ? "text" : "password"} placeholder={t("password_placeholder")} value={formik.values.password} onChange={formik.handleChange} onBlur={formik.handleBlur} className="pl-12 pr-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg" />
+                      <Input id="password" name="password" type={showPassword ? "text" : "password"} disabled={passwordLocked} placeholder={passwordLocked ? t("password_after_signing", "Set after signing") : t("password_placeholder")} value={formik.values.password} onChange={formik.handleChange} onBlur={formik.handleBlur} className="pl-12 pr-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed" />
                       <Button type="button" onClick={() => setShowPassword(!showPassword)} className="bg-transparent hover:bg-transparent absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                         {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                       </Button>
@@ -617,13 +632,24 @@ export const RegisterPage = () => {
                     </Label>
                     <div className="relative group">
                       <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
-                      <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? "text" : "password"} placeholder={t("confirm_password_placeholder")} value={formik.values.confirmPassword} onChange={formik.handleChange} onBlur={formik.handleBlur} onPaste={blockClipboard} onDrop={blockClipboard} autoComplete="off" className="pl-12 pr-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg" />
+                      <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? "text" : "password"} disabled={passwordLocked} placeholder={passwordLocked ? t("password_after_signing", "Set after signing") : t("confirm_password_placeholder")} value={formik.values.confirmPassword} onChange={formik.handleChange} onBlur={formik.handleBlur} onPaste={blockClipboard} onDrop={blockClipboard} autoComplete="off" className="pl-12 pr-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed" />
                       <Button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="bg-transparent hover:bg-transparent absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                         {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                       </Button>
                     </div>
                     {formik.touched.confirmPassword && formik.errors.confirmPassword && <p className="text-red-500 text-xs mt-1">{formik.errors.confirmPassword}</p>}
                   </div>
+
+                  {/* Said once, under both fields, rather than left as two greyed
+                      boxes the reader has to explain to themselves. */}
+                  {passwordLocked && (
+                    <p className="md:col-span-2 text-xs text-slate-500 dark:text-slate-400">
+                      {t(
+                        "password_after_signing_hint",
+                        "You will set your password after signing — so you never have to type it twice."
+                      )}
+                    </p>
+                  )}
                 </div>
 
                 <div className="bg-slate-50 dark:bg-(--page-body-bg) border border-slate-200 dark:border-(--card-border-color) rounded-lg p-5">
