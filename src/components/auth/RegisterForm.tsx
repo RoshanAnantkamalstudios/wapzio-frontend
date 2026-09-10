@@ -266,6 +266,7 @@ export const RegisterPage = () => {
         fullName: draft.name,
         email: draft.email ?? fallbackEmail,
         phone: draft.phone,
+        country: draft.country,
         countryCode: draft.country_code,
         consentPrivacyPolicy: draft.privacy_policy,
         consentTerms: draft.terms,
@@ -358,6 +359,10 @@ export const RegisterPage = () => {
         name: formik.values.fullName.trim(),
         email: formik.values.email.trim(),
         phone: formik.values.phone,
+        // Both halves. The dropdown is driven by the country NAME; carrying only
+        // the dial code brought the client back to an empty Country field with a
+        // hidden code behind it.
+        country: formik.values.country,
         country_code: formik.values.countryCode,
         terms: formik.values.consentTerms,
         privacy_policy: formik.values.consentPrivacyPolicy,
