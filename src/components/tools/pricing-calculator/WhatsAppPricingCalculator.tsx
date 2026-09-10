@@ -9,7 +9,7 @@ import { Button } from "@/src/elements/ui/button";
 // Meta API Rates (0% Markup - India)
 const RATES = {
   India: {
-    Marketing: 0.881,
+    Marketing: 0.86,
     Utility: 0.119,
     Authentication: 0.119,
     Service: 0.354,
