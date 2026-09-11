@@ -307,6 +307,8 @@ export interface RecoveryFlowResponse {
     templates: RecoveryTemplate[];
     /** Names a merchant can map into template placeholders. */
     variables: string[];
+    /** Exactly what a template's URL button must link to, for this environment. */
+    recovery_link_base: string;
   };
 }
 
