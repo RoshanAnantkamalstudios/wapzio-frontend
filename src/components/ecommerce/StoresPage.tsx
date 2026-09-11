@@ -83,7 +83,13 @@ const StoresPage = () => {
     setBusyId(id);
     try {
       const result = await action();
-      const message = result?.data?.message || result?.message || fallback;
+      let message = result?.data?.message || result?.message || fallback;
+
+      // The API sends the timestamp raw, so it reads in the viewer's timezone
+      // rather than as a UTC string they have to convert in their head.
+      if (result?.data?.last_event_at) {
+        message = `${message} ${new Date(result.data.last_event_at).toLocaleString()}`;
+      }
       // A test that answers "this is broken" is still a successful call; the
       // verdict lives in data.ok, not in whether the request threw.
       if (result?.data && "ok" in result.data && result.data.ok === false) {
@@ -114,8 +120,15 @@ const StoresPage = () => {
       <CommonHeader
         title="Stores"
         description="Connect the online stores whose carts and orders should reach WhatsApp."
-        onRefresh={refetch}
-        isLoading={isFetching}
+        // Refresh sits beside Add Store rather than going through `onRefresh`,
+        // which renders CommonHeader's whole search/filter row — an empty panel
+        // on a screen with no search.
+        rightContent={
+          <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="h-12">
+            <RefreshCw size={16} className={`mr-2 ${isFetching ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        }
         onAddClick={() => {
           setEditingStore(null);
           setIsFormOpen(true);
