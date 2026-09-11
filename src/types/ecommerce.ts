@@ -117,3 +117,135 @@ export const CHECKOUT_PLATFORM_LABELS: Record<CheckoutPlatform, string> = {
   breeze: "Breeze",
   other: "Other",
 };
+
+// ---------------------------------------------------------------------------
+// Abandoned carts
+// ---------------------------------------------------------------------------
+
+export type CartStatus =
+  | "open"
+  | "scheduled"
+  | "messaged"
+  | "recovered"
+  | "expired"
+  | "skipped"
+  | "failed";
+
+export type CartSkipReason =
+  | "no_phone"
+  | "suppressed"
+  | "no_consent"
+  | "frequency_cap"
+  | "quiet_hours"
+  | "gate_blocked"
+  | "below_min_value"
+  | "no_flow"
+  | "";
+
+export interface CartItem {
+  product_id: string;
+  variant_id: string;
+  title: string;
+  variant: string;
+  quantity: number;
+  price: number;
+  image_url: string;
+  url: string;
+}
+
+export interface CartAttempt {
+  step: number;
+  sent_at: string;
+  template_name: string;
+  message_id: string;
+  status: "sent" | "failed" | "skipped";
+  skip_reason: string;
+  error: string;
+}
+
+export interface AbandonedCart {
+  _id: string;
+  store_id: { _id: string; name: string; platform: EcommercePlatform } | string;
+  contact_id?: { _id: string; name: string; phone_number: string } | string | null;
+  external_id: string;
+  recovery_code: string;
+  phone: string;
+  phone_e164: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  items: CartItem[];
+  currency: string;
+  subtotal: number;
+  total: number;
+  checkout_url: string;
+  status: CartStatus;
+  skip_reason: CartSkipReason;
+  attempts: CartAttempt[];
+  recovered_order?: {
+    external_order_id: string;
+    total: number;
+    currency: string;
+    at: string | null;
+    matched_by: "external_id" | "phone" | "";
+  };
+  clicked_at: string | null;
+  click_count: number;
+  last_activity_at: string;
+  expires_at: string | null;
+  source: EcommercePlatform;
+  created_at: string;
+  updated_at: string;
+  /** Only returned by the single-cart endpoint, for the raw payload viewer. */
+  raw_payload?: unknown;
+}
+
+export interface CartListResponse {
+  success: boolean;
+  data: {
+    carts: AbandonedCart[];
+    stores: { _id: string; name: string; platform: EcommercePlatform }[];
+    pagination: { page: number; limit: number; total: number; pages: number };
+  };
+}
+
+export interface CartSummaryResponse {
+  success: boolean;
+  data: {
+    captured: number;
+    with_phone: number;
+    without_phone: number;
+    recovered: number;
+    skipped: number;
+    cart_value: number;
+    recovered_value: number;
+    by_status: Record<string, number>;
+  };
+}
+
+export interface CartDetailResponse {
+  success: boolean;
+  data: AbandonedCart;
+}
+
+export const CART_STATUS_LABELS: Record<CartStatus, string> = {
+  open: "Open",
+  scheduled: "Scheduled",
+  messaged: "Messaged",
+  recovered: "Recovered",
+  expired: "Expired",
+  skipped: "Skipped",
+  failed: "Failed",
+};
+
+/** Why a cart was never messaged, in words a merchant can act on. */
+export const SKIP_REASON_LABELS: Record<string, string> = {
+  no_phone: "No phone number at checkout",
+  suppressed: "Customer opted out",
+  no_consent: "No marketing consent",
+  frequency_cap: "Daily message cap reached",
+  quiet_hours: "Inside quiet hours",
+  gate_blocked: "Blocked by the compliance gate",
+  below_min_value: "Below the minimum cart value",
+  no_flow: "No recovery flow set up",
+};
