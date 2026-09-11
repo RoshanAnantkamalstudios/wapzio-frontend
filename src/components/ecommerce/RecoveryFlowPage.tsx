@@ -256,6 +256,19 @@ const RecoveryFlowPage = () => {
                     </div>
                   </div>
 
+                  {/* An enabled step with no template is skipped at send time. It
+                      looks armed on screen, which is exactly the kind of thing a
+                      merchant only discovers by nothing arriving. */}
+                  {step.is_active && !step.template_id && (
+                    <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-[11px] text-slate-600 dark:text-gray-400">
+                      <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                      <span>
+                        This reminder is on but has no template, so it will never send. Pick one, or switch
+                        the reminder off.
+                      </span>
+                    </p>
+                  )}
+
                   {template && !template.has_dynamic_url_button && (
                     <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
                       <AlertTriangle size={13} className="mt-0.5 shrink-0" />
@@ -386,6 +399,19 @@ const RecoveryFlowPage = () => {
                     placeholder="Asia/Kolkata"
                   />
                 </div>
+
+                {/* Equal times are a zero-length window: the toggle reads as on
+                    while nothing is ever held back. Silently doing nothing is the
+                    worst of the three possible behaviours, so say so. */}
+                {quietHours.enabled && quietHours.start === quietHours.end && (
+                  <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
+                    <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                    <span>
+                      From and To are the same, so this window is empty and nothing will ever be held back.
+                      Set two different times, or switch quiet hours off.
+                    </span>
+                  </p>
+                )}
               </div>
             )}
 
