@@ -59,6 +59,7 @@ const EMPTY = {
   consumer_key: "",
   consumer_secret: "",
   currency: "",
+  default_country_code: "",
 };
 
 const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
@@ -82,6 +83,7 @@ const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
         ...EMPTY,
         name: store.name,
         currency: store.currency || "",
+        default_country_code: store.default_country_code || "",
         shop_domain: store.shopify?.shop_domain || "",
         base_url: store.woocommerce?.base_url || "",
         consumer_key: store.woocommerce?.consumer_key || "",
@@ -106,7 +108,12 @@ const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
       platform,
       checkout_platform: checkoutPlatform,
       // Ignored by the API for Shopify and WooCommerce, which report their own.
-      ...(platform === "custom" ? { currency: form.currency.trim().toUpperCase() } : {}),
+      ...(platform === "custom"
+        ? {
+            currency: form.currency.trim().toUpperCase(),
+            default_country_code: form.default_country_code.trim(),
+          }
+        : {}),
     };
 
     if (platform === "shopify") {
@@ -324,6 +331,22 @@ const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
                 <p className="text-[11px] text-slate-400">
                   Used when a cart arrives without one of its own. Shopify and WooCommerce report their
                   currency themselves; a custom store has to be told.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="store-cc">Default country code</Label>
+                <Input
+                  id="store-cc"
+                  value={form.default_country_code}
+                  onChange={(event) => set("default_country_code", event.target.value.replace(/\D/g, ""))}
+                  placeholder="91"
+                  maxLength={4}
+                />
+                <p className="text-[11px] text-slate-400">
+                  Added to numbers that arrive without one. An Indian checkout usually posts
+                  <code className="mx-1">7709638776</code>, and WhatsApp cannot deliver to that. Numbers that
+                  already look international are left alone.
                 </p>
               </div>
 
