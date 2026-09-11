@@ -1,5 +1,5 @@
 ​import { MenuItem } from "@/src/types/components";
-import { BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, Signpost, SquareKanban, Store, Tags, Target, Timer, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck, Radar } from "lucide-react";
+import { BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, ShoppingCart, Signpost, SquareKanban, Store, Tags, Target, Timer, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck, Radar } from "lucide-react";
 import { ROUTES } from "../constants";
 import { TwitterIcon } from "../utils/customIcon";
 
@@ -144,21 +144,6 @@ export const MENUITEMS: MenuItem[] = [
     order: 7,
     permission: "view.automations",
     featureKey: "fb_comment_dm",
-  },
-  // SHOPIFY
-  {
-    icon: <ShoppingBag size={20} />,
-    label: "shopify_connect",
-    path: ROUTES.ShopifyConnect,
-    section: "shopify_sidebar_title",
-    order: 1,
-  },
-  {
-    icon: <Database size={20} />,
-    label: "shopify_products",
-    path: ROUTES.ShopifyProducts,
-    section: "shopify_sidebar_title",
-    order: 2,
   },
   {
     icon: <Phone size={20} />,
@@ -439,7 +424,67 @@ export const MENUITEMS: MenuItem[] = [
     permission: "view.catalogue_settings",
   },
 
-  // 8. MARKETING
+  // 8. ECOMMERCE — the tenant's own online store (Shopify / WooCommerce / custom)
+  // and the abandoned-cart recovery built on it. CATALOGUE above is the
+  // WhatsApp-native storefront; the two are deliberately separate modules.
+  // Shopify Connect/Products used to be their own SHOPIFY section and now sit
+  // here at the end, after the store-agnostic screens.
+  {
+    icon: <Store size={20} />,
+    label: "ecommerce_stores",
+    path: ROUTES.EcommerceStores,
+    section: "ecommerce_sidebar_title",
+    order: 1,
+    permission: "view.ecommerce_stores",
+    featureKey: "ecommerce_suite",
+  },
+  {
+    icon: <ShoppingCart size={20} />,
+    label: "ecommerce_carts",
+    path: ROUTES.EcommerceCarts,
+    section: "ecommerce_sidebar_title",
+    order: 2,
+    permission: "view.abandoned_carts",
+    featureKey: "ecommerce_suite",
+  },
+  {
+    icon: <Timer size={20} />,
+    label: "ecommerce_recovery",
+    path: ROUTES.EcommerceRecovery,
+    section: "ecommerce_sidebar_title",
+    order: 3,
+    permission: "view.cart_recovery",
+    featureKey: "ecommerce_suite",
+  },
+  {
+    icon: <ChartSpline size={20} />,
+    label: "ecommerce_reports",
+    path: ROUTES.EcommerceReports,
+    section: "ecommerce_sidebar_title",
+    order: 4,
+    permission: "view.ecommerce_reports",
+    featureKey: "ecommerce_suite",
+  },
+  // Deliberately left ungated. These two screens are live for every tenant today;
+  // attaching the new permission and the ecommerce_suite plan flag here would make
+  // a working feature vanish on deploy until a superadmin enabled the flag on each
+  // plan. They inherit the gate in Phase 1, when Stores supersedes them.
+  {
+    icon: <ShoppingBag size={20} />,
+    label: "shopify_connect",
+    path: ROUTES.ShopifyConnect,
+    section: "ecommerce_sidebar_title",
+    order: 5,
+  },
+  {
+    icon: <Database size={20} />,
+    label: "shopify_products",
+    path: ROUTES.ShopifyProducts,
+    section: "ecommerce_sidebar_title",
+    order: 6,
+  },
+
+  // 9. MARKETING
   {
     icon: <ChartSpline size={20} />,
     label: "facebook_account",

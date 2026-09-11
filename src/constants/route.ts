@@ -121,6 +121,15 @@ export const ROUTES = {
   FacebookLeadMapping: "/lead_generation_forms/:id/mapping",
   ShopifyConnect: "/shopify_connect",
   ShopifyProducts: "/shopify_products",
+  // Ecommerce — the tenant's OWN online store (Shopify / WooCommerce / custom)
+  // and the abandoned-cart recovery built on it. Distinct from /catalogue, which
+  // is the WhatsApp-native storefront. Shopify Connect/Products above keep their
+  // old paths and simply move into this sidebar section.
+  EcommerceStores: "/ecommerce/stores",
+  EcommerceCarts: "/ecommerce/carts",
+  EcommerceRecovery: "/ecommerce/recovery",
+  EcommerceReports: "/ecommerce/reports",
+  EcommerceOrderMessages: "/ecommerce/order_messages",
   HelpCenter: "/help_center",
 };
 
