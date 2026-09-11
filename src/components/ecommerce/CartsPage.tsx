@@ -133,7 +133,13 @@ const CartsPage = () => {
             tone={summary.without_phone > 0 ? "text-amber-600" : "text-primary"}
           />
           <Stat label="Recovered" value={summary.recovered} tone="text-emerald-600" />
-          <Stat label="Cart value" value={money(summary.cart_value, carts[0]?.currency || "")} />
+          {/* Not carts[0]: that makes the whole strip's currency depend on
+              whichever cart happens to sort first, so one cart posted without a
+              currency drops the symbol off the total. */}
+          <Stat
+            label="Cart value"
+            value={money(summary.cart_value, carts.find((cart) => cart.currency)?.currency || "")}
+          />
         </div>
       )}
 

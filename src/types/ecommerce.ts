@@ -58,6 +58,8 @@ export interface CreateStorePayload {
   name: string;
   platform: EcommercePlatform;
   checkout_platform?: CheckoutPlatform;
+  /** Custom stores only — Shopify and WooCommerce report their own. */
+  currency?: string;
   waba_id?: string | null;
   shopify?: {
     shop_domain?: string;

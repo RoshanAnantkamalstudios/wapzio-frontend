@@ -58,6 +58,7 @@ const EMPTY = {
   base_url: "",
   consumer_key: "",
   consumer_secret: "",
+  currency: "",
 };
 
 const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
@@ -80,6 +81,7 @@ const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
       setForm({
         ...EMPTY,
         name: store.name,
+        currency: store.currency || "",
         shop_domain: store.shopify?.shop_domain || "",
         base_url: store.woocommerce?.base_url || "",
         consumer_key: store.woocommerce?.consumer_key || "",
@@ -103,6 +105,8 @@ const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
       name: form.name.trim(),
       platform,
       checkout_platform: checkoutPlatform,
+      // Ignored by the API for Shopify and WooCommerce, which report their own.
+      ...(platform === "custom" ? { currency: form.currency.trim().toUpperCase() } : {}),
     };
 
     if (platform === "shopify") {
@@ -307,13 +311,30 @@ const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
           )}
 
           {platform === "custom" && (
-            <div className="rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--table-hover) p-4">
-              <p className="text-sm font-semibold text-primary">Nothing else to enter</p>
-              <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
-                Saving issues an ingest URL and token for this store. Copy them from the store card and have
-                your storefront post its carts there.
-              </p>
-            </div>
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="store-currency">Currency</Label>
+                <Input
+                  id="store-currency"
+                  value={form.currency}
+                  onChange={(event) => set("currency", event.target.value.toUpperCase())}
+                  placeholder="INR"
+                  maxLength={3}
+                />
+                <p className="text-[11px] text-slate-400">
+                  Used when a cart arrives without one of its own. Shopify and WooCommerce report their
+                  currency themselves; a custom store has to be told.
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--table-hover) p-4">
+                <p className="text-sm font-semibold text-primary">Nothing else to enter</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
+                  Saving issues an ingest URL and token for this store. Copy them from the store card and have
+                  your storefront post its carts there.
+                </p>
+              </div>
+            </>
           )}
 
           <div className="space-y-2">
