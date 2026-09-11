@@ -53,6 +53,7 @@ const RecoveryFlowPage = () => {
 
   const templates = data?.data?.templates || [];
   const variables = data?.data?.variables || [];
+  const linkBase = data?.data?.recovery_link_base || "";
 
   useEffect(() => {
     const flow = data?.data?.flow;
@@ -258,10 +259,14 @@ const RecoveryFlowPage = () => {
                   {template && !template.has_dynamic_url_button && (
                     <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
                       <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-                      This template has no URL button with a placeholder, so the message cannot carry the
-                      shopper back to their own cart. Add a button linking to
-                      <code className="mx-1">https://wapzio.com/c/&#123;&#123;1&#125;&#125;</code>
-                      and resubmit it to Meta.
+                      <span>
+                        This template has no URL button with a placeholder, so the message cannot carry the
+                        shopper back to their own cart. Add a website button linking to{" "}
+                        {/* Taken from the API, not hardcoded: the redirect lives on the API host,
+                            which is a different domain on test and prod. */}
+                        <code className="rounded bg-white/60 dark:bg-black/20 px-1">{linkBase}</code>{" "}
+                        and resubmit it to Meta.
+                      </span>
                     </p>
                   )}
 
