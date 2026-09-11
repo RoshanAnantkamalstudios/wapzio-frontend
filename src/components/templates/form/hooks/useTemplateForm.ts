@@ -726,7 +726,17 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
           const { ...rest } = btn;
           if (rest.type === "url" || rest.type === "website") {
             const url = rest.url || rest.website_url;
-            return { type: "url", text: rest.text, url, example: [url] };
+            const hasVariable = /\{\{\s*\d+\s*\}\}/.test(url || "");
+
+            // A static link needs no example at all. A dynamic one needs the URL
+            // with the placeholder FILLED IN — sending it back with `{{1}}` still
+            // in it is not an example of anything, and Meta rejects the template.
+            if (!hasVariable) return { type: "url", text: rest.text, url };
+
+            const example = rest.url_example?.trim()
+              || String(url).replace(/\{\{\s*\d+\s*\}\}/, "ABCD234FGH");
+
+            return { type: "url", text: rest.text, url, example: [example] };
           }
           if (rest.type === "copy_code") return { type: "copy_code", text: rest.text };
           return rest;

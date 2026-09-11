@@ -75,6 +75,28 @@ export const ButtonSection = ({ interactiveType, setInteractiveType, buttons, ad
                         Please enter a valid URL starting with http:// or https:// (e.g., https://example.com)
                       </p>
                     )}
+
+                    {/* Meta requires a worked example for any URL button carrying a
+                        placeholder, and rejects the whole template without one. The
+                        field only appears once the URL actually has a variable, so a
+                        static link is still a two-field button. */}
+                    {/\{\{\s*\d+\s*\}\}/.test(btn.url || btn.website_url || "") && (
+                      <div className="space-y-1.5 pt-2">
+                        <Label className="text-xs font-bold text-slate-600 dark:text-gray-400">
+                          Sample link (required by Meta)
+                        </Label>
+                        <Input
+                          placeholder={(btn.url || btn.website_url || "").replace(/\{\{\s*\d+\s*\}\}/, "ABCD234FGH")}
+                          value={btn.url_example || ""}
+                          onChange={(e) => updateButton(btn.id, { url_example: e.target.value })}
+                          className="h-11 border-slate-200 dark:border-(--card-border-color) rounded-lg bg-(--input-color) dark:bg-(--page-body-bg) focus:border-emerald-500/50 transition-all font-medium"
+                        />
+                        <p className="text-[10px] text-slate-500 font-medium">
+                          The same URL with the variable filled in. Meta reviews the link, so it must be a real
+                          working address. Left blank, one is generated from the URL above.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
 
