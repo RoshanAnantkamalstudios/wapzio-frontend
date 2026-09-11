@@ -23,6 +23,8 @@ export interface EcommerceStore {
   status: EcommerceStoreStatus;
   currency: string;
   timezone: string;
+  /** Prefixed onto cart phone numbers that arrive without one. Digits, no plus. */
+  default_country_code: string;
   checkout_platform: CheckoutPlatform;
   waba_id: string | null;
   last_event_at: string | null;
@@ -60,6 +62,7 @@ export interface CreateStorePayload {
   checkout_platform?: CheckoutPlatform;
   /** Custom stores only — Shopify and WooCommerce report their own. */
   currency?: string;
+  default_country_code?: string;
   waba_id?: string | null;
   shopify?: {
     shop_domain?: string;
@@ -250,4 +253,74 @@ export const SKIP_REASON_LABELS: Record<string, string> = {
   gate_blocked: "Blocked by the compliance gate",
   below_min_value: "Below the minimum cart value",
   no_flow: "No recovery flow set up",
+};
+
+// ---------------------------------------------------------------------------
+// Recovery flows
+// ---------------------------------------------------------------------------
+
+export interface RecoveryStep {
+  step: number;
+  /** Minutes from the cart's last activity, not from the previous step. */
+  delay_minutes: number;
+  template_id: string | null;
+  variables_mapping: Record<string, string>;
+  discount_code: string;
+  is_active: boolean;
+}
+
+export interface QuietHours {
+  enabled: boolean;
+  start: string;
+  end: string;
+  timezone: string;
+}
+
+export interface RecoveryFlow {
+  _id: string;
+  store_id: string;
+  is_active: boolean;
+  steps: RecoveryStep[];
+  quiet_hours: QuietHours;
+  max_messages_per_contact_per_day: number;
+  min_cart_value: number;
+  stop_on_order: boolean;
+  require_opt_in: boolean;
+  waba_id: string | null;
+}
+
+export interface RecoveryTemplate {
+  _id: string;
+  template_name: string;
+  language: string;
+  category: string;
+  body_variables: { key: string }[];
+  /** False means the message cannot carry the shopper back to their own cart. */
+  has_dynamic_url_button: boolean;
+}
+
+export interface RecoveryFlowResponse {
+  success: boolean;
+  data: {
+    flow: RecoveryFlow;
+    store: { _id: string; name: string; currency: string };
+    templates: RecoveryTemplate[];
+    /** Names a merchant can map into template placeholders. */
+    variables: string[];
+  };
+}
+
+/** Human copy for each variable, so the mapper is not a list of bare keys. */
+export const VARIABLE_HINTS: Record<string, string> = {
+  first_name: "Shopper's first name",
+  last_name: "Shopper's last name",
+  full_name: "Shopper's full name",
+  cart_total: "Cart total with currency",
+  currency: "Currency code",
+  item_count: "How many items",
+  first_product: "Name of the first item",
+  items_list: "Up to 5 items, comma separated",
+  checkout_link: "Link back to their cart",
+  discount_code: "This step's discount code",
+  store_name: "Your store name",
 };
