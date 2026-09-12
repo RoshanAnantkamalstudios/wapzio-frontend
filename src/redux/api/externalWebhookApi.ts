@@ -1,6 +1,10 @@
 import { baseApi } from "./baseApi";
 
-export type ExternalWebhookEvent = "message.received" | "message.status";
+export type ExternalWebhookEvent =
+  | "message.received"
+  | "message.status"
+  | "order.cod_confirmed"
+  | "order.cod_cancelled";
 
 export interface ExternalWebhookHeader {
   key: string;
