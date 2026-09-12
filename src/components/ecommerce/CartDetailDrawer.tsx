@@ -56,7 +56,10 @@ const CartDetailDrawer = ({ cartId, onClose }: CartDetailDrawerProps) => {
           </div>
         ) : (
           <div className="space-y-6 px-4 pb-8">
-            {cart.skip_reason && (
+            {/* Only for a cart nothing ever reached. Checked against the attempts
+                as well, because carts written before the service stopped setting
+                a cart-level reason after a send still carry one. */}
+            {cart.skip_reason && !cart.attempts?.some((attempt) => attempt.status === "sent") && (
               <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 px-3 py-2.5 text-xs text-amber-800 dark:text-amber-200">
                 <strong>Not messaged:</strong> {SKIP_REASON_LABELS[cart.skip_reason] || cart.skip_reason}
                 {cart.skip_reason === "no_phone" && (
@@ -168,8 +171,14 @@ const CartDetailDrawer = ({ cartId, onClose }: CartDetailDrawerProps) => {
                         <Badge className="text-[10px]">{attempt.status}</Badge>
                       </div>
                       <p className="mt-1 text-slate-500">
-                        {attempt.template_name} · {new Date(attempt.sent_at).toLocaleString()}
+                        {attempt.template_name ? `${attempt.template_name} · ` : ""}
+                        {new Date(attempt.sent_at).toLocaleString()}
                       </p>
+                      {attempt.status === "skipped" && attempt.skip_reason && (
+                        <p className="mt-1 text-amber-600">
+                          {SKIP_REASON_LABELS[attempt.skip_reason] || attempt.skip_reason}
+                        </p>
+                      )}
                       {attempt.error && <p className="mt-1 text-red-500">{attempt.error}</p>}
                     </div>
                   ))}
