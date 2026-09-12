@@ -426,7 +426,7 @@ const RecoveryFlowPage = () => {
               <h3 className="text-sm font-semibold text-primary">Limits</h3>
 
               <div className="space-y-1.5">
-                <Label className="text-xs">Max messages per contact per day</Label>
+                <Label className="text-xs">Max carts reminded per contact per day</Label>
                 <Input
                   type="number"
                   min={1}
@@ -434,6 +434,10 @@ const RecoveryFlowPage = () => {
                   value={dailyCap || ""}
                   onChange={(event) => setDailyCap(event.target.value === "" ? 0 : Number(event.target.value))}
                 />
+                <p className="text-[11px] text-slate-400">
+                  A shopper who abandons several carts in a day is only chased about this many. A cart
+                  already being reminded always gets the rest of its reminders.
+                </p>
               </div>
 
               <div className="space-y-1.5">
