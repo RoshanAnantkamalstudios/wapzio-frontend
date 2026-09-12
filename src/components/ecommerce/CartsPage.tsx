@@ -230,7 +230,9 @@ const CartsPage = () => {
                       <td className="px-4 py-3 text-slate-600 dark:text-gray-400">{store?.name || "—"}</td>
                       <td className="px-4 py-3">
                         <Badge className={STATUS_STYLES[cart.status]}>{CART_STATUS_LABELS[cart.status]}</Badge>
-                        {cart.skip_reason && (
+                        {/* A skip reason under "Messaged" reads as a contradiction;
+                            it only describes a cart that was never messaged. */}
+                        {cart.skip_reason && cart.status === "skipped" && (
                           <div className="mt-0.5 text-[11px] text-slate-400">
                             {SKIP_REASON_LABELS[cart.skip_reason] || cart.skip_reason}
                           </div>
