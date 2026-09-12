@@ -42,6 +42,16 @@ const EVENT_OPTIONS: { id: ExternalWebhookEvent; label: string; description: str
     label: "Message status",
     description: "A message you sent was marked sent, delivered, read or failed.",
   },
+  {
+    id: "order.cod_confirmed",
+    label: "COD order confirmed",
+    description: "A shopper tapped Confirm on a Cash on Delivery confirmation message.",
+  },
+  {
+    id: "order.cod_cancelled",
+    label: "COD order cancelled",
+    description: "A shopper tapped Cancel on a Cash on Delivery confirmation message.",
+  },
 ];
 
 const SAMPLE_PAYLOAD = `{

@@ -1,5 +1,5 @@
 ​import { MenuItem } from "@/src/types/components";
-import { BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, ShoppingCart, Signpost, SquareKanban, Store, Tags, Target, Timer, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck } from "lucide-react";
+import { BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, ShoppingCart, Signpost, SquareKanban, Store, Tags, Target, Timer, Truck, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck } from "lucide-react";
 import { ROUTES } from "../constants";
 import { TwitterIcon } from "../utils/customIcon";
 
@@ -448,11 +448,20 @@ export const MENUITEMS: MenuItem[] = [
     featureKey: "ecommerce_suite",
   },
   {
+    icon: <Truck size={20} />,
+    label: "ecommerce_order_messages",
+    path: ROUTES.EcommerceOrderMessages,
+    section: "ecommerce_sidebar_title",
+    order: 4,
+    permission: "view.order_messages",
+    featureKey: "ecommerce_suite",
+  },
+  {
     icon: <ChartSpline size={20} />,
     label: "ecommerce_reports",
     path: ROUTES.EcommerceReports,
     section: "ecommerce_sidebar_title",
-    order: 4,
+    order: 5,
     permission: "view.ecommerce_reports",
     featureKey: "ecommerce_suite",
   },
@@ -465,14 +474,14 @@ export const MENUITEMS: MenuItem[] = [
     label: "shopify_connect",
     path: ROUTES.ShopifyConnect,
     section: "ecommerce_sidebar_title",
-    order: 5,
+    order: 6,
   },
   {
     icon: <Database size={20} />,
     label: "shopify_products",
     path: ROUTES.ShopifyProducts,
     section: "ecommerce_sidebar_title",
-    order: 6,
+    order: 7,
   },
 
   // 9. MARKETING

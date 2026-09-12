@@ -404,3 +404,124 @@ export interface ReportQuery {
   store_id?: string;
   tz?: string;
 }
+
+// ---------------------------------------------------------------------------
+// Order messages
+// ---------------------------------------------------------------------------
+
+export type OrderEventName = "order_placed" | "cod_confirmation" | "cod_reminder" | "order_shipped" | "order_cancelled";
+
+export interface OrderMessageEvent {
+  event: OrderEventName;
+  is_active: boolean;
+  template_id: string | null;
+  variables_mapping: Record<string, string>;
+  /** Only used by cod_reminder: minutes after the confirmation went out. */
+  delay_minutes: number;
+}
+
+export interface OrderMessageFlow {
+  _id: string;
+  store_id: string;
+  events: OrderMessageEvent[];
+  cod: {
+    confirmed_text: string;
+    cancelled_text: string;
+    write_shopify_tags: boolean;
+    confirm_tag: string;
+    cancel_tag: string;
+  };
+}
+
+export interface OrderMessageTemplate {
+  _id: string;
+  template_name: string;
+  language: string;
+  category: string;
+  body_variables: { key: string }[];
+  /** The COD events need two: the first confirms, the second cancels. */
+  quick_reply_count: number;
+}
+
+export interface OrderMessageFlowResponse {
+  success: boolean;
+  data: {
+    flow: OrderMessageFlow;
+    store: { _id: string; name: string; platform: EcommercePlatform; currency: string };
+    templates: OrderMessageTemplate[];
+    variables: string[];
+  };
+}
+
+export interface StoreOrderMessage {
+  event: string;
+  sent_at: string;
+  template_name: string;
+  message_id: string;
+  status: "sent" | "failed" | "skipped";
+  reason: string;
+  error: string;
+}
+
+export interface StoreOrderRow {
+  _id: string;
+  store_id: { _id: string; name: string; platform: EcommercePlatform } | string;
+  external_order_id: string;
+  order_number: string;
+  phone_e164: string;
+  first_name: string;
+  last_name: string;
+  total: number;
+  currency: string;
+  payment_method: "cod" | "prepaid" | "unknown";
+  status: "placed" | "cancelled" | "shipped" | "delivered";
+  cod: { state: "none" | "awaiting" | "confirmed" | "cancelled" | "expired"; answered_at: string | null };
+  tracking: { number: string; url: string; company: string };
+  shopify_tag_written: string;
+  messages: StoreOrderMessage[];
+  placed_at: string;
+}
+
+export interface StoreOrderListResponse {
+  success: boolean;
+  data: { orders: StoreOrderRow[] };
+}
+
+/** When each message goes out, in the merchant's words. */
+export const ORDER_EVENT_COPY: Record<OrderEventName, { title: string; when: string }> = {
+  order_placed: { title: "Order placed", when: "Sent when a prepaid order comes in." },
+  cod_confirmation: {
+    title: "COD confirmation",
+    when: "Sent when a Cash on Delivery order comes in, with Confirm and Cancel buttons.",
+  },
+  cod_reminder: { title: "COD reminder", when: "Sent if the shopper has tapped neither button after the delay." },
+  order_shipped: { title: "Order shipped", when: "Sent when the order is fulfilled. Put the tracking variables in the copy." },
+  order_cancelled: {
+    title: "Order cancelled",
+    when: "Sent when the store cancels the order. Never sent if the shopper cancelled it themselves.",
+  },
+};
+
+export const ORDER_VARIABLE_HINTS: Record<string, string> = {
+  first_name: "Shopper's first name",
+  full_name: "Shopper's full name",
+  order_number: "Order number (#1001)",
+  order_total: "Order total with currency",
+  currency: "Currency code",
+  item_count: "How many items",
+  first_product: "Name of the first item",
+  items_list: "Up to 5 items, comma separated",
+  payment_method: "Cash on Delivery / Prepaid",
+  tracking_number: "Tracking / AWB number",
+  tracking_url: "Tracking link",
+  tracking_company: "Courier name",
+  store_name: "Your store name",
+};
+
+export const COD_STATE_LABELS: Record<StoreOrderRow["cod"]["state"], string> = {
+  none: "—",
+  awaiting: "Awaiting reply",
+  confirmed: "Confirmed",
+  cancelled: "Cancelled by shopper",
+  expired: "No reply",
+};
