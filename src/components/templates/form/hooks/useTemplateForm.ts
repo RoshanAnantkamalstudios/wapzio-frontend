@@ -8,6 +8,7 @@ import TurndownService from "turndown";
 import { AuthFormData, ButtonTemplate, CarouselButtonType, CarouselMediaType, CardButtonValue, MarketingType, MediaCard, ProductCard, UseTemplateFormProps } from "@/src/types/components/template";
 import { ROUTES } from "@/src/constants";
 import { CAROUSEL_LIMITS, extractCardVariables, validateCarouselMedia } from "../carouselMedia";
+import { bodyEdgeVariableError } from "../bodyRules";
 
 export const makeId = () => Math.random().toString(36).substr(2, 9);
 
@@ -531,6 +532,12 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
     }
 
     const messageBody = turndownService.turndown(formData.message_body);
+
+    // Same rule the backend enforces before Meta; drafts may still be half-written.
+    if (!isDraft && formData.category !== "AUTHENTICATION") {
+      const edgeError = bodyEdgeVariableError(messageBody);
+      if (edgeError) return toast.error(edgeError);
+    }
 
     // Authentication template
     if (formData.category === "AUTHENTICATION") {

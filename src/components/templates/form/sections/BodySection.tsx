@@ -4,11 +4,13 @@ import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
 import CkEditor from "@/src/shared/CkEditor";
 import { BodySectionProps } from "@/src/types/components/template";
-import { Plus } from "lucide-react";
+import { AlertTriangle, Plus } from "lucide-react";
 import CharacterCountWrapper from "@/src/shared/CharacterCountWrapper";
 import { Button } from "@/src/elements/ui/button";
+import { bodyEdgeVariableError, htmlToPlainText } from "../bodyRules";
 
 export const BodySection = ({ messageBody, handleBodyChange, addVariable, setEditor, variables_example, updateVariable, maxLength = 1600 }: BodySectionProps) => {
+  const edgeWarning = bodyEdgeVariableError(htmlToPlainText(messageBody));
   return (
     <div className="bg-white dark:bg-(--card-color) sm:p-6 p-4 rounded-lg border border-slate-200 dark:border-(--card-border-color) shadow-sm space-y-8">
       <div className="flex flex-col gap-2 mb-3">
@@ -33,6 +35,12 @@ export const BodySection = ({ messageBody, handleBodyChange, addVariable, setEdi
             </div>
           </div>
         </CharacterCountWrapper>
+        {edgeWarning && (
+          <p role="alert" className="flex items-start gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+            <AlertTriangle size={14} className="mt-px shrink-0" />
+            {edgeWarning}
+          </p>
+        )}
         <p className="text-[11px] text-slate-400 font-medium italic">
           Example: <span className="text-slate-500 dark:text-gray-400">{`Hello ${"{{1}}"}`}</span>, <span className="text-slate-500 dark:text-gray-400">{`welcome your store.`}</span>
         </p>
