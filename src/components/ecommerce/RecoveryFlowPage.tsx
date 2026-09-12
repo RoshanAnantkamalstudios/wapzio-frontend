@@ -227,11 +227,18 @@ const RecoveryFlowPage = () => {
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label>Send after (minutes)</Label>
+                      {/* Emptying the field must leave it empty. Snapping "" to 1 meant
+                          clearing "20" and typing "2" produced "12". An empty or zero
+                          delay is refused by the API on save, with the step named. */}
                       <Input
                         type="number"
                         min={1}
-                        value={step.delay_minutes}
-                        onChange={(event) => patchStep(index, { delay_minutes: Number(event.target.value) || 1 })}
+                        value={step.delay_minutes || ""}
+                        onChange={(event) =>
+                          patchStep(index, {
+                            delay_minutes: event.target.value === "" ? 0 : Number(event.target.value),
+                          })
+                        }
                       />
                       <p className="text-[11px] text-slate-400">
                         Counted from the shopper&apos;s last activity, so editing the cart pushes it back.
@@ -424,8 +431,8 @@ const RecoveryFlowPage = () => {
                   type="number"
                   min={1}
                   max={10}
-                  value={dailyCap}
-                  onChange={(event) => setDailyCap(Number(event.target.value) || 1)}
+                  value={dailyCap || ""}
+                  onChange={(event) => setDailyCap(event.target.value === "" ? 0 : Number(event.target.value))}
                 />
               </div>
 
@@ -434,8 +441,9 @@ const RecoveryFlowPage = () => {
                 <Input
                   type="number"
                   min={0}
-                  value={minValue}
-                  onChange={(event) => setMinValue(Number(event.target.value) || 0)}
+                  value={minValue || ""}
+                  placeholder="0"
+                  onChange={(event) => setMinValue(event.target.value === "" ? 0 : Number(event.target.value))}
                 />
                 <p className="text-[11px] text-slate-400">
                   Below this, the reminders cost more than the cart is worth. 0 means no minimum.
