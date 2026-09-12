@@ -180,7 +180,10 @@ const ReportsPage = () => {
           : `${whole.format(value)} · ${percent.format(value / captured)}`,
     },
     legend: { show: false },
-    grid: { show: false, padding: { right: 36, left: 0 } },
+    // Left padding plus a minimum label width below: ApexCharts measures the
+    // y-axis before the page font settles and under-sizes it, which clipped the
+    // first letter off "Recovered by WhatsApp".
+    grid: { show: false, padding: { right: 36, left: 16 } },
     xaxis: {
       categories: funnel.map((stage) => stage.label),
       labels: { show: false },
@@ -189,7 +192,7 @@ const ReportsPage = () => {
       // Headroom so the longest bar's label is never pushed off the plot.
       max: Math.max(captured * 1.3, 1),
     },
-    yaxis: { labels: { style: { colors: palette.muted, fontSize: "12px", fontWeight: 500 }, maxWidth: 180 } },
+    yaxis: { labels: { style: { colors: palette.muted, fontSize: "12px", fontWeight: 500 }, minWidth: 150, maxWidth: 220 } },
     states: { hover: { filter: { type: "lighten" } } as any },
     tooltip: { theme: dark ? "dark" : "light", y: { formatter: (value: number) => whole.format(value), title: { formatter: () => "" } } },
   };
@@ -239,7 +242,8 @@ const ReportsPage = () => {
       horizontalAlign: "left",
       fontSize: "12px",
       labels: { colors: palette.ink },
-      markers: { size: 5 },
+      // Line keys for a line chart: a legend mirrors the mark it names.
+      markers: { size: 6, shape: "line" } as any,
       itemMargin: { horizontal: 10 },
     },
     tooltip: { theme: dark ? "dark" : "light", shared: true, intersect: false },
@@ -320,7 +324,7 @@ const ReportsPage = () => {
               {money(kpis.recovered_value_by_whatsapp, currency)}
             </span>
             <span className="mt-2 block text-xs text-slate-500 dark:text-gray-400">
-              {whole.format(kpis.recovered_by_whatsapp)} carts recovered after a reminder ·{" "}
+              {whole.format(kpis.recovered_by_whatsapp)} {kpis.recovered_by_whatsapp === 1 ? "cart" : "carts"} recovered after a reminder ·{" "}
               {percent.format(kpis.recovery_rate)} of messaged carts
               {kpis.recovered > kpis.recovered_by_whatsapp &&
                 ` · ${whole.format(kpis.recovered - kpis.recovered_by_whatsapp)} more recovered on their own`}
@@ -445,7 +449,9 @@ const ReportsPage = () => {
                 <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs tabular-nums text-slate-700 dark:text-gray-300">
                   {spend.lines.map((line) => (
                     <span key={line.country}>
-                      {line.country}: {whole.format(line.messages)} × {money(line.unit_price, line.currency, { maximumFractionDigits: 2 })}
+                      {/* The rate at full precision: 3 × ₹0.86 shown beside a ₹2.59
+                          total reads as an arithmetic error on the page. */}
+                      {line.country}: {whole.format(line.messages)} × {money(line.unit_price, line.currency, { maximumFractionDigits: 4 })}
                       {line.priced_from !== line.country && " (default rate)"}
                     </span>
                   ))}
