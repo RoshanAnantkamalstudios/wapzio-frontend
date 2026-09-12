@@ -326,3 +326,81 @@ export const VARIABLE_HINTS: Record<string, string> = {
   discount_code: "This step's discount code",
   store_name: "Your store name",
 };
+
+// ---------------------------------------------------------------------------
+// Reports
+// ---------------------------------------------------------------------------
+
+export interface ReportFunnelStage {
+  stage: "captured" | "with_phone" | "messaged" | "clicked" | "recovered";
+  label: string;
+  value: number;
+}
+
+export interface ReportStepRow {
+  step: number;
+  sent: number;
+  /** Recoveries where this was the last reminder the shopper got before ordering. */
+  credited: number;
+  credited_value: number;
+  conversion: number;
+}
+
+export interface ReportTrendPoint {
+  date: string;
+  captured: number;
+  recovered: number;
+}
+
+export interface ReportSpendLine {
+  country: string;
+  messages: number;
+  unit_price: number;
+  currency: string;
+  priced_from: string;
+}
+
+export interface EcommerceReport {
+  window: { from: string; to: string; tz: string };
+  /** The window held more carts than the report reads; numbers are partial. */
+  truncated: boolean;
+  /** One currency code, "MIXED" across stores in different currencies, or "". */
+  currency: string;
+  kpis: {
+    captured: number;
+    with_phone: number;
+    messaged: number;
+    messages_sent: number;
+    clicked: number;
+    recovered: number;
+    recovered_by_whatsapp: number;
+    cart_value: number;
+    recovered_value: number;
+    recovered_value_by_whatsapp: number;
+    recovery_rate: number;
+  };
+  funnel: ReportFunnelStage[];
+  steps: ReportStepRow[];
+  trend: ReportTrendPoint[];
+  spend: {
+    total: number;
+    currency: string | null;
+    mixed_currency: boolean;
+    unpriced_messages: number;
+    lines: ReportSpendLine[];
+    estimated: boolean;
+    note: string;
+  };
+  roi: number | null;
+}
+
+export interface EcommerceReportResponse {
+  success: boolean;
+  data: EcommerceReport;
+}
+
+export interface ReportQuery {
+  days?: number;
+  store_id?: string;
+  tz?: string;
+}
