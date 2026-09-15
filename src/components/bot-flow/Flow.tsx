@@ -38,6 +38,7 @@ import {
 // it — so importing alongside the component that needs it covers every use, the
 // same pattern the leaflet map components already follow.
 import "@xyflow/react/dist/style.css";
+import { getLayoutedElements } from "./autoLayout";
 import {
   ChevronLeft,
   ChevronRight,
@@ -412,7 +413,7 @@ const FlowCanvas = () => {
   const isSaveDisabled = isCreating || isUpdating;
 
   const restoreFlowFromData = useCallback(
-    (flow: any, options: { markSaved?: boolean } = {}) => {
+    (flow: any, options: { markSaved?: boolean; autoLayout?: boolean } = {}) => {
       setFlowName(flow.name || "AI Generated Flow");
 
       if (flow.platform) {
@@ -624,14 +625,23 @@ const FlowCanvas = () => {
             ),
         );
 
-      setNodes(restoredNodes);
+      // The backend already guarantees restoredEdges is fully connected (see
+      // wapzio-backend/utils/flow-repair.js) — but its positions are an evenly
+      // spaced guess. Cards with an unbounded list inside (mappings, expected
+      // answers, conditions) render taller than that guess and overlap their
+      // neighbor, covering the very edge that connects them. Only re-layout a
+      // freshly generated flow — a saved flow's positions were placed by the
+      // user and must not be moved out from under them.
+      const layoutNodes = options.autoLayout ? getLayoutedElements(restoredNodes, restoredEdges) : restoredNodes;
+
+      setNodes(layoutNodes);
       setEdges(restoredEdges);
 
       if (options.markSaved) {
         // What the server holds is the baseline: dirty-tracking, the exit
         // prompt and the autosave all measure against this.
-        setSavedStateKey(`${flow.name || "AI Generated Flow"}|${serializeFlowState({ nodes: restoredNodes, edges: restoredEdges })}`);
-        resetHistory({ nodes: restoredNodes, edges: restoredEdges });
+        setSavedStateKey(`${flow.name || "AI Generated Flow"}|${serializeFlowState({ nodes: layoutNodes, edges: restoredEdges })}`);
+        resetHistory({ nodes: layoutNodes, edges: restoredEdges });
         setHistoryReady(true);
       }
       // An AI-generated flow deliberately keeps its history, so Ctrl+Z walks
@@ -1857,7 +1867,7 @@ const FlowCanvas = () => {
         isOpen={isAIModalOpen}
         onClose={() => setIsAIModalOpen(false)}
         platform={selectedPlatform || "all"}
-        onApplyAI={restoreFlowFromData}
+        onApplyAI={(flow: any) => restoreFlowFromData(flow, { autoLayout: true })}
       />
       {aiConsent.modal}
       {/* Side Drawer (Now on the Right) */}
