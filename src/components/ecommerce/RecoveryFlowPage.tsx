@@ -29,6 +29,14 @@ const humanDelay = (minutes: number) => {
   return days === 1 ? "1 day" : `${Math.round(days * 10) / 10} days`;
 };
 
+/** "21:00" → "9:00 PM", independent of the browser's own time format. */
+const to12h = (value: string) => {
+  const [hours, minutes] = (value || "").split(":").map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return value || "—";
+  const period = hours >= 12 ? "PM" : "AM";
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${period}`;
+};
+
 const RecoveryFlowPage = () => {
   const { data: storesData, isLoading: loadingStores } = useGetEcommerceStoresQuery();
   const stores = storesData?.data?.stores || [];
@@ -378,9 +386,12 @@ const RecoveryFlowPage = () => {
                   />
                 </div>
                 <p className="mt-1 text-[11px] text-slate-400">
-                  Reminders due inside this window wait until it ends — they are never dropped.
+                  Cart reminders, feedback and reorder messages due inside this window wait until it ends — they are
+                  never dropped.
                 </p>
-                <div className="mt-3 grid grid-cols-2 gap-3">
+                {/* One per row: side by side, the boxes were too narrow for the
+                    browser to show AM/PM, and 9 PM read as 9 AM. */}
+                <div className="mt-3 grid gap-3">
                   <div className="space-y-1.5">
                     <Label className="text-xs">From</Label>
                     <Input
@@ -406,6 +417,15 @@ const RecoveryFlowPage = () => {
                     placeholder="Asia/Kolkata"
                   />
                 </div>
+
+                {/* Spelled out in 12-hour time, whatever the browser's own time
+                    format, so the window cannot be misread. */}
+                {quietHours.enabled && quietHours.start !== quietHours.end && (
+                  <p className="mt-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-[11px] text-slate-600 dark:text-gray-300">
+                    Held back from <strong>{to12h(quietHours.start)}</strong> to <strong>{to12h(quietHours.end)}</strong>
+                    {quietHours.start > quietHours.end ? " the next morning" : ""} ({quietHours.timezone || "Asia/Kolkata"}).
+                  </p>
+                )}
 
                 {/* Equal times are a zero-length window: the toggle reads as on
                     while nothing is ever held back. Silently doing nothing is the
