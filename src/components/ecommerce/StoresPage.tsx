@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Copy,
+  Download,
   Edit2,
   Loader2,
   Plug,
@@ -241,6 +242,40 @@ const StoresPage = () => {
                       {store.shopify.webhooks.length} of 6
                       {store.shopify.webhooks.length < 6 && " — re-sync to register the rest"}
                     </span>
+                  </div>
+                )}
+
+                {store.platform === "woocommerce" && (
+                  <div className="mt-4 rounded-lg border border-primary/20 bg-primary/5 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+                        Wapzio Connect plugin
+                      </span>
+                      <span className="text-[11px] text-slate-500 dark:text-gray-400">
+                        {store.woocommerce?.plugin_version
+                          ? `v${store.woocommerce.plugin_version} connected`
+                          : "Not installed yet"}
+                      </span>
+                    </div>
+                    <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] text-slate-600 dark:text-gray-300">
+                      <li>Download the plugin. This store&apos;s connection details are already inside.</li>
+                      <li>WordPress admin → Plugins → Add New → Upload Plugin → choose the zip → Install → Activate.</li>
+                      <li>
+                        WooCommerce → Wapzio Connect → <strong>Save &amp; test connection</strong>. This card turns
+                        Connected.
+                      </li>
+                    </ol>
+                    <p className="mt-2 text-[11px] text-slate-400">
+                      Make the checkout phone field required, or carts arrive with no number to message. After Rotate
+                      token, download and upload the plugin again.
+                    </p>
+                    <Can permission="update.ecommerce_stores">
+                      <a href={`/api/ecommerce/stores/${store._id}/woocommerce-plugin`} className="mt-3 inline-block">
+                        <Button size="sm">
+                          <Download size={14} className="mr-1.5" /> Download plugin
+                        </Button>
+                      </a>
+                    </Can>
                   </div>
                 )}
 

@@ -48,6 +48,9 @@ export interface EcommerceStore {
     consumer_key: string;
     has_consumer_secret: boolean;
     consumer_secret_hint: string;
+    /** Reported by the Wapzio Connect plugin on its last ping; empty until it connects. */
+    plugin_version?: string;
+    has_plugin_callback?: boolean;
   };
 
   custom: {
