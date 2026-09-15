@@ -3,16 +3,57 @@
 import { toast } from "sonner";
 
 /**
+ * Excel reads a long run of digits as a number: 917757872473 shows as
+ * 9.18E+11, and a leading zero vanishes. Phone numbers and ids are exactly
+ * that, so such cells are marked as text in both spreadsheet formats below.
+ */
+const LONG_DIGITS = /^\+\d{6,}$|^\d{12,}$|^0\d+$/;
+
+const isLongDigits = (text: string) => LONG_DIGITS.test(text);
+
+/** Numbers and a lone dash are safe even though they can start with + or -. */
+const PLAIN_NUMBER = /^[+-]?\d+(\.\d+)?$/;
+
+/**
+ * One CSV cell. Long digits get Excel's own text form ="…". Other text that
+ * starts with = + - @ would run as a formula when the file is opened — a
+ * contact's WhatsApp name is enough to do that — so it is prefixed with '.
+ */
+const csvCell = (value: unknown) => {
+  let text = value == null ? "" : String(value);
+  if (isLongDigits(text)) return `"=""${text}"""`;
+  if (text !== "-" && !PLAIN_NUMBER.test(text) && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replace(/"/g, '""')}"`;
+};
+
+/** Every value goes into generated HTML; a contact name must never become markup. */
+const escapeHtml = (value: unknown) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+/** A cell of the Excel (HTML table) export; long digits carry Excel's text format. */
+const excelCell = (value: unknown) => {
+  const text = value == null ? "" : String(value);
+  const asText = isLongDigits(text) ? ` style="mso-number-format:'\\@'"` : "";
+  return `<td${asText}>${escapeHtml(text)}</td>`;
+};
+
+/**
  * Export data to CSV format
  */
 export const exportToCSV = (headers: string[], data: string[][], filename: string) => {
   try {
     const csvContent = [
-      headers.join(","),
-      ...data.map((row) => row.map((d) => `"${d}"`).join(",")),
-    ].join("\n");
+      headers.map(csvCell).join(","),
+      ...data.map((row) => row.map(csvCell).join(",")),
+    ].join("\r\n");
 
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    // A byte-order mark so Excel reads UTF-8 — ₹ and Hindi or Marathi names —
+    // instead of garbled characters.
+    const blob = new Blob(["﻿" + csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.setAttribute("href", url);
@@ -44,16 +85,16 @@ export const exportToExcel = (headers: string[], data: string[][], filename: str
           </style>
         </head>
         <body>
-          <h2>${title}</h2>
+          <h2>${escapeHtml(title)}</h2>
           <table>
             <thead>
-              <tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr>
+              <tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr>
             </thead>
             <tbody>
               ${data
                 .map(
                   (row) => `
-                <tr>${row.map((d) => `<td>${d}</td>`).join("")}</tr>
+                <tr>${row.map(excelCell).join("")}</tr>
               `
                 )
                 .join("")}
@@ -80,7 +121,10 @@ export const exportToExcel = (headers: string[], data: string[][], filename: str
 };
 
 /**
- * Export data to Print format
+ * Export data to Print format.
+ *
+ * The window shares the app's origin, so every value is escaped: a contact
+ * whose WhatsApp name is HTML would otherwise run script in the app.
  */
 export const exportToPrint = (headers: string[], data: string[][], title: string, metaDescription: string) => {
   try {
@@ -93,7 +137,7 @@ export const exportToPrint = (headers: string[], data: string[][], title: string
     printWindow.document.write(`
       <html>
         <head>
-          <title>${title}</title>
+          <title>${escapeHtml(title)}</title>
           <style>
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #333; padding: 20px; }
             h1 { color: #111; margin-bottom: 5px; }
@@ -109,17 +153,17 @@ export const exportToPrint = (headers: string[], data: string[][], title: string
           </style>
         </head>
         <body>
-          <h1>${title}</h1>
-          <div class="meta">${metaDescription} - Exported on ${new Date().toLocaleString()}</div>
+          <h1>${escapeHtml(title)}</h1>
+          <div class="meta">${escapeHtml(metaDescription)} - Exported on ${escapeHtml(new Date().toLocaleString())}</div>
           <table>
             <thead>
-              <tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr>
+              <tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr>
             </thead>
             <tbody>
               ${data
                 .map(
                   (row) => `
-                <tr>${row.map((d) => `<td>${d}</td>`).join("")}</tr>
+                <tr>${row.map((d) => `<td>${escapeHtml(d)}</td>`).join("")}</tr>
               `
                 )
                 .join("")}
