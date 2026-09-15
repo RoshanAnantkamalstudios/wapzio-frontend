@@ -412,14 +412,21 @@ export interface ReportQuery {
 // Order messages
 // ---------------------------------------------------------------------------
 
-export type OrderEventName = "order_placed" | "cod_confirmation" | "cod_reminder" | "order_shipped" | "order_cancelled";
+export type OrderEventName =
+  | "order_placed"
+  | "cod_confirmation"
+  | "cod_reminder"
+  | "order_shipped"
+  | "order_cancelled"
+  | "feedback"
+  | "reorder";
 
 export interface OrderMessageEvent {
   event: OrderEventName;
   is_active: boolean;
   template_id: string | null;
   variables_mapping: Record<string, string>;
-  /** Only used by cod_reminder: minutes after the confirmation went out. */
+  /** Minutes to wait: cod_reminder after the confirmation, feedback after shipping, reorder after the order. */
   delay_minutes: number;
 }
 
@@ -433,6 +440,10 @@ export interface OrderMessageFlow {
     write_shopify_tags: boolean;
     confirm_tag: string;
     cancel_tag: string;
+  };
+  feedback?: {
+    /** Free text after a feedback tap. */
+    thanks_text: string;
   };
 }
 
@@ -481,6 +492,8 @@ export interface StoreOrderRow {
   cod: { state: "none" | "awaiting" | "confirmed" | "cancelled" | "expired"; answered_at: string | null };
   tracking: { number: string; url: string; company: string };
   shopify_tag_written: string;
+  marketing_consent?: boolean | null;
+  feedback?: { answer: string; answer_index: number | null; answered_at: string | null };
   messages: StoreOrderMessage[];
   placed_at: string;
 }
@@ -503,7 +516,18 @@ export const ORDER_EVENT_COPY: Record<OrderEventName, { title: string; when: str
     title: "Order cancelled",
     when: "Sent when the store cancels the order. Never sent if the shopper cancelled it themselves.",
   },
+  feedback: {
+    title: "Feedback request",
+    when: "Sent after the order ships, asking how it went. Not sent to shoppers who replied STOP or said no to WhatsApp updates.",
+  },
+  reorder: {
+    title: "Reorder reminder",
+    when: "Sent some time after the order, inviting the shopper to buy again. Not sent to shoppers who replied STOP or said no to WhatsApp updates.",
+  },
 };
+
+/** Promotional: skipped for opted-out shoppers and held back by the store's quiet hours. */
+export const PROMOTIONAL_ORDER_EVENTS: OrderEventName[] = ["feedback", "reorder"];
 
 export const ORDER_VARIABLE_HINTS: Record<string, string> = {
   first_name: "Shopper's first name",

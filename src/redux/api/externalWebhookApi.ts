@@ -4,7 +4,8 @@ export type ExternalWebhookEvent =
   | "message.received"
   | "message.status"
   | "order.cod_confirmed"
-  | "order.cod_cancelled";
+  | "order.cod_cancelled"
+  | "order.feedback";
 
 export interface ExternalWebhookHeader {
   key: string;
