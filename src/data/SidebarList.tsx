@@ -493,7 +493,8 @@ export const MENUITEMS: MenuItem[] = [
     order: 7,
   },
 
-  // 9. MARKETING
+  // 9. MARKETING (facebook_sidebar_title / instagram_sidebar_title items only —
+  // event_notifications moved to TOOLS below, so this section is never rendered)
   {
     icon: <ChartSpline size={20} />,
     label: "facebook_account",
@@ -520,22 +521,22 @@ export const MENUITEMS: MenuItem[] = [
     order: 2,
     permission: "manage.facebook",
   },
+
+  // 10. TOOLS
   {
     icon: <Webhook size={20} />,
     label: "event_notifications",
     path: ROUTES.Webhooks,
-    section: "marketing_sidebar_title",
-    order: 5,
+    section: "tools_sidebar_title",
+    order: 1,
     permission: "view.ecommerce_webhooks",
   },
-
-  // 9. TOOLS
   {
     icon: <Wrench size={20} />,
     label: "tools",
     path: ROUTES.Tools,
     section: "tools_sidebar_title",
-    order: 1,
+    order: 2,
     permission: "view.short_links",
   },
   {
@@ -543,14 +544,14 @@ export const MENUITEMS: MenuItem[] = [
     label: "user_guide",
     path: ROUTES.Guide,
     section: "tools_sidebar_title",
-    order: 2,
+    order: 3,
   },
   {
     icon: <Radar size={20} />,
     label: "competitor_analysis",
     path: ROUTES.CompetitorAnalysis,
     section: "tools_sidebar_title",
-    order: 3,
+    order: 4,
     permission: "view.competitor_analysis",
   },
 
