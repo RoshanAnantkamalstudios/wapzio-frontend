@@ -276,8 +276,9 @@ const OrderMessagesPage = () => {
 
                   {entry.event === "feedback" && (
                     <p className="mt-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-[11px] text-slate-600 dark:text-gray-400">
-                      Give the template <strong>quick-reply</strong> buttons, for example 😍 Loved it · 🙂 Okay · 😞 Not happy. The
-                      shopper&apos;s tap is saved on the order, and they get the thank-you text below.
+                      Give the template <strong>quick-reply</strong> buttons, for example Loved it · It was okay · Not happy — plain
+                      words, as Meta refuses emojis in button labels. The shopper&apos;s tap is saved on the order, and they get the
+                      thank-you text below.
                     </p>
                   )}
 
