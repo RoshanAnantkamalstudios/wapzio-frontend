@@ -21,6 +21,7 @@ import {
   COD_STATE_LABELS,
   ORDER_EVENT_COPY,
   ORDER_VARIABLE_HINTS,
+  PROMOTIONAL_ORDER_EVENTS,
   type OrderEventName,
   type OrderMessageEvent,
   type OrderMessageFlow,
@@ -31,6 +32,22 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 const COD_EVENTS: OrderEventName[] = ["cod_confirmation", "cod_reminder"];
+
+/** Events that wait before sending; each gets a "Send after" box. */
+const DELAYED_EVENTS: OrderEventName[] = ["cod_reminder", "feedback", "reorder"];
+
+const DELAY_HINTS: Partial<Record<OrderEventName, string>> = {
+  cod_reminder: "Counted from when the COD confirmation went out.",
+  feedback: "Counted from when the order ships.",
+  reorder: "Counted from when the order is placed.",
+};
+
+type DelayUnit = "minutes" | "hours" | "days";
+const UNIT_MINUTES: Record<DelayUnit, number> = { minutes: 1, hours: 60, days: 1440 };
+
+/** The largest unit that shows the saved delay as a whole number. */
+const inferUnit = (minutes: number): DelayUnit =>
+  minutes && minutes % 1440 === 0 ? "days" : minutes && minutes % 60 === 0 ? "hours" : "minutes";
 
 const MESSAGE_STATUS_STYLES: Record<string, string> = {
   sent: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900",
@@ -67,6 +84,8 @@ const OrderMessagesPage = () => {
   const [cod, setCod] = useState<OrderMessageFlow["cod"] | null>(null);
   const [testPhone, setTestPhone] = useState("");
   const [testingEvent, setTestingEvent] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<NonNullable<OrderMessageFlow["feedback"]> | null>(null);
+  const [units, setUnits] = useState<Partial<Record<OrderEventName, DelayUnit>>>({});
 
   const templates = data?.data?.templates || [];
   const variables = data?.data?.variables || [];
@@ -78,6 +97,7 @@ const OrderMessagesPage = () => {
     if (!flow) return;
     setEvents(flow.events || []);
     setCod(flow.cod);
+    setFeedback(flow.feedback || { thanks_text: "" });
   }, [data]);
 
   const patchEvent = (event: OrderEventName, patch: Partial<OrderMessageEvent>) => {
@@ -86,7 +106,7 @@ const OrderMessagesPage = () => {
 
   const save = async () => {
     try {
-      await updateFlow({ storeId, body: { events, cod: cod || undefined } }).unwrap();
+      await updateFlow({ storeId, body: { events, cod: cod || undefined, feedback: feedback || undefined } }).unwrap();
       toast.success("Order messages saved");
     } catch (error: any) {
       // The API names the exact problem — most often a COD template without
@@ -159,12 +179,20 @@ const OrderMessagesPage = () => {
               const template = templates.find((item) => item._id === entry.template_id);
               const isCod = COD_EVENTS.includes(entry.event);
               const bodyVars = template?.body_variables || [];
+              const unit = units[entry.event] || inferUnit(entry.delay_minutes);
 
               return (
                 <div key={entry.event} className="rounded-xl border border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--card-color) p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <h3 className="text-sm font-semibold text-primary">{copy.title}</h3>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-semibold text-primary">{copy.title}</h3>
+                        {PROMOTIONAL_ORDER_EVENTS.includes(entry.event) && (
+                          <Badge className="text-[10px] bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-900">
+                            Promotional
+                          </Badge>
+                        )}
+                      </div>
                       <p className="mt-0.5 text-xs text-slate-500 dark:text-gray-400">{copy.when}</p>
                     </div>
                     <Switch checked={entry.is_active} onCheckedChange={(value) => patchEvent(entry.event, { is_active: value })} />
@@ -183,18 +211,38 @@ const OrderMessagesPage = () => {
                       </Select>
                     </div>
 
-                    {entry.event === "cod_reminder" ? (
+                    {DELAYED_EVENTS.includes(entry.event) ? (
                       <div className="space-y-2">
-                        <Label>Send after (minutes)</Label>
-                        <Input
-                          type="number"
-                          min={1}
-                          value={entry.delay_minutes || ""}
-                          onChange={(event) => patchEvent(entry.event, {
-                            delay_minutes: event.target.value === "" ? 0 : Number(event.target.value),
-                          })}
-                        />
-                        <p className="text-[11px] text-slate-400">Counted from when the COD confirmation went out.</p>
+                        <Label>Send after</Label>
+                        <div className="flex gap-2">
+                          <Input
+                            type="number"
+                            min={1}
+                            className="flex-1"
+                            value={entry.delay_minutes ? entry.delay_minutes / UNIT_MINUTES[unit] : ""}
+                            onChange={(event) => patchEvent(entry.event, {
+                              delay_minutes: event.target.value === "" ? 0 : Math.round(Number(event.target.value) * UNIT_MINUTES[unit]),
+                            })}
+                          />
+                          <Select
+                            value={unit}
+                            onValueChange={(value) => {
+                              const next = value as DelayUnit;
+                              // Keep the number on screen; only its unit changes.
+                              const shown = entry.delay_minutes ? entry.delay_minutes / UNIT_MINUTES[unit] : 0;
+                              setUnits((prev) => ({ ...prev, [entry.event]: next }));
+                              patchEvent(entry.event, { delay_minutes: Math.round(shown * UNIT_MINUTES[next]) });
+                            }}
+                          >
+                            <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="minutes">minutes</SelectItem>
+                              <SelectItem value="hours">hours</SelectItem>
+                              <SelectItem value="days">days</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <p className="text-[11px] text-slate-400">{DELAY_HINTS[entry.event]}</p>
                       </div>
                     ) : (
                       <div className="flex items-end">
@@ -223,6 +271,20 @@ const OrderMessagesPage = () => {
                       <AlertTriangle size={13} className="mt-0.5 shrink-0" />
                       This template has {template.quick_reply_count} quick-reply button{template.quick_reply_count === 1 ? "" : "s"}, so the shopper
                       would have nothing to tap. Pick one with two.
+                    </p>
+                  )}
+
+                  {entry.event === "feedback" && (
+                    <p className="mt-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-[11px] text-slate-600 dark:text-gray-400">
+                      Give the template <strong>quick-reply</strong> buttons, for example 😍 Loved it · 🙂 Okay · 😞 Not happy. The
+                      shopper&apos;s tap is saved on the order, and they get the thank-you text below.
+                    </p>
+                  )}
+
+                  {entry.event === "feedback" && template && template.quick_reply_count === 0 && (
+                    <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-200">
+                      <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                      This template has no quick-reply buttons, so the shopper cannot answer with one tap.
                     </p>
                   )}
 
@@ -259,7 +321,7 @@ const OrderMessagesPage = () => {
                     </div>
                   )}
 
-                  {entry.event === "cod_reminder" && (
+                  {DELAYED_EVENTS.includes(entry.event) && (
                     <div className="mt-4 flex justify-end">
                       <Button variant="outline" size="sm" disabled={isTesting || !entry.template_id} onClick={() => runTest(entry.event)}>
                         {testingEvent === entry.event ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : <Send size={14} className="mr-1.5" />}
@@ -288,6 +350,13 @@ const OrderMessagesPage = () => {
                   <Textarea rows={3} value={cod.cancelled_text} onChange={(event) => setCod({ ...cod, cancelled_text: event.target.value })} />
                 </div>
               </div>
+
+              {feedback && (
+                <div className="mt-4 space-y-2">
+                  <Label>When they answer the feedback request</Label>
+                  <Textarea rows={2} value={feedback.thanks_text} onChange={(event) => setFeedback({ ...feedback, thanks_text: event.target.value })} />
+                </div>
+              )}
 
               {store?.platform === "shopify" ? (
                 <div className="mt-5 border-t border-slate-100 dark:border-(--card-border-color) pt-4">
@@ -347,6 +416,11 @@ const OrderMessagesPage = () => {
                         {order.payment_method === "cod" ? "COD" : order.payment_method === "prepaid" ? "Prepaid" : "Payment unknown"} · {order.status}
                         {order.payment_method === "cod" && ` · ${COD_STATE_LABELS[order.cod.state]}`}
                       </p>
+                      {order.feedback?.answer && (
+                        <p className="text-[11px] text-slate-600 dark:text-gray-300">
+                          Feedback: <strong>{order.feedback.answer}</strong>
+                        </p>
+                      )}
                       {order.messages?.length > 0 && (
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           {order.messages.map((message, index) => (

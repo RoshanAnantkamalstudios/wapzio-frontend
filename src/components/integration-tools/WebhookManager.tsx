@@ -52,6 +52,11 @@ const EVENT_OPTIONS: { id: ExternalWebhookEvent; label: string; description: str
     label: "COD order cancelled",
     description: "A shopper tapped Cancel on a Cash on Delivery confirmation message.",
   },
+  {
+    id: "order.feedback",
+    label: "Order feedback",
+    description: "A shopper answered a feedback message with one of its quick-reply buttons.",
+  },
 ];
 
 const SAMPLE_PAYLOAD = `{

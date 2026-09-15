@@ -7,7 +7,7 @@ import type {
 
 import { baseApi } from "./baseApi";
 
-export type OrderMessageFlowUpdate = Partial<Pick<OrderMessageFlow, "events" | "cod">>;
+export type OrderMessageFlowUpdate = Partial<Pick<OrderMessageFlow, "events" | "cod" | "feedback">>;
 
 export const orderMessageApi = baseApi
   .enhanceEndpoints({ addTagTypes: ["OrderMessageFlow", "StoreOrders"] })
