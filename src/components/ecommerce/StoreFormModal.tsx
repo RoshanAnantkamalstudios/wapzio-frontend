@@ -38,7 +38,7 @@ const PLATFORM_TABS: { value: EcommercePlatform; label: string; icon: React.Reac
     value: "woocommerce",
     label: "WooCommerce",
     icon: <StoreIcon size={16} />,
-    blurb: "Uses the REST API keys from WooCommerce → Settings → Advanced.",
+    blurb: "Save the store, then install the Wapzio Connect plugin from its card. REST API keys are optional.",
   },
   {
     value: "custom",
@@ -133,8 +133,13 @@ const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
     }
 
     if (platform === "woocommerce") {
-      if (!isEdit && (!form.base_url.trim() || !form.consumer_key.trim() || !form.consumer_secret.trim())) {
-        toast.error("Store URL, consumer key and consumer secret are all required");
+      if (!isEdit && !form.base_url.trim()) {
+        toast.error("Store URL is required");
+        return;
+      }
+      // Keys are optional since the plugin, but half a pair is always a mistake.
+      if (!isEdit && !!form.consumer_key.trim() !== !!form.consumer_secret.trim()) {
+        toast.error("Enter both the consumer key and the consumer secret, or leave both empty");
         return;
       }
       payload.woocommerce = {
@@ -154,7 +159,9 @@ const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
         toast.success(
           platform === "custom"
             ? "Store created. Copy the ingest URL from its card."
-            : "Store connected",
+            : platform === "woocommerce"
+              ? "Store added. Download the Wapzio Connect plugin from its card."
+              : "Store connected",
         );
       }
       onClose();
@@ -291,7 +298,7 @@ const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="woo-key">Consumer key</Label>
+                  <Label htmlFor="woo-key">Consumer key (optional)</Label>
                   <Input
                     id="woo-key"
                     value={form.consumer_key}
@@ -300,7 +307,7 @@ const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="woo-secret">Consumer secret</Label>
+                  <Label htmlFor="woo-secret">Consumer secret (optional)</Label>
                   <Input
                     id="woo-secret"
                     type="password"
@@ -312,7 +319,8 @@ const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
               </div>
 
               <p className="text-[11px] text-slate-400">
-                Generate these in WooCommerce → Settings → Advanced → REST API, with Read/Write access.
+                Only used by the Test connection button — the plugin sends carts and orders without them. Generate
+                them in WooCommerce → Settings → Advanced → REST API, with Read access.
               </p>
             </>
           )}
