@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import Script from "next/script";
@@ -35,8 +35,14 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 // Analytics container IDs. Overridable per-environment so a staging deploy can
 // point at a different container (or none) without a code change.
-const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-58XX663S";
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-5DXWQJM5";
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-GPL1VK30QW";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
 
 export const metadata: Metadata = {
   description: "All-in-One WhatsApp Marketing & Automation Platform with CRM, Campaigns, Live Chat, Lead Generation, Business API SaaS Platform",
@@ -104,9 +110,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           </Script>
         ) : null}
 
-        {/* Google Analytics 4 (gtag.js), loaded directly as well as through GTM
-            so the GA property keeps receiving hits even if the container is
-            edited or paused. */}
+        {/* Google Analytics 4 (gtag.js) */}
         {GA_ID ? (
           <>
             <Script
