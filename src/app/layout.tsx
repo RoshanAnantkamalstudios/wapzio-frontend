@@ -37,6 +37,7 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 // point at a different container (or none) without a code change.
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-5DXWQJM5";
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-GPL1VK30QW";
+const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID || "yj5s4t9xhu";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -82,6 +83,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Speeds up the first analytics request: the DNS/TLS handshake to
             Google's tag hosts starts while the document is still parsing. */}
         <link rel="preconnect" href="https://www.googletagmanager.com" />
+        <link rel="preconnect" href="https://www.clarity.ms" />
       </head>
       <body className={`${geistSans.variable} ${geistSans.className} font-sans antialiased h-full custom-scrollbar`} suppressHydrationWarning>
         {/* Google Tag Manager (noscript fallback). Must be the first thing in
@@ -125,6 +127,18 @@ gtag('js', new Date());
 gtag('config', '${GA_ID}');`}
             </Script>
           </>
+        ) : null}
+
+        {/* Microsoft Clarity. Same afterInteractive treatment as GTM/GA above —
+            off the critical path, loaded once the page is hydrated. */}
+        {CLARITY_ID ? (
+          <Script id="clarity-init" strategy="afterInteractive">
+            {`(function(c,l,a,r,i,t,y){
+    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+})(window,document,"clarity","script","${CLARITY_ID}");`}
+          </Script>
         ) : null}
 
         {/* Site-wide identity. Page-specific schema (BreadcrumbList, FAQPage,
