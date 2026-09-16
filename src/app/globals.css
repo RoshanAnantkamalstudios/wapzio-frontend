@@ -547,6 +547,18 @@
   .dark .react-flow__minimap-node {
     @apply fill-(--card-color)!;
   }
+  /* The global `svg { height: auto }` reset above (for responsive inline
+     icons/illustrations) also matches React Flow's own internal
+     `<svg class="react-flow__edges">` container, which has no height
+     attribute of its own. `height: auto` on an SVG with no intrinsic size
+     resolves to 0, so the whole edges layer got a 0-height box — and an SVG
+     viewport with zero area renders nothing inside it, regardless of each
+     path's own color or geometry. Restoring the fill-parent sizing React
+     Flow expects fixes connector lines disappearing across the canvas. */
+  .react-flow__edges {
+    width: 100% !important;
+    height: 100% !important;
+  }
   .glass-panel {
     @apply bg-white/70 backdrop-blur-xl border border-white/40 shadow-2xl;
   }
