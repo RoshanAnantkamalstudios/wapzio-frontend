@@ -203,7 +203,7 @@ const PricingPlan: React.FC<PricingPlanProps> = ({ data }) => {
           </ScrollReveal>
 
           {/* ════════════════ REAL FULL PLAN CARDS ════════════════ */}
-          <div className="relative z-10 w-full max-w-5xl mx-auto mb-10">
+          <div className="relative z-10 w-full max-w-7xl mx-auto mb-10">
 
             {plans.length === 0 ? (
               <div className="text-center py-12">
@@ -212,7 +212,7 @@ const PricingPlan: React.FC<PricingPlanProps> = ({ data }) => {
                 </p>
               </div>
             ) : (
-              <div className="flex flex-wrap justify-center items-stretch gap-6 lg:gap-8">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-stretch gap-6 lg:gap-6">
                 {plans.map((plan, idx) => {
                   const isFeatured = idx === highlightedIndex;
                   const isExpanded = !!expandedCards[idx];
@@ -227,7 +227,7 @@ const PricingPlan: React.FC<PricingPlanProps> = ({ data }) => {
                       variant="card"
                       delay={idx * 120}
                       duration={850}
-                      className="flex justify-center w-full max-w-[360px]"
+                      className="flex justify-center w-full"
                     >
                       <div
                         className={`relative flex w-full flex-col rounded-3xl border p-6 sm:p-8 text-left transition-all duration-300 text-[#0f172a] ${
