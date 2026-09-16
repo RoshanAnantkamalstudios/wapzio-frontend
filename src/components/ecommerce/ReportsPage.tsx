@@ -28,7 +28,7 @@ const ReactApexChart = dynamic(() => import("react-apexcharts"), { ssr: false })
  */
 const PALETTE = {
   light: {
-    funnel: ["#10b981", "#059669", "#047857", "#065f46", "#022c22"],
+    funnel: ["#10b981", "#0c9a6d", "#097d59", "#066046", "#044533", "#022c22"],
     accent: "#16a34a",
     // slate-500, not 400: 400 is 2.56:1 on white, too faint for a 2px line.
     context: "#64748b",
@@ -38,7 +38,7 @@ const PALETTE = {
     grid: "#e2e8f0",
   },
   dark: {
-    funnel: ["#047857", "#059669", "#10b981", "#34d399", "#6ee7b7"],
+    funnel: ["#065f46", "#047857", "#059669", "#10b981", "#34d399", "#6ee7b7"],
     accent: "#16a34a",
     context: "#64748b",
     surface: "#041a1c",
@@ -160,7 +160,7 @@ const ReportsPage = () => {
       bar: {
         horizontal: true,
         distributed: true,
-        // ≤24px thick with five stages in this height; the rest of the band is air.
+        // ≤24px thick with six stages in this height; the rest of the band is air.
         barHeight: "44%",
         borderRadius: 4,
         borderRadiusApplication: "end",
@@ -339,7 +339,7 @@ const ReportsPage = () => {
             <Tile
               label="Estimated spend"
               value={spendValue}
-              hint={spend?.unpriced_messages ? `${whole.format(spend.unpriced_messages)} messages have no rate set` : "From the rate card — Meta bills the actual amount"}
+              hint={spend?.unpriced_messages ? `${whole.format(spend.unpriced_messages)} delivered messages have no rate set` : "Delivered messages, priced from the rate card — Meta bills the actual amount"}
             />
             <Tile label="Return on spend" value={report.roi == null ? "—" : `${report.roi.toFixed(1)}×`} hint={roiHint} />
           </div>
@@ -370,7 +370,7 @@ const ReportsPage = () => {
                   </tbody>
                 </table>
               ) : captured ? (
-                <ReactApexChart options={funnelOptions} series={[{ name: "Carts", data: funnel.map((stage) => stage.value) }]} type="bar" height={260} />
+                <ReactApexChart options={funnelOptions} series={[{ name: "Carts", data: funnel.map((stage) => stage.value) }]} type="bar" height={300} />
               ) : (
                 <p className="py-16 text-center text-sm text-slate-500">No carts were captured in this range.</p>
               )}
@@ -444,7 +444,7 @@ const ReportsPage = () => {
             {spend && spend.lines.length > 0 && (
               <div className="mt-5 border-t border-slate-100 dark:border-(--card-border-color) pt-4">
                 <p className="mb-2 text-xs text-slate-500">
-                  Estimated spend by country — from the rate card; Meta bills the actual charge
+                  Estimated spend by country — delivered messages, from the rate card; Meta bills the actual charge
                 </p>
                 <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs tabular-nums text-slate-700 dark:text-gray-300">
                   {spend.lines.map((line) => (

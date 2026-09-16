@@ -335,7 +335,7 @@ export const VARIABLE_HINTS: Record<string, string> = {
 // ---------------------------------------------------------------------------
 
 export interface ReportFunnelStage {
-  stage: "captured" | "with_phone" | "messaged" | "clicked" | "recovered";
+  stage: "captured" | "with_phone" | "messaged" | "delivered" | "clicked" | "recovered";
   label: string;
   value: number;
 }
@@ -374,6 +374,9 @@ export interface EcommerceReport {
     with_phone: number;
     messaged: number;
     messages_sent: number;
+    /** Carts with at least one reminder Meta confirmed as delivered, and the message count. */
+    delivered: number;
+    messages_delivered: number;
     clicked: number;
     recovered: number;
     recovered_by_whatsapp: number;
