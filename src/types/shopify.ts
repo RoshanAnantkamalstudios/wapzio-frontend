@@ -7,6 +7,10 @@ export interface ShopifyConfig {
   is_active: boolean;
   created_at?: string;
   updated_at?: string;
+  // Set when the credentials are borrowed from a Commerce store rather than held here.
+  source?: "shopify_configuration" | "commerce_store";
+  store_id?: string;
+  store_name?: string;
 }
 
 export interface ShopifyConfigPayload {

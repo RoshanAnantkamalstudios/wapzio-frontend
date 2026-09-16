@@ -43,6 +43,9 @@ const ShopifyConnectPage: React.FC = () => {
   const isConnected = !!(
     existingConfig?.shop_domain && existingConfig?.is_active
   );
+  // The shop was connected under Commerce → Stores and is reused here, so there is no
+  // configuration row of its own to edit or disconnect from this page.
+  const fromCommerceStore = existingConfig?.source === "commerce_store";
 
   // Populate form when config loads
   useEffect(() => {
@@ -174,6 +177,14 @@ const ShopifyConnectPage: React.FC = () => {
           </div>
         }
       />
+
+      {fromCommerceStore && (
+        <div className="rounded-lg border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300">
+          Using the Shopify connection from your Commerce store
+          <span className="font-semibold"> {existingConfig?.store_name}</span>. Products sync from that
+          shop, so there is nothing to enter here. To change or remove it, go to Commerce → Stores.
+        </div>
+      )}
 
       {/* Two-column layout */}
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_360px] gap-6 items-start">
