@@ -1,7 +1,7 @@
 import ReportsPage from "@/src/components/ecommerce/ReportsPage";
 
 export const metadata = {
-  title: "Ecommerce Reports",
+  title: "Commerce Reports",
   description: "What cart recovery captured, sent, recovered and cost.",
 };
 
