@@ -89,6 +89,8 @@ export interface ChatMessage {
   is_seen: boolean;
   seen_at: string | null;
   wa_status: string | null;
+  failure_reason?: string | null;
+  failure_code?: number | null;
   read_status?: string;
   direction: "inbound" | "outbound";
   sender: ChatParticipant;

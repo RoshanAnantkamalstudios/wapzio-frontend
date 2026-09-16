@@ -415,6 +415,8 @@ export const useSocketHandler = () => {
                       msg.seen_at = updatedMessage.seen_at;
                       msg.wa_status = updatedMessage.wa_status;
                       msg.delivery_status = updatedMessage.delivery_status;
+                      msg.failure_reason = updatedMessage.failure_reason ?? null;
+                      msg.failure_code = updatedMessage.failure_code ?? null;
                       return;
                     }
                   }
