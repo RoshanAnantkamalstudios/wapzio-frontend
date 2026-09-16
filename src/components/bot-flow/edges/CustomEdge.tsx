@@ -106,18 +106,28 @@ export const CustomEdge = ({
     <>
       {/* Invisible wide path for easy hover detection. non-scaling-stroke keeps
           the hit area a constant screen width so edges stay clickable when
-          zoomed out, matching the visible stroke below. */}
+          zoomed out, matching the visible stroke below. Stroke props go
+          through `style`, not plain SVG attributes: React Flow's own
+          stylesheet targets `.react-flow__edge-interaction`/`-path` by class,
+          and a CSS class rule always beats a bare presentation attribute
+          (lowest priority in the cascade) — only an inline style is
+          guaranteed to win, which is what actually made the earlier
+          attribute-based color/width silently lose to React Flow's default
+          gray edge styling. */}
       <path
         d={edgePath}
         fill="none"
-        stroke="transparent"
-        strokeWidth={40}
-        vectorEffect="non-scaling-stroke"
         onMouseEnter={show}
         onMouseLeave={scheduleHide}
         onMouseMove={show}
         className="react-flow__edge-interaction nodrag nopan"
-        style={{ cursor: "pointer", pointerEvents: "all" }}
+        style={{
+          cursor: "pointer",
+          pointerEvents: "all",
+          stroke: "transparent",
+          strokeWidth: 40,
+          vectorEffect: "non-scaling-stroke",
+        }}
       />
 
       {/* Animated dashed bezier curve in green. React Flow scales edge
@@ -129,13 +139,13 @@ export const CustomEdge = ({
       <path
         d={edgePath}
         fill="none"
-        stroke={isHovered ? "#059669" : "#10b981"}
-        strokeWidth={2.5}
-        strokeDasharray="8 5"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
         style={{
           ...style,
+          stroke: isHovered ? "#059669" : "#10b981",
+          strokeWidth: 2.5,
+          strokeDasharray: "8 5",
+          strokeLinecap: "round",
+          vectorEffect: "non-scaling-stroke",
           transition: "stroke 0.2s",
           pointerEvents: "none",
           animation: "dash-flow 1s linear infinite",
