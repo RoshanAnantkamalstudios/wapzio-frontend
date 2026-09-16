@@ -34,7 +34,7 @@ const EcommercePlaceholder: React.FC<EcommercePlaceholderProps> = ({ title, desc
         <h2 className="mt-4 text-lg font-semibold text-primary">Coming soon</h2>
 
         <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-gray-400">
-          This screen is part of the Ecommerce module and is not built yet. It will do the following:
+          This screen is part of the Commerce module and is not built yet. It will do the following:
         </p>
 
         <ul className="mt-4 space-y-2">

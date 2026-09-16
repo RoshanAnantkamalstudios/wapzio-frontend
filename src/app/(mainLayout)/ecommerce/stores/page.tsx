@@ -1,7 +1,7 @@
 import StoresPage from "@/src/components/ecommerce/StoresPage";
 
 export const metadata = {
-  title: "Ecommerce Stores",
+  title: "Commerce Stores",
   description: "Connect your Shopify, WooCommerce or custom store to Wapzio.",
 };
 
