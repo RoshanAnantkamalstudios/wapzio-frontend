@@ -304,14 +304,14 @@ export const TemplatePreviewBubble = ({
 
         {!isSpecial && headerText && (
           <div
-            className={`p-3 font-bold text-sm text-slate-900 dark:text-slate-100 border-b ${getDividerStyle()} break-all whitespace-normal`}
+            className={`p-3 font-bold text-sm text-slate-900 dark:text-slate-100 border-b ${getDividerStyle()} break-words whitespace-pre-wrap`}
           >
             {headerText}
           </div>
         )}
 
         <div className={getBubblePadding()}>
-          <div className="text-sm leading-relaxed break-all whitespace-normal text-slate-800 dark:text-slate-100">
+          <div className="text-sm leading-relaxed break-words whitespace-pre-wrap text-slate-800 dark:text-slate-100">
             {bodyText}
           </div>
           {isAuthentication && authData?.add_security_recommendation && (
