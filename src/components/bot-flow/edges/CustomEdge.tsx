@@ -104,12 +104,15 @@ export const CustomEdge = ({
 
   return (
     <>
-      {/* Invisible wide path for easy hover detection */}
+      {/* Invisible wide path for easy hover detection. non-scaling-stroke keeps
+          the hit area a constant screen width so edges stay clickable when
+          zoomed out, matching the visible stroke below. */}
       <path
         d={edgePath}
         fill="none"
         stroke="transparent"
         strokeWidth={40}
+        vectorEffect="non-scaling-stroke"
         onMouseEnter={show}
         onMouseLeave={scheduleHide}
         onMouseMove={show}
@@ -117,7 +120,12 @@ export const CustomEdge = ({
         style={{ cursor: "pointer", pointerEvents: "all" }}
       />
 
-      {/* Animated dashed bezier curve in green */}
+      {/* Animated dashed bezier curve in green. React Flow scales edge
+          coordinates with canvas zoom, so a plain strokeWidth shrinks below a
+          renderable pixel width (and the dash pattern disappears entirely)
+          once the view is zoomed out to fit a large flow. non-scaling-stroke
+          keeps the line a constant, visible width on screen at every zoom
+          level. */}
       <path
         d={edgePath}
         fill="none"
@@ -125,6 +133,7 @@ export const CustomEdge = ({
         strokeWidth={2.5}
         strokeDasharray="8 5"
         strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
         style={{
           ...style,
           transition: "stroke 0.2s",
