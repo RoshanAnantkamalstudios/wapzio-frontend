@@ -224,6 +224,13 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
       }),
       invalidatesTags: (result, error, { id }) => ["FacebookLeadForm", { type: "FacebookLeadForm", id }],
     }),
+    getFacebookLeadFormLeads: builder.query<ApiResponse, { id: string; page?: number; limit?: number; status?: string }>({
+      query: ({ id, ...params }) => ({
+        url: `facebook-leads/forms/${id}/leads`,
+        params,
+      }),
+      providesTags: (result, error, { id }) => [{ type: "FacebookLeadForm", id }],
+    }),
     disconnectFacebookLeadForm: builder.mutation<ApiResponse, string>({
       query: (id) => ({
         url: `facebook-leads/forms/${id}`,
@@ -235,6 +242,7 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
 });
 
 export const {
+  useGetFacebookLeadFormLeadsQuery,
   useGetFacebookPagesQuery,
   useSyncFacebookPagesMutation,
   useGetFacebookAdAccountsQuery,
