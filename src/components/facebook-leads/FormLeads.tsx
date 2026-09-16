@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { ArrowLeft, Eye, RefreshCw } from "lucide-react";
+import { Eye, FileText, Inbox } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import React, { useMemo, useState } from "react";
 
@@ -9,6 +9,7 @@ import { ROUTES } from "@/src/constants";
 import { Badge } from "@/src/elements/ui/badge";
 import { Button } from "@/src/elements/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/src/elements/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/elements/ui/select";
 import { useGetFacebookLeadFormByIdQuery, useGetFacebookLeadFormLeadsQuery } from "@/src/redux/api/facebookApi";
 import CommonHeader from "@/src/shared/CommonHeader";
 import { DataTable } from "@/src/shared/DataTable";
@@ -49,18 +50,11 @@ const pick = (fields: { label: string; value: string }[], candidates: string[]) 
   return found?.value || "";
 };
 
-const statusStyles: Record<string, string> = {
-  created: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:bg-emerald-500/20 dark:text-emerald-400",
-  mapped: "bg-blue-500/10 text-blue-600 border-blue-500/20 dark:bg-blue-500/20 dark:text-blue-400",
-  pending: "bg-amber-500/10 text-amber-600 border-amber-500/20 dark:bg-amber-500/20 dark:text-amber-400",
-  failed: "bg-red-500/10 text-red-600 border-red-500/20 dark:bg-red-500/20 dark:text-red-400",
-};
-
-const statusLabels: Record<string, string> = {
-  created: "Contact created",
-  mapped: "Mapped",
-  pending: "Waiting for mapping",
-  failed: "Failed",
+const STATUS_META: Record<string, { label: string; className: string }> = {
+  created: { label: "Contact created", className: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:bg-emerald-500/20 dark:text-emerald-400" },
+  mapped: { label: "Mapped", className: "bg-blue-500/10 text-blue-600 border-blue-500/20 dark:bg-blue-500/20 dark:text-blue-400" },
+  pending: { label: "Waiting for mapping", className: "bg-amber-500/10 text-amber-600 border-amber-500/20 dark:bg-amber-500/20 dark:text-amber-400" },
+  failed: { label: "Failed", className: "bg-red-500/10 text-red-600 border-red-500/20 dark:bg-red-500/20 dark:text-red-400" },
 };
 
 const FormLeads: React.FC = () => {
@@ -70,6 +64,7 @@ const FormLeads: React.FC = () => {
 
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
+  const [status, setStatus] = useState("all");
   const [openLead, setOpenLead] = useState<LeadRow | null>(null);
 
   const { data: formData } = useGetFacebookLeadFormByIdQuery(formId, { skip: !formId });
@@ -78,17 +73,23 @@ const FormLeads: React.FC = () => {
     isLoading,
     isFetching,
     refetch,
-  } = useGetFacebookLeadFormLeadsQuery({ id: formId, page, limit }, { skip: !formId });
+  } = useGetFacebookLeadFormLeadsQuery(
+    { id: formId, page, limit, ...(status !== "all" ? { status } : {}) },
+    { skip: !formId },
+  );
 
   const form = formData?.data;
   const leads: LeadRow[] = useMemo(() => (leadsData?.data as LeadRow[]) || [], [leadsData]);
   // The endpoint answers with its own pagination block, outside the shared ApiResponse shape.
   const total = (leadsData as any)?.pagination?.totalItems ?? leads.length;
 
+  // The mapping decides whether a lead becomes a contact, so say plainly when there is none.
+  const hasMapping = Array.isArray(form?.field_mapping) && form.field_mapping.length > 0;
+
   const columns: Column<LeadRow>[] = [
     {
       header: "Submitted",
-      cell: (row) => <span className="text-xs text-gray-500 dark:text-gray-400">{formatDateTime(row.created_at)}</span>,
+      cell: (row) => <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{formatDateTime(row.created_at)}</span>,
     },
     {
       header: "Name",
@@ -103,7 +104,7 @@ const FormLeads: React.FC = () => {
       cell: (row) => {
         const fields = toFields(row.raw_payload);
         const phone = row.contact_id?.phone_number || pick(fields, ["phone", "mobile"]);
-        return <span className="text-sm text-slate-600 dark:text-slate-300">{phone || "—"}</span>;
+        return <span className="text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">{phone || "—"}</span>;
       },
     },
     {
@@ -116,16 +117,17 @@ const FormLeads: React.FC = () => {
     },
     {
       header: "Status",
-      cell: (row) => (
-        <div className="flex flex-col gap-1">
-          <Badge className={`w-fit px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${statusStyles[row.status] || statusStyles.pending}`}>
-            {statusLabels[row.status] || row.status}
-          </Badge>
-          {row.status === "failed" && row.error_message && (
-            <span className="text-[11px] text-red-500 max-w-60 break-words">{row.error_message}</span>
-          )}
-        </div>
-      ),
+      cell: (row) => {
+        const meta = STATUS_META[row.status] || STATUS_META.pending;
+        return (
+          <div className="flex flex-col gap-1">
+            <Badge className={`w-fit px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${meta.className}`}>{meta.label}</Badge>
+            {row.status === "failed" && row.error_message && (
+              <span className="text-[11px] text-red-500 max-w-60 break-words">{row.error_message}</span>
+            )}
+          </div>
+        );
+      },
     },
     {
       header: "Actions",
@@ -146,40 +148,99 @@ const FormLeads: React.FC = () => {
     },
   ];
 
+  const statusFilter = (
+    <Select
+      value={status}
+      onValueChange={(value) => {
+        setStatus(value);
+        setPage(1);
+      }}
+    >
+      <SelectTrigger className="h-11 w-56 rounded-lg bg-white dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color)">
+        <SelectValue placeholder="All statuses" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">All statuses</SelectItem>
+        <SelectItem value="created">Contact created</SelectItem>
+        <SelectItem value="pending">Waiting for mapping</SelectItem>
+        <SelectItem value="mapped">Mapped</SelectItem>
+        <SelectItem value="failed">Failed</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="sm:p-8 pt-0! p-4 space-y-8 bg-(--page-body-bg) dark:bg-(--dark-body)">
       <CommonHeader
-        title={form?.form_name ? `Leads — ${form.form_name}` : "Form Leads"}
-        description="Every submission received from this Facebook lead form."
-        rightContent={
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="h-10 rounded-lg" onClick={() => router.push(`${ROUTES.FacebookLead}?tab=connected`)}>
-              <ArrowLeft size={15} /> Back to forms
-            </Button>
-            <Button variant="outline" size="sm" className="h-10 rounded-lg" onClick={() => refetch()} disabled={isFetching}>
-              <RefreshCw size={15} className={isFetching ? "animate-spin" : ""} /> Refresh
-            </Button>
-          </div>
-        }
+        backBtn
+        onBack={() => router.push(`${ROUTES.FacebookLead}?tab=connected`)}
+        title={form?.form_name || "Form leads"}
+        description="Every lead this Facebook form has sent, and what happened to each one."
+        onRefresh={() => refetch()}
+        isLoading={isFetching}
+        rightContent={statusFilter}
       />
 
-      <DataTable
-        data={leads}
-        columns={columns}
-        isLoading={isLoading}
-        isFetching={isFetching}
-        totalCount={total}
-        page={page}
-        limit={limit}
-        onPageChange={setPage}
-        onLimitChange={(newLimit) => {
-          setLimit(newLimit);
-          setPage(1);
-        }}
-        getRowId={(item) => item._id}
-        emptyMessage="No leads submitted through this form yet."
-        actionPermission={["view.facebook_leads"]}
-      />
+      <div className="bg-white dark:bg-(--card-color) rounded-lg border border-slate-200/60 dark:border-(--card-border-color) overflow-hidden">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 border-b border-slate-200/60 dark:border-(--card-border-color)">
+          <div className="flex flex-col">
+            <span className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Leads received</span>
+            <span className="text-lg font-bold text-slate-800 dark:text-slate-100">{total}</span>
+          </div>
+          {form?.page_name && (
+            <div className="flex flex-col">
+              <span className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Facebook page</span>
+              <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{form.page_name}</span>
+            </div>
+          )}
+          {form?.created_at && (
+            <div className="flex flex-col">
+              <span className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Connected</span>
+              <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{formatDateTime(form.created_at)}</span>
+            </div>
+          )}
+
+          {!hasMapping && (
+            <Button
+              variant="outline"
+              className="ms-auto h-10 rounded-lg gap-2 border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-500/20 font-semibold"
+              onClick={() => router.push(ROUTES.FacebookLeadMapping.replace(":id", formId))}
+            >
+              <FileText size={15} /> Set up field mapping
+            </Button>
+          )}
+        </div>
+
+        {!hasMapping && (
+          <p className="px-5 py-3 text-xs text-amber-700 dark:text-amber-400 bg-amber-50/60 dark:bg-amber-500/5 border-b border-amber-100 dark:border-amber-500/20">
+            These leads are stored but no contact is created from them yet, because this form has no field mapping.
+            Map the phone number or email field and the waiting leads are processed straight away.
+          </p>
+        )}
+
+        <DataTable
+          data={leads}
+          columns={columns}
+          isLoading={isLoading}
+          isFetching={isFetching}
+          totalCount={total}
+          page={page}
+          limit={limit}
+          onPageChange={setPage}
+          onLimitChange={(newLimit) => {
+            setLimit(newLimit);
+            setPage(1);
+          }}
+          getRowId={(item) => item._id}
+          emptyMessage={
+            status === "all"
+              ? "No leads submitted through this form yet."
+              : "No leads with this status."
+          }
+          className="border-none shadow-none rounded-none"
+          actionPermission={["view.facebook_leads"]}
+        />
+      </div>
 
       <Dialog open={!!openLead} onOpenChange={(open) => !open && setOpenLead(null)}>
         <DialogContent className="sm:max-w-lg!">
@@ -187,31 +248,39 @@ const FormLeads: React.FC = () => {
             <DialogTitle>Submitted answers</DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-            {openLead && (
-              <>
-                <div className="text-xs text-gray-500 dark:text-gray-400">
-                  Received {formatDateTime(openLead.created_at)} · Lead ID {openLead.lead_gen_id}
-                </div>
-                {toFields(openLead.raw_payload).length === 0 && (
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Facebook sent no answers with this lead, so there is nothing to map to a contact.
+          {openLead && (
+            <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                <Badge className={`px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${(STATUS_META[openLead.status] || STATUS_META.pending).className}`}>
+                  {(STATUS_META[openLead.status] || STATUS_META.pending).label}
+                </Badge>
+                <span>{formatDateTime(openLead.created_at)}</span>
+                <span className="opacity-60">Lead ID {openLead.lead_gen_id}</span>
+              </div>
+
+              {toFields(openLead.raw_payload).length === 0 ? (
+                <div className="flex flex-col items-center gap-2 py-8 text-center">
+                  <Inbox size={26} className="text-slate-300 dark:text-slate-600" />
+                  <p className="text-sm text-gray-500 dark:text-gray-400 max-w-xs">
+                    Facebook sent this lead with no answers attached, so there is nothing to turn into a contact.
                   </p>
-                )}
-                {toFields(openLead.raw_payload).map((field, index) => (
+                </div>
+              ) : (
+                toFields(openLead.raw_payload).map((field, index) => (
                   <div key={`${field.label}-${index}`} className="rounded-lg border border-slate-200 dark:border-(--card-border-color) px-3 py-2">
                     <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{field.label}</div>
                     <div className="text-sm text-slate-800 dark:text-slate-100 break-words">{field.value || "—"}</div>
                   </div>
-                ))}
-                {openLead.status === "failed" && openLead.error_message && (
-                  <div className="rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">
-                    {openLead.error_message}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
+                ))
+              )}
+
+              {openLead.status === "failed" && openLead.error_message && (
+                <div className="rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-600 dark:text-red-400">
+                  {openLead.error_message}
+                </div>
+              )}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
