@@ -15,7 +15,7 @@ import MessageReactionPicker from "./MessageReactionPicker";
 import MessageTranslation from "./MessageTranslation";
 import PlanFeature from "@/src/shared/PlanFeature";
 
-const StatusIcon = ({ status }: { status: string | null }) => {
+const StatusIcon = ({ status, failureReason }: { status: string | null; failureReason?: string | null }) => {
   switch (status) {
     case "pending":
       return <Clock size={12} className="text-slate-400" />;
@@ -26,7 +26,13 @@ const StatusIcon = ({ status }: { status: string | null }) => {
     case "read":
       return <CheckCheck size={12} className="text-blue-500" />;
     case "failed":
-      return <AlertCircle size={12} className="text-rose-500" />;
+      // Hover says why. Without it the red dot is the only signal and the reason
+      // lives nowhere but the server log.
+      return (
+        <span className="inline-flex cursor-help" title={failureReason || "Message delivery failed"}>
+          <AlertCircle size={12} className="text-rose-500" />
+        </span>
+      );
     default:
       return <Check size={12} className="text-slate-400" />;
   }
@@ -145,7 +151,7 @@ const BaseMessage: React.FC<BaseMessageProps> = ({ message, children, isWindowEx
 
                 <div className={cn("flex items-center gap-1 mt-0.5 justify-end h-3", isOutgoing ? "text-slate-500" : "text-slate-400 dark:text-slate-500")}>
                   <span className="text-[10px] tabular-nums dark:text-gray-400">{time}</span>
-                  {isOutgoing && <StatusIcon status={message.wa_status || message.delivery_status} />}
+                  {isOutgoing && <StatusIcon status={message.wa_status || message.delivery_status} failureReason={message.failure_reason} />}
                 </div>
               </div>
 
