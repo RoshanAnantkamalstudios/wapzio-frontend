@@ -9,8 +9,10 @@ const resolveBody = (messageBody: string, variables_example: { key: string; exam
   if (!messageBody) return "Type your message here...";
   let text = messageBody
     .replace(/&nbsp;/g, " ")
-    .replace(/<p>/g, "")
-    .replace(/<\/p>/g, "\n")
+    // A paragraph becomes a blank line, matching what Turndown writes on save and what
+    // WhatsApp then renders — a single newline made the preview lie about spacing.
+    .replace(/<p[^>]*>/g, "")
+    .replace(/<\/p>/g, "\n\n")
     .replace(/<br\s*\/?>/g, "\n")
     .replace(/<[^>]*>?/gm, "");
   variables_example.forEach((v: any) => {

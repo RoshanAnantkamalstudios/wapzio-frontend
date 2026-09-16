@@ -231,12 +231,12 @@ const TemplateMessage: React.FC<TemplateMessageProps> = ({ message, isWindowExpi
         )}
 
         <div className="ps-4 pe-3 py-2">
-          <p className="whitespace-normal break-all leading-normal text-[13.5px] dark:text-white">{getRenderedBody()}</p>
+          <p className="whitespace-pre-wrap break-words leading-normal text-[13.5px] dark:text-white">{getRenderedBody()}</p>
         </div>
 
         {template.footer_text && (
           <div className="ps-4 pe-3 pb-2 pt-0">
-            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed break-all whitespace-normal">{template.footer_text}</p>
+            <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed break-words whitespace-pre-wrap">{template.footer_text}</p>
           </div>
         )}
 
