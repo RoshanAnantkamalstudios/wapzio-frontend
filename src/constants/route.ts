@@ -119,6 +119,7 @@ export const ROUTES = {
   Guide: "/user_guide",
   FacebookLead: "/lead_generation_forms",
   FacebookLeadMapping: "/lead_generation_forms/:id/mapping",
+  FacebookLeadSubmissions: "/lead_generation_forms/:id/leads",
   ShopifyConnect: "/shopify_connect",
   ShopifyProducts: "/shopify_products",
   // Ecommerce — the tenant's OWN online store (Shopify / WooCommerce / custom)

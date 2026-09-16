@@ -15,7 +15,7 @@ import { DataTable } from "@/src/shared/DataTable";
 import { ConnectedFacebookLeadForm, FacebookLeadForm, FacebookPage } from "@/src/types/facebookLead";
 import { Column } from "@/src/types/shared";
 import { formatDateTime } from "@/src/utils";
-import { CheckCircle2, Layout, Link, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, Eye, Layout, Link, Trash2, XCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -193,6 +193,17 @@ const FacebookLeads = () => {
       className: "text-right",
       cell: (row) => (
         <div className="flex justify-end gap-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" size="sm" className="w-10 h-10 border-none text-primary hover:text-primary hover:bg-primary/10 rounded-lg dark:hover:bg-primary/20 transition-all shadow-xs" onClick={() => router.push(ROUTES.FacebookLeadSubmissions.replace(":id", row._id))}>
+                <Eye size={16} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent className="bg-primary text-white border-primary">
+              <p className="font-medium text-[11px] tracking-wider uppercase">View Leads</p>
+            </TooltipContent>
+          </Tooltip>
+
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" className="w-10 h-10 border-none text-primary hover:text-primary hover:bg-primary/10 rounded-lg dark:hover:bg-primary/20 transition-all shadow-xs" onClick={() => router.push(ROUTES.FacebookLeadMapping.replace(":id", row._id))}>
