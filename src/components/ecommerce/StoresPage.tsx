@@ -32,6 +32,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import StoreFormModal from "./StoreFormModal";
+import StoreSigningPanel from "./StoreSigningPanel";
 
 const copy = async (value: string, label: string) => {
   try {
@@ -298,9 +299,13 @@ const StoresPage = () => {
                       {store.custom.ingest_url}
                     </code>
                     <p className="mt-2 text-[11px] text-slate-400">
-                      POST a cart here from your storefront. Anyone holding this URL can post carts for this
-                      store — rotate it if it leaks.
+                      POST carts and orders here from your store&apos;s server. Anyone holding this URL alone can post
+                      carts for this store — sign your requests below, and rotate the token if it leaks.
                     </p>
+
+                    {/* Shopify stores are verified by Shopify's own HMAC; their ingest URL
+                        only serves third-party checkouts, which cannot sign. */}
+                    {store.platform !== "shopify" && <StoreSigningPanel store={store} />}
                   </div>
                 )}
 

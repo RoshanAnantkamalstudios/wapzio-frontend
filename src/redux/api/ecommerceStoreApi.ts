@@ -78,6 +78,24 @@ export const ecommerceStoreApi = baseApi
         invalidatesTags: ["EcommerceStores"],
       }),
 
+      // A mutation rather than a query on purpose: the secret is fetched on demand
+      // and never kept in the RTK cache.
+      revealStoreSigningSecret: builder.mutation<{ success: boolean; data: { signing_secret: string } }, string>({
+        query: (id) => ({
+          url: `/ecommerce/stores/${id}/signing-secret`,
+          method: "GET",
+        }),
+      }),
+
+      setStoreSignatureRequirement: builder.mutation<StoreResponse, { id: string; required: boolean; confirm?: boolean }>({
+        query: ({ id, ...body }) => ({
+          url: `/ecommerce/stores/${id}/signature-requirement`,
+          method: "POST",
+          body,
+        }),
+        invalidatesTags: ["EcommerceStores"],
+      }),
+
     }),
   });
 
@@ -90,4 +108,6 @@ export const {
   useTestEcommerceStoreMutation,
   useResyncStoreWebhooksMutation,
   useRotateStoreIngestTokenMutation,
+  useRevealStoreSigningSecretMutation,
+  useSetStoreSignatureRequirementMutation,
 } = ecommerceStoreApi;

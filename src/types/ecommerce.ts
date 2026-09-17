@@ -56,6 +56,12 @@ export interface EcommerceStore {
   custom: {
     ingest_token: string | null;
     ingest_url: string | null;
+    has_signing_secret?: boolean;
+    require_signature?: boolean;
+    last_signed_at?: string | null;
+    last_unsigned_at?: string | null;
+    last_signature_error?: string;
+    last_signature_error_at?: string | null;
   };
 }
 
