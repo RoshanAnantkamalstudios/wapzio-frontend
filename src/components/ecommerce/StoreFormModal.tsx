@@ -25,6 +25,8 @@ interface StoreFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   store?: EcommerceStore | null;
+  /** Platform preselected when adding, e.g. from the empty state's platform cards. */
+  defaultPlatform?: EcommercePlatform;
 }
 
 const PLATFORM_TABS: { value: EcommercePlatform; label: string; icon: React.ReactNode; blurb: string }[] = [
@@ -62,7 +64,7 @@ const EMPTY = {
   default_country_code: "",
 };
 
-const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
+const StoreFormModal = ({ isOpen, onClose, store, defaultPlatform = "shopify" }: StoreFormModalProps) => {
   const isEdit = !!store;
 
   const [platform, setPlatform] = useState<EcommercePlatform>("shopify");
@@ -89,11 +91,11 @@ const StoreFormModal = ({ isOpen, onClose, store }: StoreFormModalProps) => {
         consumer_key: store.woocommerce?.consumer_key || "",
       });
     } else {
-      setPlatform("shopify");
+      setPlatform(defaultPlatform);
       setCheckoutPlatform("native");
       setForm({ ...EMPTY });
     }
-  }, [isOpen, store]);
+  }, [isOpen, store, defaultPlatform]);
 
   const set = (key: keyof typeof EMPTY, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
 
