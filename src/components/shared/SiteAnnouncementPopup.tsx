@@ -10,12 +10,12 @@ import {
 } from "@/src/elements/ui/dialog";
 import { getUrlWithBasePath } from "@/src/utils";
 
-// Shown once per browser session, 5s after the site loads, as a centered
+// Shown once per browser session, 1s after the site loads, as a centered
 // modal — stays up until the visitor closes it. Session-scoped (not
 // localStorage) so it resurfaces on a fresh visit/tab but doesn't
 // re-interrupt every route change in the SPA.
 const SEEN_KEY = "site_announcement_seen";
-const SHOW_DELAY_MS = 5000;
+const SHOW_DELAY_MS = 1000;
 
 export default function SiteAnnouncementPopup() {
   const [open, setOpen] = useState(false);
@@ -35,7 +35,7 @@ export default function SiteAnnouncementPopup() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         showCloseButton={false}
-        className="max-w-[min(560px,calc(100vw-2rem))] p-0 border-0 bg-transparent shadow-none gap-0"
+        className="max-w-[min(900px,92vw)] sm:max-w-[min(900px,92vw)] p-0 border-0 bg-transparent shadow-none gap-0"
       >
         <DialogTitle className="sr-only">
           WhatsApp Service Messages will be chargeable from October 1, 2026
@@ -52,8 +52,8 @@ export default function SiteAnnouncementPopup() {
           <Image
             src={getUrlWithBasePath("/assets/images/service-message-notice.png")}
             alt="WhatsApp Service Messages will be chargeable from October 1, 2026"
-            width={800}
-            height={450}
+            width={1600}
+            height={900}
             className="w-full h-auto object-cover"
             priority
           />
