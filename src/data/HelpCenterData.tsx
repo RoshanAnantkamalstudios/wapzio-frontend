@@ -121,7 +121,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
           },
           {
             heading: "3. Your 7 Days FREE Demo is LIVE",
-            body: ["Your Wapzio 7 Days FREE Demo is now live, with access to the WhatsApp Business API, ad credits, and unlimited free service conversations."],
+            body: ["Your Wapzio 7 Days FREE Demo is now live, with access to the WhatsApp Business API and ad credits."],
           },
           {
             heading: "4. Click 'Continue with Facebook'",

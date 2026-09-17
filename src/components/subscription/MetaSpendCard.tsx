@@ -3,6 +3,7 @@
 import { Button } from "@/src/elements/ui/button";
 import { Skeleton } from "@/src/elements/ui/skeleton";
 import {
+  type SpendCategory,
   useGetSpendQuery,
   useRefreshSpendMutation,
 } from "@/src/redux/api/spendApi";
@@ -13,7 +14,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/src/elements/ui/select";
-import { ExternalLink, KeyRound, Megaphone, RefreshCw, Wrench } from "lucide-react";
+import {
+  ExternalLink,
+  KeyRound,
+  Megaphone,
+  MessageCircle,
+  RefreshCw,
+  Wrench,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -43,6 +51,15 @@ const MAIN_CATEGORIES = [
     icon: Megaphone,
     accent: "text-orange-500",
     bg: "bg-orange-50 dark:bg-orange-500/10",
+  },
+  // Free-form replies inside the 24-hour window. Meta charges these from
+  // 1 Oct 2026, so they count towards the total like any other category.
+  {
+    key: "service",
+    label: "Service",
+    icon: MessageCircle,
+    accent: "text-violet-500",
+    bg: "bg-violet-50 dark:bg-violet-500/10",
   },
 ] as const;
 
@@ -103,8 +120,8 @@ const MetaSpendCard = () => {
     return (
       <div className="space-y-4">
         <Skeleton className="h-4 w-48" />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {Array.from({ length: 3 }).map((_, i) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {Array.from({ length: MAIN_CATEGORIES.length }).map((_, i) => (
             <Skeleton key={i} className="h-40 w-full rounded-xl" />
           ))}
         </div>
@@ -118,15 +135,19 @@ const MetaSpendCard = () => {
   // Auth-international rolls into Authentication for display.
   const authIntl = findCategory("authentication_international");
 
+  // Older backends send only `volume`; treat all of it as billable then.
+  const billableOf = (row?: SpendCategory) =>
+    row?.billable_volume ?? row?.volume ?? 0;
+
   const categoryRows = MAIN_CATEGORIES.map((cat) => {
     const row = findCategory(cat.key);
-    const base =
-      (row?.cost || 0) + (cat.key === "authentication" ? authIntl?.cost || 0 : 0);
-    const volume =
-      (row?.volume || 0) +
-      (cat.key === "authentication" ? authIntl?.volume || 0 : 0);
+    const withIntl = cat.key === "authentication";
+    const base = (row?.cost || 0) + (withIntl ? authIntl?.cost || 0 : 0);
+    const volume = billableOf(row) + (withIntl ? billableOf(authIntl) : 0);
+    const freeVolume =
+      (row?.free_volume || 0) + (withIntl ? authIntl?.free_volume || 0 : 0);
     const gst = (base * GST_PERCENT) / 100;
-    return { ...cat, base, volume, gst, total: base + gst };
+    return { ...cat, base, volume, freeVolume, gst, total: base + gst };
   });
 
   const grandBase = categoryRows.reduce((s, c) => s + c.base, 0);
@@ -184,8 +205,8 @@ const MetaSpendCard = () => {
         </div>
       </div>
 
-      {/* Per-category cards: Authentication | Utility | Marketing */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* Per-category cards: Authentication | Utility | Marketing | Service */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {categoryRows.map((cat) => {
           const Icon = cat.icon;
           return (
@@ -204,6 +225,12 @@ const MetaSpendCard = () => {
                   <p className="text-[10px] text-slate-400">
                     {cat.volume}{" "}
                     {t("spend_billable_msgs", "billable messages")}
+                    {cat.freeVolume > 0 && (
+                      <>
+                        {" · "}
+                        {cat.freeVolume} {t("spend_free_msgs", "free")}
+                      </>
+                    )}
                   </p>
                 </div>
               </div>
@@ -255,10 +282,10 @@ const MetaSpendCard = () => {
               {formatMoney(grandGst, currency)}
             </b>
           </span>
-          {spend?.free_service_volume ? (
+          {spend?.free_volume ? (
             <span>
-              {spend.free_service_volume}{" "}
-              {t("spend_free_service", "free service messages")}
+              {spend.free_volume}{" "}
+              {t("spend_free_messages", "free messages (not charged by Meta)")}
             </span>
           ) : null}
         </div>
@@ -271,6 +298,10 @@ const MetaSpendCard = () => {
       </div>
 
       <p className="text-[10px] text-slate-400 mt-3">
+        {t(
+          "spend_service_charge_note",
+          "From 1 October 2026 Meta charges for service replies and for utility templates sent inside the 24-hour window.",
+        )}{" "}
         {t(
           "spend_disclaimer_gst",
           "Charges come from Meta's analytics for your WhatsApp Business Account; GST is calculated at 18% for display and may differ slightly from your final Meta invoice.",

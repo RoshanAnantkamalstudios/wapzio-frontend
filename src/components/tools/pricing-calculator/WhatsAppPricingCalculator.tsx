@@ -7,19 +7,19 @@ import { Button } from "@/src/elements/ui/button";
 // Removed Plans
 
 // Meta API Rates (0% Markup - India)
+// From 1 Oct 2026 Meta bills service replies at the utility rate for the market,
+// so service has no rate of its own here — it reads Utility.
 const RATES = {
   India: {
     Marketing: 0.86,
     Utility: 0.119,
     Authentication: 0.119,
-    Service: 0.354,
     currency: "₹",
   },
   US: {
     Marketing: 0.025,
     Utility: 0.015,
     Authentication: 0.014,
-    Service: 0.009,
     currency: "$",
   },
 };
@@ -31,6 +31,7 @@ const WhatsAppPricingCalculator = () => {
   const [marketingMsgs, setMarketingMsgs] = useState(0);
   const [utilityMsgs, setUtilityMsgs] = useState(0);
   const [authMsgs, setAuthMsgs] = useState(0);
+  const [serviceMsgs, setServiceMsgs] = useState(0);
 
   const [totalCost, setTotalCost] = useState(0);
   const [messageCost, setMessageCost] = useState(0);
@@ -41,12 +42,13 @@ const WhatsAppPricingCalculator = () => {
     const mCost = marketingMsgs * rate.Marketing;
     const uCost = utilityMsgs * rate.Utility;
     const aCost = authMsgs * rate.Authentication;
-    const totalMsgCost = mCost + uCost + aCost;
+    const sCost = serviceMsgs * rate.Utility;
+    const totalMsgCost = mCost + uCost + aCost + sCost;
     setMessageCost(totalMsgCost);
 
     // Total
     setTotalCost(totalMsgCost);
-  }, [selectedCountry, marketingMsgs, utilityMsgs, authMsgs]);
+  }, [selectedCountry, marketingMsgs, utilityMsgs, authMsgs, serviceMsgs]);
 
   const currencySymbol = RATES[selectedCountry].currency;
 
@@ -74,7 +76,7 @@ const WhatsAppPricingCalculator = () => {
           Calculate your estimated WhatsApp Business API usage costs. See exactly how Meta's per-message pricing works for different template categories.
         </p>
         <p className="text-slate-500 font-medium max-w-3xl mx-auto text-xs sm:text-sm md:text-base leading-relaxed">
-          Your real WhatsApp spend = per-message charges for your users' country and volume. Service replies within 24hrs are always free.
+          Your real WhatsApp spend = per-message charges for your users' country and volume. From 1 October 2026 Meta also charges for service replies inside the 24-hour window, at the utility rate.
         </p>
       </div>
 
@@ -204,6 +206,38 @@ const WhatsAppPricingCalculator = () => {
               </p>
             </div>
 
+            {/* Service */}
+            <div className="space-y-3 sm:space-y-4">
+              <div className="flex justify-between items-center gap-2">
+                <div>
+                  <h4 className="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+                    Service <Info className="w-3.5 h-3.5 text-slate-400" />
+                  </h4>
+                  <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">Replies to customers within 24 hours (charged from 1 Oct 2026)</p>
+                </div>
+                <div className="flex items-center shrink-0">
+                  <input
+                    type="text"
+                    value={serviceMsgs.toLocaleString()}
+                    onChange={handleInputChange(setServiceMsgs)}
+                    className="w-20 sm:w-24 text-right p-1.5 sm:p-2 text-sm sm:text-base border border-slate-200 rounded-md font-bold text-slate-700 focus:outline-none focus:border-primary"
+                  />
+                </div>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100000"
+                step="1000"
+                value={serviceMsgs}
+                onChange={handleSliderChange(setServiceMsgs)}
+                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-primary"
+              />
+              <p className="text-xs font-semibold text-primary">
+                Cost: {currencySymbol}{(serviceMsgs * RATES[selectedCountry].Utility).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+              </p>
+            </div>
+
           </div>
         </div>
 
@@ -242,11 +276,15 @@ const WhatsAppPricingCalculator = () => {
                 <span>Authentication • {authMsgs.toLocaleString()} msgs</span>
                 <span className="font-medium text-slate-700">{currencySymbol}{(authMsgs * RATES[selectedCountry].Authentication).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
               </div>
+              <div className="flex justify-between items-center text-xs sm:text-sm text-slate-500">
+                <span>Service • {serviceMsgs.toLocaleString()} msgs</span>
+                <span className="font-medium text-slate-700">{currencySymbol}{(serviceMsgs * RATES[selectedCountry].Utility).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+              </div>
             </div>
           </div>
 
           <div className="bg-slate-50 rounded-lg p-3 sm:p-4 mb-6 text-xs text-slate-500 leading-relaxed">
-            Rates for {selectedCountry}: Marketing {currencySymbol}{RATES[selectedCountry].Marketing.toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3})}, Utility & Authentication {currencySymbol}{RATES[selectedCountry].Utility.toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3})} per message.
+            Rates for {selectedCountry}: Marketing {currencySymbol}{RATES[selectedCountry].Marketing.toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3})}, Utility, Authentication & Service {currencySymbol}{RATES[selectedCountry].Utility.toLocaleString(undefined, {minimumFractionDigits: 3, maximumFractionDigits: 3})} per message.
           </div>
 
           <Button className="w-full h-12 sm:h-14 text-base sm:text-lg font-bold bg-primary hover:bg-primary/90 text-white rounded-xl shadow-lg shadow-primary/25 transition-all hover:scale-[1.02] active:scale-95">
@@ -254,7 +292,7 @@ const WhatsAppPricingCalculator = () => {
           </Button>
 
           <p className="text-[11px] sm:text-xs text-slate-400 mt-4 sm:mt-6 text-center leading-relaxed">
-            All amounts exclude GST; a flat 18% GST applies for Indian (INR) users. This is an estimate; final message billing is via prepaid WhatsApp Conversation Credits at the live per-country rate, and service conversations are free.
+            All amounts exclude GST; a flat 18% GST applies for Indian (INR) users. This is an estimate; final message billing is via prepaid WhatsApp Conversation Credits at the live per-country rate. Service replies inside the 24-hour window are free until 30 September 2026 and charged at the utility rate from 1 October 2026.
           </p>
         </div>
       </div>
@@ -308,7 +346,7 @@ const WhatsAppPricingCalculator = () => {
                 <td className="px-4 sm:px-6 py-3 sm:py-4 text-center border-r border-slate-200 font-bold text-red-500">Highest</td>
                 <td className="px-4 sm:px-6 py-3 sm:py-4 text-center border-r border-slate-200 font-bold text-orange-500">Medium</td>
                 <td className="px-4 sm:px-6 py-3 sm:py-4 text-center border-r border-slate-200 font-bold text-yellow-600">Medium</td>
-                <td className="px-4 sm:px-6 py-3 sm:py-4 text-center font-bold text-emerald-500">Free (within 24h window)</td>
+                <td className="px-4 sm:px-6 py-3 sm:py-4 text-center font-bold text-orange-500">Same as Utility (from 1 Oct 2026)</td>
               </tr>
             </tbody>
           </table>
@@ -329,11 +367,11 @@ const WhatsAppPricingCalculator = () => {
           </div>
           <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
             <h4 className="font-bold text-slate-800 text-base sm:text-lg mb-1.5 sm:mb-2">What is the 24-hour service window?</h4>
-            <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">When a customer sends a message to your business, a 24-hour customer service window opens. During this time, you can send free-form Service messages to the customer without needing a pre-approved template, and these messages are absolutely free.</p>
+            <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">When a customer sends a message to your business, a 24-hour customer service window opens. During this time, you can send free-form Service messages to the customer without needing a pre-approved template. These replies are free until 30 September 2026; from 1 October 2026 Meta charges each one at the utility rate for that country. Utility templates sent inside the window are charged from the same date.</p>
           </div>
           <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
             <h4 className="font-bold text-slate-800 text-base sm:text-lg mb-1.5 sm:mb-2">Are there any hidden costs?</h4>
-            <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">No hidden costs. You only pay your Wapzio subscription and the official Meta conversation charges. Note that local taxes (like GST in India) may apply to your Meta wallet recharge.</p>
+            <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">No hidden costs. You only pay your Wapzio subscription and the official Meta per-message charges. Note that local taxes (like GST in India) may apply to your Meta wallet recharge.</p>
           </div>
           <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
             <h4 className="font-bold text-slate-800 text-base sm:text-lg mb-1.5 sm:mb-2">How do I pay for the WhatsApp messages?</h4>
