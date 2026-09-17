@@ -3,65 +3,62 @@
 import { X } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/src/elements/ui/dialog";
 import { getUrlWithBasePath } from "@/src/utils";
 
-// Shown once per browser session, shortly after the site loads, and stays
-// up until the visitor closes it themselves. Session-scoped (not
+// Shown once per browser session, 5s after the site loads, as a centered
+// modal — stays up until the visitor closes it. Session-scoped (not
 // localStorage) so it resurfaces on a fresh visit/tab but doesn't
 // re-interrupt every route change in the SPA.
 const SEEN_KEY = "site_announcement_seen";
-const SHOW_DELAY_MS = 1000;
+const SHOW_DELAY_MS = 5000;
 
 export default function SiteAnnouncementPopup() {
-  const [visible, setVisible] = useState(false);
-  const [closing, setClosing] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (sessionStorage.getItem(SEEN_KEY)) return;
 
     const showTimer = setTimeout(() => {
       sessionStorage.setItem(SEEN_KEY, "1");
-      setVisible(true);
+      setOpen(true);
     }, SHOW_DELAY_MS);
 
     return () => clearTimeout(showTimer);
   }, []);
 
-  const handleClose = () => {
-    setClosing(true);
-    setTimeout(() => {
-      setVisible(false);
-      setClosing(false);
-    }, 300);
-  };
-
-  if (!visible) return null;
-
   return (
-    <div
-      className={`fixed top-4 right-4 sm:top-6 sm:right-6 z-[99999] w-[calc(100vw-32px)] max-w-90 duration-300 ${
-        closing ? "animate-out fade-out slide-out-to-top-4" : "animate-in fade-in slide-in-from-top-4"
-      }`}
-      role="status"
-    >
-      <div className="relative rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden bg-white dark:bg-zinc-950">
-        <button
-          type="button"
-          onClick={handleClose}
-          aria-label="Dismiss notification"
-          className="absolute top-2 right-2 z-10 w-6 h-6 rounded-full bg-black/50 hover:bg-black/70 text-white flex items-center justify-center transition-colors"
-        >
-          <X size={14} />
-        </button>
-        <Image
-          src={getUrlWithBasePath("/assets/images/service-message-notice.png")}
-          alt="WhatsApp Service Messages will be chargeable from October 1, 2026"
-          width={800}
-          height={450}
-          className="w-full h-auto object-cover"
-          priority
-        />
-      </div>
-    </div>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent
+        showCloseButton={false}
+        className="max-w-[min(560px,calc(100vw-2rem))] p-0 border-0 bg-transparent shadow-none gap-0"
+      >
+        <DialogTitle className="sr-only">
+          WhatsApp Service Messages will be chargeable from October 1, 2026
+        </DialogTitle>
+        <div className="relative rounded-2xl shadow-2xl overflow-hidden bg-white">
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close"
+            className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white hover:bg-zinc-100 text-zinc-700 flex items-center justify-center shadow-md transition-colors"
+          >
+            <X size={16} />
+          </button>
+          <Image
+            src={getUrlWithBasePath("/assets/images/service-message-notice.png")}
+            alt="WhatsApp Service Messages will be chargeable from October 1, 2026"
+            width={800}
+            height={450}
+            className="w-full h-auto object-cover"
+            priority
+          />
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
