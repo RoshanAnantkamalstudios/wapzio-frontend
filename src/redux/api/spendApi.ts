@@ -4,6 +4,8 @@ export interface SpendCategory {
   category: string;
   cost: number;
   volume: number;
+  free_volume?: number;
+  billable_volume?: number;
 }
 
 export interface SpendDay {
@@ -15,6 +17,7 @@ export interface SpendDay {
 export interface SpendSummary {
   total_cost: number;
   total_volume: number;
+  free_volume?: number;
   free_service_volume: number;
   currency: string | null;
   last_synced_at: string | null;

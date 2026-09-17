@@ -472,7 +472,7 @@ const StorefrontSettingsPage = () => {
             label={t("default_template", "Out-of-window template")}
             hint={t(
               "default_template_hint",
-              "Sent when the free 24-hour window has closed. Only approved utility templates can be used.",
+              "Sent when the 24-hour customer service window has closed. Only approved utility templates can be used.",
             )}
           >
             <select
