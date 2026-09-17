@@ -154,6 +154,7 @@ export type CartSkipReason =
   | "gate_blocked"
   | "below_min_value"
   | "no_flow"
+  | "ordered"
   | "";
 
 export interface CartItem {
@@ -262,6 +263,7 @@ export const SKIP_REASON_LABELS: Record<string, string> = {
   gate_blocked: "Blocked by the compliance gate",
   below_min_value: "Below the minimum cart value",
   no_flow: "No recovery flow set up",
+  ordered: "Shopper placed an order",
 };
 
 // ---------------------------------------------------------------------------
