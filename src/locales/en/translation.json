@@ -2303,6 +2303,7 @@
   "campaign_retarget_condition_failed_soft": "Failed (temporary only)",
   "campaign_retarget_condition_failed_soft_desc": "Retries only temporary errors. Invalid numbers, opt-outs and broken templates are never retried.",
   "campaign_retarget_wait_hours": "Wait (hours after campaign finishes)",
+  "campaign_retarget_failed_min_wait": "Minimum {{hours}} hours. WhatsApp blocks retries sent sooner.",
   "campaign_retarget_follow_up_template": "Follow-up template",
   "campaign_retarget_select_template": "Select a template",
   "campaign_retarget_variables_title": "Follow-up template variables",

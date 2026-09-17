@@ -28,6 +28,7 @@ import { FormikProps } from "formik";
 import { AlertTriangle, Repeat2 } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { RETARGET_FAILED_MIN_DELAY_HOURS } from "../utils/validation";
 import { VariableRow } from "../VariableMappingComponents";
 
 interface AutoRetargetSectionProps {
@@ -64,7 +65,7 @@ const CONDITIONS: {
     value: "failed_soft",
     labelKey: "campaign_retarget_condition_failed_soft",
     descKey: "campaign_retarget_condition_failed_soft_desc",
-    defaultDelay: 6,
+    defaultDelay: RETARGET_FAILED_MIN_DELAY_HOURS,
   },
 ];
 
@@ -104,6 +105,7 @@ const RetargetRuleCard = ({
 }) => {
   const { t } = useTranslation();
   const isOn = !!rule;
+  const minDelay = condition === "failed_soft" ? RETARGET_FAILED_MIN_DELAY_HOURS : 1;
 
   const { data: templateResult } = useGetTemplateQuery(rule?.template_id || "", {
     skip: !rule?.template_id,
@@ -152,7 +154,7 @@ const RetargetRuleCard = ({
               </Label>
               <Input
                 type="number"
-                min={1}
+                min={minDelay}
                 max={720}
                 value={rule.delay_hours}
                 onChange={(e) =>
@@ -160,6 +162,11 @@ const RetargetRuleCard = ({
                 }
                 className="h-11 font-bold text-sm border-[var(--primary-opacity-30)] bg-white dark:bg-(--page-body-bg)"
               />
+              {minDelay > 1 && (
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  {t("campaign_retarget_failed_min_wait", { hours: minDelay })}
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">

@@ -4,6 +4,10 @@ import {
   isMarketingTemplate,
 } from "@/src/utils/template";
 
+// WhatsApp blocks a marketing retry to a capped user (error 131049) for up to
+// 24 hours, so a "Failed" follow-up sent sooner just fails again.
+export const RETARGET_FAILED_MIN_DELAY_HOURS = 24;
+
 export const validateWizardStep = (
   stepId: string,
   values: CampaignFormValues,
@@ -85,6 +89,9 @@ export const validateWizardStep = (
       const hours = Number(rule.delay_hours);
       if (!Number.isFinite(hours) || hours < 1 || hours > 720) {
         return "Auto retarget wait time must be between 1 and 720 hours";
+      }
+      if (rule.condition === "failed_soft" && hours < RETARGET_FAILED_MIN_DELAY_HOURS) {
+        return `The "Failed" follow-up must wait at least ${RETARGET_FAILED_MIN_DELAY_HOURS} hours. WhatsApp blocks retries sent sooner.`;
       }
     }
   }
