@@ -50,10 +50,10 @@ export default function SiteAnnouncementPopup() {
             <X size={16} />
           </button>
           <Image
-            src={getUrlWithBasePath("/assets/images/service-message-notice.png")}
+            src={getUrlWithBasePath("/assets/images/service-message-notice-v2.png")}
             alt="WhatsApp Service Messages will be chargeable from October 1, 2026"
-            width={1600}
-            height={900}
+            width={1536}
+            height={1024}
             className="w-full h-auto object-cover"
             priority
           />
