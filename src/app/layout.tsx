@@ -11,6 +11,7 @@ import { ToastManager } from "../components/providers/ToastManager";
 import ImagePreviewModal from "../components/shared/ImagePreviewModal";
 import CookieConsent from "../components/shared/CookieConsent";
 import FloatingWidget from "../components/shared/FloatingWidget";
+import SiteAnnouncementPopup from "../components/shared/SiteAnnouncementPopup";
 import { TooltipProvider } from "../elements/ui/tooltip";
 import SessionWrapper from "../shared/SessionWrapper";
 import "./globals.css";
@@ -173,6 +174,7 @@ gtag('config', '${GA_ID}');`}
                <ImagePreviewModal />
               <CookieConsent />
               <FloatingWidget />
+              <SiteAnnouncementPopup />
             </ReduxProvider>
             <Toaster position="top-center" theme="dark" richColors closeButton />
             <ToastManager />
