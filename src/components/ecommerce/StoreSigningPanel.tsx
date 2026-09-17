@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { AlertTriangle, CheckCircle2, Copy, KeyRound, Loader2, ShieldCheck, ShieldOff } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Copy, KeyRound, Loader2, ShieldOff } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -95,9 +95,9 @@ const StoreSigningPanel = ({ store }: { store: EcommerceStore }) => {
   }
 
   const toneClass = {
-    ok: "text-emerald-700 dark:text-emerald-400",
-    warn: "text-amber-700 dark:text-amber-400",
-    idle: "text-slate-500 dark:text-gray-400",
+    ok: "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300",
+    warn: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300",
+    idle: "border-slate-200 bg-white text-slate-600 dark:border-(--card-border-color) dark:bg-(--page-body-bg) dark:text-gray-300",
   }[status.tone];
 
   const StatusIcon = status.tone === "ok" ? CheckCircle2 : status.tone === "warn" ? AlertTriangle : ShieldOff;
@@ -128,47 +128,34 @@ const StoreSigningPanel = ({ store }: { store: EcommerceStore }) => {
   };
 
   return (
-    <div className="mt-3 border-t border-slate-200 dark:border-(--card-border-color) pt-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          <ShieldCheck size={12} /> Request signing
-        </span>
-        <Can permission="update.ecommerce_stores">
-          <label className="flex items-center gap-2 text-[11px] text-slate-600 dark:text-gray-300">
-            Only accept signed requests
-            <Switch
-              checked={required}
-              disabled={isSaving}
-              onCheckedChange={(checked) => applyRequirement(checked)}
-            />
-          </label>
-        </Can>
+    <div className="space-y-4">
+      <div className={`flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs leading-relaxed ${toneClass}`}>
+        <StatusIcon size={14} className="mt-px shrink-0" />
+        <span className="min-w-0 break-words">{status.text}</span>
       </div>
 
-      <p className={`mt-1.5 flex items-start gap-1.5 text-[11px] ${toneClass}`}>
-        <StatusIcon size={12} className="mt-px shrink-0" />
-        <span className="break-words">{status.text}</span>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Can permission="update.ecommerce_stores">
+          <label className="flex cursor-pointer items-center gap-3">
+            <Switch checked={required} disabled={isSaving} onCheckedChange={(checked) => applyRequirement(checked)} />
+            <span>
+              <span className="block text-sm font-medium text-slate-800 dark:text-gray-100">Only accept signed requests</span>
+              <span className="block text-xs text-slate-500 dark:text-gray-400">
+                {required ? "Anything unsigned is refused." : "Turn on once requests show as verified."}
+              </span>
+            </span>
+          </label>
+        </Can>
 
-      {isWoo ? (
-        <p className="mt-1.5 text-[11px] text-slate-400">
-          Wapzio Connect 1.1.0 and later sign every request automatically
-          {store.woocommerce?.plugin_version ? ` — this shop reports v${store.woocommerce.plugin_version}.` : "."}
-        </p>
-      ) : (
-        <>
-          <p className="mt-1.5 text-[11px] text-slate-400">
-            Sign each request with this store&apos;s secret so a leaked ingest URL alone cannot post carts. Once the
-            status above shows verified requests, turn on &quot;Only accept signed requests&quot;.
-          </p>
+        {!isWoo && (
           <Can permission="update.ecommerce_stores">
-            <Button variant="outline" size="sm" className="mt-2 h-7 gap-1.5 text-[11px]" disabled={isRevealing} onClick={handleReveal}>
-              {isRevealing ? <Loader2 size={12} className="animate-spin" /> : <KeyRound size={12} />}
+            <Button variant="outline" size="sm" className="h-8 gap-1.5" disabled={isRevealing} onClick={handleReveal}>
+              {isRevealing ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />}
               Show signing secret
             </Button>
           </Can>
-        </>
-      )}
+        )}
+      </div>
 
       <Dialog open={!!secret} onOpenChange={(open) => !open && setSecret(null)}>
         <DialogContent className="sm:max-w-xl!">
