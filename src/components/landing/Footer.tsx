@@ -215,8 +215,15 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
             badges below need 220px to render on one line, and 1.3fr alone falls
             under that once the viewport is near the lg breakpoint. */}
         <div className={`grid grid-cols-2 lg:grid-cols-[minmax(220px,1.3fr)_repeat(4,minmax(0,1fr))] gap-x-5 gap-y-10 sm:gap-x-8 lg:gap-x-10 pb-12 ${hasCta ? "pt-10 sm:pt-14" : ""}`}>
-          {/* Brand */}
-          <div className="col-span-2 lg:col-span-1 space-y-6">
+          {/* Brand. Centred while it is a full-width row on small screens: the
+              logo, the icon row and the badges are all much narrower than the
+              column, so left-aligning them stacked everything against one edge
+              and left a block of dead space down the right. The badges cannot
+              simply be widened to fill it — the TrustBox scales its card to its
+              box but its iframe stays 52px tall, so a wider card gets clipped —
+              and centring costs nothing. From lg the column is only as wide as
+              the badges, so it goes back to left-aligned with the links. */}
+          <div className="col-span-2 flex flex-col items-center text-center space-y-6 lg:col-span-1 lg:items-start lg:text-left">
             <Images
               src={logoUrl}
               fallbackSrc={fallbackLogoUrl}
@@ -228,7 +235,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
             />
 
             {socialLinksArray.length > 0 && (
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
                 {socialLinksArray.map(({ icon, label, href }) => (
                   <a
                     key={label}
