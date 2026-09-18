@@ -59,7 +59,10 @@ const SPOKEN_FOR_SLUGS = new Set<string>([
 ]);
 
 const HEADING_CLASS = "text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40 mb-5";
-const LINK_CLASS = "block text-[13.5px] leading-snug text-white/60 hover:text-white transition-colors";
+// break-words because the Resources column carries CMS-authored guide
+// titles: one long unbroken word would otherwise push a 155px mobile
+// column wider than the screen.
+const LINK_CLASS = "block text-[13.5px] leading-snug text-white/60 hover:text-white transition-colors break-words";
 
 const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
   const { t } = useTranslation();
@@ -169,7 +172,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
     // Flat ink, no gradient. The old slate→emerald wash tinted the whole panel a
     // muddy green that no amount of spacing could make read as clean.
     <footer className="bg-[#0B1120] text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-8">
         {/* Band A — the call to action, lifted out of the link grid entirely.
             It used to occupy 3 of the 12 grid columns, which is what squeezed
             the four link columns down to ~130px each and wrapped every label
@@ -211,7 +214,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
             brand track has a floor rather than a bare 1.3fr because the trust
             badges below need 220px to render on one line, and 1.3fr alone falls
             under that once the viewport is near the lg breakpoint. */}
-        <div className={`grid grid-cols-2 lg:grid-cols-[minmax(220px,1.3fr)_repeat(4,minmax(0,1fr))] gap-x-8 gap-y-10 lg:gap-x-10 pb-12 ${hasCta ? "pt-14" : ""}`}>
+        <div className={`grid grid-cols-2 lg:grid-cols-[minmax(220px,1.3fr)_repeat(4,minmax(0,1fr))] gap-x-5 gap-y-10 sm:gap-x-8 lg:gap-x-10 pb-12 ${hasCta ? "pt-10 sm:pt-14" : ""}`}>
           {/* Brand */}
           <div className="col-span-2 lg:col-span-1 space-y-6">
             <Images
@@ -356,14 +359,21 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
           )}
         </div>
 
-        {/* Band C — one hairline, then identity on the left and the remaining
-            policy links on the right. Both halves are flex-none: neither is ever
-            squeezed to make room for the other, so each either sits inline with
-            room to spare or drops to its own full-width row — never a
-            half-squeezed line where a two-word phone number wraps on its own
-            while the legal links sit crammed beside it. */}
-        <div className="border-t border-white/[0.08] pt-7 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-          <div className="flex flex-none flex-wrap items-center gap-x-2 gap-y-2 text-[13px] text-white/45">
+        {/* Band C — one hairline, then identity and the remaining policy links.
+            From lg both halves are flex-none, so neither is ever squeezed to
+            make room for the other: each either sits inline with room to spare
+            or drops to its own full-width row, never a half-squeezed line where
+            a two-word phone number wraps on its own while the legal links sit
+            crammed beside it.
+
+            That flex-none is held back to lg deliberately. flex-none also sets
+            flex-shrink:0, and below lg neither half comes close to fitting —
+            nine nowrap legal links measure far wider than a phone screen — so a
+            shrink-proof item simply overflowed the viewport and gave the whole
+            page a horizontal scrollbar. Stacked in a column on small screens
+            each half gets the full width and wraps within it. */}
+        <div className="border-t border-white/[0.08] pt-7 flex flex-col items-start gap-5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-8 lg:gap-y-4">
+          <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-2 text-[13px] text-white/45 lg:w-auto lg:flex-none">
             {bottomBarItems.map((item, index) => (
               <span key={index} className="inline-flex items-center gap-2">
                 {item}
@@ -371,7 +381,11 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </span>
             ))}
           </div>
-          <LegalLinks tone="dark" separator="none" className="flex-none justify-end gap-x-5" />
+          <LegalLinks
+            tone="dark"
+            separator="none"
+            className="w-full gap-x-4 gap-y-1 lg:w-auto lg:flex-none lg:justify-end lg:gap-x-5"
+          />
         </div>
       </div>
     </footer>
