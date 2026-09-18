@@ -103,4 +103,12 @@ export const ROUTE_LABELS: Record<string, string> = {
   instagram: "Instagram",
   telegram: "Telegram",
   facebook: "Facebook",
+  "ai-call-agent": "AI Call Agent",
+  "abandoned-cart-recovery": "Abandoned Cart Recovery",
+  "dpdp-consent": "DPDP Consent Manager",
+  "whatsapp-automation": "WhatsApp Automation",
+  "instagram-automation": "Instagram Automation",
+  "ai-whatsapp-agent": "AI WhatsApp Agent",
+  "whatsapp-crm": "WhatsApp CRM",
+  "mcp-ai-agent": "MCP AI Agent",
 };

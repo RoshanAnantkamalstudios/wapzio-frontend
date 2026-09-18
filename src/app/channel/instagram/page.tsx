@@ -1,11 +1,12 @@
 import JsonLd from "@/src/components/seo/JsonLd";
-import { breadcrumbSchema } from "@/src/lib/structured-data";
+import { breadcrumbSchema, faqSchema } from "@/src/lib/structured-data";
 import { ROUTE_LABELS } from "@/src/constants/cms-canonical";
 import type { Metadata } from "next";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 import InstagramPage from "@/src/components/channel/instagram/InstagramPage";
 import ProductLayout from "@/src/components/product/ProductLayout";
 import { getCmsPageBySlug } from "@/src/lib/cms.server";
+import { instagramFaqItems as fallbackFaqs } from "@/src/data/ChannelConnectionInfo";
 
 // CMS-backed: rendered per request rather than served from the build-time
 // prerender. These pages were frozen at whatever the last deploy built - an
@@ -31,6 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function InstagramChannelPage() {
   const pageData = await getCmsPageBySlug("instagram");
 
+  const rawFaqs = pageData?.data?.dynamic_content?.faqs?.items;
+  const faqList = Array.isArray(rawFaqs) && rawFaqs.length > 0 ? rawFaqs : fallbackFaqs;
 
   return (
     <>
@@ -40,6 +43,9 @@ export default async function InstagramChannelPage() {
           { name: ROUTE_LABELS["instagram"], path: "/channel/instagram" },
         ])}
       />
+      {Array.isArray(faqList) && faqList.length > 0 && (
+        <JsonLd data={faqSchema(faqList)} />
+      )}
       <ProductLayout>
         <InstagramPage pageData={pageData} />
       </ProductLayout>

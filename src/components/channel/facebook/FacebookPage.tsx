@@ -2,6 +2,7 @@
 
 import { ROUTES } from "@/src/constants";
 import {
+  facebookFaqItems,
   featureSections,
   stepsSections,
   toolsSections,
@@ -19,6 +20,7 @@ import FacebookSteps from "./components/FacebookSteps";
 import FacebookTools from "./components/FacebookTools";
 import RelatedPages from "@/src/components/seo/RelatedPages";
 import ScrollReveal from "@/src/components/landing/ScrollReveal";
+import ChannelFAQs from "../common/ChannelFAQs";
 
 const FacebookPage = ({ pageData }: FacebookPageProps) => {
   const router = useRouter();
@@ -120,6 +122,18 @@ const FacebookPage = ({ pageData }: FacebookPageProps) => {
     bullets: Array.isArray(content.sales_section?.bullets)
       ? content.sales_section.bullets
       : ["Easy Sign In", "Official Meta Connection", "Cancel Anytime"],
+  };
+
+  const faqs = {
+    badge: content.faqs?.badge || "FAQs",
+    title:
+      content.faqs?.title || "Frequently Asked Questions about Facebook",
+    subtitle:
+      content.faqs?.subtitle ||
+      "Everything you need to know about Facebook Business Page integration, Instant Lead Ads sync, and automated Messenger chatbots.",
+    items: Array.isArray(content.faqs?.items) && content.faqs.items.length > 0
+      ? content.faqs.items
+      : facebookFaqItems,
   };
 
   return (
@@ -335,6 +349,12 @@ const FacebookPage = ({ pageData }: FacebookPageProps) => {
       />
 
       <FacebookSteps stepsSection={stepsSection} fbGradient={fbGradient} />
+
+      <ChannelFAQs
+        faqs={faqs}
+        primaryColor="#1877F2"
+        badgeGradient={fbGradient}
+      />
 
       <RelatedPages slug="facebook" />
 

@@ -95,54 +95,54 @@ const ProductDropdown = ({ item, scrollToSection }: ProductDropdownProps) => {
     switch (style) {
       case "Link With Image":
         return (
-          <div className="w-[680px] bg-[#061e16]/95 border border-emerald-500/20 rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] backdrop-blur-2xl sm:p-6 p-4 max-h-[480px] overflow-auto no-scrollbar">
+          <div className="w-[1020px] max-w-[96vw] bg-[#061e16]/95 border border-emerald-500/20 rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] backdrop-blur-2xl sm:p-5 p-4 max-h-[540px] overflow-y-auto custom-scrollbar">
             <div className="mb-3 pb-2 border-b border-white/10 flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 block">
                 {item.title}
               </span>
               <span className="text-[11px] text-slate-400 font-medium">All capabilities</span>
             </div>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-              {children.map((child) => {
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-2.5">
+              {children.map((child, idx) => {
                 const brand = getBrandTheme(child.title, child.icon);
                 return (
                   <Link
-                    key={child.title}
+                    key={`${child.path || child.title}-${idx}`}
                     href={child.path || "#"}
                     target={child.target_blank ? "_blank" : undefined}
                     onClick={(e) => handleLinkClick(child, e)}
-                    className="group/item flex items-start gap-3 p-2.5 rounded-xl hover:bg-white/[0.08] border border-transparent hover:border-emerald-500/20 transition-all duration-200"
+                    className="group/item flex items-start gap-2.5 p-2 rounded-xl hover:bg-white/[0.08] border border-transparent hover:border-emerald-500/20 transition-all duration-200"
                   >
                     <div className="shrink-0 mt-0.5">
                       {child.link_image ? (
                         <Images
                           src={child.link_image}
                           alt=""
-                          className="w-9 h-9 rounded-xl object-cover bg-white/5 border border-white/10"
-                          width={36}
-                          height={36}
+                          className="w-8 h-8 rounded-lg object-cover bg-white/5 border border-white/10"
+                          width={32}
+                          height={32}
                           unoptimized
                         />
                       ) : (
-                        <div className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all duration-200 ${brand.pillClass}`}>
+                        <div className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all duration-200 ${brand.pillClass}`}>
                           {brand.icon}
                         </div>
                       )}
                     </div>
                     <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className={`text-[14.5px] font-bold text-white ${brand.hoverText} transition-colors truncate`}>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={`text-[13.5px] font-bold text-white ${brand.hoverText} transition-colors truncate`}>
                           {child.title}
                         </span>
                         {child.badge_text && (
                           <span
-                            className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white ${child.badge_color === "green" ? "bg-emerald-500" : child.badge_color === "black" ? "bg-black" : child.badge_color === "yellow" ? "bg-amber-500" : "bg-red-500"}`}
+                            className={`text-[8.5px] font-bold px-1 py-0.2 rounded text-white ${child.badge_color === "green" ? "bg-emerald-500" : child.badge_color === "black" ? "bg-black" : child.badge_color === "yellow" ? "bg-amber-500" : "bg-red-500"}`}
                           >
                             {child.badge_text}
                           </span>
                         )}
                       </div>
-                      <p className="text-[12px] text-slate-300 leading-snug font-normal line-clamp-2">
+                      <p className="text-[11.5px] text-slate-300 leading-snug font-normal line-clamp-1">
                         {child.description}
                       </p>
                     </div>
@@ -161,11 +161,11 @@ const ProductDropdown = ({ item, scrollToSection }: ProductDropdownProps) => {
                 {item.title}
               </span>
               <div className="grid grid-cols-2 gap-3">
-                {children.map((child) => {
+                {children.map((child, idx) => {
                   const brand = getBrandTheme(child.title, child.icon);
                   return (
                     <Link
-                      key={child.title}
+                      key={`${child.path || child.title}-${idx}`}
                       href={child.path || "#"}
                       target={child.target_blank ? "_blank" : undefined}
                       onClick={(e) => handleLinkClick(child, e)}
@@ -236,16 +236,16 @@ const ProductDropdown = ({ item, scrollToSection }: ProductDropdownProps) => {
       case "Simple":
       default:
         return (
-          <div className="w-[480px] bg-[#061e16]/95 border border-emerald-500/20 rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] backdrop-blur-2xl p-5">
+          <div className="w-[880px] max-w-[96vw] bg-[#061e16]/95 border border-emerald-500/20 rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] backdrop-blur-2xl p-5 max-h-[540px] overflow-y-auto custom-scrollbar">
             <span className="text-[11px] font-bold tracking-wider text-emerald-400 uppercase block mb-3">
               {item.title}
             </span>
-            <div className="grid grid-cols-2 gap-2.5">
-              {children.map((child) => {
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {children.map((child, idx) => {
                 const brand = getBrandTheme(child.title, child.icon);
                 return (
                   <Link
-                    key={child.title}
+                    key={`${child.path || child.title}-${idx}`}
                     href={child.path || "#"}
                     target={child.target_blank ? "_blank" : undefined}
                     onClick={(e) => handleLinkClick(child, e)}
@@ -338,11 +338,11 @@ const ProductDropdown = ({ item, scrollToSection }: ProductDropdownProps) => {
           }`}
         >
           <div className="w-[240px] bg-[#061e16]/95 border border-emerald-500/20 rounded-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85)] backdrop-blur-2xl p-2.5 flex flex-col gap-1">
-            {children.map((child) => {
+            {children.map((child, idx) => {
               const brand = getBrandTheme(child.title, child.icon);
               return (
                 <Link
-                  key={child.title}
+                  key={`${child.path || child.title}-${idx}`}
                   href={child.path || "#"}
                   target={child.target_blank ? "_blank" : undefined}
                   onClick={(e) => handleLinkClick(child, e)}

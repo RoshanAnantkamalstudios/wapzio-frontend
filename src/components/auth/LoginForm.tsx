@@ -10,6 +10,7 @@ import { useHydrated } from "@/src/hooks/useHydrated";
 import { getStorage } from "@/src/utils";
 import { getRecaptchaToken } from "@/src/utils/recaptcha";
 import { trackLogin } from "@/src/lib/analytics";
+import { useFormAnalytics } from "@/src/hooks/useFormAnalytics";
 import { Label } from "@radix-ui/react-label";
 import { Eye, EyeOff, Lock, Mail, MessageSquare, Shield, ShieldCheck, TrendingUp, User, Users } from "lucide-react";
 import { getSession, signIn } from "next-auth/react";
@@ -49,6 +50,12 @@ export const LoginPage = () => {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [initiateLogin] = useInitiateLoginMutation();
   const [resendLoginOtp, { isLoading: isResending }] = useResendLoginOtpMutation();
+
+  const { onFieldInteraction, onSubmitSuccess, onSubmitError } = useFormAnalytics({
+    formId: "auth_login_form",
+    formName: "User Login Form",
+    formDestination: "/auth/login",
+  });
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -161,6 +168,7 @@ export const LoginPage = () => {
     });
 
     if (result?.error) {
+      onSubmitError(result?.error, "credentials");
       setError(result?.error);
       setIsLoading(false);
       return;
@@ -172,12 +180,14 @@ export const LoginPage = () => {
     // must never block the redirect, hence the catch-and-continue.
     try {
       const session = await getSession();
+      onSubmitSuccess({ method: otpValue ? "otp" : "credentials", role: roleType });
       trackLogin({
         method: otpValue ? "otp" : "credentials",
         role: roleType,
         userId: session?.user?.id,
       });
     } catch {
+      onSubmitSuccess({ method: otpValue ? "otp" : "credentials", role: roleType });
       trackLogin({ method: otpValue ? "otp" : "credentials", role: roleType });
     }
 
@@ -224,7 +234,9 @@ export const LoginPage = () => {
     const selectedRoleId = roleType === "user" ? userRole?._id : agentRole?._id;
 
     if (!selectedRoleId) {
-      setError("Role information not loaded yet. Please try again.");
+      const roleErr = "Role information not loaded yet. Please try again.";
+      onSubmitError(roleErr);
+      setError(roleErr);
       setIsLoading(false);
       return;
     }
@@ -247,7 +259,9 @@ export const LoginPage = () => {
       await completeLogin();
     } catch (err) {
       const apiError = err as { data?: { message?: string } };
-      setError(apiError?.data?.message || "Failed to login");
+      const errMsg = apiError?.data?.message || "Failed to login";
+      onSubmitError(errMsg);
+      setError(errMsg);
       setIsLoading(false);
     }
   };
@@ -497,7 +511,18 @@ export const LoginPage = () => {
                   </Label>
                   <div className="relative group">
                     <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 transition-colors" />
-                    <Input id="email" type="email" placeholder={t("email_placeholder")} value={email} onChange={(e) => setEmail(e.target.value)} className="pl-12 h-11 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-primary rounded-lg text-base" required />
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder={t("email_placeholder")}
+                      value={email}
+                      onChange={(e) => {
+                        onFieldInteraction("email");
+                        setEmail(e.target.value);
+                      }}
+                      className="pl-12 h-11 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-primary rounded-lg text-base"
+                      required
+                    />
                   </div>
                 </div>
 
@@ -507,7 +532,18 @@ export const LoginPage = () => {
                   </Label>
                   <div className="relative group">
                     <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 transition-colors" />
-                    <Input id="password" type={showPassword ? "text" : "password"} placeholder={t("password_placeholder")} value={password} onChange={(e) => setPassword(e.target.value)} className="pl-12 pr-12 bg-(--input-color) dark:bg-(--page-body-bg) h-11 border border-(--input-border-color) focus:border-primary rounded-lg text-base" required />
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      placeholder={t("password_placeholder")}
+                      value={password}
+                      onChange={(e) => {
+                        onFieldInteraction("password");
+                        setPassword(e.target.value);
+                      }}
+                      className="pl-12 pr-12 bg-(--input-color) dark:bg-(--page-body-bg) h-11 border border-(--input-border-color) focus:border-primary rounded-lg text-base"
+                      required
+                    />
                     <Button type="button" onClick={() => setShowPassword(!showPassword)} className="bg-transparent hover:bg-transparent absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </Button>

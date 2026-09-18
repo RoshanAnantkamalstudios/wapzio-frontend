@@ -25,7 +25,7 @@ import { Input } from "@/src/elements/ui/input";
 
 
 
-export default function AutomationSimulator({ primaryColor }: AutomationSimulatorProps) {
+export default function AutomationSimulator({ primaryColor = "#059669" }: AutomationSimulatorProps) {
   // Simulator Interactive Nodes
   const [nodes, setNodes] = useState<FlowNode[]>([
     {

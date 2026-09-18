@@ -19,7 +19,15 @@ function WhatsAppBrandIcon({ className = "w-4 h-4" }: { className?: string }) {
   );
 }
 
+import { useFormAnalytics } from "@/src/hooks/useFormAnalytics";
+
 const Connect: React.FC<ConnectProps> = ({ data }) => {
+  const { onFieldInteraction, onSubmitSuccess, onSubmitError } = useFormAnalytics({
+    formId: "landing_contact_inquiry_form",
+    formName: "Landing Page Contact Inquiry Form",
+    formDestination: "/api/contact/inquiries",
+  });
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -31,6 +39,7 @@ const Connect: React.FC<ConnectProps> = ({ data }) => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
+    onFieldInteraction(name);
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -38,6 +47,14 @@ const Connect: React.FC<ConnectProps> = ({ data }) => {
     e.preventDefault();
 
     if (!formData.name || !formData.email || !formData.subject || !formData.message) {
+      const missingField = !formData.name
+        ? "name"
+        : !formData.email
+        ? "email"
+        : !formData.subject
+        ? "subject"
+        : "message";
+      onSubmitError("Required field is missing", missingField);
       toast.error("Please fill in all fields.");
       return;
     }
@@ -45,9 +62,13 @@ const Connect: React.FC<ConnectProps> = ({ data }) => {
     setLoading(true);
     try {
       const response = await inquiries(formData).unwrap();
+      onSubmitSuccess({
+        subject_category: formData.subject ? "inquiry" : "general",
+      });
       toast.success(response.message || "Your inquiry has been submitted successfully!");
       setFormData({ name: "", email: "", subject: "", message: "" });
     } catch (error: any) {
+      onSubmitError(error.message || "Failed to submit inquiry");
       toast.error(error.message || "Failed to submit inquiry. Please try again.");
     }
     setLoading(false);

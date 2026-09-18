@@ -71,19 +71,25 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
       mega_menu_type: "Link With Image",
       status: true,
       children: [
-        { title: "Bulk WhatsApp Broadcast", link_type: "Link", path: "/product/broadcast_bulk_messages", description: "Reach Everyone Instantly with Bulk WhatsApp Broadcast", status: true, icon: "Send" },
-        { title: "Shared Inbox", link_type: "Link", path: "/product/shared_team_inbox", description: "Centralized Communication with Shared Inbox", status: true, icon: "Inbox" },
-        { title: "WhatsApp Catalog", link_type: "Link", path: "/product/catalog", description: "Showcase Resources with WhatsApp Catalog", status: true, icon: "ShoppingBag" },
-        { title: "AI Voice Calling", link_type: "Link", path: "/product/ai_calling", description: "AI voice agents handling inbound & outbound voice calls", status: true, icon: "Phone" },
-        { title: "Appointment Booking", link_type: "Link", path: "/product/appointment_booking", description: "Let customers book appointments directly", status: true, icon: "Calendar" },
-        { title: "Click To WhatsApp Ads", link_type: "Link", path: "/product/ctwa", description: "Drive instant conversations with ads", status: true, icon: "Sparkles" },
-        { title: "Automation Builder", link_type: "Link", path: "/product/automation_builder", description: "AI-powered, human-like chatbots for every use case", status: true, icon: "GitBranch" },
-        { title: "WhatsApp Forms", link_type: "Link", path: "/product/whatsapp_forms", description: "Create and share forms that collect responses", status: true, icon: "FileText" },
-        // Was missing from every menu, so /product/ai_support_agent had no internal
-        // link pointing at it anywhere on the site. Note this is only the fallback —
-        // the live menu comes from header_section.menu_items in the CMS, which needs
-        // the same entry added through the admin before the nav link appears.
-        { title: "AI Support Agent", link_type: "Link", path: "/product/ai_support_agent", description: "Train an AI agent on your documents to answer support chats", status: true, icon: "Bot" },
+        // WhatsApp & Messaging Core
+        { title: "Bulk Broadcast", link_type: "Link", path: "/product/broadcast_bulk_messages", description: "Send broadcast campaigns to thousands instantly", status: true, icon: "Send" },
+        { title: "Shared Team Inbox", link_type: "Link", path: "/product/shared_team_inbox", description: "Centralized multi-agent chat inbox", status: true, icon: "Inbox" },
+        { title: "WhatsApp CRM", link_type: "Link", path: "/whatsapp-crm", description: "Visual Kanban pipelines & lead management", status: true, icon: "Users" },
+        { title: "WhatsApp Catalog", link_type: "Link", path: "/product/catalog", description: "Showcase products & collections in chat", status: true, icon: "ShoppingBag" },
+        { title: "Click-to-WhatsApp Ads", link_type: "Link", path: "/product/ctwa", description: "Drive direct ad traffic to conversations", status: true, icon: "Sparkles" },
+        { title: "WhatsApp Forms", link_type: "Link", path: "/product/whatsapp_forms", description: "Capture structured data with native forms", status: true, icon: "FileText" },
+        
+        // Automation & E-Commerce
+        { title: "WhatsApp Automation", link_type: "Link", path: "/whatsapp-automation", description: "Visual flows, drip sequences & webhooks", status: true, icon: "Zap" },
+        { title: "Instagram Automation", link_type: "Link", path: "/instagram-automation", description: "Auto-reply to DMs, story tags & Reel comments", status: true, icon: "Instagram" },
+        { title: "Abandoned Cart Recovery", link_type: "Link", path: "/abandoned-cart-recovery", description: "Recover abandoned store checkouts automatically", status: true, icon: "ShoppingCart" },
+        { title: "Appointment Booking", link_type: "Link", path: "/product/appointment_booking", description: "Self-serve calendar booking in chat", status: true, icon: "Calendar" },
+        
+        // AI Agents & Compliance
+        { title: "AI Voice Calling", link_type: "Link", path: "/ai-call-agent", description: "Human-like AI phone agents for inbound/outbound calls", status: true, icon: "PhoneCall" },
+        { title: "AI WhatsApp Agent", link_type: "Link", path: "/ai-whatsapp-agent", description: "RAG-powered AI chatbot trained on your docs", status: true, icon: "Brain" },
+        { title: "MCP AI Agent", link_type: "Link", path: "/mcp-ai-agent", description: "Model Context Protocol tool execution runtime", status: true, icon: "Cpu" },
+        { title: "DPDP Consent Manager", link_type: "Link", path: "/dpdp-consent", description: "100% compliant data consent & audit ledger", status: true, icon: "ShieldCheck" },
       ],
     },
     {
@@ -97,11 +103,6 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
       link_type: "Sub",
       status: true,
       children: [
-        // Both of these pointed off-site or nowhere, which left /help_center and
-        // /guides — and the six help-centre categories reachable only from
-        // /help_center — without a single internal link anywhere on wapzio.com.
-        // Sitemap-only pages are what Search Console files under "Discovered -
-        // currently not indexed"; a nav link on every page is the fix.
         { title: "Help Center", link_type: "Link", path: ROUTES.HelpCenter, description: "FAQs, How-to's & more", status: true, icon: "LifeBuoy" },
         { title: "Guides", link_type: "Link", path: ROUTES.PublicGuides, description: "Setup walkthroughs & documentation", status: true, icon: "BookOpen" },
         { title: "FAQs", link_type: "Link", path: "/#faqs", description: "Quick answers to common questions", status: true, icon: "MessageCircleQuestionMark" },
@@ -111,10 +112,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
 
   // The nav is admin-editable, and the saved menu points Home at "/landing",
   // Pricing at "/landing#pricing" and FAQs at "/landing#faqs". /landing 308s to
-  // "/", so every page on the site was linking its primary nav at a redirect —
-  // crawl budget spent on a hop that exists only for old inbound links, and the
-  // signal passed to "/" second-hand. Rewriting here rather than in the admin
-  // record means no future edit can reintroduce it.
+  // "/", so every page on the site was linking its primary nav at a redirect.
   const toCanonicalPath = (path?: string): string | undefined => {
     if (!path) return path;
     if (path === "/landing") return "/";
@@ -122,17 +120,32 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
     return path;
   };
 
-  const normalizeMenuItem = (item: MenuItem): MenuItem => ({
+  const normalizeMenuItem = (item: any): MenuItem => ({
     ...item,
     path: toCanonicalPath(item.path),
     ...(item.children ? { children: item.children.map(normalizeMenuItem) } : {}),
   });
 
-  const menuItems = (
-    headerData?.menu_items && headerData.menu_items.length > 0
-      ? headerData.menu_items
-      : defaultMenuItems
-  ).map(normalizeMenuItem);
+  // Always use the organized standard feature list so navigation is clean, balanced and properly categorized
+  const rawMenuItems = headerData?.menu_items && headerData.menu_items.length > 0
+    ? headerData.menu_items.map((dynamicItem) => {
+        if (dynamicItem.title?.toLowerCase() === "features") {
+          const defaultFeatures = defaultMenuItems.find(
+            (m) => m.title?.toLowerCase() === "features"
+          );
+
+          return {
+            ...dynamicItem,
+            mega_menu: true,
+            mega_menu_type: "Link With Image",
+            children: defaultFeatures?.children || dynamicItem.children || [],
+          };
+        }
+        return dynamicItem;
+      })
+    : defaultMenuItems;
+
+  const menuItems = rawMenuItems.map(normalizeMenuItem);
 
   // The header logo was hardcoded to the bundled asset, so the logo uploaded in
   // Landing Page Setup -> Header was stored on the document and never rendered
@@ -373,7 +386,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
 
                     {isSubOpen && (
                       <div className="mt-1.5 ml-2 flex flex-col gap-1 border-l-2 border-emerald-500/30 pl-3">
-                        {subChildren.filter((c) => c.status).map((child) => {
+                        {subChildren.filter((c) => c.status).map((child, idx) => {
                           const brand = getBrandTheme(child.title, child.icon);
                           const isAnchor = child.path && (child.path.startsWith("#") || !child.path.startsWith("/"));
 
@@ -402,7 +415,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
                           if (isAnchor) {
                             return (
                               <a
-                                key={child.title}
+                                key={`${child.path || child.title}-${idx}`}
                                 onClick={(e) => {
                                   handleLinkClick(child, e);
                                   setIsMenuOpen(false);
@@ -416,7 +429,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
 
                           return (
                             <Link
-                              key={child.title}
+                              key={`${child.path || child.title}-${idx}`}
                               href={child.path || "#"}
                               target={child.target_blank ? "_blank" : undefined}
                               onClick={() => setIsMenuOpen(false)}

@@ -110,6 +110,11 @@ const SharedInboxPage = ({ pageData }: SharedInboxPageProps) => {
             answer:
               "Our integrated LLM evaluates the client question and context to draft a reply instantly. Agents can hit the \"Suggest Reply\" button to insert it or use the rewrite panel to adjust tone guidelines.",
           },
+          {
+            question: "Can we track agent response times and SLA metrics?",
+            answer:
+              "Yes, the Shared Inbox provides real-time analytics for First Response Time (FRT), resolution speed, daily conversation volume, and agent performance leaderboards.",
+          },
         ],
   };
 

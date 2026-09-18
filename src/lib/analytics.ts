@@ -57,3 +57,117 @@ export function trackLogin({ method, role, userId }: LoginPayload): void {
 export function trackLogout(): void {
   pushToDataLayer({ event: "logout" });
 }
+
+type SignUpPayload = {
+  /** How the account was created, e.g. "credentials", "otp", "google". */
+  method: string;
+  /** Role of the new user. */
+  role?: string;
+  /** Opaque account id. */
+  userId?: string;
+};
+
+/**
+ * GA4 recommended "sign_up" event. Fires on every successful user registration.
+ */
+export function trackSignUp({ method, role, userId }: SignUpPayload): void {
+  pushToDataLayer({
+    event: "sign_up",
+    method,
+    ...(role ? { user_role: role } : {}),
+    ...(userId ? { user_id: userId } : {}),
+  });
+}
+
+export type FormEventBasePayload = {
+  /** Unique programmatic ID of the form, e.g. "contact_inquiry_form". */
+  form_id: string;
+  /** Human-readable name of the form, e.g. "Contact Inquiry Form". */
+  form_name: string;
+  /** Optional form destination/action URL or endpoint. */
+  form_destination?: string;
+};
+
+export type FormStartPayload = FormEventBasePayload & {
+  /** Name of the first input field the user focused or interacted with. */
+  first_field?: string;
+};
+
+export type FormSubmitPayload = FormEventBasePayload & {
+  /** Optional additional parameters like lead_type, category, etc. (NO PII). */
+  [key: string]: unknown;
+};
+
+export type FormErrorPayload = FormEventBasePayload & {
+  /** The error message or validation summary. */
+  error_message: string;
+  /** The specific input field that caused the validation failure, if known. */
+  error_field?: string;
+};
+
+/**
+ * Fires when a form is viewed / mounted in the DOM.
+ */
+export function trackFormView({
+  form_id,
+  form_name,
+  form_destination,
+}: FormEventBasePayload): void {
+  pushToDataLayer({
+    event: "form_view",
+    form_id,
+    form_name,
+    ...(form_destination ? { form_destination } : {}),
+  });
+}
+
+/**
+ * Fires when the user first starts interacting with / typing in the form.
+ */
+export function trackFormStart({
+  form_id,
+  form_name,
+  first_field,
+  form_destination,
+}: FormStartPayload): void {
+  pushToDataLayer({
+    event: "form_start",
+    form_id,
+    form_name,
+    ...(first_field ? { first_field } : {}),
+    ...(form_destination ? { form_destination } : {}),
+  });
+}
+
+/**
+ * Fires on successful form submission (e.g. lead inquiries, newsletter, feedback).
+ * Also maps to standard GA4 "generate_lead" if applicable.
+ */
+export function trackFormSubmit(payload: FormSubmitPayload): void {
+  const { form_id, form_name, form_destination, ...rest } = payload;
+  pushToDataLayer({
+    event: "form_submit",
+    form_id,
+    form_name,
+    ...(form_destination ? { form_destination } : {}),
+    ...rest,
+  });
+}
+
+/**
+ * Fires when form validation fails or an error is encountered during submission.
+ */
+export function trackFormError({
+  form_id,
+  form_name,
+  error_message,
+  error_field,
+}: FormErrorPayload): void {
+  pushToDataLayer({
+    event: "form_error",
+    form_id,
+    form_name,
+    error_message,
+    ...(error_field ? { error_field } : {}),
+  });
+}

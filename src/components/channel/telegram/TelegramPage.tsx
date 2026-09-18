@@ -1,7 +1,7 @@
 "use client";
 
 import { ROUTES } from "@/src/constants";
-import { telegramFeatures } from "@/src/data/ChannelConnectionInfo";
+import { telegramFeatures, telegramFaqItems } from "@/src/data/ChannelConnectionInfo";
 import { Button } from "@/src/elements/ui/button";
 import { useAppSelector } from "@/src/redux/hooks";
 import { TelegramPageProps } from "@/src/types/channel";
@@ -14,6 +14,7 @@ import TelegramSalesCTA from "./components/TelegramSalesCTA";
 import TelegramSteps from "./components/TelegramSteps";
 import RelatedPages from "@/src/components/seo/RelatedPages";
 import ScrollReveal from "@/src/components/landing/ScrollReveal";
+import ChannelFAQs from "../common/ChannelFAQs";
 
 const TelegramPage = ({ pageData }: TelegramPageProps) => {
   const router = useRouter();
@@ -77,6 +78,18 @@ const TelegramPage = ({ pageData }: TelegramPageProps) => {
   };
 
   const stepsSection = content.steps || {};
+
+  const faqs = {
+    badge: content.faqs?.badge || "FAQs",
+    title:
+      content.faqs?.title || "Frequently Asked Questions about Telegram",
+    subtitle:
+      content.faqs?.subtitle ||
+      "Learn how to link your Telegram bot, automate customer support, build interactive menus, and manage chats in a shared inbox.",
+    items: Array.isArray(content.faqs?.items) && content.faqs.items.length > 0
+      ? content.faqs.items
+      : telegramFaqItems,
+  };
 
   const sales = content.sales_section || {};
 
@@ -288,6 +301,12 @@ const TelegramPage = ({ pageData }: TelegramPageProps) => {
       <TelegramSteps
         stepsSection={stepsSection}
         tgGradient={tgGradient}
+      />
+
+      <ChannelFAQs
+        faqs={faqs}
+        primaryColor="#0088cc"
+        badgeGradient={tgGradient}
       />
 
       <RelatedPages slug="telegram" />

@@ -14,7 +14,7 @@ export interface AICallingCapabilitiesProps {
     subtitle?: string;
     features: FeatureItem[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 } 
 
 // export interface FAQItem {
@@ -35,7 +35,7 @@ export interface AICallingFAQsProps {
     title?: string;
     items: FAQItem[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export interface AICallingPageProps {
@@ -53,7 +53,7 @@ export interface BookingCapabilitiesProps {
     description?: string;
     steps: FeatureItem[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export interface BookingFAQsProps {
@@ -62,7 +62,7 @@ export interface BookingFAQsProps {
     title?: string;
     items: FAQItem[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export interface StepItem {
@@ -78,7 +78,7 @@ export interface BookingJourneyProps {
     description?: string;
     steps: StepItem[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export interface ExampleItem {
@@ -92,7 +92,7 @@ export interface BookingUsecasesProps {
     title?: string;
     examples: ExampleItem[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export interface BookingPageProps {
@@ -114,7 +114,7 @@ export interface AutomationCatalogProps {
     description?: string;
     nodes: NodeItem[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 
@@ -125,7 +125,7 @@ export interface AutomationFAQsProps {
     title?: string;
     items: FAQItem[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export type FlowNode = {
@@ -137,7 +137,7 @@ export type FlowNode = {
 };
 
 export interface AutomationSimulatorProps {
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export interface StepItem {
@@ -159,7 +159,7 @@ export interface AutomationUseCasesProps {
     description?: string;
     tabs: UseCaseTab[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export interface AutomationPageProps {
@@ -354,7 +354,7 @@ export interface InboxCounterProps {
     subtitle?: string;
     counters?: CounterItem[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 
@@ -364,7 +364,7 @@ export interface InboxFAQsProps {
     title?: string;
     items?: FAQItem[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export interface FeatureCard {
@@ -379,7 +379,7 @@ export interface InboxFeaturesProps {
     title?: string;
     cards?: FeatureCard[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export interface InboxPlaygroundProps {
@@ -390,7 +390,7 @@ export interface InboxPlaygroundProps {
     image?: string;
     side_image?: string;
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export interface TeamCard {
@@ -408,7 +408,7 @@ export interface InboxTeamProps {
     side_image?: string;
     image?: string;
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export interface SharedInboxPageProps {
@@ -428,7 +428,7 @@ export interface FormsCapabilitiesProps {
     title?: string;
     items: CapabilityItem[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 } 
 
 
@@ -439,7 +439,7 @@ export interface FormsFAQsProps {
     title?: string;
     items: FAQItem[];
   };
-  primaryColor: string;
+  primaryColor?: string;
 }
 
 export interface PaletteItem {

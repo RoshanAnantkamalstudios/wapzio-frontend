@@ -25,7 +25,7 @@ export default function FeatureShowcase({
     if (!featuresSection?.features || featuresSection.features.length <= 1) return;
 
     const interval = setInterval(() => {
-      setActiveFeatureIndex((prev) => (prev + 1) % featuresSection.features.length);
+      setActiveFeatureIndex((activeFeatureIndex + 1) % featuresSection.features.length);
     }, 120000);
 
     return () => clearInterval(interval);

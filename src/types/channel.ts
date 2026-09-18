@@ -22,11 +22,12 @@ export interface FacebookSalesCTAProps {
   sales: {
     title: string;
     subtitle?: string;
-    button1_title: string;
-    button1_url: string;
+    button1_title?: string;
+    button1_url?: string;
     button2_title?: string;
     button2_url?: string;
-    bullets: string[];
+    button2_description?: string;
+    bullets?: string[];
   };
   isAuthenticated: boolean;
   fbGradient: string;
@@ -276,4 +277,22 @@ export interface TwitterConnectModalProps {
   onOpenChange: (open: boolean) => void;
   workspaceId: string;
   onSuccess: () => void;
+}
+
+export interface FAQItem {
+  question: string;
+  q?: string;
+  answer: string;
+  a?: string;
+}
+
+export interface ChannelFAQsProps {
+  faqs: {
+    badge?: string;
+    title?: string;
+    subtitle?: string;
+    items?: FAQItem[];
+  };
+  primaryColor?: string;
+  badgeGradient?: string;
 }

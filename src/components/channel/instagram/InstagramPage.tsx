@@ -8,7 +8,7 @@ import { Check, Instagram, Zap, ArrowRight, Sparkles, ShieldCheck } from "lucide
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
-import { instagramFeatures } from "@/src/data/ChannelConnectionInfo";
+import { instagramFeatures, instagramFaqItems } from "@/src/data/ChannelConnectionInfo";
 import { InstagramPageProps } from "@/src/types/channel";
 import InstagramFeatures from "./components/InstagramFeatures";
 import InstagramPlayground from "./components/InstagramPlayground";
@@ -16,6 +16,7 @@ import InstagramSalesCTA from "./components/InstagramSalesCTA";
 import InstagramSteps from "./components/InstagramSteps";
 import RelatedPages from "@/src/components/seo/RelatedPages";
 import ScrollReveal from "@/src/components/landing/ScrollReveal";
+import ChannelFAQs from "../common/ChannelFAQs";
 
 const InstagramPage = ({ pageData }: InstagramPageProps) => {
   const router = useRouter();
@@ -74,6 +75,18 @@ const InstagramPage = ({ pageData }: InstagramPageProps) => {
   };
 
   const stepsSection = content.steps || {};
+
+  const faqs = {
+    badge: content.faqs?.badge || "FAQs",
+    title:
+      content.faqs?.title || "Frequently Asked Questions about Instagram",
+    subtitle:
+      content.faqs?.subtitle ||
+      "Everything you need to know about Instagram DM automation, comment auto-replies, story triggers, and safe Meta integration.",
+    items: Array.isArray(content.faqs?.items) && content.faqs.items.length > 0
+      ? content.faqs.items
+      : instagramFaqItems,
+  };
 
   const sales = content.sales_section || {};
 
@@ -257,6 +270,12 @@ const InstagramPage = ({ pageData }: InstagramPageProps) => {
       />
 
       <InstagramSteps stepsSection={stepsSection} />
+
+      <ChannelFAQs
+        faqs={faqs}
+        primaryColor="#E1306C"
+        badgeGradient="linear-gradient(135deg, #E1306C 0%, #FD1D1D 50%, #F56040 100%)"
+      />
 
       <RelatedPages slug="instagram" />
 

@@ -47,6 +47,18 @@ const FREE_TOOL_ROUTES = [
   'whatsapp-pricing-calculator',
 ];
 
+// Dedicated Feature landing pages
+const FEATURE_ROUTES = [
+  'ai-call-agent',
+  'abandoned-cart-recovery',
+  'dpdp-consent',
+  'whatsapp-automation',
+  'instagram-automation',
+  'ai-whatsapp-agent',
+  'whatsapp-crm',
+  'mcp-ai-agent',
+];
+
 // Legal pages are hand-written routes under src/app; their CMS twins redirect here.
 const LEGAL_ROUTES = LEGAL_SLUGS;
 
@@ -69,6 +81,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: STATIC_CONTENT_LAST_MODIFIED,
       changeFrequency: 'monthly' as const,
       priority: 0.8,
+    })),
+    ...FEATURE_ROUTES.map((slug) => ({
+      url: `${BASE}/${slug}`,
+      lastModified: STATIC_CONTENT_LAST_MODIFIED,
+      changeFrequency: 'weekly' as const,
+      priority: 0.85,
     })),
     ...CHANNEL_ROUTES.map((slug) => ({
       url: `${BASE}/channel/${slug}`,

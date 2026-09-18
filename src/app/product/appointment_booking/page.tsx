@@ -27,15 +27,13 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+import { bookingFaqItems as fallbackFaqs } from "@/src/data/product";
+
 export default async function AppointmentBookingContainer() {
   const pageData = await getCmsPageBySlug("appointment_booking");
 
-  // FAQ markup is built from dynamic_content.faqs.items — the exact array the
-  // page renders. When the CMS supplies none the component falls back to its own
-  // hardcoded list, and no FAQPage is emitted rather than risk markup that does
-  // not match what a visitor sees.
-  const faqItems = pageData?.data?.dynamic_content?.faqs?.items;
-
+  const rawFaqs = pageData?.data?.dynamic_content?.faqs?.items;
+  const faqList = Array.isArray(rawFaqs) && rawFaqs.length > 0 ? rawFaqs : fallbackFaqs;
 
   return (
     <>
@@ -45,8 +43,8 @@ export default async function AppointmentBookingContainer() {
           { name: ROUTE_LABELS["appointment_booking"], path: "/product/appointment_booking" },
         ])}
       />
-      {Array.isArray(faqItems) && faqItems.length > 0 && (
-        <JsonLd data={faqSchema(faqItems)} />
+      {Array.isArray(faqList) && faqList.length > 0 && (
+        <JsonLd data={faqSchema(faqList)} />
       )}
       <BookingPage pageData={pageData} />
     </>

@@ -28,6 +28,7 @@ import {
   featureWhatsappSections,
   platformFeatures,
   stepsWhatsappSection,
+  whatsappFaqItems,
 } from "@/src/data/ChannelConnectionInfo";
 import { WhatsAppPageProps } from "@/src/types/channel";
 import { getResolvedImageUrl } from "@/src/utils/image";
@@ -39,6 +40,7 @@ import WhatsAppHeroMockup from "./components/WhatsAppHeroMockup";
 import Image from "next/image";
 import RelatedPages from "@/src/components/seo/RelatedPages";
 import ScrollReveal from "@/src/components/landing/ScrollReveal";
+import ChannelFAQs from "../common/ChannelFAQs";
 
 export default function WhatsAppPage({ pageData }: WhatsAppPageProps) {
   const router = useRouter();
@@ -145,6 +147,18 @@ export default function WhatsAppPage({ pageData }: WhatsAppPageProps) {
     bullets: Array.isArray(content.sales_section?.bullets)
       ? content.sales_section.bullets
       : ["5-Minute Setup", "Official Meta Connection", "Cancel Anytime"],
+  };
+
+  const faqs = {
+    badge: content.faqs?.badge || "FAQs",
+    title:
+      content.faqs?.title || "Frequently Asked Questions about WhatsApp",
+    subtitle:
+      content.faqs?.subtitle ||
+      "Everything you need to know about official WhatsApp API connection, multi-agent inbox, broadcasts, and chatbots.",
+    items: Array.isArray(content.faqs?.items) && content.faqs.items.length > 0
+      ? content.faqs.items
+      : whatsappFaqItems,
   };
 
   const getWhatsAppIcon = (index: number) => {
@@ -368,6 +382,13 @@ export default function WhatsAppPage({ pageData }: WhatsAppPageProps) {
 
       {/* ════════════════ STEP TIMELINE ════════════════ */}
       <StepTimeline stepsSection={stepsSection} primaryColor="#059669" />
+
+      {/* ════════════════ FAQ ACCORDION ════════════════ */}
+      <ChannelFAQs
+        faqs={faqs}
+        primaryColor="#059669"
+        badgeGradient="linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)"
+      />
 
       {/* ════════════════ RELATED SEO PAGES ════════════════ */}
       <RelatedPages slug="whatsapp" />

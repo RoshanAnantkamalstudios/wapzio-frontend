@@ -28,15 +28,34 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+const defaultInboxFaqs = [
+  {
+    question: "Do agents need their own separate mobile devices?",
+    answer: "No. The entire workspace runs on a single official WhatsApp Business API profile or social page. Support agents login through their own dashboard accounts and share access dynamically.",
+  },
+  {
+    question: "How does the contact masking / privacy control feature work?",
+    answer: "Admins can enable contact masking in settings. Once activated, phone numbers are masked on the screen (e.g. +1 •••• ••-9922). Agents can send and receive texts, but cannot view or export complete contact numbers.",
+  },
+  {
+    question: "Can we write notes to other team members during a chat?",
+    answer: "Yes. Private Internal Notes can be written directly on the chat flow. They are highlighted with a distinct yellow theme and are completely invisible to customers.",
+  },
+  {
+    question: "How do AI suggestions and text transformation work?",
+    answer: "Our integrated LLM evaluates the client question and context to draft a reply instantly. Agents can hit the \"Suggest Reply\" button to insert it or use the rewrite panel to adjust tone guidelines.",
+  },
+  {
+    question: "Can we track agent response times and SLA metrics?",
+    answer: "Yes, the Shared Inbox provides real-time analytics for First Response Time (FRT), resolution speed, daily conversation volume, and agent performance leaderboards.",
+  },
+];
+
 export default async function SharedTeamInboxContainer() {
   const pageData = await getCmsPageBySlug("shared_team_inbox");
 
-  // FAQ markup is built from dynamic_content.faqs.items — the exact array the
-  // page renders. When the CMS supplies none the component falls back to its own
-  // hardcoded list, and no FAQPage is emitted rather than risk markup that does
-  // not match what a visitor sees.
-  const faqItems = pageData?.data?.dynamic_content?.faqs?.items;
-
+  const rawFaqs = pageData?.data?.dynamic_content?.faqs?.items;
+  const faqList = Array.isArray(rawFaqs) && rawFaqs.length > 0 ? rawFaqs : defaultInboxFaqs;
 
   return (
     <>
@@ -46,8 +65,8 @@ export default async function SharedTeamInboxContainer() {
           { name: ROUTE_LABELS["shared_team_inbox"], path: "/product/shared_team_inbox" },
         ])}
       />
-      {Array.isArray(faqItems) && faqItems.length > 0 && (
-        <JsonLd data={faqSchema(faqItems)} />
+      {Array.isArray(faqList) && faqList.length > 0 && (
+        <JsonLd data={faqSchema(faqList)} />
       )}
       <ProductLayout>
         <SharedInboxPage pageData={pageData} />
