@@ -15,9 +15,11 @@ import {
 } from "@/src/redux/api/cartRecoveryApi";
 import CommonHeader from "@/src/shared/CommonHeader";
 import { VARIABLE_HINTS, type RecoveryStep, type QuietHours } from "@/src/types/ecommerce";
-import { AlertTriangle, Clock, Loader2, Plus, Send, Trash2 } from "lucide-react";
+import { AlertTriangle, BookOpen, Clock, Loader2, Plus, Send, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+
+const RECOVERY_GUIDE = "/help_center/commerce-cart-order-messages/set-up-cart-recovery";
 
 const MAX_STEPS = 5;
 
@@ -162,10 +164,20 @@ const RecoveryFlowPage = () => {
         title="Recovery Flows"
         description="Decide what WhatsApp sends after a cart is abandoned, and when."
         rightContent={
-          <Button onClick={() => save()} disabled={isSaving} className="h-12">
-            {isSaving && <Loader2 size={16} className="mr-2 animate-spin" />}
-            Save changes
-          </Button>
+          <div className="flex items-center gap-2">
+            {/* Opened in its own tab: the guide is read while this screen is
+                half-filled in, and navigating away would lose the edits. */}
+            <a href={RECOVERY_GUIDE} target="_blank" rel="noopener noreferrer">
+              <Button variant="outline" className="h-12 gap-2">
+                <BookOpen size={16} />
+                Setup guide
+              </Button>
+            </a>
+            <Button onClick={() => save()} disabled={isSaving} className="h-12">
+              {isSaving && <Loader2 size={16} className="mr-2 animate-spin" />}
+              Save changes
+            </Button>
+          </div>
         }
       />
 

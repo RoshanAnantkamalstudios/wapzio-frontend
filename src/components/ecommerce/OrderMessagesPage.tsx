@@ -26,7 +26,7 @@ import {
   type OrderMessageEvent,
   type OrderMessageFlow,
 } from "@/src/types/ecommerce";
-import { AlertTriangle, Loader2, Send } from "lucide-react";
+import { AlertTriangle, BookOpen, Loader2, Send } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -65,6 +65,8 @@ const money = (amount: number, currency: string) => {
     return `${currency} ${(amount || 0).toFixed(2)}`;
   }
 };
+
+const ORDER_MESSAGES_GUIDE = "/help_center/commerce-cart-order-messages/set-up-order-messages";
 
 const OrderMessagesPage = () => {
   const { data: storesData, isLoading: loadingStores } = useGetEcommerceStoresQuery();
@@ -153,10 +155,18 @@ const OrderMessagesPage = () => {
         title="Order Messages"
         description="WhatsApp updates at each step of a store order, and Cash on Delivery confirmation."
         rightContent={
-          <Button onClick={save} disabled={isSaving || !storeId} className="h-12">
-            {isSaving && <Loader2 size={16} className="mr-2 animate-spin" />}
-            Save changes
-          </Button>
+          <div className="flex items-center gap-2">
+            <a href={ORDER_MESSAGES_GUIDE} target="_blank" rel="noopener noreferrer">
+              <Button variant="outline" className="h-12 gap-2">
+                <BookOpen size={16} />
+                Setup guide
+              </Button>
+            </a>
+            <Button onClick={save} disabled={isSaving || !storeId} className="h-12">
+              {isSaving && <Loader2 size={16} className="mr-2 animate-spin" />}
+              Save changes
+            </Button>
+          </div>
         }
       />
 
