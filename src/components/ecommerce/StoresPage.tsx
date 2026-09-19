@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { Code2, RefreshCw, ShoppingBag, Store as StoreIcon } from "lucide-react";
+import { BookOpen, Code2, RefreshCw, ShoppingBag, Store as StoreIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -21,6 +21,9 @@ import type { EcommercePlatform, EcommerceStore } from "@/src/types/ecommerce";
 import StoreFormModal from "./StoreFormModal";
 import StoreCard, { type StoreAction } from "./stores/StoreCard";
 import { relativeTime } from "./stores/storeHealth";
+
+/** The help-centre category holding one guide per platform. */
+const STORE_SETUP_GUIDE = "/help_center/commerce-connect-store";
 
 const PLATFORM_CHOICES: {
   platform: EcommercePlatform;
@@ -148,10 +151,20 @@ const StoresPage = () => {
         // which renders CommonHeader's whole search/filter row — an empty panel
         // on a screen with no search.
         rightContent={
-          <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="h-12 gap-2">
-            <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            {/* The per-platform setup guides. Opened in a tab of their own because
+                a merchant reads them while filling in this screen's form. */}
+            <a href={STORE_SETUP_GUIDE} target="_blank" rel="noopener noreferrer">
+              <Button variant="outline" className="h-12 gap-2">
+                <BookOpen size={16} />
+                Setup guide
+              </Button>
+            </a>
+            <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="h-12 gap-2">
+              <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
+              Refresh
+            </Button>
+          </div>
         }
         onAddClick={() => openAddStore()}
         addLabel="Add Store"
@@ -168,6 +181,15 @@ const StoresPage = () => {
               Abandoned carts and orders start arriving as soon as a store is connected, so Wapzio can recover carts and
               keep shoppers updated on WhatsApp.
             </p>
+            <a
+              href={STORE_SETUP_GUIDE}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+            >
+              <BookOpen size={15} />
+              Read the step-by-step setup guide
+            </a>
           </div>
 
           <div className="mx-auto mt-8 grid max-w-4xl gap-4 md:grid-cols-3">

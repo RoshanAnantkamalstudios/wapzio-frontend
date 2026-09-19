@@ -1,36 +1,16 @@
 import { BadgeCheck, CreditCard, MessageCircleQuestionMark, Phone, Rocket, ShieldCheck } from "lucide-react";
 
-export interface HelpArticleSection {
-  heading?: string;
-  body: string[];
-  image?: string;
-  imageAlt?: string;
-}
+import { COMMERCE_CONNECT_CATEGORY } from "./help_center/commerce-connect";
+import { COMMERCE_MESSAGES_CATEGORY } from "./help_center/commerce-messages";
+import type { HelpArticle, HelpArticleSection, HelpBlock, HelpCategory, HelpStep } from "./help_center/types";
 
-export interface HelpArticle {
-  slug: string;
-  title: string;
-  summary: string;
-  sections: HelpArticleSection[];
-}
+// The content model moved to ./help_center/types so the Commerce guides can import
+// it without importing this file back. Re-exported because the components, the
+// sitemap and the route layouts all import these names from here.
+export type { HelpArticle, HelpArticleSection, HelpBlock, HelpCategory, HelpStep };
 
-export interface HelpCategory {
-  slug: string;
-  title: string;
-  /** Shown on the category card and in the category page header. Kept short so the
-   *  card stays readable — this is UI copy, not a search snippet. */
-  description: string;
-  /** Search snippet, used only by generateMetadata. `description` is written to fit
-   *  a card, which left every category with a 55-68 character meta description —
-   *  short enough that Google discards it and writes its own from the page body.
-   *  This field carries the 120-155 characters a result listing actually wants,
-   *  without lengthening the visible card copy. Falls back to `description`. */
-  metaDescription?: string;
-  icon: any;
-  articles: HelpArticle[];
-}
-
-export const HELP_CATEGORIES: HelpCategory[] = [
+/** Everything about the platform itself: onboarding, the API, verification, billing. */
+const PLATFORM_CATEGORIES: HelpCategory[] = [
   {
     slug: "quick-start-onboarding",
     title: "Quick-start & Onboarding",
@@ -682,6 +662,18 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   },
 ];
 
+/**
+ * Reading order on the index: get set up, then sell, then the WhatsApp API detail
+ * people come back for. Selling is what a new merchant is here to do, so the two
+ * Commerce categories sit directly under onboarding rather than at the end.
+ */
+export const HELP_CATEGORIES: HelpCategory[] = [
+  ...PLATFORM_CATEGORIES.filter((c) => c.slug === "quick-start-onboarding"),
+  COMMERCE_CONNECT_CATEGORY,
+  COMMERCE_MESSAGES_CATEGORY,
+  ...PLATFORM_CATEGORIES.filter((c) => c.slug !== "quick-start-onboarding"),
+];
+
 export const getHelpCategoryBySlug = (slug: string) => HELP_CATEGORIES.find((c) => c.slug === slug);
 
 export const getHelpArticle = (categorySlug: string, articleSlug: string) => {
@@ -691,3 +683,96 @@ export const getHelpArticle = (categorySlug: string, articleSlug: string) => {
 };
 
 export const getTotalArticleCount = () => HELP_CATEGORIES.reduce((sum, c) => sum + c.articles.length, 0);
+
+export interface HelpArticleRef {
+  category: HelpCategory;
+  article: HelpArticle;
+  href: string;
+}
+
+/** Every article with its category and URL — used by search and the sitemap. */
+export const getAllHelpArticles = (): HelpArticleRef[] =>
+  HELP_CATEGORIES.flatMap((category) =>
+    category.articles.map((article) => ({
+      category,
+      article,
+      href: `/help_center/${category.slug}/${article.slug}`,
+    })),
+  );
+
+/**
+ * The guides the index page puts up front, in the order a new merchant needs them.
+ *
+ * Hand-picked rather than "newest" or "most viewed": the point of the strip is to
+ * answer "I have a store, what do I do" without making anyone guess which of nine
+ * categories that lives in.
+ */
+const FEATURED_PAIRS: [category: string, article: string][] = [
+  ["commerce-connect-store", "how-commerce-works"],
+  ["commerce-connect-store", "connect-shopify-store"],
+  ["commerce-connect-store", "connect-woocommerce-store"],
+  ["commerce-connect-store", "connect-custom-store"],
+  ["commerce-cart-order-messages", "commerce-whatsapp-templates"],
+  ["commerce-cart-order-messages", "set-up-cart-recovery"],
+];
+
+export const getFeaturedHelpArticles = (): HelpArticleRef[] => {
+  const all = getAllHelpArticles();
+  return FEATURED_PAIRS.map(([categorySlug, articleSlug]) =>
+    all.find((ref) => ref.category.slug === categorySlug && ref.article.slug === articleSlug),
+  ).filter((ref): ref is HelpArticleRef => !!ref);
+};
+
+/**
+ * Words in an article, counting typed blocks as well as plain body copy.
+ *
+ * Used for the "6 min read" line. It is an estimate either way, so a block type
+ * this misses costs the reader nothing worse than a minute.
+ */
+const countWords = (article: HelpArticle): number => {
+  const parts: string[] = [article.title, article.summary];
+
+  const pushBlocks = (blocks?: HelpBlock[]) => {
+    (blocks || []).forEach((block) => {
+      switch (block.kind) {
+        case "text":
+        case "note":
+          parts.push(...block.body);
+          break;
+        case "bullets":
+          parts.push(...block.items);
+          break;
+        case "steps":
+          block.items.forEach((step) => {
+            parts.push(step.title, ...(step.body || []));
+            pushBlocks(step.blocks);
+          });
+          break;
+        case "table":
+          parts.push(...block.columns, ...block.rows.flat());
+          break;
+        case "faq":
+          block.items.forEach((item) => parts.push(item.question, ...item.answer));
+          break;
+        case "code":
+          // Code is read, not skimmed, but nobody reads it at prose speed.
+          parts.push(block.code.slice(0, Math.ceil(block.code.length / 3)));
+          break;
+        default:
+          break;
+      }
+    });
+  };
+
+  article.sections.forEach((section) => {
+    if (section.heading) parts.push(section.heading);
+    parts.push(...(section.body || []));
+    pushBlocks(section.blocks);
+  });
+
+  return parts.join(" ").split(/\s+/).filter(Boolean).length;
+};
+
+/** Reading time in whole minutes, at 200 words per minute, never less than 1. */
+export const readingMinutes = (article: HelpArticle): number =>
+  article.minutes || Math.max(1, Math.round(countWords(article) / 200));

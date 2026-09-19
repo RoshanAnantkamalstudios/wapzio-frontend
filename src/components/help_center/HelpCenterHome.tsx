@@ -1,9 +1,14 @@
 "use client";
 
-import { HELP_CATEGORIES, getTotalArticleCount } from "@/src/data/HelpCenterData";
+import {
+  HELP_CATEGORIES,
+  getFeaturedHelpArticles,
+  getTotalArticleCount,
+  readingMinutes,
+  type HelpArticle,
+} from "@/src/data/HelpCenterData";
 import {
   Search,
-  MessageCircle,
   ArrowRight,
   Sparkles,
   BookOpen,
@@ -13,6 +18,18 @@ import {
 import Link from "next/link";
 import React, { useMemo, useState } from "react";
 
+/**
+ * Search one article. Headings and tags are included because people search for the
+ * thing they are stuck on — "signing", "COD", "131049" — which is a heading in a
+ * guide, not words in its title.
+ */
+const matchesQuery = (article: HelpArticle, categoryTitle: string, q: string) =>
+  article.title.toLowerCase().includes(q) ||
+  article.summary.toLowerCase().includes(q) ||
+  categoryTitle.toLowerCase().includes(q) ||
+  (article.tags || []).some((tag) => tag.toLowerCase().includes(q)) ||
+  article.sections.some((section) => (section.heading || "").toLowerCase().includes(q));
+
 const HelpCenterHome: React.FC = () => {
   const [query, setQuery] = useState("");
 
@@ -21,12 +38,7 @@ const HelpCenterHome: React.FC = () => {
     if (!q) return HELP_CATEGORIES;
 
     return HELP_CATEGORIES.map((category) => {
-      const matchedArticles = category.articles.filter(
-        (article) =>
-          article.title.toLowerCase().includes(q) ||
-          article.summary.toLowerCase().includes(q) ||
-          category.title.toLowerCase().includes(q)
-      );
+      const matchedArticles = category.articles.filter((article) => matchesQuery(article, category.title, q));
       return { ...category, articles: matchedArticles };
     }).filter((category) => category.articles.length > 0);
   }, [query]);
@@ -37,11 +49,7 @@ const HelpCenterHome: React.FC = () => {
     const list: { categorySlug: string; categoryTitle: string; title: string; summary: string; slug: string }[] = [];
     HELP_CATEGORIES.forEach((cat) => {
       cat.articles.forEach((art) => {
-        if (
-          art.title.toLowerCase().includes(q) ||
-          art.summary.toLowerCase().includes(q) ||
-          cat.title.toLowerCase().includes(q)
-        ) {
+        if (matchesQuery(art, cat.title, q)) {
           list.push({
             categorySlug: cat.slug,
             categoryTitle: cat.title,
@@ -56,6 +64,7 @@ const HelpCenterHome: React.FC = () => {
   }, [query]);
 
   const totalArticles = getTotalArticleCount();
+  const featured = useMemo(() => getFeaturedHelpArticles(), []);
 
   return (
     <div className="min-h-screen bg-slate-50/70 select-none pt-2 sm:pt-4 lg:pt-5 pb-12 sm:pb-16 lg:pb-20">
@@ -177,7 +186,7 @@ const HelpCenterHome: React.FC = () => {
                     {allMatchedArticles.map((item, idx) => (
                       <Link
                         key={idx}
-                        href={`/help_center/${item.categorySlug}`}
+                        href={`/help_center/${item.categorySlug}/${item.slug}`}
                         className="block bg-slate-50/80 hover:bg-emerald-50/60 rounded-2xl border border-slate-200/80 hover:border-emerald-300 p-4 sm:p-5 transition-all group"
                       >
                         <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100/60 px-2.5 py-0.5 rounded-full inline-block mb-1.5">
@@ -236,6 +245,57 @@ const HelpCenterHome: React.FC = () => {
           </div>
 
         </div>
+
+        {/* ════════════════ START HERE: THE SETUP GUIDES ════════════════ */}
+        {!query && featured.length > 0 && (
+          <div className="mt-8 sm:mt-10">
+            <div className="rounded-[28px] sm:rounded-[36px] border border-slate-200/80 bg-white p-6 sm:p-8 shadow-xl shadow-slate-200/50">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-black text-slate-950 flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-emerald-600" />
+                    Start here — connect your store
+                  </h2>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-500 font-normal">
+                    Shopify, WooCommerce or your own website — plus the templates and reminders that turn carts into
+                    orders.
+                  </p>
+                </div>
+                <Link
+                  href="/help_center/commerce-connect-store"
+                  className="text-xs font-bold text-emerald-700 hover:underline inline-flex items-center gap-1"
+                >
+                  See all <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {featured.map(({ category, article, href }) => {
+                  const Icon = category.icon;
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      className="group flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 transition-all hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-white hover:shadow-md"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 border border-slate-200 group-hover:bg-emerald-600 group-hover:text-white group-hover:border-emerald-600 transition-colors">
+                        <Icon className="w-4 h-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-bold text-slate-900 group-hover:text-emerald-700 leading-snug">
+                          {article.title}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                          {readingMinutes(article)} min read
+                        </span>
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
 
       </div>
     </div>

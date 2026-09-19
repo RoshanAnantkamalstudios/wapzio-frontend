@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next';
-import { HELP_CATEGORIES } from '@/src/data/HelpCenterData';
+import { HELP_CATEGORIES, getAllHelpArticles } from '@/src/data/HelpCenterData';
 import {
   PRODUCT_SLUGS,
   CHANNEL_SLUGS,
@@ -119,6 +119,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...HELP_CATEGORIES.map((category) => ({
       url: `${BASE}/help_center/${category.slug}`,
       lastModified: STATIC_CONTENT_LAST_MODIFIED,
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    })),
+    // Every article is its own page now, and the setup guides are the pages people
+    // actually search for ("connect shopify to whatsapp"), so the category index
+    // alone would leave the real content unsubmitted.
+    ...getAllHelpArticles().map(({ article, href }) => ({
+      url: `${BASE}${href}`,
+      lastModified: article.updated || STATIC_CONTENT_LAST_MODIFIED,
       changeFrequency: 'monthly' as const,
       priority: 0.6,
     })),
