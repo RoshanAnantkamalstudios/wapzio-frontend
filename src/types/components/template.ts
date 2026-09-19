@@ -120,6 +120,7 @@ export interface CarouselMediaSectionProps {
   showErrors: boolean;
   onAddButtonTemplate: (type: CarouselButtonType) => void;
   onRemoveButtonTemplate: (id: string) => void;
+  onChangeButtonTemplateType: (id: string, type: CarouselButtonType) => void;
   onMoveButtonTemplate?: (id: string, direction: "up" | "down") => void;
   onAddCard: () => void;
   onRemoveCard: (id: string) => void;

@@ -472,8 +472,38 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
   };
 
   const removeMediaButtonTemplate = (tmplId: string) => {
+    if (mediaButtonTemplates.length <= CAROUSEL_LIMITS.minButtons) return toast.error("Every carousel card must keep at least one button.");
     setMediaButtonTemplates((p) => p.filter((t) => t.id !== tmplId));
     setMediaCards((p) => p.map((c) => ({ ...c, buttonValues: c.buttonValues.filter((v) => v.templateId !== tmplId) })));
+  };
+
+  /**
+   * Swaps a button's type in place. The card values are type-specific — a URL button
+   * carries a link, a phone button a number — so the label is kept and the fields that
+   * no longer apply are dropped rather than sent to Meta alongside the wrong type.
+   */
+  const changeMediaButtonTemplateType = (tmplId: string, type: CarouselButtonType) => {
+    const current = mediaButtonTemplates.find((t) => t.id === tmplId);
+    if (!current || current.type === type) return;
+    if (type === "phone_number" && mediaButtonTemplates.some((t) => t.id !== tmplId && t.type === "phone_number")) return toast.error("Only one phone number button is allowed per card.");
+
+    setMediaButtonTemplates((p) => p.map((t) => (t.id === tmplId ? { ...t, type } : t)));
+    setMediaCards((p) =>
+      p.map((c) => ({
+        ...c,
+        buttonValues: c.buttonValues.map((v) =>
+          v.templateId === tmplId
+            ? {
+                templateId: v.templateId,
+                text: v.text,
+                url: type === "url" ? v.url || "" : undefined,
+                url_example: type === "url" ? v.url_example : undefined,
+                phone_number: type === "phone_number" ? v.phone_number || "" : undefined,
+              }
+            : v
+        ),
+      }))
+    );
   };
 
   const updateMediaCardButtonValue = (cardId: string, tmplId: string, updates: Partial<CardButtonValue>) => {
@@ -847,6 +877,7 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
     moveMediaButtonTemplate,
     addMediaButtonTemplate,
     removeMediaButtonTemplate,
+    changeMediaButtonTemplateType,
     updateMediaCardButtonValue,
     carouselMediaType,
     setCarouselMediaType,

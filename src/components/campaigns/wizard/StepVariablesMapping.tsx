@@ -8,7 +8,7 @@ import { CampaignFormValues, Template, TemplateCarouselCard, CustomField } from 
 import { FormikProps } from "formik";
 import { Image as ImageIcon, Layout, ShoppingBag, Sparkles, Tag, Ticket, Timer, MapPin, Loader2 } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import { CarouselMediaEditor } from "./CarouselMediaEditor";
+import { CarouselMediaEditor, normalizeButtonType } from "./CarouselMediaEditor";
 import { CarouselProductEditor } from "./CarouselProductEditor";
 import { CatalogProductPicker } from "./CatalogProductPicker";
 import { formatExpirationTime, getTemplateVariables, hasMediaTemplateHeader, isMarketingTemplate } from "@/src/utils/template";
@@ -56,12 +56,19 @@ const StepVariablesMapping = ({ formik }: { formik: FormikProps<CampaignFormValu
         // making the sender pick the same media again.
         header: { type: headerComp?.format || "image", link: headerComp?.media_url ? getResolvedImageUrl(headerComp.media_url) : "" },
         body: "",
-        buttons: (buttonsComp?.buttons || []).map((b) => ({
-          type: b.type,
-          text: b.text || "",
-          ...(b.type === "url" ? { url_value: "" } : {}),
-          ...(b.type === "quick_reply" ? { payload: "" } : {}),
-        })),
+        buttons: (buttonsComp?.buttons || []).map((b) => {
+          // Older templates stored "website"/"phone_call"; the campaign only knows Meta's
+          // three names, so normalize here rather than storing a type nothing matches.
+          const type = normalizeButtonType(b.type);
+          return {
+            type,
+            text: b.text || "",
+            ...(type === "url" ? { url_value: "" } : {}),
+            // The payload is what comes back when the card button is tapped, so it starts as
+            // the label rather than blank - an empty payload is rejected on send.
+            ...(type === "quick_reply" ? { payload: b.text || "" } : {}),
+          };
+        }),
       };
     });
     formik.setFieldValue("carousel_cards_data", initialized);
