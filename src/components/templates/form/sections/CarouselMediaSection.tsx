@@ -110,6 +110,7 @@ export const CarouselMediaSection = ({
   showErrors,
   onAddButtonTemplate,
   onRemoveButtonTemplate,
+  onChangeButtonTemplateType,
   onMoveButtonTemplate,
   onAddCard,
   onRemoveCard,
@@ -147,28 +148,47 @@ export const CarouselMediaSection = ({
   };
 
   const renderButtonTemplateRow = (btn: ButtonTemplate, idx: number) => (
-    <div key={btn.id} className="flex items-center justify-between px-4 py-3 bg-slate-50/60 dark:bg-(--dark-body) border border-slate-100 dark:border-(--card-border-color) rounded-lg group">
-      <div className="flex items-center gap-3">
-        <span className="w-5 h-5 flex items-center justify-center rounded-full bg-primary/10 text-primary text-[10px] font-black">{idx + 1}</span>
-        <div className="flex items-center gap-1.5">
-          {BUTTON_META[btn.type].icon}
-          <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{BUTTON_META[btn.type].label}</span>
+    <div key={btn.id} className="px-4 py-3 bg-slate-50/60 dark:bg-(--dark-body) border border-slate-100 dark:border-(--card-border-color) rounded-lg space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="w-5 h-5 flex items-center justify-center rounded-full bg-primary/10 text-primary text-[10px] font-black">{idx + 1}</span>
+          <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Button {idx + 1}</span>
+        </div>
+        {/* Always visible: on a touch screen there is no hover to reveal them. */}
+        <div className="flex items-center gap-0.5">
+          {onMoveButtonTemplate && buttonTemplates.length > 1 && (
+            <>
+              <Button type="button" title="Move up" disabled={idx === 0} onClick={() => onMoveButtonTemplate(btn.id, "up")} className="p-1.5! text-slate-400! hover:text-primary! disabled:opacity-20 rounded-lg! bg-[unset]! h-[unset]! transition-all">
+                <ArrowUp size={13} />
+              </Button>
+              <Button type="button" title="Move down" disabled={idx === buttonTemplates.length - 1} onClick={() => onMoveButtonTemplate(btn.id, "down")} className="p-1.5! text-slate-400! hover:text-primary! disabled:opacity-20 rounded-lg! bg-[unset]! h-[unset]! transition-all">
+                <ArrowDown size={13} />
+              </Button>
+            </>
+          )}
+          <Button type="button" title="Remove this button" disabled={buttonTemplates.length <= CAROUSEL_LIMITS.minButtons} onClick={() => onRemoveButtonTemplate(btn.id)} className="p-1.5! text-slate-400! hover:text-rose-500! hover:bg-rose-50! dark:hover:bg-rose-500/10! disabled:opacity-20 rounded-lg! bg-[unset]! h-[unset]! transition-all">
+            <X size={14} />
+          </Button>
         </div>
       </div>
-      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
-        {onMoveButtonTemplate && buttonTemplates.length > 1 && (
-          <>
-            <Button type="button" disabled={idx === 0} onClick={() => onMoveButtonTemplate(btn.id, "up")} className="p-1.5! text-slate-400! hover:text-primary! disabled:opacity-20 rounded-lg! bg-[unset]! h-[unset]! transition-all">
-              <ArrowUp size={13} />
+
+      {/* Type is part of the shared structure, so it switches here rather than per card. */}
+      <div className="flex flex-wrap gap-2">
+        {(["url", "quick_reply", "phone_number"] as CarouselButtonType[]).map((type) => {
+          const isActive = btn.type === type;
+          return (
+            <Button
+              key={type}
+              type="button"
+              variant="unstyled"
+              onClick={() => onChangeButtonTemplateType(btn.id, type)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[11px] font-bold transition-all cursor-pointer ${isActive ? "border-primary bg-emerald-50/60 dark:bg-emerald-500/10 text-primary" : "border-slate-200 dark:border-(--card-border-color) text-slate-500 dark:text-gray-400 hover:border-primary/40"}`}
+            >
+              {BUTTON_META[type].icon}
+              {BUTTON_META[type].label}
             </Button>
-            <Button type="button" disabled={idx === buttonTemplates.length - 1} onClick={() => onMoveButtonTemplate(btn.id, "down")} className="p-1.5! text-slate-400! hover:text-primary! disabled:opacity-20 rounded-lg! bg-[unset]! h-[unset]! transition-all">
-              <ArrowDown size={13} />
-            </Button>
-          </>
-        )}
-        <Button type="button" onClick={() => onRemoveButtonTemplate(btn.id)} className="p-1.5! text-slate-300! hover:text-rose-500! hover:bg-rose-50! dark:hover:bg-rose-500/10! rounded-lg! bg-[unset]! h-[unset]! transition-all">
-          <X size={14} />
-        </Button>
+          );
+        })}
       </div>
     </div>
   );
@@ -216,13 +236,18 @@ export const CarouselMediaSection = ({
       </div>
 
       <div className="space-y-4 border-t border-slate-100 dark:border-(--card-border-color) pt-6">
-        <div>
-          <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 tracking-tight">
-            Shared Button Structure <Required />
-          </h3>
-          <p className="text-xs text-slate-500 font-medium dark:text-gray-400 mt-1">
-            Every card carries {CAROUSEL_LIMITS.minButtons}–{CAROUSEL_LIMITS.maxButtons} buttons of the same type and order — only the text and link change per card.
-          </p>
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200 tracking-tight">
+              Shared Button Structure <Required />
+            </h3>
+            <p className="text-xs text-slate-500 font-medium dark:text-gray-400 mt-1">
+              Every card carries {CAROUSEL_LIMITS.minButtons}–{CAROUSEL_LIMITS.maxButtons} buttons of the same type and order — only the text and link change per card.
+            </p>
+          </div>
+          <span className="text-[11px] font-bold text-slate-400 shrink-0">
+            {buttonTemplates.length}/{CAROUSEL_LIMITS.maxButtons} buttons
+          </span>
         </div>
 
         {buttonTemplates.length === 0 ? (
@@ -234,14 +259,24 @@ export const CarouselMediaSection = ({
           <div className="space-y-2">{buttonTemplates.map(renderButtonTemplateRow)}</div>
         )}
 
-        {buttonTemplates.length < CAROUSEL_LIMITS.maxButtons && (
-          <div className="flex flex-wrap gap-2">
-            {(["url", "quick_reply", "phone_number"] as CarouselButtonType[]).map((type) => (
-              <Button key={type} type="button" onClick={() => onAddButtonTemplate(type)} className="flex-1! min-w-36! bg-[unset]! h-10! flex items-center justify-center gap-1.5! rounded-lg! border-2! border-dashed! border-slate-200! dark:border-(--card-border-color)! text-slate-500! hover:border-primary! hover:bg-emerald-50/20! dark:hover:bg-(--table-hover)! transition-all text-xs! font-bold!">
-                {BUTTON_META[type].icon} Add {BUTTON_META[type].label}
-              </Button>
-            ))}
+        {buttonTemplates.length < CAROUSEL_LIMITS.maxButtons ? (
+          <div className="space-y-2 rounded-lg border border-dashed border-slate-200 dark:border-(--card-border-color) p-4">
+            <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+              {buttonTemplates.length === 0 ? "Add the first button" : `Add button ${buttonTemplates.length + 1}`}
+              <span className="font-medium text-slate-400"> — WhatsApp shows up to {CAROUSEL_LIMITS.maxButtons} buttons on every card. Pick its type:</span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {(["url", "quick_reply", "phone_number"] as CarouselButtonType[]).map((type) => (
+                <Button key={type} type="button" onClick={() => onAddButtonTemplate(type)} className="flex-1! min-w-36! bg-[unset]! h-10! flex items-center justify-center gap-1.5! rounded-lg! border! border-slate-200! dark:border-(--card-border-color)! text-slate-600! dark:text-slate-300! hover:border-primary! hover:text-primary! hover:bg-emerald-50/20! dark:hover:bg-(--table-hover)! transition-all text-xs! font-bold!">
+                  <Plus size={13} /> {BUTTON_META[type].icon} {BUTTON_META[type].label}
+                </Button>
+              ))}
+            </div>
           </div>
+        ) : (
+          <p className="text-[11px] font-medium text-slate-400 italic">
+            {CAROUSEL_LIMITS.maxButtons} of {CAROUSEL_LIMITS.maxButtons} buttons — WhatsApp&apos;s maximum per card. Switch a type above, or remove one to swap it.
+          </p>
         )}
       </div>
 
