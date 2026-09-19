@@ -4,6 +4,8 @@ import { ReactNode } from "react";
 export type CampaignCard = {
   header: { type: string; link: string; localFile?: File };
   body: string;
+  /** Values for {{1}}, {{2}}… in the approved card body, in order. */
+  body_params?: string[];
   buttons: { type: string; text: string; url_value?: string; payload?: string }[];
 };
 
@@ -13,7 +15,7 @@ export type TemplateCarouselCard = {
     format?: string;
     text?: string;
     buttons?: { type: string; text: string; url?: string; example?: string[] }[];
-    example?: { header_handle?: string[] };
+    example?: { header_handle?: string[]; body_text?: string[][] };
     /** Card media stored by Wapzio when the template was built. */
     media_url?: string;
   }[];

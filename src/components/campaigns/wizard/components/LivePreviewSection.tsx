@@ -2,7 +2,8 @@ import { Loader2, PlayCircle } from "lucide-react";
 import { FormikProps } from "formik";
 import { CampaignFormValues, Template } from "@/src/types/components";
 import { MarketingType } from "@/src/types/components/template";
-import { CampaignCard } from "@/src/types/campaign";
+import { CampaignCard, TemplateCarouselCard } from "@/src/types/campaign";
+import { fillCardBody } from "../CarouselMediaEditor";
 import { FormLivePreview } from "@/src/components/templates/form/FormLivePreview";
 
 interface LivePreviewSectionProps {
@@ -54,10 +55,13 @@ export const LivePreviewSection = ({
               mediaCards={
                 isCarouselMedia
                   ? (formik.values.carousel_cards_data || []).map((card: CampaignCard, idx: number) => {
+                      // The card body belongs to the approved template — the campaign only
+                      // fills its {{n}}, so the preview reads the template, not the card.
+                      const templateBody = (template?.carousel_cards?.[idx] as TemplateCarouselCard | undefined)?.components?.find((c) => c.type === "body")?.text || "";
                       return {
                         id: String(idx),
                         media_url: card.header?.link || "",
-                        body_text: card.body || "",
+                        body_text: fillCardBody(templateBody, card.body_params || []) || card.body || "",
                         file: null,
                         buttonValues: [],
                         buttons: (card.buttons || []).map((b) => ({

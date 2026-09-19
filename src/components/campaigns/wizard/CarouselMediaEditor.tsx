@@ -3,7 +3,7 @@
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
 import { Attachment } from "@/src/types/components";
-import { CloudUpload, Image as ImageIcon, Link, MessageSquareReply, Phone, PlayCircle, X } from "lucide-react";
+import { CloudUpload, Image as ImageIcon, Link, MessageSquareReply, Phone, PlayCircle, Type, X } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -90,6 +90,48 @@ const CardHeaderMedia = ({ cardIndex, headerFormat, link, localFile, onHeaderCha
   );
 };
 
+/** Positional variables are the only kind Meta accepts inside a carousel card. */
+export const cardBodyVariables = (text: string) => (text || "").match(/{{\s*\d+\s*}}/g) || [];
+
+/** The approved body with each {{n}} replaced by what the sender typed, for the preview. */
+export const fillCardBody = (text: string, params: string[] = []) => {
+  let i = 0;
+  return (text || "").replace(/{{\s*\d+\s*}}/g, () => params[i++] || "");
+};
+
+/**
+ * The card body is fixed by the approved template — Meta sends its text, not ours — so it
+ * is shown rather than edited. Only the {{n}} placeholders inside it take values, and one
+ * value goes to every recipient of the campaign.
+ */
+const CardBodyEditor = ({ text, params, example, onChange }: { text: string; params: string[]; example: string[]; onChange: (index: number, value: string) => void }) => {
+  if (!text) return null;
+  const variables = cardBodyVariables(text);
+
+  return (
+    <div className="space-y-2">
+      <Label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+        <Type size={11} /> Card body
+      </Label>
+      <p className="rounded-lg border border-slate-100 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--dark-body) p-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">{text}</p>
+
+      {variables.length === 0 ? (
+        <p className="text-[10px] text-slate-400">Set when the template was approved — it goes out exactly as written.</p>
+      ) : (
+        <div className="space-y-2">
+          {variables.map((token, vIndex) => (
+            <div key={`${token}-${vIndex}`} className="flex items-center gap-2">
+              <span className="shrink-0 text-[10px] font-black text-primary w-10">{token.replace(/\s/g, "")}</span>
+              <Input placeholder={example[vIndex] || `Value for ${token.replace(/\s/g, "")}`} value={params[vIndex] ?? ""} onChange={(e) => onChange(vIndex, e.target.value)} className="h-9 bg-white dark:bg-(--page-body-bg) rounded-lg text-xs" />
+            </div>
+          ))}
+          <p className="text-[10px] text-slate-400">The same value is sent to every recipient of this campaign.</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
 /**
  * Per-card button values. A card carries up to two buttons and the approved template
  * fixes their type and order, so this only collects what each one sends:
@@ -162,6 +204,17 @@ export const CarouselMediaEditor = ({ cards, templateCards, onChange }: { cards:
     onChange(next);
   };
 
+  const updateBodyParam = (cardIndex: number, paramIndex: number, value: string) => {
+    const next = cards.map((card, idx) => {
+      if (idx !== cardIndex) return card;
+      const params = [...(card.body_params || [])];
+      while (params.length <= paramIndex) params.push("");
+      params[paramIndex] = value;
+      return { ...card, body_params: params };
+    });
+    onChange(next);
+  };
+
   // Cards saved before a button was added carry a short buttons array; padding here
   // keeps every slot editable instead of dropping the second button's value.
   const updateButton = (cardIndex: number, buttonIndex: number, patch: Partial<CampaignCard["buttons"][number]>, templateButton: TemplateCardButton) => {
@@ -184,6 +237,8 @@ export const CarouselMediaEditor = ({ cards, templateCards, onChange }: { cards:
         const headerComp = tCard.components?.find((c) => c.type === "header");
         const headerFormat = headerComp?.format || "image";
         const templateButtons = (tCard.components?.find((c) => c.type === "buttons")?.buttons || []) as TemplateCardButton[];
+        const bodyComp = tCard.components?.find((c) => c.type === "body");
+        const bodyExamples = bodyComp?.example?.body_text?.[0] || [];
 
         return (
           <div key={i} className="rounded-lg border border-slate-100 dark:bg-(--page-body-bg) dark:border-none overflow-hidden">
@@ -198,6 +253,8 @@ export const CarouselMediaEditor = ({ cards, templateCards, onChange }: { cards:
                 </Label>
                 <CardHeaderMedia cardIndex={i} headerFormat={headerFormat} link={card.header.link} localFile={card.header.localFile} onHeaderChange={(val) => updateCard(i, "header", val)} />
               </div>
+
+              <CardBodyEditor text={bodyComp?.text || ""} params={card.body_params || []} example={bodyExamples} onChange={(vIndex, value) => updateBodyParam(i, vIndex, value)} />
 
               <CardButtonsEditor templateButtons={templateButtons} values={card.buttons} onChange={(btnIndex, patch) => updateButton(i, btnIndex, patch, templateButtons[btnIndex])} />
             </div>

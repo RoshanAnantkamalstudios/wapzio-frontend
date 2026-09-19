@@ -8,7 +8,7 @@ import { CampaignFormValues, Template, TemplateCarouselCard, CustomField } from 
 import { FormikProps } from "formik";
 import { Image as ImageIcon, Layout, ShoppingBag, Sparkles, Tag, Ticket, Timer, MapPin, Loader2 } from "lucide-react";
 import { useEffect, useMemo } from "react";
-import { CarouselMediaEditor, normalizeButtonType } from "./CarouselMediaEditor";
+import { CarouselMediaEditor, cardBodyVariables, normalizeButtonType } from "./CarouselMediaEditor";
 import { CarouselProductEditor } from "./CarouselProductEditor";
 import { CatalogProductPicker } from "./CatalogProductPicker";
 import { formatExpirationTime, getTemplateVariables, hasMediaTemplateHeader, isMarketingTemplate } from "@/src/utils/template";
@@ -51,11 +51,14 @@ const StepVariablesMapping = ({ formik }: { formik: FormikProps<CampaignFormValu
     const initialized = templateCarouselCards.map((tCard) => {
       const headerComp = tCard.components?.find((c) => c.type === "header");
       const buttonsComp = tCard.components?.find((c) => c.type === "buttons");
+      const bodyComp = tCard.components?.find((c) => c.type === "body");
       return {
         // The template already carries an image per card — start from it instead of
         // making the sender pick the same media again.
         header: { type: headerComp?.format || "image", link: headerComp?.media_url ? getResolvedImageUrl(headerComp.media_url) : "" },
+        // The body text itself is the approved template's; only its {{n}} take values.
         body: "",
+        body_params: cardBodyVariables(bodyComp?.text || "").map(() => ""),
         buttons: (buttonsComp?.buttons || []).map((b) => {
           // Older templates stored "website"/"phone_call"; the campaign only knows Meta's
           // three names, so normalize here rather than storing a type nothing matches.
