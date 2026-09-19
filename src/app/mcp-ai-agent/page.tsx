@@ -72,24 +72,6 @@ export default async function McpAiAgentContainer() {
     ]
   };
 
-  const softwareSchema = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Wapzio MCP AI Agent Framework",
-    "operatingSystem": "All",
-    "applicationCategory": "DeveloperApplication",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.9",
-      "reviewCount": "180"
-    }
-  };
-
   return (
     <>
       <JsonLd
@@ -99,7 +81,6 @@ export default async function McpAiAgentContainer() {
         ])}
       />
       <JsonLd data={faqSchema} />
-      <JsonLd data={softwareSchema} />
       <McpAiAgentPage />
     </>
   );

@@ -68,7 +68,7 @@ const TestimonialCard = ({ item }: { item: TestimonialItem }) => (
         </span>
       )}
       <div className="min-w-0">
-        <h3 className="font-bold text-slate-900 text-sm leading-tight truncate">{item.name}</h3>
+        <p className="font-bold text-slate-900 text-sm leading-tight truncate">{item.name}</p>
         <p className="text-xs text-slate-500 font-medium truncate">{item.role}</p>
       </div>
     </div>

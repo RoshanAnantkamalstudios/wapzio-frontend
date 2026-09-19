@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { FeaturesProps } from "../../types/landingPage";
 import {
   CreditCard,
@@ -104,7 +105,15 @@ const Features: React.FC<FeaturesProps> = ({ data }) => {
                   AI-POWERED CHATBOT BUILDER
                 </h3>
                 <p className="text-slate-500 text-sm sm:text-base leading-relaxed max-w-xl font-normal min-h-0 sm:min-h-[66px]">
-                  Build intelligent, multi-step WhatsApp bots without writing a single line of code. Use drag-and-drop flows to qualify leads, answer FAQs, book appointments, and guide users — 24/7, fully automated.
+                  Build intelligent bots without code using our visual{" "}
+                  <Link href="/product/automation_builder" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+                    WhatsApp chatbot builder
+                  </Link>{" "}
+                  and full-funnel{" "}
+                  <Link href="/whatsapp-automation" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+                    WhatsApp automation
+                  </Link>
+                  . Qualify leads, answer FAQs, and guide users 24/7.
                 </p>
               </div>
 
@@ -123,7 +132,11 @@ const Features: React.FC<FeaturesProps> = ({ data }) => {
                   BROADCAST CAMPAIGNS &amp; RETARGETING
                 </h3>
                 <p className="text-slate-500 text-sm sm:text-base leading-relaxed max-w-xl font-normal min-h-0 sm:min-h-[66px]">
-                  Send hyper-targeted WhatsApp broadcasts to segmented lists with high open rates. Schedule campaigns, automate follow-ups, and track clicks, reads, and conversions in real-time.
+                  Send high-converting campaigns with official{" "}
+                  <Link href="/product/broadcast_bulk_messages" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+                    WhatsApp broadcast software
+                  </Link>{" "}
+                  to segmented lists. Schedule messages, automate follow-ups, and track conversions in real-time.
                 </p>
               </div>
 
@@ -142,7 +155,11 @@ const Features: React.FC<FeaturesProps> = ({ data }) => {
                   AI VOICE CALL AGENT (24/7 CALLING)
                 </h3>
                 <p className="text-slate-500 text-sm sm:text-base leading-relaxed max-w-xl font-normal min-h-0 sm:min-h-[66px]">
-                  Automate inbound and outbound phone calls with human-like AI voice agents. Qualify leads, handle customer inquiries, and book appointments automatically over phone and WhatsApp.
+                  Automate inbound and outbound phone calls with human-like voice callers paired with an{" "}
+                  <Link href="/ai-whatsapp-agent" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+                    AI WhatsApp agent
+                  </Link>
+                  . Qualify leads and book appointments automatically over phone and chat.
                 </p>
               </div>
 
@@ -161,7 +178,15 @@ const Features: React.FC<FeaturesProps> = ({ data }) => {
                   OMNICHANNEL SHARED TEAM INBOX
                 </h3>
                 <p className="text-slate-500 text-sm sm:text-base leading-relaxed max-w-xl font-normal min-h-0 sm:min-h-[66px]">
-                  Unify WhatsApp, Instagram, Facebook, and Web Chat into one collaborative inbox. Assign conversations to agents, set auto-routing rules, and resolve queries 3x faster.
+                  Unify WhatsApp, Instagram, and Facebook into a collaborative{" "}
+                  <Link href="/product/shared_team_inbox" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+                    WhatsApp shared team inbox
+                  </Link>{" "}
+                  powered by an integrated{" "}
+                  <Link href="/whatsapp-crm" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+                    WhatsApp CRM
+                  </Link>
+                  . Assign chats to agents and resolve queries 3x faster.
                 </p>
               </div>
 

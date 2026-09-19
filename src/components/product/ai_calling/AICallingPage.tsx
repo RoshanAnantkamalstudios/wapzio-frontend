@@ -27,7 +27,10 @@ export default function AICallingPage({ pageData }: AICallingPageProps) {
 
   const hero = {
     badge: dc.hero?.badge || "WhatsApp Call Agent",
-    title: dc.hero?.title || "Automate Voice Calls with AI Call Agents",
+    title:
+      !dc.hero?.title || dc.hero?.title?.toLowerCase().includes("automate voice calls")
+        ? "AI Voice Agents for Intelligent Business Calling"
+        : dc.hero.title,
     subtitle:
       dc.hero?.subtitle ||
       "Configure custom voice bots to answer customer calls, run automated AI support prompts, and connect with external API systems.",

@@ -352,6 +352,131 @@ export default function McpAiAgentPage() {
           </div>
         </section>
 
+        {/* ════════════════ AEO SECTION: MCP AI AGENT VS AI WHATSAPP AGENT ════════════════ */}
+        <section className="py-16 sm:py-20 bg-slate-50 border-t border-slate-200">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+            <div className="max-w-4xl mx-auto">
+              {/* Main Differentiation H2 & Direct Answer */}
+              <div className="mb-10">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100/80 px-3.5 py-1.5 rounded-full mb-3.5 inline-block">
+                  Architecture &amp; Intelligence
+                </span>
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-950 tracking-tight leading-tight mb-4">
+                  AI WhatsApp Agent vs MCP AI Agent
+                </h2>
+                <p className="text-base sm:text-lg text-slate-700 leading-relaxed">
+                  An{" "}
+                  <Link
+                    href="/ai-whatsapp-agent"
+                    className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/40 hover:decoration-emerald-700 transition-colors"
+                  >
+                    AI WhatsApp Agent
+                  </Link>{" "}
+                  is primarily designed to understand and respond to customer conversations using business knowledge. An MCP AI Agent is designed to connect AI to external tools, APIs, databases, and other systems so the AI can retrieve information or perform supported actions.
+                </p>
+              </div>
+
+              {/* Accessible HTML Comparison Table */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-12">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-900 text-white text-xs sm:text-sm">
+                        <th scope="col" className="p-4 font-bold text-emerald-400 w-1/2 border-r border-slate-800">
+                          AI WhatsApp Agent
+                        </th>
+                        <th scope="col" className="p-4 font-bold text-slate-200 w-1/2">
+                          MCP AI Agent
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs sm:text-sm text-slate-700">
+                      <tr>
+                        <td className="p-4 font-medium text-slate-900 border-r border-slate-100">
+                          Customer conversations
+                        </td>
+                        <td className="p-4">
+                          AI connected to external tools
+                        </td>
+                      </tr>
+                      <tr className="bg-slate-50/50">
+                        <td className="p-4 font-medium text-slate-900 border-r border-slate-100">
+                          Knowledge-based answers
+                        </td>
+                        <td className="p-4">
+                          Tool/API interaction
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="p-4 font-medium text-slate-900 border-r border-slate-100">
+                          Website/document knowledge
+                        </td>
+                        <td className="p-4">
+                          External system data
+                        </td>
+                      </tr>
+                      <tr className="bg-slate-50/50">
+                        <td className="p-4 font-medium text-slate-900 border-r border-slate-100">
+                          FAQ and support automation
+                        </td>
+                        <td className="p-4">
+                          Supported business actions
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="p-4 font-medium text-slate-900 border-r border-slate-100">
+                          Lead qualification
+                        </td>
+                        <td className="p-4">
+                          Tool-assisted workflows
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* When Should You Use Sections */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+                <div className="bg-white p-6 sm:p-7 rounded-2xl border border-slate-200 h-full shadow-2xs">
+                  <h2 className="text-xl font-bold text-slate-950 tracking-tight mb-3">
+                    When Should You Use an AI WhatsApp Agent?
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    An{" "}
+                    <Link
+                      href="/ai-whatsapp-agent"
+                      className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/40 hover:decoration-emerald-700 transition-colors"
+                    >
+                      AI WhatsApp Agent
+                    </Link>{" "}
+                    is appropriate for customer-facing Q&amp;A, support, FAQs, knowledge-based conversations, and lead qualification. It grounds customer responses directly in your business documents, FAQs, and web pages.
+                  </p>
+                </div>
+
+                <div className="bg-white p-6 sm:p-7 rounded-2xl border border-slate-200 h-full shadow-2xs">
+                  <h2 className="text-xl font-bold text-slate-950 tracking-tight mb-3">
+                    When Should You Use an MCP AI Agent?
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    An MCP AI Agent is appropriate when an AI workflow needs to interact with connected external tools, APIs, databases, or business systems. It allows the agent to execute real-time queries and trigger supported backend actions on behalf of the user.
+                  </p>
+                </div>
+              </div>
+
+              {/* RAG vs MCP Architecture Clarification */}
+              <div className="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-6 sm:p-8">
+                <h3 className="text-lg font-bold text-emerald-950 tracking-tight mb-2">
+                  How RAG and MCP Work Together
+                </h3>
+                <p className="text-sm text-emerald-900/90 leading-relaxed">
+                  RAG retrieves relevant information from a connected knowledge source to help generate an answer. MCP provides a standardized way for an AI system to interact with connected tools and services.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* FAQ ACCORDION */}
         <section className="py-20 bg-slate-50 border-t border-slate-200">
           <div className="max-w-3xl mx-auto px-4 sm:px-6">

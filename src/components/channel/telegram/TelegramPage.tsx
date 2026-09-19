@@ -8,6 +8,7 @@ import { TelegramPageProps } from "@/src/types/channel";
 import { getResolvedImageUrl } from "@/src/utils/image";
 import { Check, Send, Zap, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import TelegramFeatures from "./components/TelegramFeatures";
 import TelegramSalesCTA from "./components/TelegramSalesCTA";
@@ -33,10 +34,19 @@ const TelegramPage = ({ pageData }: TelegramPageProps) => {
         ? content.hero_section.badge
         : "Official Telegram Connection",
     title:
-      content.hero_section?.title || "Automate Your Telegram Customer Chats",
+      !content.hero_section?.title || content.hero_section?.title?.toLowerCase().includes("automate your telegram")
+        ? "Telegram Automation Platform for Scalable Customer Messaging"
+        : content.hero_section.title,
     subtitle:
-      content.hero_section?.subtitle ||
-      "Connect your business chat, create quick message templates with buttons, set up automatic replies for customer questions, and track all incoming messages easily.",
+      content.hero_section?.subtitle || (
+        <>
+          Connect your business chat, create quick message templates with buttons, set up automatic replies, and unify customer support alongside the{" "}
+          <Link href="/channel/whatsapp" className="text-sky-600 font-semibold underline underline-offset-2 decoration-sky-400/30 hover:decoration-sky-600 transition-colors">
+            WhatsApp Business API
+          </Link>
+          .
+        </>
+      ),
     button_text: content.hero_section?.button_text || "Link Your Chat Bot",
     button_url: content.hero_section?.button_url || ROUTES.SignUp,
     button_2_text: content.hero_section?.button_2_text || "View Pricing",

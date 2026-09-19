@@ -6,6 +6,7 @@ import { useAppSelector } from "@/src/redux/hooks";
 import { getResolvedImageUrl } from "@/src/utils/image";
 import { Check, Instagram, Zap, ArrowRight, Sparkles, ShieldCheck } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { instagramFeatures, instagramFaqItems } from "@/src/data/ChannelConnectionInfo";
@@ -35,11 +36,19 @@ const InstagramPage = ({ pageData }: InstagramPageProps) => {
         ? content.hero_section.badge
         : "Official Instagram Connection",
     title:
-      content.hero_section?.title ||
-      "Turn Instagram Comments into Direct DM Sales",
+      !content.hero_section?.title || content.hero_section?.title?.toLowerCase().includes("turn instagram comments")
+        ? "Instagram Automation Platform for Growth & Sales"
+        : content.hero_section.title,
     subtitle:
-      content.hero_section?.subtitle ||
-      "Send automated discount codes, product catalogs, or instant replies to customer messages the second they comment on your posts or reels.",
+      content.hero_section?.subtitle || (
+        <>
+          Send automated discount codes, product catalogs, and instant DM replies the second customers comment on your posts or reels. Seamlessly manage chats alongside the{" "}
+          <Link href="/channel/whatsapp" className="text-pink-600 font-semibold underline underline-offset-2 decoration-pink-400/30 hover:decoration-pink-600 transition-colors">
+            WhatsApp Business API
+          </Link>
+          .
+        </>
+      ),
     button_text: content.hero_section?.button_text || "Connect Your Account",
     button_url: content.hero_section?.button_url || ROUTES.SignUp,
     button_2_text: content.hero_section?.button_2_text || "View Pricing",

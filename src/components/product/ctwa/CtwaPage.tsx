@@ -45,8 +45,9 @@ export default function CtwaPage({ pageData }: CtwaPageProps) {
   const hero = {
     badge: dc.hero?.badge || "Click to WhatsApp Ads (CTWA)",
     title:
-      dc.hero?.title ||
-      "Turn Facebook & Instagram Ads into Live WhatsApp Conversations",
+      !dc.hero?.title || dc.hero?.title?.toLowerCase().includes("turn facebook")
+        ? "Click-to-WhatsApp Ads for High-Converting Lead Generation"
+        : dc.hero.title,
     description:
       dc.hero?.description ||
       "Create, manage, and optimize ad campaigns that open WhatsApp chats directly. Target the right audience, track performance in real-time, and convert leads faster.",
@@ -271,6 +272,106 @@ export default function CtwaPage({ pageData }: CtwaPageProps) {
                 ))}
               </div>
             </ScrollReveal>
+          </div>
+        </section>
+
+        {/* ════════════════ AEO ANSWER SECTIONS: HOW CTWA WORKS & USE CASES ════════════════ */}
+        <section className="py-14 sm:py-20 bg-white border-t border-slate-100 text-left">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+            <div className="max-w-4xl mx-auto">
+              {/* Direct Overview & How It Works */}
+              <ScrollReveal variant="fade-up" duration={700}>
+                <div className="mb-12">
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3.5 py-1.5 rounded-full border border-emerald-200/80 mb-3.5 inline-block">
+                    Direct Overview
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-950 tracking-tight leading-tight mb-4">
+                    How Click-to-WhatsApp Ads Work
+                  </h2>
+                  <p className="text-base sm:text-lg text-slate-600 leading-relaxed mb-8">
+                    Click-to-WhatsApp Ads (CTWA) connect paid Meta advertising (Facebook and Instagram) directly to live WhatsApp conversations. Instead of sending ad traffic to traditional web landing pages with high drop-off rates, tapping the ad CTA instantly launches a pre-configured WhatsApp chat.
+                  </p>
+
+                  <div className="bg-slate-50/80 border border-slate-200/80 rounded-3xl p-6 sm:p-8">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-sm">
+                      <div className="bg-white p-4 rounded-2xl border border-slate-200/70 shadow-2xs">
+                        <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center mb-2">1</span>
+                        <h3 className="font-bold text-slate-900 mb-1">Ad Impression</h3>
+                        <p className="text-slate-600 text-xs">Targeted customer sees your ad on Facebook or Instagram Feed / Reels.</p>
+                      </div>
+
+                      <div className="bg-white p-4 rounded-2xl border border-slate-200/70 shadow-2xs">
+                        <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center mb-2">2</span>
+                        <h3 className="font-bold text-slate-900 mb-1">1-Click Tap</h3>
+                        <p className="text-slate-600 text-xs">Customer taps "Send WhatsApp Message" CTA with pre-filled ice-breaker text.</p>
+                      </div>
+
+                      <div className="bg-white p-4 rounded-2xl border border-slate-200/70 shadow-2xs">
+                        <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center mb-2">3</span>
+                        <h3 className="font-bold text-slate-900 mb-1">Automated Greeting</h3>
+                        <p className="text-slate-600 text-xs">Wapzio chatbot or AI agent greets the user instantly and identifies ad context.</p>
+                      </div>
+
+                      <div className="bg-white p-4 rounded-2xl border border-slate-200/70 shadow-2xs">
+                        <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center mb-2">4</span>
+                        <h3 className="font-bold text-slate-900 mb-1">Lead Conversion</h3>
+                        <p className="text-slate-600 text-xs">Customer completes order, books a meeting, or routes to human sales agents.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </ScrollReveal>
+
+              {/* What CTWA Can Be Used For */}
+              <ScrollReveal variant="fade-up" duration={750} delay={100}>
+                <div className="border-t border-slate-100 pt-10">
+                  <h3 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight mb-6">
+                    What Can Click-to-WhatsApp Ads Be Used For?
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="bg-slate-50/70 p-5 rounded-2xl border border-slate-200/70">
+                      <h4 className="text-sm sm:text-base font-bold text-slate-900 mb-1.5 flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        Direct Lead Capture &amp; Qualification
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        Capture verified WhatsApp phone numbers automatically while interactive menus or AI agents qualify prospect intent.
+                      </p>
+                    </div>
+
+                    <div className="bg-slate-50/70 p-5 rounded-2xl border border-slate-200/70">
+                      <h4 className="text-sm sm:text-base font-bold text-slate-900 mb-1.5 flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        Instant 24/7 Automated Greetings
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        Engage buyers within 2 seconds of opening chat, answering product inquiries and dispatching brochures without human delay.
+                      </p>
+                    </div>
+
+                    <div className="bg-slate-50/70 p-5 rounded-2xl border border-slate-200/70">
+                      <h4 className="text-sm sm:text-base font-bold text-slate-900 mb-1.5 flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        E-Commerce Product Showcase &amp; Checkout
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        Direct ad traffic into interactive product catalog collections with 1-tap cart creation and payment links.
+                      </p>
+                    </div>
+
+                    <div className="bg-slate-50/70 p-5 rounded-2xl border border-slate-200/70">
+                      <h4 className="text-sm sm:text-base font-bold text-slate-900 mb-1.5 flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        Seamless Sales Team Routing
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        Hand off high-intent ad conversations to live reps inside the Shared Team Inbox with original campaign attribution tags.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </ScrollReveal>
+            </div>
           </div>
         </section>
 

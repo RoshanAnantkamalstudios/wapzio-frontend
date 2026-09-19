@@ -103,6 +103,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   instagram: "Instagram",
   telegram: "Telegram",
   facebook: "Facebook",
+  services: "Services",
   "ai-call-agent": "AI Call Agent",
   "abandoned-cart-recovery": "Abandoned Cart Recovery",
   "dpdp-consent": "DPDP Consent Manager",

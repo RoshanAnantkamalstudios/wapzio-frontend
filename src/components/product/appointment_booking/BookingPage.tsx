@@ -46,7 +46,9 @@ export default function BookingPage({ pageData }: BookingPageProps) {
   const hero = {
     badge: dc.hero?.badge || "Automated WhatsApp Booking",
     title:
-      dc.hero?.title || "Automate Appointments and Timelines on WhatsApp Flows",
+      !dc.hero?.title || dc.hero?.title?.toLowerCase().includes("automate appointments")
+        ? "WhatsApp Appointment Booking & Automated Scheduling"
+        : dc.hero.title,
     subtitle:
       dc.hero?.subtitle ||
       "Let clients pick dates, select practitioners, and book appointments inside WhatsApp without loading websites. Automatically sync calendars, dispatch notifications, and trigger no-show reminders.",

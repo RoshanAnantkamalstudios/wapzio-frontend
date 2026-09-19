@@ -72,24 +72,6 @@ export default async function AbandonedCartRecoveryContainer() {
     ]
   };
 
-  const softwareSchema = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Wapzio Abandoned Cart Recovery",
-    "operatingSystem": "All",
-    "applicationCategory": "BusinessApplication",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.9",
-      "reviewCount": "195"
-    }
-  };
-
   return (
     <>
       <JsonLd
@@ -99,7 +81,6 @@ export default async function AbandonedCartRecoveryContainer() {
         ])}
       />
       <JsonLd data={faqSchema} />
-      <JsonLd data={softwareSchema} />
       <AbandonedCartRecoveryPage />
     </>
   );

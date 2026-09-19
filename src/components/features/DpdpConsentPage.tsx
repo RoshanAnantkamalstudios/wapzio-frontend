@@ -260,6 +260,109 @@ export default function DpdpConsentPage() {
           </div>
         </section>
 
+        {/* ════════════════ AEO SECTION: DPDP CONSENT MANAGER DIRECT ANSWERS & WORKFLOW ════════════════ */}
+        <section className="py-16 sm:py-20 bg-slate-50 border-t border-slate-200">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+            <div className="max-w-4xl mx-auto space-y-12">
+              {/* What Is a DPDP Consent Manager? */}
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100/80 px-3.5 py-1.5 rounded-full mb-3.5 inline-block">
+                  Consent Framework Overview
+                </span>
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-950 tracking-tight leading-tight mb-4">
+                  What Is a DPDP Consent Manager?
+                </h2>
+                <p className="text-base sm:text-lg text-slate-700 leading-relaxed">
+                  A DPDP Consent Manager is a software system designed to help businesses record, manage, and verify user consent and handle data-principal rights in accordance with data protection frameworks. In Wapzio, the DPDP Consent Manager enables businesses to present multi-lingual consent notices, record explicit affirmative opt-ins, and process customer withdrawal or deletion requests directly through WhatsApp.
+                </p>
+              </div>
+
+              {/* How Does DPDP Consent Management Work? */}
+              <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm">
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-950 tracking-tight mb-6">
+                  How Does DPDP Consent Management Work?
+                </h2>
+                <div className="space-y-3.5">
+                  <div className="bg-slate-50 p-4.5 rounded-xl border border-slate-200/70 flex gap-3.5 items-start">
+                    <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900 mb-0.5">Consent Notice Is Presented</h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">A clear, itemized notice specifying message purposes and contact categories is delivered to the customer in their preferred language.</p>
+                    </div>
+                  </div>
+                  <div className="bg-slate-50 p-4.5 rounded-xl border border-slate-200/70 flex gap-3.5 items-start">
+                    <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900 mb-0.5">User Provides a Consent Preference</h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">The user confirms their opt-in choice through an affirmative in-chat button tap or interactive form response.</p>
+                    </div>
+                  </div>
+                  <div className="bg-slate-50 p-4.5 rounded-xl border border-slate-200/70 flex gap-3.5 items-start">
+                    <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900 mb-0.5">Preference Is Recorded in Audit Log</h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">The system logs the notice version, timestamp, phone identifier, affirmative action, and language preference into an audit record.</p>
+                    </div>
+                  </div>
+                  <div className="bg-slate-50 p-4.5 rounded-xl border border-slate-200/70 flex gap-3.5 items-start">
+                    <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">4</span>
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900 mb-0.5">Consent Status Governs Outbound Outreach</h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">Only contacts with active, verified consent are included in outbound promotional campaigns and broadcasts.</p>
+                    </div>
+                  </div>
+                  <div className="bg-slate-50 p-4.5 rounded-xl border border-slate-200/70 flex gap-3.5 items-start">
+                    <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">5</span>
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900 mb-0.5">User Manages or Withdraws Preferences</h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">Customers can withdraw consent at any time via opt-out keywords (e.g. &apos;STOP&apos;) or self-service preference menus, triggering instant suppression.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* What Can Businesses Manage & DPDP vs General Automation */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-white p-6 sm:p-7 rounded-2xl border border-slate-200 h-full shadow-2xs">
+                  <h2 className="text-xl font-bold text-slate-950 tracking-tight mb-3">
+                    What Can Businesses Manage With Wapzio DPDP Consent?
+                  </h2>
+                  <ul className="space-y-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span><strong>Verifiable Consent Records:</strong> Notice text, timestamps, and affirmative opt-in records.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span><strong>Opt-Out &amp; Suppression Lists:</strong> Automated number suppression when users revoke consent.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span><strong>Data Principal Deletion Requests:</strong> Workflows to process and log user erasure requests.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span><strong>Multi-Lingual Notices:</strong> Regional language notice templates for audience clarity.</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="bg-white p-6 sm:p-7 rounded-2xl border border-slate-200 h-full shadow-2xs">
+                  <h2 className="text-xl font-bold text-slate-950 tracking-tight mb-3">
+                    DPDP Consent Management vs General WhatsApp Automation
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-3">
+                    DPDP Consent Management addresses consent capture, preference records, audit logging, and data-principal requests.
+                  </p>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    In contrast, <Link href="/whatsapp-automation" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/40 hover:decoration-emerald-700">WhatsApp automation</Link> handles conversational marketing, chatbot flows, and business communication workflows. Consent management ensures those automated flows only target contacts who have opted in.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* FAQ ACCORDION */}
         <section className="py-20 bg-slate-50 border-t border-slate-200">
           <div className="max-w-3xl mx-auto px-4 sm:px-6">

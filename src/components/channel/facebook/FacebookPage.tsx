@@ -13,6 +13,7 @@ import { FacebookPageProps } from "@/src/types/channel";
 import { getResolvedImageUrl } from "@/src/utils/image";
 import { Check, Facebook, Zap, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import FacebookFeatures from "./components/FacebookFeatures";
 import FacebookSalesCTA from "./components/FacebookSalesCTA";
@@ -41,10 +42,19 @@ const FacebookPage = ({ pageData }: FacebookPageProps) => {
         ? content.hero_section.badge
         : "Official Facebook Connection",
     title:
-      content.hero_section?.title || "Automate Your Facebook Pages & Lead Ads",
+      !content.hero_section?.title || content.hero_section?.title?.toLowerCase().includes("automate your facebook")
+        ? "Facebook Messenger Automation for Sales & Lead Capture"
+        : content.hero_section.title,
     subtitle:
-      content.hero_section?.subtitle ||
-      "Connect your Facebook business pages, automatically save customer form details from your ads, chat in a single inbox, and send easy automated messages.",
+      content.hero_section?.subtitle || (
+        <>
+          Connect your Facebook business pages, automatically sync lead ads with the{" "}
+          <Link href="/channel/whatsapp" className="text-blue-600 font-semibold underline underline-offset-2 decoration-blue-400/30 hover:decoration-blue-600 transition-colors">
+            WhatsApp Business API
+          </Link>
+          , chat in a single inbox, and trigger instant automated replies.
+        </>
+      ),
     button_text:
       content.hero_section?.button_text || "Connect Your Facebook Account",
     button_url: content.hero_section?.button_url || ROUTES.SignUp,

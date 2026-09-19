@@ -7,6 +7,7 @@ import { useAppSelector } from "@/src/redux/hooks";
 import { getResolvedImageUrl } from "@/src/utils/image";
 import { ArrowRight, Check, Sparkles, Zap } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import {
@@ -32,10 +33,28 @@ export default function AutomationPage({ pageData }: AutomationPageProps) {
 
   const hero = {
     badge: dc.hero?.badge || "No-Code Chatbot Builder",
-    title: dc.hero?.title || "Automate Conversations Visually Without Any Code",
+    title:
+      !dc.hero?.title || dc.hero?.title?.toLowerCase().includes("without any code")
+        ? "No-Code WhatsApp Chatbot Builder"
+        : dc.hero.title,
     subtitle:
-      dc.hero?.subtitle ||
-      "Create smart WhatsApp chatbots using a simple drag-and-drop builder. Answer customer FAQs, capture contact parameters, branch logic conditionally, and trigger instant webhook lookups automatically.",
+      dc.hero?.subtitle || (
+        <>
+          Create smart WhatsApp chatbots using a simple drag-and-drop builder. Build advanced{" "}
+          <Link href="/whatsapp-automation" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+            WhatsApp automation
+          </Link>{" "}
+          workflows, capture leads with native{" "}
+          <Link href="/product/whatsapp_forms" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+            WhatsApp Forms
+          </Link>
+          , and deploy an{" "}
+          <Link href="/ai-whatsapp-agent" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+            AI WhatsApp agent
+          </Link>{" "}
+          for natural conversational queries.
+        </>
+      ),
     button_text: dc.hero?.button_text || "Start Building For Free",
     button_url: dc.hero?.button_url || ROUTES.SignUp,
     button_2_text: "View Pricing Plans",
@@ -119,13 +138,13 @@ export default function AutomationPage({ pageData }: AutomationPageProps) {
 
                   {/* Title */}
                   <h1 className="text-3xl sm:text-4xl lg:text-[42px] xl:text-[46px] font-black text-slate-950 tracking-tight leading-[1.15] mb-4">
-                    {hero.title.includes("Any Code") ? (
+                    {hero.title.includes("Chatbot Builder") ? (
                       <>
-                        {hero.title.split("Any Code")[0]}
+                        {hero.title.split("Chatbot Builder")[0]}
                         <span className="bg-gradient-to-r from-[#059669] via-[#10B981] to-[#047857] bg-clip-text text-transparent">
-                          Any Code
+                          Chatbot Builder
                         </span>
-                        {hero.title.split("Any Code")[1]}
+                        {hero.title.split("Chatbot Builder")[1]}
                       </>
                     ) : (
                       hero.title

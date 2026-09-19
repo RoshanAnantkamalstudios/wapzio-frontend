@@ -38,6 +38,7 @@ import SalesCTA from "./components/SalesCTA";
 import StepTimeline from "./components/StepTimeline";
 import WhatsAppHeroMockup from "./components/WhatsAppHeroMockup";
 import Image from "next/image";
+import Link from "next/link";
 import RelatedPages from "@/src/components/seo/RelatedPages";
 import ScrollReveal from "@/src/components/landing/ScrollReveal";
 import ChannelFAQs from "../common/ChannelFAQs";
@@ -62,10 +63,27 @@ export default function WhatsAppPage({ pageData }: WhatsAppPageProps) {
         ? content.hero_section.badge
         : "Official WhatsApp Connection",
     title:
-      content.hero_section?.title || "Scale Your Sales and Support on WhatsApp",
+      !content.hero_section?.title || content.hero_section?.title?.toLowerCase().includes("scale your sales")
+        ? "WhatsApp Business API Platform for Modern Businesses"
+        : content.hero_section.title,
     subtitle:
-      content.hero_section?.subtitle ||
-      "Manage customer chats together with a shared inbox, build automated reply bots, send bulk messages to customers, and link with the tools you already use.",
+      content.hero_section?.subtitle || (
+        <>
+          Manage customer chats together in a{" "}
+          <Link href="/whatsapp-crm" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+            WhatsApp CRM
+          </Link>
+          , design custom workflows in the visual{" "}
+          <Link href="/product/automation_builder" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+            WhatsApp chatbot builder
+          </Link>
+          , and deploy end-to-end{" "}
+          <Link href="/whatsapp-automation" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+            WhatsApp automation
+          </Link>
+          .
+        </>
+      ),
     button_text: content.hero_section?.button_text || "Start Free Trial",
     button_url: content.hero_section?.button_url || ROUTES.SignUp,
     button_2_text: content.hero_section?.button_2_text || "View Pricing",

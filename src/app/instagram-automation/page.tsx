@@ -23,42 +23,50 @@ export default async function InstagramAutomationContainer() {
     "mainEntity": [
       {
         "@type": "Question",
-        "name": "Is Wapzio's Instagram Automation compliant with Instagram rules?",
+        "name": "What is Instagram automation?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes! Wapzio connects directly via the official Meta Instagram Graph API. Unlike unofficial scraping tools, our integration is 100% compliant and protects your account from bans."
+          "text": "Instagram automation is software that automatically responds to follower interactions on Instagram—such as post or Reel comments, direct messages, and Story mentions—using approved Meta Graph API workflows."
         }
       },
       {
         "@type": "Question",
-        "name": "How does the Reel comment automation work?",
+        "name": "How does Instagram Comment-to-DM automation work?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "You specify a post/reel and a trigger keyword (e.g. 'SEND'). When a user comments that keyword, Wapzio immediately posts a public reply and sends the download link or coupon to their DMs."
+          "text": "When a follower comments a specified trigger keyword on your Reel or Post, Wapzio automatically publishes a randomized public comment reply and sends the requested link, coupon, or lead magnet directly to their DM inbox within 2 seconds."
         }
       },
       {
         "@type": "Question",
-        "name": "Can I collect the user's WhatsApp number inside Instagram DMs?",
+        "name": "Can Instagram comments trigger a direct message (DM)?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes! Our DM chatbots can ask for their phone number or email, validate the input format, and automatically trigger a WhatsApp welcome message on their phone."
+          "text": "Yes! You can configure specific trigger keywords (e.g. 'LINK', 'PRICE', 'GUIDE') on any Instagram Post or Reel to trigger instant automated DM link delivery."
         }
       },
       {
         "@type": "Question",
-        "name": "Does it support both Business and Creator Instagram accounts?",
+        "name": "Can Instagram DMs be automated?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes, it works with any Instagram Professional account (Business or Creator) connected to a Facebook Business Page."
+          "text": "Yes! You can build automated DM conversation funnels with interactive buttons, capture contact details (email/phone), answer FAQs 24/7, and route complex chats to live agents."
         }
       },
       {
         "@type": "Question",
-        "name": "Can I automatically reply to Instagram Story mentions?",
+        "name": "Can Story mentions trigger automation?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes! Whenever a customer or influencer tags your brand in an Instagram Story, Wapzio instantly sends a personalized direct message or special discount coupon to their DM inbox."
+          "text": "Yes. Whenever a customer, client, or influencer tags your Instagram handle in their Story, Wapzio immediately sends a personalized thank-you message or discount coupon to their DMs."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is Instagram automation connected through Meta's official API?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes! Wapzio operates 100% through the official Meta Instagram Graph API, ensuring your business profile stays completely compliant without risky browser scraping."
         }
       },
       {
@@ -66,28 +74,10 @@ export default async function InstagramAutomationContainer() {
         "name": "Can human agents take over Instagram conversations in real-time?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes! When an inquiry requires human assistance, the Instagram chat instantly appears in your unified Wapzio Shared Inbox where agents can reply seamlessly alongside WhatsApp and Facebook chats."
+          "text": "Yes. Inquiries can be handed off seamlessly to human agents inside the unified Wapzio Shared Team Inbox alongside WhatsApp and Facebook chats."
         }
       }
     ]
-  };
-
-  const softwareSchema = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Wapzio Instagram Automation",
-    "operatingSystem": "All",
-    "applicationCategory": "BusinessApplication",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.9",
-      "reviewCount": "220"
-    }
   };
 
   return (
@@ -99,7 +89,6 @@ export default async function InstagramAutomationContainer() {
         ])}
       />
       <JsonLd data={faqSchema} />
-      <JsonLd data={softwareSchema} />
       <InstagramAutomationPage />
     </>
   );

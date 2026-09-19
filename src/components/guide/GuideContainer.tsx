@@ -107,7 +107,7 @@ const GuideContainer = ({ initialGuides }: { initialGuides?: Guide[] }) => {
               h2 under it. */}
           <h1 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
             <HelpCircle className="w-5 h-5 text-primary" />
-            {t("whatsapp_crm_guides", "WhatsApp CRM Guides")}
+            {t("whatsapp_automation_guides", "WhatsApp Automation Guides & Step-by-Step Tutorials")}
           </h1>
           <div className="relative group">
             <Search className="absolute ltr:left-3 rtl:right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-primary transition-colors" />
@@ -118,7 +118,7 @@ const GuideContainer = ({ initialGuides }: { initialGuides?: Guide[] }) => {
         <nav className="flex-1 overflow-y-auto px-4 pb-8 space-y-6 custom-scrollbar">
           {Object.entries(groupedGuides).map(([category, categoryGuides]) => (
             <div key={category} className="space-y-1">
-              <h2 className="px-3 py-2 text-sm font-black text-slate-400 dark:text-gray-500">{category}</h2>
+              <p className="px-3 py-2 text-sm font-black text-slate-400 dark:text-gray-500">{category}</p>
               <div className="space-y-0.5">
                 {categoryGuides.map((guide) => (
                   <Button key={guide._id} onClick={() => handleGuideSelect(guide)} className={`w-full text-left px-4 py-3 rounded-lg transition-all duration-300 flex items-center justify-between group ${selectedGuide?._id === guide._id ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-gray-600 bg-[unset]! dark:text-gray-400 hover:bg-white dark:hover:bg-white/5 ltr:hover:translate-x-1 rtl:hover:-translate-x-1"}`}>

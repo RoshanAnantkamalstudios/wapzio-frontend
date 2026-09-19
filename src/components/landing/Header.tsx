@@ -128,7 +128,9 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
 
   // Always use the organized standard feature list so navigation is clean, balanced and properly categorized
   const rawMenuItems = headerData?.menu_items && headerData.menu_items.length > 0
-    ? headerData.menu_items.map((dynamicItem) => {
+    ? headerData.menu_items
+        .filter((item) => item.title?.toLowerCase() !== "services" && item.path !== "/services")
+        .map((dynamicItem) => {
         if (dynamicItem.title?.toLowerCase() === "features") {
           const defaultFeatures = defaultMenuItems.find(
             (m) => m.title?.toLowerCase() === "features"

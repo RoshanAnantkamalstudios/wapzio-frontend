@@ -72,24 +72,6 @@ export default async function WhatsAppAutomationContainer() {
     ]
   };
 
-  const softwareSchema = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Wapzio WhatsApp Automation Flow Builder",
-    "operatingSystem": "All",
-    "applicationCategory": "BusinessApplication",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.9",
-      "reviewCount": "310"
-    }
-  };
-
   return (
     <>
       <JsonLd
@@ -99,7 +81,6 @@ export default async function WhatsAppAutomationContainer() {
         ])}
       />
       <JsonLd data={faqSchema} />
-      <JsonLd data={softwareSchema} />
       <WhatsAppAutomationPage />
     </>
   );

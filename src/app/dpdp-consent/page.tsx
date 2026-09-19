@@ -72,24 +72,6 @@ export default async function DpdpConsentContainer() {
     ]
   };
 
-  const softwareSchema = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Wapzio DPDP Consent Manager",
-    "operatingSystem": "All",
-    "applicationCategory": "BusinessApplication",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.9",
-      "reviewCount": "160"
-    }
-  };
-
   return (
     <>
       <JsonLd
@@ -99,7 +81,6 @@ export default async function DpdpConsentContainer() {
         ])}
       />
       <JsonLd data={faqSchema} />
-      <JsonLd data={softwareSchema} />
       <DpdpConsentPage />
     </>
   );

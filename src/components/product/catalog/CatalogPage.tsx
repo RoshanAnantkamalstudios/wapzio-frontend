@@ -35,7 +35,9 @@ export default function CatalogPage({ pageData }: CatalogPageProps) {
   const hero = {
     badge: dc.hero?.badge || "WhatsApp Commerce",
     title:
-      dc.hero?.title || "Turn WhatsApp into a Direct Storefront for Checkout",
+      !dc.hero?.title || dc.hero?.title?.toLowerCase().includes("direct storefront")
+        ? "WhatsApp Product Catalog for Seamless In-Chat Commerce"
+        : dc.hero.title,
     subtitle:
       dc.hero?.subtitle ||
       "Showcase digital menus, synced stock categories, and details directly to clients inside DMs. Allow shoppers to browse, compile carts, and request automated secure billing links in 1-click.",

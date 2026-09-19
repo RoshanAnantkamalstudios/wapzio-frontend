@@ -49,6 +49,7 @@ const FREE_TOOL_ROUTES = [
 
 // Dedicated Feature landing pages
 const FEATURE_ROUTES = [
+  'services',
   'ai-call-agent',
   'abandoned-cart-recovery',
   'dpdp-consent',

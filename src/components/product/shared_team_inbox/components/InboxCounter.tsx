@@ -58,9 +58,9 @@ export default function InboxCounter({
                     </span>
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug group-hover:text-emerald-600 transition-colors">
+                    <span className="block text-base sm:text-lg font-bold text-slate-900 leading-snug group-hover:text-emerald-600 transition-colors">
                       {item.title}
-                    </h3>
+                    </span>
                     <p className="text-xs sm:text-sm font-normal text-slate-500 mt-1 leading-relaxed">
                       {item.description}
                     </p>

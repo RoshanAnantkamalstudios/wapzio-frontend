@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import RelatedPages from "@/src/components/seo/RelatedPages";
 
 export default function WhatsAppCrmPage() {
   const router = useRouter();
@@ -104,11 +105,23 @@ export default function WhatsAppCrmPage() {
                 </div>
                 
                 <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.12] mb-6">
-                  Close More Deals with a Modern <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent">WhatsApp CRM</span>
+                  <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent">WhatsApp CRM</span> for Sales & Customer Support
                 </h1>
                 
                 <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mb-8">
-                  Centralize team conversations, manage visual sales pipelines, assign chats automatically, and track agent performance from one intuitive command center.
+                  Centralize conversations on the official{" "}
+                  <Link href="/channel/whatsapp" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+                    WhatsApp Business API
+                  </Link>
+                  , collaborate seamlessly in a multi-agent{" "}
+                  <Link href="/product/shared_team_inbox" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+                    shared team inbox
+                  </Link>
+                  , manage visual sales pipelines, and trigger automated follow-ups with{" "}
+                  <Link href="/whatsapp-automation" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+                    WhatsApp automation
+                  </Link>
+                  .
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 mb-8">
@@ -284,7 +297,7 @@ export default function WhatsAppCrmPage() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm relative">
                 <div className="text-xs font-bold text-slate-500 uppercase mb-2">Stage 01</div>
-                <h4 className="text-lg font-bold text-slate-900 mb-2">Inbound Capture</h4>
+                <h3 className="text-lg font-bold text-slate-900 mb-2">Inbound Capture</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   Leads from Click-to-WhatsApp ads, website QR codes, and forms auto-create a contact card with source attribution.
                 </p>
@@ -292,7 +305,7 @@ export default function WhatsAppCrmPage() {
 
               <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm relative">
                 <div className="text-xs font-bold text-emerald-600 uppercase mb-2">Stage 02</div>
-                <h4 className="text-lg font-bold text-slate-900 mb-2">Auto-Assignment</h4>
+                <h3 className="text-lg font-bold text-slate-900 mb-2">Auto-Assignment</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   Round-robin or skills-based routing assigns the conversation to available sales reps with SLA notifications.
                 </p>
@@ -300,7 +313,7 @@ export default function WhatsAppCrmPage() {
 
               <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm relative">
                 <div className="text-xs font-bold text-teal-600 uppercase mb-2">Stage 03</div>
-                <h4 className="text-lg font-bold text-slate-900 mb-2">Proposal & Negotiation</h4>
+                <h3 className="text-lg font-bold text-slate-900 mb-2">Proposal & Negotiation</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   Share PDF quotes, catalog products, and dynamic checkout links directly inside the verified WhatsApp chat.
                 </p>
@@ -308,7 +321,7 @@ export default function WhatsAppCrmPage() {
 
               <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm relative">
                 <div className="text-xs font-bold text-cyan-600 uppercase mb-2">Stage 04</div>
-                <h4 className="text-lg font-bold text-slate-900 mb-2">Closed Won & Retention</h4>
+                <h3 className="text-lg font-bold text-slate-900 mb-2">Closed Won & Retention</h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   Trigger automated post-purchase onboarding sequences, request Google reviews, and schedule VIP re-order reminders.
                 </p>
@@ -364,6 +377,124 @@ export default function WhatsAppCrmPage() {
             </div>
           </div>
         </section>
+
+        {/* ════════════════ AEO SECTION: WHATSAPP CRM VS SHARED TEAM INBOX ════════════════ */}
+        <section className="py-16 sm:py-20 bg-slate-50 border-t border-slate-200">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+            <div className="max-w-4xl mx-auto">
+              {/* Main Differentiation H2 & Direct Answer */}
+              <div className="mb-10">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100/80 px-3.5 py-1.5 rounded-full mb-3.5 inline-block">
+                  Feature Differentiation
+                </span>
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-950 tracking-tight leading-tight mb-4">
+                  WhatsApp CRM vs Shared Team Inbox
+                </h2>
+                <p className="text-base sm:text-lg text-slate-700 leading-relaxed">
+                  A WhatsApp CRM is focused on managing contacts, leads, customer history, deals, and sales pipelines. A WhatsApp{" "}
+                  <Link
+                    href="/product/shared_team_inbox"
+                    className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/40 hover:decoration-emerald-700 transition-colors"
+                  >
+                    shared team inbox
+                  </Link>{" "}
+                  is focused on helping multiple team members manage and respond to customer conversations from one place.
+                </p>
+              </div>
+
+              {/* Accessible HTML Comparison Table */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-12">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-900 text-white text-xs sm:text-sm">
+                        <th scope="col" className="p-4 font-bold text-emerald-400 w-1/2 border-r border-slate-800">
+                          WhatsApp CRM
+                        </th>
+                        <th scope="col" className="p-4 font-bold text-slate-200 w-1/2">
+                          Shared Team Inbox
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-xs sm:text-sm text-slate-700">
+                      <tr>
+                        <td className="p-4 font-medium text-slate-900 border-r border-slate-100">
+                          Contacts &amp; customer records
+                        </td>
+                        <td className="p-4">
+                          Shared conversations
+                        </td>
+                      </tr>
+                      <tr className="bg-slate-50/50">
+                        <td className="p-4 font-medium text-slate-900 border-r border-slate-100">
+                          Leads &amp; sales pipeline
+                        </td>
+                        <td className="p-4">
+                          Conversation assignment
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="p-4 font-medium text-slate-900 border-r border-slate-100">
+                          Deals &amp; sales stages
+                        </td>
+                        <td className="p-4">
+                          Customer support
+                        </td>
+                      </tr>
+                      <tr className="bg-slate-50/50">
+                        <td className="p-4 font-medium text-slate-900 border-r border-slate-100">
+                          Follow-ups &amp; relationship history
+                        </td>
+                        <td className="p-4">
+                          Team collaboration
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="p-4 font-medium text-slate-900 border-r border-slate-100">
+                          Sales workflow management
+                        </td>
+                        <td className="p-4">
+                          Message handling
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* When Should You Use Sections */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-white p-6 sm:p-7 rounded-2xl border border-slate-200 shadow-2xs">
+                  <h2 className="text-xl font-bold text-slate-950 tracking-tight mb-3">
+                    When Should You Use a WhatsApp CRM?
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    A WhatsApp CRM is useful when the primary requirement is managing leads, contacts, customer history, sales stages, deals, and follow-ups. It gives sales reps and managers full visibility into pipeline movement, stage progression, and customer lifetime value.
+                  </p>
+                </div>
+
+                <div className="bg-white p-6 sm:p-7 rounded-2xl border border-slate-200 shadow-2xs">
+                  <h2 className="text-xl font-bold text-slate-950 tracking-tight mb-3">
+                    When Should You Use a Shared Team Inbox?
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    A{" "}
+                    <Link
+                      href="/product/shared_team_inbox"
+                      className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/40 hover:decoration-emerald-700 transition-colors"
+                    >
+                      shared team inbox
+                    </Link>{" "}
+                    is useful when multiple people need to manage, assign, and respond to incoming WhatsApp conversations. It excels at multi-agent customer support, internal notes, collision detection, and routing incoming messages across available agents.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* RELATED INTERNAL PAGES */}
+        <RelatedPages slug="whatsapp_crm" />
 
         {/* FAQ ACCORDION */}
         <section className="py-20 bg-slate-50 border-t border-slate-200">

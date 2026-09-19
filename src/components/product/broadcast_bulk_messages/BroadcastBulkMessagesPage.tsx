@@ -13,6 +13,7 @@ import {
   Zap,
 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import {
@@ -40,10 +41,23 @@ const BroadcastBulkMessagesPage = ({
   const hero = {
     badge: dc.hero?.badge || "Official WhatsApp Broadcasts",
     title:
-      dc.hero?.title || "Scale Your Customer Reach Across All Social Channels",
+      !dc.hero?.title || dc.hero?.title?.toLowerCase().includes("scale your customer reach")
+        ? "WhatsApp Broadcast Software for High-Impact Marketing"
+        : dc.hero.title,
     subtitle:
-      dc.hero?.subtitle ||
-      "Connect with your audience everywhere — WhatsApp, Instagram, Facebook, and Telegram. Launch targeted campaigns, personalize every message with dynamic variables, automate follow-ups, and monitor performance in real-time.",
+      dc.hero?.subtitle || (
+        <>
+          Connect with your audience everywhere using the official{" "}
+          <Link href="/channel/whatsapp" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+            WhatsApp Business API
+          </Link>
+          . Launch targeted marketing campaigns, automate multi-day drip follow-ups with{" "}
+          <Link href="/whatsapp-automation" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+            WhatsApp automation
+          </Link>
+          , and monitor real-time message analytics.
+        </>
+      ),
     button_text: dc.hero?.button_text || "Start Broadcasting Free",
     button_url: dc.hero?.button_url || ROUTES.SignUp,
     button_2_text: "View Pricing Plans",
@@ -128,12 +142,13 @@ const BroadcastBulkMessagesPage = ({
 
                 {/* Title */}
                 <h1 className="text-2xl sm:text-3xl lg:text-[38px] xl:text-[42px] font-black text-slate-950 tracking-tight leading-[1.15] mb-4">
-                  {hero.title.includes("All Social Channels") ? (
+                  {hero.title.includes("Broadcast Software") ? (
                     <>
-                      {hero.title.split("All Social Channels")[0]}
+                      {hero.title.split("Broadcast Software")[0]}
                       <span className="bg-gradient-to-r from-[#059669] via-[#10B981] to-[#047857] bg-clip-text text-transparent">
-                        All Social Channels
+                        Broadcast Software
                       </span>
+                      {hero.title.split("Broadcast Software")[1]}
                     </>
                   ) : (
                     hero.title
@@ -234,6 +249,121 @@ const BroadcastBulkMessagesPage = ({
               ))}
             </div>
           </ScrollReveal>
+        </div>
+      </section>
+
+      {/* ════════════════ AEO ANSWER SECTIONS: DEFINITION & HOW IT WORKS ════════════════ */}
+      <section className="py-14 sm:py-20 bg-white border-t border-slate-100">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+          <div className="max-w-4xl mx-auto">
+            {/* Direct Definition */}
+            <ScrollReveal variant="fade-up" duration={700}>
+              <div className="mb-12">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3.5 py-1.5 rounded-full border border-emerald-200/80 mb-3.5 inline-block">
+                  Direct Overview
+                </span>
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-950 tracking-tight leading-tight mb-4">
+                  What is WhatsApp Broadcast Messaging?
+                </h2>
+                <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
+                  WhatsApp broadcast messaging is a one-to-many communication method that allows businesses to deliver personalized messages, product announcements, and transactional updates to large lists of opt-in contacts simultaneously. Delivered through the official WhatsApp Business Cloud API, every recipient receives the broadcast as an individual, private chat conversation.
+                </p>
+              </div>
+            </ScrollReveal>
+
+            {/* How It Works - 4 Steps */}
+            <ScrollReveal variant="fade-up" duration={750} delay={100}>
+              <div className="bg-slate-50/70 border border-slate-200/80 rounded-3xl p-6 sm:p-10 mb-12">
+                <h3 className="text-xl sm:text-2xl font-black text-slate-950 tracking-tight mb-6">
+                  How WhatsApp Broadcast Messaging Works
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div className="bg-white p-5 rounded-2xl border border-slate-200/70 shadow-2xs flex gap-4 items-start">
+                    <span className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-sm flex items-center justify-center shrink-0 mt-0.5">
+                      1
+                    </span>
+                    <div>
+                      <h4 className="text-sm sm:text-base font-bold text-slate-900 mb-1">
+                        Select Opt-In Audience
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        Import or filter segmented contact lists with verified user consent and active tags.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-5 rounded-2xl border border-slate-200/70 shadow-2xs flex gap-4 items-start">
+                    <span className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-sm flex items-center justify-center shrink-0 mt-0.5">
+                      2
+                    </span>
+                    <div>
+                      <h4 className="text-sm sm:text-base font-bold text-slate-900 mb-1">
+                        Choose Meta-Approved Template
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        Select pre-approved marketing or utility message templates containing buttons, media, or copy-able codes.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-5 rounded-2xl border border-slate-200/70 shadow-2xs flex gap-4 items-start">
+                    <span className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-sm flex items-center justify-center shrink-0 mt-0.5">
+                      3
+                    </span>
+                    <div>
+                      <h4 className="text-sm sm:text-base font-bold text-slate-900 mb-1">
+                        Personalize Dynamic Variables
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        Populate personalized parameters such as customer name, order number, custom links, or unique discount codes.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-5 rounded-2xl border border-slate-200/70 shadow-2xs flex gap-4 items-start">
+                    <span className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-sm flex items-center justify-center shrink-0 mt-0.5">
+                      4
+                    </span>
+                    <div>
+                      <h4 className="text-sm sm:text-base font-bold text-slate-900 mb-1">
+                        Send, Schedule &amp; Track
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        Dispatch immediately or schedule for targeted timezones, tracking real-time sent, delivered, and read metrics.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </ScrollReveal>
+
+            {/* Core Broadcast Capabilities List */}
+            <ScrollReveal variant="fade-up" duration={800} delay={150}>
+              <div className="border-t border-slate-100 pt-8">
+                <h3 className="text-lg sm:text-xl font-black text-slate-950 tracking-tight mb-4">
+                  Key Capabilities of Wapzio Broadcast Campaigns
+                </h3>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-700">
+                  <li className="flex items-start gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span><strong>Template-Based Messaging:</strong> Dispatch Meta-approved utility, authentication, and marketing templates.</span>
+                  </li>
+                  <li className="flex items-start gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span><strong>Dynamic Personalization:</strong> Insert recipient attributes and variables into headers, body text, and button links.</span>
+                  </li>
+                  <li className="flex items-start gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span><strong>Audience Segmentation:</strong> Filter recipients by CRM tags, custom fields, and opt-in status.</span>
+                  </li>
+                  <li className="flex items-start gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span><strong>Automated Inbound Routing:</strong> Route campaign replies directly to your team in the Shared Team Inbox or trigger automated chatbot flows.</span>
+                  </li>
+                </ul>
+              </div>
+            </ScrollReveal>
+          </div>
         </div>
       </section>
 

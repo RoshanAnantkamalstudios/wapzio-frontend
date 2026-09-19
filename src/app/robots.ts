@@ -17,7 +17,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: [
-          '/$',
+          '/',
           '/landing',
           '/product/',
           '/page/',
@@ -25,7 +25,7 @@ export default function robots(): MetadataRoute.Robots {
           '/free-tools/',
           '/guides',
           '/help_center',
-          // Dedicated 8 feature routes
+          '/services',
           '/ai-call-agent',
           '/abandoned-cart-recovery',
           '/dpdp-consent',
@@ -34,7 +34,6 @@ export default function robots(): MetadataRoute.Robots {
           '/ai-whatsapp-agent',
           '/whatsapp-crm',
           '/mcp-ai-agent',
-          // Legal pages
           '/privacy-policy',
           '/terms-and-conditions',
           '/refund-policy',
@@ -54,21 +53,86 @@ export default function robots(): MetadataRoute.Robots {
           '/sitemap.xml',
           '/robots.txt',
         ],
-        disallow: ['/api/', '/workspace', '/instagram-callback'],
+        disallow: [
+          '/api/',
+          '/workspace',
+          '/workspace/',
+          '/admin',
+          '/admin/',
+          '/instagram-callback',
+          '/*?*preview=*',
+          '/*?*token=*',
+        ],
       },
-      // GSEO (Googlebot) & Generative Search / Search AI (Bingbot, Perplexity)
+      // Search Engines: Googlebot, Bingbot, DuckDuckBot, Baiduspider, Yandex
       {
-        userAgent: ['Googlebot', 'Googlebot-Image', 'Bingbot', 'PerplexityBot'],
-        allow: ['/'],
+        userAgent: 'Googlebot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'Googlebot-Image',
+        allow: ['/assets/', '/_next/image', '/_next/static/'],
         disallow: ['/api/', '/workspace'],
       },
-      // ASEO (AI Search Optimization / LLM citation crawlers: OpenAI, Anthropic, Applebot)
       {
-        userAgent: ['GPTBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-Web', 'Applebot', 'Applebot-Extended'],
-        allow: ['/'],
-        disallow: ['/api/', '/workspace'],
+        userAgent: 'Bingbot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'DuckDuckBot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'Baiduspider',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'YandexBot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      // AI Search & LLM Citation Crawlers (ASEO / Geo-AI / SearchGPT / Perplexity / Claude)
+      {
+        userAgent: 'GPTBot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'ChatGPT-User',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'ClaudeBot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'Claude-Web',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'PerplexityBot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'Applebot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'Applebot-Extended',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
       },
     ],
     sitemap: `${BASE}/sitemap.xml`,
+    host: 'https://wapzio.com',
   };
 }

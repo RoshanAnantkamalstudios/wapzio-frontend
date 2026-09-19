@@ -132,7 +132,7 @@ export default function AiCallAgentPage() {
                 </div>
                 
                 <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.12] mb-6">
-                  Human-Like <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent">AI Call Agents</span> That Never Sleep
+                  Autonomous <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent">AI Voice Agents</span> for Business
                 </h1>
                 
                 <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mb-8">

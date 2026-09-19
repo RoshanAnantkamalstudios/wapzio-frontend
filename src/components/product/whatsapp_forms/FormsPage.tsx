@@ -15,6 +15,7 @@ import {
   Zap,
 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ScrollReveal from "@/src/components/landing/ScrollReveal";
 
@@ -44,10 +45,24 @@ export default function FormsPage({ pageData }: FormsPageProps) {
 
   const hero = {
     badge: dc.hero?.badge || "WhatsApp Interactive Forms",
-    title: dc.hero?.title || "Interactive forms that live inside WhatsApp chats",
+    title:
+      !dc.hero?.title || dc.hero?.title?.toLowerCase().includes("live inside whatsapp")
+        ? "WhatsApp Forms & Meta Flows for Interactive Conversations"
+        : dc.hero.title,
     subtitle:
-      dc.hero?.subtitle ||
-      "Capture leads, feedback, and bookings with drag-and-drop forms that render natively in WhatsApp. No external links, no website redirects — just seamless inline data collection.",
+      dc.hero?.subtitle || (
+        <>
+          Capture leads, feedback, and bookings with drag-and-drop forms that render natively in WhatsApp. Seamlessly trigger{" "}
+          <Link href="/whatsapp-automation" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+            WhatsApp automation
+          </Link>{" "}
+          sequences and sync responses directly into your{" "}
+          <Link href="/whatsapp-crm" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+            WhatsApp CRM
+          </Link>
+          .
+        </>
+      ),
     button_text: dc.hero?.button_text || "Start Building Free",
     button_url: dc.hero?.button_url || ROUTES.SignUp,
     button_2_text: dc.hero?.button_2_text || "See How It Works",
@@ -275,6 +290,109 @@ export default function FormsPage({ pageData }: FormsPageProps) {
                 ))}
               </div>
             </ScrollReveal>
+          </div>
+        </section>
+
+        {/* ════════════════ AEO SECTION: WHATSAPP FORMS OVERVIEW, FIELDS & WORKFLOW ════════════════ */}
+        <section className="py-16 sm:py-20 bg-white border-t border-slate-100">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+            <div className="max-w-4xl mx-auto space-y-12">
+              {/* What Are WhatsApp Forms? */}
+              <ScrollReveal variant="fade-up">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3.5 py-1.5 rounded-full border border-emerald-200/80 mb-3.5 inline-block">
+                    In-Chat Forms Overview
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-950 tracking-tight leading-tight mb-4">
+                    What Are WhatsApp Forms?
+                  </h2>
+                  <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
+                    WhatsApp Forms let businesses collect structured information from customers inside WhatsApp instead of requiring customers to leave the conversation for a separate form experience. Built on Meta&apos;s native interactive Flows technology, forms open seamlessly within the chat window to gather lead details, feedback, or appointment bookings without web redirects.
+                  </p>
+                </div>
+              </ScrollReveal>
+
+              {/* What Information Can WhatsApp Forms Collect? */}
+              <ScrollReveal variant="fade-up" delay={100}>
+                <div>
+                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-950 tracking-tight mb-4">
+                    What Information Can WhatsApp Forms Collect?
+                  </h2>
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">
+                    Wapzio&apos;s visual form builder supports standard input fields with customizable labels, placeholder text, and required validation settings:
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                      <div className="font-bold text-slate-900 text-sm mb-1">Text &amp; Text Area</div>
+                      <div className="text-xs text-slate-600">Single-line inputs, full names, addresses, and multi-line notes.</div>
+                    </div>
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                      <div className="font-bold text-slate-900 text-sm mb-1">Email &amp; Phone</div>
+                      <div className="text-xs text-slate-600">Validated email addresses and customer contact phone numbers.</div>
+                    </div>
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                      <div className="font-bold text-slate-900 text-sm mb-1">Number</div>
+                      <div className="text-xs text-slate-600">Numeric quantities, budgets, headcount, or account identifiers.</div>
+                    </div>
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                      <div className="font-bold text-slate-900 text-sm mb-1">Dropdown</div>
+                      <div className="text-xs text-slate-600">Compact single-select lists for cities, departments, or categories.</div>
+                    </div>
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                      <div className="font-bold text-slate-900 text-sm mb-1">Single Choice</div>
+                      <div className="text-xs text-slate-600">Radio button selection for mutually exclusive options.</div>
+                    </div>
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                      <div className="font-bold text-slate-900 text-sm mb-1">Checkbox</div>
+                      <div className="text-xs text-slate-600">Multi-select options for preferences, services, or terms acceptance.</div>
+                    </div>
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                      <div className="font-bold text-slate-900 text-sm mb-1">Date Picker</div>
+                      <div className="text-xs text-slate-600">Native calendar picker for bookings, reservations, and appointments.</div>
+                    </div>
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                      <div className="font-bold text-slate-900 text-sm mb-1">Field Validation</div>
+                      <div className="text-xs text-slate-600">Toggle required fields, error prompts, and submission controls.</div>
+                    </div>
+                  </div>
+                </div>
+              </ScrollReveal>
+
+              {/* What Happens After a WhatsApp Form Is Submitted? */}
+              <ScrollReveal variant="fade-up" delay={150}>
+                <div className="bg-slate-50/70 border border-slate-200/80 rounded-3xl p-6 sm:p-8">
+                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-950 tracking-tight mb-4">
+                    What Happens After a WhatsApp Form Is Submitted?
+                  </h2>
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">
+                    When a customer submits a WhatsApp Form, Wapzio processes the payload immediately through configured post-submission actions:
+                  </p>
+                  <div className="space-y-4">
+                    <div className="bg-white p-4.5 rounded-xl border border-slate-200/70 shadow-2xs flex gap-3.5 items-start">
+                      <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900 mb-0.5">Contact Record &amp; Data Storage</h4>
+                        <p className="text-xs text-slate-600 leading-relaxed">Form responses are automatically saved to the customer&apos;s contact profile inside the <Link href="/whatsapp-crm" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/40 hover:decoration-emerald-700">WhatsApp CRM</Link> and available for CSV/Excel export.</p>
+                      </div>
+                    </div>
+                    <div className="bg-white p-4.5 rounded-xl border border-slate-200/70 shadow-2xs flex gap-3.5 items-start">
+                      <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900 mb-0.5">Automated Confirmation &amp; Flow Triggering</h4>
+                        <p className="text-xs text-slate-600 leading-relaxed">The system delivers an instant confirmation message in chat and can trigger subsequent <Link href="/whatsapp-automation" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/40 hover:decoration-emerald-700">WhatsApp automation</Link> sequences or follow-up steps.</p>
+                      </div>
+                    </div>
+                    <div className="bg-white p-4.5 rounded-xl border border-slate-200/70 shadow-2xs flex gap-3.5 items-start">
+                      <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900 mb-0.5">Team Notification &amp; Webhook Synchronization</h4>
+                        <p className="text-xs text-slate-600 leading-relaxed">Submissions can notify agents in the <Link href="/product/shared_team_inbox" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/40 hover:decoration-emerald-700">shared team inbox</Link> or post payload data via outbound webhooks to external databases, CRMs, or Google Sheets.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </ScrollReveal>
+            </div>
           </div>
         </section>
 

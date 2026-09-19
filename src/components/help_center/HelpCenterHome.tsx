@@ -117,7 +117,7 @@ const HelpCenterHome: React.FC = () => {
           {/* Header Content */}
           <div className="relative z-10 max-w-3xl mx-auto space-y-3 pt-2 mb-8 sm:mb-12">
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight uppercase leading-[1.08]">
-              GOT QUESTIONS? ASK US ANYTHING
+              Wapzio Help Center & Knowledge Base
             </h1>
 
             <p className="text-emerald-100/90 text-sm sm:text-base font-normal max-w-xl mx-auto leading-relaxed">

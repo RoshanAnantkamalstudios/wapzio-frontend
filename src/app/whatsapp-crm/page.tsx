@@ -72,19 +72,6 @@ export default async function WhatsAppCrmContainer() {
     ]
   };
 
-  const softwareSchema = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Wapzio WhatsApp CRM",
-    "operatingSystem": "All",
-    "applicationCategory": "BusinessApplication",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    }
-  };
-
   return (
     <>
       <JsonLd
@@ -94,7 +81,6 @@ export default async function WhatsAppCrmContainer() {
         ])}
       />
       <JsonLd data={faqSchema} />
-      <JsonLd data={softwareSchema} />
       <WhatsAppCrmPage />
     </>
   );

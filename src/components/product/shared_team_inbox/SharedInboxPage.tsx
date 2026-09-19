@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Check, ShieldCheck, Sparkles, Zap, ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ROUTES } from "@/src/constants";
 import { useAppSelector } from "@/src/redux/hooks";
@@ -29,10 +30,24 @@ const SharedInboxPage = ({ pageData }: SharedInboxPageProps) => {
 
   const hero = {
     badge: dc.hero?.badge || "Omnichannel Team Hub",
-    title: dc.hero?.title || "One Unified Shared Inbox for Collaboration",
+    title:
+      !dc.hero?.title || dc.hero?.title?.toLowerCase().includes("one unified shared inbox")
+        ? "WhatsApp Shared Team Inbox for Customer Support"
+        : dc.hero.title,
     subtitle:
-      dc.hero?.subtitle ||
-      "Stop sharing phones or scanning QR codes. Bring all WhatsApp, Instagram, and Facebook conversations into a single desktop viewport. Help your agents close leads 10x faster with integrated AI.",
+      dc.hero?.subtitle || (
+        <>
+          Stop sharing phones or scanning QR codes. Manage conversations with an all-in-one{" "}
+          <Link href="/whatsapp-crm" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+            WhatsApp CRM
+          </Link>
+          . Help your agents resolve tickets 10x faster with an integrated{" "}
+          <Link href="/ai-whatsapp-agent" className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/30 hover:decoration-emerald-700 transition-colors">
+            AI WhatsApp agent
+          </Link>{" "}
+          and real-time collaboration.
+        </>
+      ),
     button_text: dc.hero?.button_text || "Start Free Trial",
     button_url: dc.hero?.button_url || ROUTES.SignUp,
     button_2_text: "View Pricing Plans",

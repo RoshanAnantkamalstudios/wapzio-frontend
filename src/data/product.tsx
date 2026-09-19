@@ -552,29 +552,44 @@ export const templateType = [
 
 export const broadcastFaqItems = [
   {
-    question: "What is the difference between Utility and Marketing templates?",
+    question: "What is WhatsApp broadcast messaging?",
     answer:
-      "Marketing templates contain promotional offers, discounts, or brand invites. Utility templates deliver transactional alerts like billing reminders, shipping details, or account codes.",
+      "WhatsApp broadcast messaging is a communication capability that allows businesses to deliver targeted messages to multiple opt-in contacts simultaneously as individual, private conversations through the official WhatsApp Business API.",
   },
   {
-    question: "Are WhatsApp Broadcasts safe from account bans?",
+    question: "Do WhatsApp broadcasts use message templates?",
     answer:
-      "Yes. Our application runs broadcasts using the official WhatsApp Business Cloud API. By adhering to Meta's opt-in criteria and pre-approving templates, your account runs zero risk of phone number blocking.",
+      "Yes. Outbound business-initiated broadcasts on WhatsApp must use pre-approved Meta message templates across marketing, utility, or authentication categories to ensure quality and compliance.",
   },
   {
     question: "Can I personalize parameters for each individual recipient?",
     answer:
-      "Absolutely. Using standard dynamic tags you can inject custom variables (names, coupon codes, outstanding balances) for each member of your recipient broadcast list.",
+      "Absolutely. Using dynamic template variables, you can inject custom recipient attributes (such as first name, order number, custom links, or coupon codes) for each member of your broadcast list.",
+  },
+  {
+    question: "Can broadcast campaigns be scheduled in advance?",
+    answer:
+      "Yes. You can schedule campaigns for specific dates, times, and recipient timezones, or trigger them immediately based on audience readiness.",
+  },
+  {
+    question: "Can broadcast contacts be segmented?",
+    answer:
+      "Yes. Contacts can be filtered and segmented by custom tags, contact attributes, past interaction history, and opt-in consent categories before launching a campaign.",
+  },
+  {
+    question: "How does Wapzio handle opt-out contacts?",
+    answer:
+      "When a contact requests to unsubscribe or sends an opt-out keyword, their number is automatically added to a suppression list to prevent future promotional broadcasts.",
+  },
+  {
+    question: "What is the difference between Utility and Marketing templates?",
+    answer:
+      "Marketing templates include promotional offers, product drops, and newsletters. Utility templates deliver essential transactional updates like order confirmations, billing reminders, and account alerts.",
   },
   {
     question: "How fast are bulk broadcast campaigns delivered?",
     answer:
       "Broadcasts are sent via high-throughput Cloud API clusters capable of delivering thousands of messages per minute with real-time delivery and read status metrics.",
-  },
-  {
-    question: "Can I schedule broadcast campaigns in advance?",
-    answer:
-      "Yes, you can schedule broadcasts for specific dates, times, and recipient timezones, ensuring messages land when your customers are most active.",
   },
 ];
 
@@ -736,29 +751,34 @@ export const ctwaStepLaunch = [
 
 export const ctwaFaq = [
   {
-    question: "What is Click to WhatsApp Ads and how does it work?",
+    question: "What are Click-to-WhatsApp Ads?",
     answer:
-      "Click to WhatsApp Ads are Facebook and Instagram advertisements with a CTA button that opens a WhatsApp chat conversation directly — no forms, no landing pages, no friction.",
+      "Click-to-WhatsApp Ads are Facebook and Instagram advertisements with a call-to-action button that launches a WhatsApp chat conversation directly with your business instead of sending users to an external website.",
   },
   {
-    question: "Do I need a Facebook Business Manager to create ads?",
+    question: "How do Click-to-WhatsApp Ads work?",
     answer:
-      "Yes. Our system connects to your Facebook Business Manager to sync ad accounts, Facebook Pages, and Instagram professional accounts. You manage everything from our dashboard.",
+      "When a user taps your ad on Facebook or Instagram, WhatsApp opens automatically on their device with a pre-configured greeting message, allowing your business to initiate immediate conversation and lead capture.",
   },
   {
-    question: "What ad formats and creative types are supported?",
+    question: "Can Click-to-WhatsApp Ads start an automated WhatsApp conversation?",
     answer:
-      "We support image, video, and carousel ad formats, each with a WhatsApp CTA button and optional Welcome Experience with greeting text and ice breaker suggestions.",
+      "Yes! You can configure instant automated greetings, interactive question flows, or connect an AI agent to engage the customer the moment they send their first message.",
   },
   {
-    question: "How does Wapzio track ad conversions and ROI?",
+    question: "Can leads from Click-to-WhatsApp Ads be captured automatically?",
     answer:
-      "Wapzio tags every incoming chat with the exact ad ID, ad set, and campaign source so you can track first responses, lead quality, and closed revenue per ad.",
+      "Yes. The user's phone number is captured upon sending their first message, and interactive questions or native WhatsApp Forms can collect name, email, and specific purchase requirements.",
   },
   {
-    question: "Can an AI chatbot respond immediately when someone clicks the ad?",
+    question: "Do I need a Facebook Business Manager to create Click-to-WhatsApp ads?",
     answer:
-      "Yes! You can attach automated greeting flows or an AI agent to greet ad callers 24/7 within 2 seconds of opening the chat.",
+      "Yes. Wapzio connects to your Meta Business Manager to synchronize your ad accounts, Facebook Pages, Instagram professional profiles, and official WhatsApp Business accounts.",
+  },
+  {
+    question: "How does Wapzio track ad conversions and attribution?",
+    answer:
+      "Wapzio associates incoming conversations with the originating ad campaign, ad set, and creative parameters so you can track lead quality, conversion milestones, and sales attribution.",
   },
 ];
 
