@@ -1,6 +1,7 @@
 "use client";
 
 import MetaTechProviderBadge from "@/public/assets/logos/meta.png";
+import UnnamedBadge from "@/public/assets/logos/dun_bradstreet.png";
 import { ROUTES } from "@/src/constants";
 import { useAppSelector } from "@/src/redux/hooks";
 import Images from "@/src/shared/Image";
@@ -224,7 +225,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               box but its iframe stays 52px tall, so a wider card gets clipped —
               and centring costs nothing. From lg the column is only as wide as
               the badges, so it goes back to left-aligned with the links. */}
-          <div className="col-span-2 flex flex-col items-center text-center space-y-6 lg:col-span-1 lg:items-start lg:text-left">
+          <div className="col-span-2 flex flex-col items-center text-center space-y-3 lg:col-span-1 lg:items-start lg:text-left">
             <Images
               src={logoUrl}
               fallbackSrc={fallbackLogoUrl}
@@ -252,20 +253,33 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </div>
             )}
 
-            {/* Trust badges — Meta Tech Provider, Trustpilot & Google Reviews */}
-            <div className="flex flex-col items-start gap-2.5 -translate-y-[10px]">
-              <div className="flex h-[46px] w-[220px] items-center justify-center rounded-xl bg-white px-4 shadow-xs border border-slate-100/90 hover:shadow-md transition-all hover:scale-[1.02]">
-                <Images
-                  src={MetaTechProviderBadge}
-                  alt="Meta Tech Provider"
-                  className="h-7 w-auto object-contain"
-                  width={150}
-                  height={46}
-                  unoptimized
-                />
+            {/* Trust badges — Meta Tech Provider, Unnamed, Trustpilot & Google Reviews */}
+            <div className="flex flex-col items-start gap-1.5 -translate-y-[10px]">
+              {/* Meta + Unnamed side by side */}
+              <div className="flex gap-2">
+                <div className="flex h-[54px] w-[118px] items-center justify-center rounded-xl bg-white px-3 shadow-xs border border-slate-100/90 hover:shadow-md transition-all hover:scale-[1.02]">
+                  <Images
+                    src={MetaTechProviderBadge}
+                    alt="Meta Tech Provider"
+                    className="h-8 w-auto object-contain"
+                    width={100}
+                    height={48}
+                    unoptimized
+                  />
+                </div>
+                <div className="flex h-[54px] w-[118px] items-center justify-center rounded-xl bg-white px-1 shadow-xs border border-slate-100/90 hover:shadow-md transition-all hover:scale-[1.02]">
+                  <Images
+                    src={UnnamedBadge}
+                    alt="Dun &amp; Bradstreet"
+                    className="h-12 w-full object-contain"
+                    width={116}
+                    height={54}
+                    unoptimized
+                  />
+                </div>
               </div>
-              <TrustpilotReviewCollector className="w-[220px]" />
-              <GoogleReviewCollector className="w-[220px]" />
+              <TrustpilotReviewCollector className="w-[244px]" />
+              <GoogleReviewCollector className="w-[244px]" />
             </div>
           </div>
 
