@@ -308,6 +308,11 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               <Link href={ROUTES.PublicGuides} className={LINK_CLASS}>
                 Guides
               </Link>
+              {/* /about provides a single crawlable link to the company entity
+                  page from every marketing page without adding a new column. */}
+              <Link href={ROUTES.About} className={LINK_CLASS}>
+                About Wapzio
+              </Link>
               {guides.map((guide) => (
                 <Link key={guide._id} href={ROUTES.PublicGuides} className={LINK_CLASS}>
                   {guide.title}

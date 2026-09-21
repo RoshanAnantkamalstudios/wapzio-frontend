@@ -1,6 +1,7 @@
 export const ROUTES = {
   // The landing page is the site root; "/landing" 308-redirects here.
   Landing: "/",
+  About: "/about",
   Services: "/services",
   Terms: "/terms-and-conditions",
   Privacy: "/privacy-policy",
@@ -153,6 +154,7 @@ const SSR_METADATA_PREFIXES = [
 const SSR_METADATA_EXACT = [
   "/",
   "/landing",
+  "/about",
   ROUTES.Terms,
   ROUTES.Privacy,
   ROUTES.Refund,

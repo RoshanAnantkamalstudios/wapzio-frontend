@@ -1,5 +1,5 @@
 import JsonLd from "@/src/components/seo/JsonLd";
-import { breadcrumbSchema } from "@/src/lib/structured-data";
+import { breadcrumbSchema, organizationId } from "@/src/lib/structured-data";
 import type { Metadata } from "next";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 import React from "react";
@@ -42,7 +42,7 @@ export default async function ServicesContainer() {
         "name": "Do you guarantee Meta Green Tick verification?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "While final approval rests with Meta's strict brand notoriety criteria, our solutions architects prepare your official media portfolio, verify business registry compliance, and submit the application through direct partner channels, achieving the highest possible success rate."
+          "text": "While final approval rests with Meta's strict brand notoriety criteria, our solutions architects prepare your official media portfolio, verify business registry compliance, and submit the application through the official Meta Business Verification process, giving your submission the strongest possible foundation."
         }
       },
       {
@@ -82,9 +82,7 @@ export default async function ServicesContainer() {
     "@type": "Service",
     "name": "Wapzio WhatsApp & AI Conversational Services",
     "provider": {
-      "@type": "Organization",
-      "name": "Wapzio",
-      "url": "https://wapzio.com"
+      "@id": organizationId()
     },
     "description": "End-to-end WhatsApp API setup, Meta Green Tick verification, custom RAG AI agent engineering, and enterprise CRM integrations.",
     "areaServed": "Global",

@@ -26,6 +26,7 @@ export default function robots(): MetadataRoute.Robots {
           '/guides',
           '/help_center',
           '/services',
+          '/about',
           '/ai-call-agent',
           '/abandoned-cart-recovery',
           '/dpdp-consent',

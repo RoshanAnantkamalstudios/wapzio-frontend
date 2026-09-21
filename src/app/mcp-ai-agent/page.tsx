@@ -1,5 +1,5 @@
 import JsonLd from "@/src/components/seo/JsonLd";
-import { breadcrumbSchema } from "@/src/lib/structured-data";
+import { breadcrumbSchema, organizationId } from "@/src/lib/structured-data";
 import type { Metadata } from "next";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 import React from "react";
@@ -72,6 +72,17 @@ export default async function McpAiAgentContainer() {
     ]
   };
 
+  const softwareSchema = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Wapzio MCP AI Agent",
+    "operatingSystem": "Web",
+    "applicationCategory": "BusinessApplication",
+    "publisher": {
+      "@id": organizationId()
+    }
+  };
+
   return (
     <>
       <JsonLd
@@ -81,6 +92,7 @@ export default async function McpAiAgentContainer() {
         ])}
       />
       <JsonLd data={faqSchema} />
+      <JsonLd data={softwareSchema} />
       <McpAiAgentPage />
     </>
   );

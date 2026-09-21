@@ -1,5 +1,5 @@
 import JsonLd from "@/src/components/seo/JsonLd";
-import { breadcrumbSchema } from "@/src/lib/structured-data";
+import { breadcrumbSchema, organizationId } from "@/src/lib/structured-data";
 import type { Metadata } from "next";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 import React from "react";
@@ -72,6 +72,19 @@ export default async function WhatsAppAutomationContainer() {
     ]
   };
 
+  const softwareSchema = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Wapzio WhatsApp Automation",
+    "operatingSystem": "Web",
+    "applicationCategory": "BusinessApplication",
+    // Links this product entity back to the canonical Wapzio Organization so
+    // AI engines can associate WhatsApp Automation with the company that makes it.
+    "publisher": {
+      "@id": organizationId()
+    }
+  };
+
   return (
     <>
       <JsonLd
@@ -81,6 +94,7 @@ export default async function WhatsAppAutomationContainer() {
         ])}
       />
       <JsonLd data={faqSchema} />
+      <JsonLd data={softwareSchema} />
       <WhatsAppAutomationPage />
     </>
   );

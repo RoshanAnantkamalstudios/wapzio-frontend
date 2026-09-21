@@ -1,5 +1,5 @@
 import JsonLd from "@/src/components/seo/JsonLd";
-import { breadcrumbSchema } from "@/src/lib/structured-data";
+import { breadcrumbSchema, organizationId } from "@/src/lib/structured-data";
 import type { Metadata } from "next";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 import React from "react";
@@ -80,6 +80,17 @@ export default async function InstagramAutomationContainer() {
     ]
   };
 
+  const softwareSchema = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Wapzio Instagram Automation",
+    "operatingSystem": "Web",
+    "applicationCategory": "BusinessApplication",
+    "publisher": {
+      "@id": organizationId()
+    }
+  };
+
   return (
     <>
       <JsonLd
@@ -89,6 +100,7 @@ export default async function InstagramAutomationContainer() {
         ])}
       />
       <JsonLd data={faqSchema} />
+      <JsonLd data={softwareSchema} />
       <InstagramAutomationPage />
     </>
   );
