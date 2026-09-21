@@ -2,7 +2,7 @@
 "use client";
 
 import { useContactInquiriesMutation } from "@/src/redux/api/contactApi";
-import { Mail, Phone, Clock, ArrowRight, ShieldCheck, CheckCircle2, MessageSquare, Sparkles } from "lucide-react";
+import { Mail, Phone, Clock, ArrowRight, ShieldCheck, CheckCircle2, MessageSquare, Sparkles, MapPin, Navigation } from "lucide-react";
 import React, { useState } from "react";
 import { toast } from "sonner";
 import { ConnectProps } from "../../types/landingPage";
@@ -78,7 +78,10 @@ const Connect: React.FC<ConnectProps> = ({ data }) => {
   const emailValue = data?.email || "support@wapzio.com";
 
   return (
-    <section id="connect" className="py-8 sm:py-10 lg:py-12 bg-[#f8fafc] select-none overflow-hidden relative">
+    <section id="contact" data-section="connect" className="py-8 sm:py-10 lg:py-12 bg-[#f8fafc] select-none overflow-hidden relative scroll-mt-16">
+      {/* Anchor target for legacy #connect links */}
+      <span id="connect" className="sr-only" />
+
       {/* Background Ambient Glow */}
       <div className="absolute top-1/3 right-1/4 w-[650px] h-[450px] bg-emerald-100/35 rounded-full blur-3xl pointer-events-none -z-10" />
 
@@ -299,6 +302,62 @@ const Connect: React.FC<ConnectProps> = ({ data }) => {
           </div>
 
         </div>
+
+        {/* ── Compact & Balanced Office Location Card ── */}
+        <ScrollReveal variant="fade-up" delay={250} duration={750}>
+          <div className="mt-8 bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/90 shadow-[0_4px_24px_rgba(0,0,0,0.03)]">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              
+              {/* Left Side: Address Details & Directions CTA */}
+              <div className="lg:col-span-5 space-y-3.5">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-100/80 shadow-2xs">
+                    <MapPin className="w-5 h-5 text-emerald-600" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider block">OUR LOCATION</span>
+                    <h3 className="text-base sm:text-lg font-bold text-slate-950 leading-tight">Visit Wapzio Office</h3>
+                  </div>
+                </div>
+
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
+                  4th Floor, Office No 2, Gajanan Annex, Patil Lane Number 1, near Magnum Hospital, Patil Colony, Canada Corner, Nashik, Maharashtra 422005
+                </p>
+
+                <div className="pt-1">
+                  <a
+                    href="https://www.google.com/maps/place/Wapzio/@20.0061725,73.7665497,17z"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100/90 text-emerald-800 px-4 py-2 rounded-xl text-xs font-bold border border-emerald-200/70 transition-all hover:shadow-xs active:scale-95"
+                  >
+                    <Navigation className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>Get Directions</span>
+                    <ArrowRight className="w-3.5 h-3.5 ml-0.5" />
+                  </a>
+                </div>
+              </div>
+
+              {/* Right Side: Proportional Compact Map */}
+              <div className="lg:col-span-7">
+                <div className="w-full h-[180px] sm:h-[200px] rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-100 relative shadow-inner">
+                  <iframe
+                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3749.0558028407586!2d73.76654967390229!3d20.00617252211643!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3bddeb862e6ff987%3A0x1406168f14bc9e35!2sWapzio!5e0!3m2!1sen!2sin!4v1789984970695!5m2!1sen!2sin"
+                    width="100%"
+                    height="100%"
+                    style={{ border: 0 }}
+                    allowFullScreen
+                    loading="lazy"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    title="Wapzio Office Location"
+                    className="w-full h-full"
+                  />
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </ScrollReveal>
 
       </div>
     </section>
