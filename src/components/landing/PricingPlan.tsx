@@ -11,6 +11,7 @@ import { PricingPlanProps } from "../../types/landingPage";
 import { Button } from "@/src/elements/ui/button";
 import ScrollReveal from "./ScrollReveal";
 import TrustpilotReviewCollector from "./TrustpilotReviewCollector";
+import GoogleReviewCollector from "./GoogleReviewCollector";
 
 // How many feature rows a card shows before it collapses the rest into
 // "And Many More...".
@@ -360,9 +361,10 @@ const PricingPlan: React.FC<PricingPlanProps> = ({ data }) => {
             )}
           </div>
 
-          {/* Trustpilot Review Collector directly below the plan cards */}
-          <div className="relative z-10 flex items-center justify-center w-full mb-8">
+          {/* Trust & Review Badges directly below the plan cards */}
+          <div className="relative z-10 flex flex-wrap items-center justify-center gap-3 w-full mb-8">
             <TrustpilotReviewCollector className="flex justify-center items-center w-full max-w-xs" />
+            <GoogleReviewCollector className="flex justify-center items-center w-full max-w-xs" />
           </div>
 
           {/* Bottom Trust & Verification Footer */}

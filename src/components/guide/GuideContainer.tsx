@@ -13,6 +13,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { GuideSkeleton } from "./GuideSkeleton";
 import { useTranslation } from "react-i18next";
+import LandingFooter from "@/src/components/landing/LandingFooter";
 
 // initialGuides is fetched on the server by the /guides page so the guide list and
 // the first guide's body are in the server-rendered HTML. The client query still

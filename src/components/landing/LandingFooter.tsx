@@ -13,9 +13,7 @@ const LandingFooter = () => {
   const { data: landingData } = useGetLandingPageQuery();
   const footerData = landingData?.data?.footer_section;
 
-  if (!footerData) return null;
-
-  return <Footer data={footerData as FooterSection} contactPhone={landingData?.data?.contact_section?.phone_no} />;
+  return <Footer data={(footerData as FooterSection) || {}} contactPhone={landingData?.data?.contact_section?.phone_no} />;
 };
 
 export default LandingFooter;

@@ -8,6 +8,7 @@ import React, { useState, useEffect } from "react";
 import { Play, X, ChevronDown, ArrowRight, Sparkles, CreditCard, Check, ArrowUpRight } from "lucide-react";
 import { HomeProps } from "../../types/landingPage";
 import TrustpilotReviewCollector from "./TrustpilotReviewCollector";
+import GoogleReviewCollector from "./GoogleReviewCollector";
 import ScrollReveal from "./ScrollReveal";
 import { getResolvedImageUrl } from "@/src/utils/image";
 
@@ -265,9 +266,10 @@ const Home: React.FC<HomeProps> = ({ data }) => {
                   </Button>
                 </div>
 
-                {/* Trustpilot Review Collector */}
-                <div className="flex justify-start items-center w-full">
+                {/* Trust & Review Badges */}
+                <div className="flex flex-wrap justify-start items-center gap-3 w-full">
                   <TrustpilotReviewCollector className="w-fit" />
+                  <GoogleReviewCollector className="w-fit" />
                 </div>
               </div>
 

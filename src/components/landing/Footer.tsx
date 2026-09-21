@@ -24,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { getUrlWithBasePath } from "@/src/utils";
 import LegalLinks from "@/src/components/shared/LegalLinks";
 import TrustpilotReviewCollector from "./TrustpilotReviewCollector";
+import GoogleReviewCollector from "./GoogleReviewCollector";
 
 /**
  * The contract documents that get their own footer column. The four consumer
@@ -228,14 +229,14 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               src={logoUrl}
               fallbackSrc={fallbackLogoUrl}
               alt={`${app_name || t("app_name")} logo`}
-              className="h-9 w-auto object-contain"
+              className="h-9 w-auto object-contain -translate-y-[10px]"
               width={140}
               height={50}
               unoptimized
             />
 
             {socialLinksArray.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
+              <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-start -translate-y-[10px]">
                 {socialLinksArray.map(({ icon, label, href }) => (
                   <a
                     key={label}
@@ -251,8 +252,8 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </div>
             )}
 
-            {/* Trust badges — Meta Tech Provider & Trustpilot */}
-            <div className="flex flex-col items-start gap-2.5">
+            {/* Trust badges — Meta Tech Provider, Trustpilot & Google Reviews */}
+            <div className="flex flex-col items-start gap-2.5 -translate-y-[10px]">
               <div className="flex h-[46px] w-[220px] items-center justify-center rounded-xl bg-white px-4 shadow-xs border border-slate-100/90 hover:shadow-md transition-all hover:scale-[1.02]">
                 <Images
                   src={MetaTechProviderBadge}
@@ -264,6 +265,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
                 />
               </div>
               <TrustpilotReviewCollector className="w-[220px]" />
+              <GoogleReviewCollector className="w-[220px]" />
             </div>
           </div>
 
@@ -307,11 +309,6 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </Link>
               <Link href={ROUTES.PublicGuides} className={LINK_CLASS}>
                 Guides
-              </Link>
-              {/* /about provides a single crawlable link to the company entity
-                  page from every marketing page without adding a new column. */}
-              <Link href={ROUTES.About} className={LINK_CLASS}>
-                About Wapzio
               </Link>
               {guides.map((guide) => (
                 <Link key={guide._id} href={ROUTES.PublicGuides} className={LINK_CLASS}>

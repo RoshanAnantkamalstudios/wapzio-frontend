@@ -1,5 +1,5 @@
 import JsonLd from "@/src/components/seo/JsonLd";
-import { breadcrumbSchema } from "@/src/lib/structured-data";
+import { breadcrumbSchema, organizationId } from "@/src/lib/structured-data";
 import type { Metadata } from "next";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 import React from "react";
@@ -78,6 +78,9 @@ export default async function AiCallAgentContainer() {
     "name": "Wapzio AI Call Agent",
     "operatingSystem": "All",
     "applicationCategory": "BusinessApplication",
+    "publisher": {
+      "@id": organizationId()
+    },
     "offers": {
       "@type": "Offer",
       "price": "0",
