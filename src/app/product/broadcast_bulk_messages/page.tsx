@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/product/broadcast_bulk_messages",
     slug: "broadcast_bulk_messages",
     fallbackTitle: "Scale Your Customer Reach Across All Social Channels",
-    fallbackDescription: "Connect with your audience everywhere - WhatsApp, Instagram, Facebook, and Telegram.",
+    fallbackDescription: "Connect with your audience everywhere - WhatsApp, Instagram, and Facebook.",
   });
 }
 

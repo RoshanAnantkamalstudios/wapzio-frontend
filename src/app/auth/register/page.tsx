@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/auth/register",
     fallbackTitle: "Create Your Wapzio Account",
     fallbackDescription:
-      "Sign up for Wapzio to automate WhatsApp, Instagram, Facebook and Telegram conversations with a shared team inbox, broadcast campaigns and chat automation.",
+      "Sign up for Wapzio to automate WhatsApp, Instagram and Facebook conversations with a shared team inbox, broadcast campaigns and chat automation.",
   });
 }
 
