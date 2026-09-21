@@ -87,7 +87,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${BASE}/${slug}`,
       lastModified: STATIC_CONTENT_LAST_MODIFIED,
       changeFrequency: 'weekly' as const,
-      priority: 0.85,
+      priority: 0.95,
     })),
     ...CHANNEL_ROUTES.map((slug) => ({
       url: `${BASE}/channel/${slug}`,
