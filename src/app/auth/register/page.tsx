@@ -8,7 +8,7 @@ import { RegisterPage } from "@/src/components/auth/RegisterForm";
 export const metadata: Metadata = {
   title: "Create Your Wapzio Account",
   description:
-    "Sign up for Wapzio to automate WhatsApp, Instagram, Facebook and Telegram conversations with a shared team inbox, broadcast campaigns and chat automation.",
+    "Sign up for Wapzio to automate WhatsApp, Instagram and Facebook conversations with a shared team inbox, broadcast campaigns and chat automation.",
   robots: {
     index: false,
     follow: false,

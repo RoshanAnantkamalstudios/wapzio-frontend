@@ -7,6 +7,8 @@ import TelegramPage from "@/src/components/channel/telegram/TelegramPage";
 import ProductLayout from "@/src/components/product/ProductLayout";
 import { getCmsPageBySlug } from "@/src/lib/cms.server";
 import { telegramFaqItems as fallbackFaqs } from "@/src/data/ChannelConnectionInfo";
+import { TELEGRAM_UI_ENABLED } from "@/src/constants";
+import { notFound } from "next/navigation";
 
 // CMS-backed: rendered per request rather than served from the build-time
 // prerender. These pages were frozen at whatever the last deploy built - an
@@ -30,6 +32,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TelegramChannelPage() {
+  // Telegram is hidden from the public site — constants/featureFlags.ts. The CMS
+  // record and this page stay intact; only the URL is taken out of service, so
+  // flipping the flag brings the page back exactly as it was.
+  if (!TELEGRAM_UI_ENABLED) notFound();
+
   const pageData = await getCmsPageBySlug("telegram");
 
   const rawFaqs = pageData?.data?.dynamic_content?.faqs?.items;

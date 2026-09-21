@@ -66,7 +66,7 @@ const SharedInboxPage = ({ pageData }: SharedInboxPageProps) => {
     { count: "99.2%", title: "First-Response Rate", desc: "Automated routing to active agents" },
     { count: "10x", title: "Faster Ticket Resolution", desc: "Integrated AI copilot and canned replies" },
     { count: "100%", title: "Number Privacy Masking", desc: "Keep customer phone numbers secure" },
-    { count: "4 in 1", title: "Omnichannel Inbox", desc: "WhatsApp, Instagram, FB, Telegram" },
+    { count: "3 in 1", title: "Omnichannel Inbox", desc: "WhatsApp, Instagram, FB" },
   ];
 
   const sandbox = dc.sandbox || {};

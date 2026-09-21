@@ -5,6 +5,7 @@ import { Facebook, Instagram, MessageCircle, MessageSquare, Send, X } from "luci
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/src/elements/ui/button";
+import { TELEGRAM_UI_ENABLED } from "@/src/constants";
 
 
 const FloatingWidget = () => {
@@ -34,7 +35,11 @@ const FloatingWidget = () => {
     { id: "telegram", name: "Telegram", url: widget_telegram_url, color: "bg-telegram hover:bg-telegram-hover text-white", icon: Send },
     { id: "instagram", name: "Instagram", url: widget_instagram_url, color: "bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] hover:opacity-90 text-white!", icon: Instagram },
     { id: "facebook", name: "Messenger", url: widget_facebook_url, color: "bg-facebook hover:bg-facebook-hover text-white", icon: Facebook },
-  ].filter(c => c.url && c.url.trim() !== "");
+  ]
+    // Telegram stays out of the public widget even when a URL is configured in
+    // the admin panel — constants/featureFlags.ts.
+    .filter(c => TELEGRAM_UI_ENABLED || c.id !== "telegram")
+    .filter(c => c.url && c.url.trim() !== "");
 
   if (channels.length === 0) return null;
 

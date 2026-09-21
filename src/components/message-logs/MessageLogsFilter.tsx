@@ -9,6 +9,7 @@ import { MessageLogsFilterProps } from "@/src/types/messageLogs";
 import { Filter, X } from "lucide-react";
 import React from "react";
 import { Button } from "@/src/elements/ui/button";
+import { TELEGRAM_UI_ENABLED } from "@/src/constants";
 
 
 export const MessageLogsFilter: React.FC<MessageLogsFilterProps> = ({
@@ -54,12 +55,16 @@ export const MessageLogsFilter: React.FC<MessageLogsFilterProps> = ({
               >
                 WhatsApp
               </SelectItem>
-              <SelectItem
-                className="dark:hover:bg-(--table-hover)"
-                value="telegram"
-              >
-                Telegram
-              </SelectItem>
+              {/* Telegram filter hidden — constants/featureFlags.ts. Historic
+                  Telegram rows still show under "All Platforms". */}
+              {TELEGRAM_UI_ENABLED && (
+                <SelectItem
+                  className="dark:hover:bg-(--table-hover)"
+                  value="telegram"
+                >
+                  Telegram
+                </SelectItem>
+              )}
               <SelectItem
                 className="dark:hover:bg-(--table-hover)"
                 value="facebook"

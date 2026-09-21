@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/auth/login",
     fallbackTitle: "Sign In to Your Account",
     fallbackDescription:
-      "Sign in to manage campaigns, automation, templates, and chats across WhatsApp, Instagram, Facebook and Telegram.",
+      "Sign in to manage campaigns, automation, templates, and chats across WhatsApp, Instagram and Facebook.",
   });
 }
 

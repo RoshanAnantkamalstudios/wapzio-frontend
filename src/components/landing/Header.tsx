@@ -17,6 +17,7 @@ import Images from "../../shared/Image";
 import CurrencyDropdown from "../layouts/CurrencyDropdown";
 import ProductDropdown, { getBrandTheme } from "./ProductDropdown";
 import { defaultMenuItems } from "@/src/data/landing";
+import { stripHiddenMenuItems } from "@/src/constants";
 
 // Icons are looked up by name from admin-configured menu data, so the index has to
 // be dynamic. Typed as a record of icon components rather than `any` so the render
@@ -147,7 +148,10 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
       })
     : defaultMenuItems;
 
-  const menuItems = rawMenuItems.map(normalizeMenuItem);
+  // Telegram is hidden from the public site — constants/featureFlags.ts. The
+  // filter runs on the merged list because the menu can also be authored in the
+  // admin panel, where a Telegram link could be added back at any time.
+  const menuItems = stripHiddenMenuItems(rawMenuItems.map(normalizeMenuItem));
 
   // The header logo was hardcoded to the bundled asset, so the logo uploaded in
   // Landing Page Setup -> Header was stored on the document and never rendered

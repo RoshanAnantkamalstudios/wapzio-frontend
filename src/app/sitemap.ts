@@ -6,6 +6,7 @@ import {
   LEGAL_SLUGS,
   CMS_CANONICAL_PATHS,
 } from '@/src/constants/cms-canonical';
+import { TELEGRAM_UI_ENABLED } from '@/src/constants';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
@@ -38,7 +39,13 @@ const STATIC_CONTENT_LAST_MODIFIED = "2026-08-21T00:00:00.000Z";
 // redirects in next.config.ts and the footer links cannot drift apart.
 const PRODUCT_ROUTES = PRODUCT_SLUGS;
 
-const CHANNEL_ROUTES = CHANNEL_SLUGS;
+// Telegram's page now 404s (constants/featureFlags.ts), so it must leave the
+// sitemap too — submitting a URL that returns 404 is a crawl-quality hit. The
+// slug stays in CHANNEL_SLUGS because the canonical/redirect machinery and the
+// footer's "everything else" filter still need to know the record exists.
+const CHANNEL_ROUTES = CHANNEL_SLUGS.filter(
+  (slug) => TELEGRAM_UI_ENABLED || slug !== "telegram"
+);
 
 // Keep in sync with src/app/free-tools/*
 const FREE_TOOL_ROUTES = [

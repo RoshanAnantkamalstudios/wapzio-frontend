@@ -1247,10 +1247,13 @@ function AnimatedTeamInboxMockup() {
     {
       id: 2,
       name: "+91 98765 43210",
+      // Was "telegram" — the channel is hidden from the public site while its
+      // legal exposure is reviewed (constants/featureFlags.ts). The render
+      // branch for it is left in place below.
       message: "I want to know about pricing.",
       time: "10:20 AM",
       unread: 0,
-      channel: "telegram",
+      channel: "whatsapp",
     },
     {
       id: 3,

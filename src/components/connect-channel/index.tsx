@@ -15,6 +15,7 @@ import { Check, ArrowRight, Loader2, RefreshCw, Send, Link2Off, Link2 } from "lu
 import { TelegramConnectModal } from "./TelegramConnectModal";
 import { TwitterConnectModal } from "./TwitterConnectModal";
 import ConfirmModal from "@/src/shared/ConfirmModal";
+import { TELEGRAM_UI_ENABLED } from "@/src/constants";
 import { toast } from "sonner";
 
 // Brand Icon Helpers
@@ -127,79 +128,83 @@ const ConnectChannel = () => {
 
       {/* Connection Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        <div className="col-span-1 flex flex-col">
-          {/* Telegram Card */}
-          <Card className="overflow-hidden border border-slate-200/60 dark:border-(--card-border-color) hover:border-[#229ED9]/50 dark:hover:border-[#229ED9]/40 hover:shadow-xl hover:shadow-[#229ED9]/8 transition-all duration-300 rounded-xl flex flex-col justify-between h-full bg-gradient-to-br from-[#229ED9]/6 via-white/4 to-[#229ED9]/6 dark:from-[#229ED9]/8 dark:via-(--card-color) dark:to-(--card-color)">
-            <CardContent className="p-8 flex flex-col h-full justify-between gap-6">
-              <div className="space-y-6">
-                {/* Card Top Branding & Status */}
-                <div className="flex items-center justify-between">
-                  <div className="relative flex items-center justify-center w-14 h-14 bg-[#229ED9]/15 rounded-2xl group-hover:scale-105 transition-transform duration-300">
-                    <div className="absolute inset-0 bg-[#229ED9]/10 blur-md rounded-2xl opacity-70 group-hover:opacity-100 transition-opacity duration-300" />
-                    <div className="relative">
-                      <Send className="w-7 h-7 text-[#229ED9]" />
+        {/* Telegram card hidden from the client UI — constants/featureFlags.ts.
+            The connection itself, and its backend, are untouched. */}
+        {TELEGRAM_UI_ENABLED && (
+          <div className="col-span-1 flex flex-col">
+            {/* Telegram Card */}
+            <Card className="overflow-hidden border border-slate-200/60 dark:border-(--card-border-color) hover:border-[#229ED9]/50 dark:hover:border-[#229ED9]/40 hover:shadow-xl hover:shadow-[#229ED9]/8 transition-all duration-300 rounded-xl flex flex-col justify-between h-full bg-gradient-to-br from-[#229ED9]/6 via-white/4 to-[#229ED9]/6 dark:from-[#229ED9]/8 dark:via-(--card-color) dark:to-(--card-color)">
+              <CardContent className="p-8 flex flex-col h-full justify-between gap-6">
+                <div className="space-y-6">
+                  {/* Card Top Branding & Status */}
+                  <div className="flex items-center justify-between">
+                    <div className="relative flex items-center justify-center w-14 h-14 bg-[#229ED9]/15 rounded-2xl group-hover:scale-105 transition-transform duration-300">
+                      <div className="absolute inset-0 bg-[#229ED9]/10 blur-md rounded-2xl opacity-70 group-hover:opacity-100 transition-opacity duration-300" />
+                      <div className="relative">
+                        <Send className="w-7 h-7 text-[#229ED9]" />
+                      </div>
                     </div>
+  
+                    {isTelegramConnected ? (
+                      <Badge variant="success" className="px-3.5 py-1.5 gap-1.5 flex items-center bg-green-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border border-green-100 dark:border-emerald-500/20 font-bold text-xs tracking-wider rounded-full">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                        Connected
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary" className="px-3.5 py-1.5 dark:bg-(--dark-body) flex items-center font-bold text-xs tracking-wider rounded-full border border-slate-100 dark:border-slate-800">
+                        Not Connected
+                      </Badge>
+                    )}
                   </div>
-
-                  {isTelegramConnected ? (
-                    <Badge variant="success" className="px-3.5 py-1.5 gap-1.5 flex items-center bg-green-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 border border-green-100 dark:border-emerald-500/20 font-bold text-xs tracking-wider rounded-full">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      Connected
-                    </Badge>
-                  ) : (
-                    <Badge variant="secondary" className="px-3.5 py-1.5 dark:bg-(--dark-body) flex items-center font-bold text-xs tracking-wider rounded-full border border-slate-100 dark:border-slate-800">
-                      Not Connected
-                    </Badge>
+  
+                  {/* Title & Description */}
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2">
+                      Telegram Bot Connection
+                    </h3>
+                    <p className="text-slate-500 dark:text-gray-400 text-sm leading-relaxed">
+                      Deploy a Telegram bot to automate messaging workflows, handle client support, and broadcast updates to your subscribers worldwide.
+                    </p>
+                  </div>
+                </div>
+  
+                {/* Action Area */}
+                <div className="flex items-center justify-end gap-3 mt-auto">
+                  {isTelegramConnected && telegramConnectionId && (
+                    <Button
+                      onClick={() => setDisconnectId(telegramConnectionId)}
+                      disabled={isDisconnecting}
+                      variant="outline"
+                      size="icon"
+                      className="h-11 w-11 flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-(--card-color) text-slate-500 dark:text-slate-400 hover:text-red-600 hover:border-red-200 dark:hover:border-red-900 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all active:scale-95 shadow-sm shrink-0"
+                      title="Disconnect Telegram Bot"
+                    >
+                      {isDisconnecting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2Off className="w-4 h-4" />}
+                    </Button>
                   )}
-                </div>
-
-                {/* Title & Description */}
-                <div className="space-y-2">
-                  <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2">
-                    Telegram Bot Connection
-                  </h3>
-                  <p className="text-slate-500 dark:text-gray-400 text-sm leading-relaxed">
-                    Deploy a Telegram bot to automate messaging workflows, handle client support, and broadcast updates to your subscribers worldwide.
-                  </p>
-                </div>
-              </div>
-
-              {/* Action Area */}
-              <div className="flex items-center justify-end gap-3 mt-auto">
-                {isTelegramConnected && telegramConnectionId && (
                   <Button
-                    onClick={() => setDisconnectId(telegramConnectionId)}
-                    disabled={isDisconnecting}
-                    variant="outline"
-                    size="icon"
-                    className="h-11 w-11 flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-(--card-color) text-slate-500 dark:text-slate-400 hover:text-red-600 hover:border-red-200 dark:hover:border-red-900 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all active:scale-95 shadow-sm shrink-0"
-                    title="Disconnect Telegram Bot"
+                    onClick={() => setIsTelegramModalOpen(true)}
+                    disabled={isTelegramConnected}
+                    className={`h-11 px-6 font-bold shadow-lg transition-all rounded-md ${isTelegramConnected
+                      ? "bg-slate-200 dark:bg-slate-800/40 text-slate-500 dark:text-slate-600 shadow-none border-none cursor-not-allowed"
+                      : "bg-[#229ED9] hover:bg-[#1f93cb] text-white shadow-blue-500/10 active:scale-95"
+                      }`}
                   >
-                    {isDisconnecting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2Off className="w-4 h-4" />}
+                    {isTelegramConnected ? (
+                      <span className="flex items-center gap-1.5">
+                        <Check size={16} strokeWidth={3} /> Connected
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1.5">
+                        Connect Bot <ArrowRight size={16} />
+                      </span>
+                    )}
                   </Button>
-                )}
-                <Button
-                  onClick={() => setIsTelegramModalOpen(true)}
-                  disabled={isTelegramConnected}
-                  className={`h-11 px-6 font-bold shadow-lg transition-all rounded-md ${isTelegramConnected
-                    ? "bg-slate-200 dark:bg-slate-800/40 text-slate-500 dark:text-slate-600 shadow-none border-none cursor-not-allowed"
-                    : "bg-[#229ED9] hover:bg-[#1f93cb] text-white shadow-blue-500/10 active:scale-95"
-                    }`}
-                >
-                  {isTelegramConnected ? (
-                    <span className="flex items-center gap-1.5">
-                      <Check size={16} strokeWidth={3} /> Connected
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-1.5">
-                      Connect Bot <ArrowRight size={16} />
-                    </span>
-                  )}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         <div className="col-span-1 flex flex-col">
           {/* Facebook Card */}

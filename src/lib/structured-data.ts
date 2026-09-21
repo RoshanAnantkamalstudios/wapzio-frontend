@@ -30,7 +30,7 @@ const LOGO_HEIGHT = 260;
  * separates them.
  */
 const ORGANIZATION_DESCRIPTION =
-  "Wapzio is a business messaging platform for WhatsApp, Instagram, Facebook and Telegram, covering shared team inboxes, broadcast campaigns, chat automation and AI voice call agents.";
+  "Wapzio is a business messaging platform for WhatsApp, Instagram and Facebook, covering shared team inboxes, broadcast campaigns, chat automation and AI voice call agents.";
 
 /**
  * The official profiles, mirroring footer_section.social_links in the CMS — the

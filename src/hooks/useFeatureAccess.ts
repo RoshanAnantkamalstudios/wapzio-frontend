@@ -4,7 +4,7 @@ import { useCallback, useMemo } from "react";
 import { useAppSelector } from "@/src/redux/hooks";
 import { useGetUserSubscriptionQuery } from "@/src/redux/api/subscriptionApi";
 import { MENUITEMS } from "@/src/data/SidebarList";
-import { ROUTES } from "@/src/constants";
+import { ROUTES, TELEGRAM_UI_ENABLED } from "@/src/constants";
 
 export const useFeatureAccess = () => {
   const { isAuthenticated, user } = useAppSelector((state) => state.auth);
@@ -70,6 +70,9 @@ export const useFeatureAccess = () => {
 
   const isPlatformAllowed = useCallback(
     (platform: string) => {
+      // Telegram is hidden from the client UI regardless of plan or platform
+      // settings — see constants/featureFlags.ts. The backend still serves it.
+      if (platform === "telegram" && !TELEGRAM_UI_ENABLED) return false;
       if (!setting || !setting.omnichannel_platforms) return true;
       return setting.omnichannel_platforms.includes(platform);
     },
@@ -95,7 +98,7 @@ export const useFeatureAccess = () => {
       };
     }
     if (subLoading) {
-      return { facebook: true, instagram: true, telegram: true, twitter: true, whatsapp: true };
+      return { facebook: true, instagram: true, telegram: TELEGRAM_UI_ENABLED, twitter: true, whatsapp: true };
     }
 
     const checkEnabled = (key: string) => {

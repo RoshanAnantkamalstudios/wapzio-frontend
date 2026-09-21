@@ -48,7 +48,7 @@ export default function InboxPlayground({ sandbox }: InboxPlaygroundProps) {
 
               <p className="text-base sm:text-lg font-normal text-slate-600 leading-relaxed mb-8">
                 {sandbox.subtitle ||
-                  "Bring all WhatsApp, Instagram, Facebook, and Telegram conversations into a single desktop viewport. Help your agents close leads 10x faster with integrated AI."}
+                  "Bring all WhatsApp, Instagram, and Facebook conversations into a single desktop viewport. Help your agents close leads 10x faster with integrated AI."}
               </p>
 
               {/* Benefits Checklist */}
