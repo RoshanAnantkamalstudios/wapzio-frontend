@@ -42,6 +42,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  History,
   LayoutGrid,
   Play,
   Redo2,
@@ -73,6 +74,7 @@ import { serializeFlowState, useFlowHistory } from "./useFlowHistory";
 import { CustomEdge } from "./edges/CustomEdge";
 import { CustomNode } from "./nodes/CustomNode";
 import { AdvancedConditionNode } from "./nodes/AdvancedConditionNode";
+import RunHistoryModal from "./RunHistoryModal";
 import TestFlowModal from "./TestFlowModal";
 import { useAiDisclosureGate } from "@/src/components/legal/AiDisclosureGate";
 
@@ -116,6 +118,7 @@ const FlowCanvas = () => {
   const [selectedPlatform, setSelectedPlatform] = useState<string | null>(null);
   const [isPlatformModalOpen, setIsPlatformModalOpen] = useState(false);
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
+  const [isRunHistoryOpen, setIsRunHistoryOpen] = useState(false);
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
   // Consent before anything is sent to a model provider — see AiDisclosureGate.
   const aiConsent = useAiDisclosureGate();
@@ -1840,6 +1843,12 @@ const FlowCanvas = () => {
         }}
         onBack={() => router.push(ROUTES.BotFlow)}
       />
+      <RunHistoryModal
+        isOpen={isRunHistoryOpen}
+        onClose={() => setIsRunHistoryOpen(false)}
+        flowId={flowId}
+        flowName={flowName}
+      />
       <TestFlowModal
         isOpen={isTestModalOpen}
         onClose={() => setIsTestModalOpen(false)}
@@ -2143,6 +2152,18 @@ const FlowCanvas = () => {
               <Play size={14} className="md:size-4 fill-indigo-600 dark:fill-indigo-400" />
               <span className="text-[10px] md:text-xs">Test Flow</span>
             </Button>
+            {/* A flow that has never been saved has no runs to show yet. */}
+            {flowId && (
+              <Button
+                onClick={() => setIsRunHistoryOpen(true)}
+                variant="outline"
+                title="See what each real run did, including every API request and response"
+                className="gap-1.5 shadow-sm transition-all font-bold px-3 h-8.5 rounded-lg active:scale-95 md:gap-2 md:px-5 md:h-10 shrink-0 border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 text-gray-700 dark:text-gray-200"
+              >
+                <History size={14} className="md:size-4" />
+                <span className="text-[10px] md:text-xs">Run History</span>
+              </Button>
+            )}
             <Button
               onClick={requestSaveDraft}
               disabled={isSaveDisabled}
