@@ -52,6 +52,9 @@ export interface ChannelSelectModalProps {
 
 export interface ExecutionLogsProps {
   executionLogs: any[];
+  title?: string;
+  emptyText?: string;
+  className?: string;
 }
 
 export interface KeywordHintsProps {

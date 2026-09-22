@@ -1,6 +1,6 @@
 import { baseApi } from "./baseApi";
 
-export const automationApi = baseApi.enhanceEndpoints({ addTagTypes: ["AutomationFlow"] }).injectEndpoints({
+export const automationApi = baseApi.enhanceEndpoints({ addTagTypes: ["AutomationFlow", "AutomationExecution"] }).injectEndpoints({
   endpoints: (builder) => ({
     getAutomationFlows: builder.query({
       query: (params) => {
@@ -125,6 +125,28 @@ export const automationApi = baseApi.enhanceEndpoints({ addTagTypes: ["Automatio
     }),
     // Dry-runs a Dynamic List source from inside the builder. Read-only: it calls
     // the tenant's endpoint and maps the rows, but sends nothing to anyone.
+    getAutomationExecutions: builder.query({
+      query: ({ flowId, page = 1, limit = 10, status, workspace_id }: {
+        flowId: string; page?: number; limit?: number; status?: string; workspace_id?: string | null;
+      }) => {
+        const queryParams = new URLSearchParams();
+        queryParams.append("page", String(page));
+        queryParams.append("limit", String(limit));
+        if (status) queryParams.append("status", status);
+        if (workspace_id) queryParams.append("workspace_id", workspace_id);
+        return { url: `/automation/${flowId}/executions?${queryParams.toString()}` };
+      },
+      providesTags: ["AutomationExecution"],
+    }),
+    getAutomationExecution: builder.query({
+      query: ({ executionId, workspace_id }: { executionId: string; workspace_id?: string | null }) => {
+        const queryParams = new URLSearchParams();
+        if (workspace_id) queryParams.append("workspace_id", workspace_id);
+        const qStr = queryParams.toString();
+        return `/automation/executions/${executionId}${qStr ? `?${qStr}` : ""}`;
+      },
+      providesTags: (result, error, arg) => [{ type: "AutomationExecution", id: arg?.executionId }],
+    }),
     previewDynamicList: builder.mutation({
       query: (body) => ({
         url: "/automation/dynamic-list/preview",
@@ -181,4 +203,6 @@ export const {
   useGetAutomationFlowDraftQuery,
   useSaveAutomationFlowDraftMutation,
   useDeleteAutomationFlowDraftMutation,
+  useGetAutomationExecutionsQuery,
+  useGetAutomationExecutionQuery,
 } = automationApi;
