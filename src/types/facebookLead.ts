@@ -6,6 +6,19 @@ export interface FacebookLeadForm {
   created_time: string;
 }
 
+export interface FormQuestionOption {
+  key?: string | null;
+  value?: string | null;
+}
+
+/** A question as Meta defines it on the form — available before any lead arrives. */
+export interface FormQuestion {
+  key: string;
+  label?: string | null;
+  type?: string | null;
+  options?: FormQuestionOption[];
+}
+
 export interface FieldMapping {
   fb_field_name: string;
   contact_field: string;
@@ -22,6 +35,8 @@ export interface ConnectedFacebookLeadForm {
   facebook_page_id?: { _id: string; page_name: string; page_id: string };
   is_active: boolean;
   created_at: string;
+  form_questions?: FormQuestion[];
+  questions_synced_at?: string | null;
   sample_payload?: { name: string; values: string[] }[];
   field_mapping?: FieldMapping[];
   send_first_template?: boolean;

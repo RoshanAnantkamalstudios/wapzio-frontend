@@ -12,24 +12,44 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/src/elements/ui/skeleton";
 import { Switch } from "@/src/elements/ui/switch";
 import { useGetCustomFieldsQuery } from "@/src/redux/api/customFieldApi";
-import { useGetFacebookLeadFormByIdQuery, useUpdateFacebookLeadFormMappingMutation } from "@/src/redux/api/facebookApi";
+import { useGetFacebookLeadFormByIdQuery, useSyncFacebookLeadFormFieldsMutation, useUpdateFacebookLeadFormMappingMutation } from "@/src/redux/api/facebookApi";
 import { useGetTagsQuery } from "@/src/redux/api/tagsApi";
 import { useGetTemplatesQuery } from "@/src/redux/api/templateApi";
 import { useAppSelector } from "@/src/redux/hooks";
 import { Template } from "@/src/types/components";
 import { ConnectedFacebookLeadForm, FieldMapping } from "@/src/types/facebookLead";
 import { getTemplateVariables } from "@/src/utils/template";
-import { ArrowLeft, ChevronRight, FileJson, Layout, Link, Save, Sparkles, Tag } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ChevronRight, FileJson, Layout, Link, RefreshCw, Save, Sparkles, Tag } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { VariableRow } from "../campaigns/wizard/VariableMappingComponents";
 
+/** Radix Select has no empty-string value, so "leave this field unmapped" needs a sentinel. */
+const UNMAPPED = "__unmapped__";
+
+/** Meta's standard question keys line up with our contact fields. */
+const SUGGESTED_CONTACT_FIELD: Record<string, string> = {
+  full_name: "name",
+  first_name: "name",
+  name: "name",
+  email: "email",
+  work_email: "email",
+  phone_number: "phone_number",
+  work_phone_number: "phone_number",
+};
+
+const prettifyKey = (key: string) =>
+  key
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .trim();
+
 const FormMapping = () => {
   const router = useRouter();
   const { id } = useParams() as { id: string };
 
-  const { data: formResult, isLoading: isFormLoading } = useGetFacebookLeadFormByIdQuery(id);
+  const { data: formResult, isLoading: isFormLoading, isFetching: isFormFetching } = useGetFacebookLeadFormByIdQuery(id);
   const form: ConnectedFacebookLeadForm | undefined = formResult?.data;
 
   const { data: customFieldsResult } = useGetCustomFieldsQuery({ page: 1, limit: 100 });
@@ -54,6 +74,7 @@ const FormMapping = () => {
   const approvedTemplates = useMemo(() => templates.filter((t) => t.status?.toLowerCase() === "approved"), [templates]);
 
   const [updateMapping, { isLoading: isUpdating }] = useUpdateFacebookLeadFormMappingMutation();
+  const [syncFields, { isLoading: isSyncing }] = useSyncFacebookLeadFormFieldsMutation();
 
   const [fieldMapping, setFieldMapping] = useState<FieldMapping[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
@@ -61,34 +82,88 @@ const FormMapping = () => {
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [variableMappings, setVariableMappings] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    if (form) {
-      setFieldMapping(form.field_mapping || []);
-      setSelectedTagIds(form.tag_ids?.map((t) => (typeof t === "string" ? t : t._id)) || []);
-      setSendFirstTemplate(!!form.send_first_template);
-      setSelectedTemplateId(form.template_id || "");
+  /**
+   * The rows to render.
+   *
+   * form_questions comes straight from the form's definition on Meta, so it is
+   * populated the moment the form is connected. sample_payload only exists once
+   * a lead has arrived — it is kept as a fallback for rows connected before
+   * questions were stored, and as the source of example values.
+   */
+  const formFields = useMemo(() => {
+    const examples: Record<string, string> = {};
+    form?.sample_payload?.forEach((item) => {
+      examples[item.name] = item?.values?.[0] || "";
+    });
 
-      // Initialize variable mappings with {{ }} for the UI
-      if (form.template_variable_mappings) {
-        const uiMappings: Record<string, string> = {};
-        Object.entries(form.template_variable_mappings).forEach(([key, val]) => {
-          uiMappings[key] = `{{${val}}}`;
-        });
-        setVariableMappings(uiMappings);
-      } else {
-        setVariableMappings({});
-      }
-
-      // Initialize field mapping if empty but sample payload exists
-      if ((!form.field_mapping || form.field_mapping.length === 0) && form.sample_payload) {
-        setFieldMapping(
-          form.sample_payload.map((item) => ({
-            fb_field_name: item.name,
-            contact_field: "",
-          }))
-        );
-      }
+    if (form?.form_questions?.length) {
+      return form.form_questions.map((q) => ({
+        key: q.key,
+        label: q.label || prettifyKey(q.key),
+        example: examples[q.key] || "",
+      }));
     }
+
+    if (form?.sample_payload?.length) {
+      return form.sample_payload.map((item) => ({
+        key: item.name,
+        label: prettifyKey(item.name),
+        example: examples[item.name] || "",
+      }));
+    }
+
+    // A mapping saved earlier still tells us which field names exist.
+    return (form?.field_mapping || []).map((m) => ({
+      key: m.fb_field_name,
+      label: prettifyKey(m.fb_field_name),
+      example: "",
+    }));
+  }, [form]);
+
+  useEffect(() => {
+    if (!form) return;
+
+    setSelectedTagIds(form.tag_ids?.map((t) => (typeof t === "string" ? t : t._id)) || []);
+    setSendFirstTemplate(!!form.send_first_template);
+    setSelectedTemplateId(form.template_id || "");
+
+    // Initialize variable mappings with {{ }} for the UI
+    if (form.template_variable_mappings) {
+      const uiMappings: Record<string, string> = {};
+      Object.entries(form.template_variable_mappings).forEach(([key, val]) => {
+        uiMappings[key] = `{{${val}}}`;
+      });
+      setVariableMappings(uiMappings);
+    } else {
+      setVariableMappings({});
+    }
+
+    const saved = (form.field_mapping || []).map((m) => {
+      // getFormById populates custom_field_id into an object; the save needs the id.
+      const cf = m.custom_field_id as any;
+      return {
+        fb_field_name: m.fb_field_name,
+        contact_field: m.contact_field,
+        custom_field_id: cf && typeof cf === "object" ? cf._id : cf,
+      };
+    });
+
+    if (saved.length) {
+      setFieldMapping(saved);
+      return;
+    }
+
+    // Nothing saved yet: pre-fill the rows Meta's standard keys make obvious, so
+    // a new form does not need name/email/phone hand-mapped every time.
+    const used = new Set<string>();
+    const suggested: FieldMapping[] = [];
+    for (const f of formFields) {
+      const target = SUGGESTED_CONTACT_FIELD[f.key.toLowerCase()];
+      if (!target || used.has(target)) continue;
+      used.add(target);
+      suggested.push({ fb_field_name: f.key, contact_field: target });
+    }
+    setFieldMapping(suggested);
   }, [form]);
 
   const contactFieldOptions = useMemo(() => {
@@ -103,14 +178,7 @@ const FormMapping = () => {
     return options;
   }, [customFields]);
 
-  const facebookFieldOptions = useMemo(() => {
-    return (
-      form?.sample_payload?.map((item) => ({
-        label: item.name,
-        value: item.name,
-      })) || []
-    );
-  }, [form]);
+  const facebookFieldOptions = useMemo(() => formFields.map((f) => ({ label: f.label, value: f.key })), [formFields]);
 
   const selectedTemplate = useMemo(() => {
     return approvedTemplates.find((t) => t._id === selectedTemplateId);
@@ -120,9 +188,24 @@ const FormMapping = () => {
     return selectedTemplate ? getTemplateVariables(selectedTemplate) : [];
   }, [selectedTemplate]);
 
+  /** Contact fields already claimed by a row — a contact field can only take one. */
+  const takenTargets = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const m of fieldMapping) {
+      if (!m.contact_field) continue;
+      const value = m.contact_field === "custom_field" ? `custom_field|${m.custom_field_id}` : m.contact_field;
+      map[value] = m.fb_field_name;
+    }
+    return map;
+  }, [fieldMapping]);
+
+  const mappedContactKeys = useMemo(() => fieldMapping.filter((m) => m.contact_field === "phone_number" || m.contact_field === "email").length, [fieldMapping]);
+
   const handleFieldMappingChange = (fbField: string, contactValue: string) => {
     setFieldMapping((prev) => {
-      const existingIndex = prev.findIndex((m) => m.fb_field_name === fbField);
+      const without = prev.filter((m) => m.fb_field_name !== fbField);
+      if (contactValue === UNMAPPED) return without;
+
       const parts = contactValue.split("|");
       const mapping: FieldMapping = {
         fb_field_name: fbField,
@@ -130,21 +213,37 @@ const FormMapping = () => {
         custom_field_id: parts[1],
       };
 
-      if (existingIndex > -1) {
-        const next = [...prev];
-        next[existingIndex] = mapping;
-        return next;
-      }
-      return [...prev, mapping];
+      // A contact field can only hold one Facebook field, so claiming it here
+      // releases it from whichever row held it before.
+      const released = without.filter((m) => {
+        if (m.contact_field !== mapping.contact_field) return true;
+        if (mapping.contact_field !== "custom_field") return false;
+        return m.custom_field_id !== mapping.custom_field_id;
+      });
+
+      return [...released, mapping];
     });
   };
 
-  const handleSave = async () => {
+  const handleSyncFields = async () => {
     try {
-      await updateMapping({
+      const result = await syncFields(id).unwrap();
+      toast.success(result?.message || "Fields synced from Facebook");
+    } catch (err: any) {
+      toast.error(err?.data?.error || "Could not sync fields from Facebook");
+    }
+  };
+
+  const handleSave = async () => {
+    // Rows left on "Not mapped" are already absent from fieldMapping; this guards
+    // against a stale blank sneaking through, which the API rejects outright.
+    const cleaned = fieldMapping.filter((m) => m.fb_field_name && m.contact_field);
+
+    try {
+      const result = await updateMapping({
         id,
         body: {
-          field_mapping: fieldMapping,
+          field_mapping: cleaned,
           tag_ids: selectedTagIds,
           send_first_template: sendFirstTemplate,
           template_id: selectedTemplateId || undefined,
@@ -155,7 +254,12 @@ const FormMapping = () => {
           }, {} as Record<string, string>),
         },
       }).unwrap();
-      toast.success("Mapping updated successfully");
+
+      if ((result as any)?.contact_key_mapped === false) {
+        toast.warning(result?.message || "Mapping saved, but no field is mapped to Phone Number or Email.");
+      } else {
+        toast.success("Mapping updated successfully");
+      }
       router.push(`${ROUTES.FacebookLead}?tab=connected`);
     } catch (err: any) {
       toast.error(err?.data?.error || "Failed to update mapping");
@@ -188,52 +292,86 @@ const FormMapping = () => {
         <div className="lg:col-span-2 space-y-8">
           {/* Field Mapping Section */}
           <Card className="border-none shadow-sm dark:bg-(--card-color) overflow-hidden">
-            <CardHeader className="p-4.5! border-b border-slate-50 dark:border-(--card-border-color) bg-slate-50/50 dark:bg-(--card-color)">
+            <CardHeader className="p-4.5! border-b border-slate-50 dark:border-(--card-border-color) bg-slate-50/50 dark:bg-(--card-color) flex flex-row items-center justify-between space-y-0 gap-3">
               <div className="flex items-center gap-2">
                 <Link className="text-primary" size={20} />
-                <CardTitle className="text-lg font-bold">Field Mapping</CardTitle>
+                <CardTitle className="text-lg font-bold">
+                  Field Mapping
+                  {formFields.length > 0 && <span className="ml-2 text-xs font-semibold text-slate-400">{formFields.length} fields</span>}
+                </CardTitle>
               </div>
+              <Button variant="outline" size="sm" onClick={handleSyncFields} disabled={isSyncing || isFormFetching} className="gap-2 rounded-lg dark:border-(--card-border-color)">
+                <RefreshCw size={14} className={isSyncing ? "animate-spin" : ""} />
+                Sync fields
+              </Button>
             </CardHeader>
             <CardContent className="p-4">
-              <div className="space-y-6">
-                {form?.sample_payload?.map((item) => {
-                  const currentMapping = fieldMapping.find((m) => m.fb_field_name === item.name);
-                  const selectedValue = currentMapping ? (currentMapping.contact_field === "custom_field" ? `custom_field|${currentMapping.custom_field_id}` : currentMapping.contact_field) : "";
+              {formFields.length === 0 ? (
+                <div className="py-12 text-center bg-slate-50/30 dark:bg-slate-900/30 rounded-lg border-2 border-dashed border-slate-200 dark:border-slate-800 space-y-3">
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{"We could not read this form's fields from Facebook."}</p>
+                  <p className="text-xs text-slate-400">Reconnect Facebook if the page permissions changed, then sync again.</p>
+                  <Button variant="outline" size="sm" onClick={handleSyncFields} disabled={isSyncing} className="gap-2 rounded-lg">
+                    <RefreshCw size={14} className={isSyncing ? "animate-spin" : ""} />
+                    Sync fields from Facebook
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {mappedContactKeys === 0 && (
+                    <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20">
+                      <AlertTriangle size={16} className="text-amber-500 mt-0.5 shrink-0" />
+                      <p className="text-xs font-medium text-amber-700 dark:text-amber-400">Map one field to Phone Number or Email — without it a lead cannot become a contact.</p>
+                    </div>
+                  )}
 
-                  return (
-                    <div key={item.name} className="group sm:p-5 p-4 bg-slate-50/50 dark:bg-(--dark-body) rounded-lg border border-slate-100 dark:border-none transition-all hover:border-primary/20 hover:shadow-md hover:shadow-primary/5">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-                        <div className="space-y-1.5">
-                          <Label className="text-sm font-medium text-slate-500 flex items-center gap-1.5">
-                            <FileJson size={14} /> Facebook Field
-                          </Label>
-                          <div className="px-4 py-3 bg-white dark:bg-(--card-color) rounded-lg border border-slate-200 dark:border-(--card-border-color) font-medium text-slate-700 dark:text-slate-200 shadow-sm">
-                            {item.name}
-                            <span className="block text-xs font-medium text-slate-400 mt-0.5">Example: {item?.values?.[0] || ""}</span>
+                  {formFields.map((item) => {
+                    const currentMapping = fieldMapping.find((m) => m.fb_field_name === item.key);
+                    const selectedValue = currentMapping ? (currentMapping.contact_field === "custom_field" ? `custom_field|${currentMapping.custom_field_id}` : currentMapping.contact_field) : UNMAPPED;
+
+                    return (
+                      <div key={item.key} className="group sm:p-5 p-4 bg-slate-50/50 dark:bg-(--dark-body) rounded-lg border border-slate-100 dark:border-none transition-all hover:border-primary/20 hover:shadow-md hover:shadow-primary/5">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                          <div className="space-y-1.5">
+                            <Label className="text-sm font-medium text-slate-500 flex items-center gap-1.5">
+                              <FileJson size={14} /> Facebook Field
+                            </Label>
+                            <div className="px-4 py-3 bg-white dark:bg-(--card-color) rounded-lg border border-slate-200 dark:border-(--card-border-color) font-medium text-slate-700 dark:text-slate-200 shadow-sm">
+                              {item.label}
+                              <span className="block text-xs font-medium text-slate-400 mt-0.5">{item.example ? `Example: ${item.example}` : item.key}</span>
+                            </div>
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-sm font-medium text-slate-500 flex items-center gap-1.5">
+                              <ChevronRight size={14} /> Map to Contact Field
+                            </Label>
+                            <Select value={selectedValue} onValueChange={(val) => handleFieldMappingChange(item.key, val)}>
+                              <SelectTrigger className="h-12 py-6 bg-white dark:bg-(--card-color) rounded-lg border-slate-200 dark:border-(--card-border-color) font-medium text-slate-400 shadow-sm">
+                                <SelectValue placeholder="Select contact field..." />
+                              </SelectTrigger>
+                              <SelectContent className="rounded-lg border-slate-100 dark:bg-(--card-color) dark:border-(--card-border-color) shadow-2xl max-h-80">
+                                <SelectItem value={UNMAPPED} className="rounded-lg dark:hover:bg-(--table-hover) py-3 font-medium text-slate-400">
+                                  <span className="truncate max-w-62.5">Not mapped</span>
+                                </SelectItem>
+                                {contactFieldOptions.map((opt) => {
+                                  const takenBy = takenTargets[opt.value];
+                                  return (
+                                    <SelectItem key={opt.value} value={opt.value} className="rounded-lg dark:hover:bg-(--table-hover) py-3 font-medium">
+                                      <span className="truncate max-w-62.5">
+                                        {opt.label}
+                                        {takenBy && takenBy !== item.key && <span className="ml-1.5 text-xs text-slate-400">· in use</span>}
+                                      </span>
+                                    </SelectItem>
+                                  );
+                                })}
+                              </SelectContent>
+                            </Select>
                           </div>
                         </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-sm font-medium text-slate-500 flex items-center gap-1.5">
-                            <ChevronRight size={14} /> Map to Contact Field
-                          </Label>
-                          <Select value={selectedValue} onValueChange={(val) => handleFieldMappingChange(item.name, val)}>
-                            <SelectTrigger className="h-12 py-6 bg-white dark:bg-(--card-color) rounded-lg border-slate-200 dark:border-(--card-border-color) font-medium text-slate-400 shadow-sm">
-                              <SelectValue placeholder="Select contact field..." />
-                            </SelectTrigger>
-                            <SelectContent className="rounded-lg border-slate-100 dark:bg-(--card-color) dark:border-(--card-border-color) shadow-2xl max-h-80">
-                              {contactFieldOptions.map((opt) => (
-                                <SelectItem key={opt.value} value={opt.value} className="rounded-lg dark:hover:bg-(--table-hover) py-3 font-medium">
-                                  <span className="truncate max-w-62.5">{opt.label}</span>
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </CardContent>
           </Card>
 
