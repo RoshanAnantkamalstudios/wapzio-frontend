@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ROUTES } from "@/src/constants/route";
+import AuthPanelBackdrop from "@/src/components/auth/common/AuthPanelBackdrop";
 import { sidePanelColors } from "@/src/data/auth";
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
@@ -247,6 +248,11 @@ export const OTPVerificationPage = ({
       <div className="relative z-10 w-full max-w-md lg:max-w-5xl">
         <div className="grid lg:grid-cols-2 gap-0 items-center">
           <div className="hidden lg:flex flex-col justify-center p-12 bg-linear-to-br from-slate-900 via-slate-800 to-emerald-900 rounded-l-3xl relative overflow-hidden min-h-150">
+            <AuthPanelBackdrop
+              imageUrl={authContent?.side_panel?.image_url}
+              overlay={authContent?.side_panel?.image_overlay}
+              gradientClass="bg-linear-to-br from-slate-900 via-slate-800 to-emerald-900"
+            />
             <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-500/10 rounded-full -mr-24 -mt-24"></div>
             <div className="absolute bottom-0 left-0 w-64 h-64 bg-emerald-500/5 rounded-full -ml-32 -mb-32"></div>
 

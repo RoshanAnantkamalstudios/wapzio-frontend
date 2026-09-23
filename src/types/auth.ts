@@ -252,6 +252,8 @@ export interface AuthPageSetupSidePanel {
   description: string;
   bullets: AuthPageSetupBullet[];
   footer: AuthPageSetupBullet[];
+  image_url?: string;
+  image_overlay?: number;
 }
 
 export interface AuthPageContent {
