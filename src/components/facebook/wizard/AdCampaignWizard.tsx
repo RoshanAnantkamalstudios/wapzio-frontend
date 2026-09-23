@@ -40,6 +40,9 @@ import { AdCampaignWizardProps } from "@/src/types/facebook";
 const validationSchema = [
   Yup.object().shape({
     name: Yup.string().required("Campaign name is required"),
+    // Every Meta ad runs FROM a page. Without one the publish call reaches the
+    // API and comes back "fb_page_id is required" at the very last step.
+    fb_page_id: Yup.string().required("Facebook Page is required"),
     objective: Yup.string().required("Objective is required"),
     daily_budget: Yup.number()
       .required("Budget is required")
@@ -380,6 +383,8 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
 
       return {
         ad_account_id: effectiveAdAccountId,
+        // Populated to an object by the detail endpoint, a raw id elsewhere.
+        fb_page_id: d.fb_page_id?._id || d.fb_page_id || "",
         name: d.name,
         objective: d.objective,
         daily_budget: d.daily_budget,
@@ -393,6 +398,8 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
 
     return {
       ad_account_id: effectiveAdAccountId,
+      // Filled by Step 1 — auto-selected when the tenant has only one page.
+      fb_page_id: "",
       name: "",
       objective: "OUTCOME_TRAFFIC",
       daily_budget: 100,
@@ -573,6 +580,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
           if (firstAd?.local_file) {
             const formData = new FormData();
             formData.append("ad_account_id", values.ad_account_id);
+            formData.append("fb_page_id", values.fb_page_id);
             formData.append("name", values.name);
             formData.append("objective", values.objective);
             formData.append("daily_budget", values.daily_budget);
