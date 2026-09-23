@@ -51,6 +51,9 @@ export interface Subscription {
   auto_renew: boolean;
   features?: Record<string, any>;
   enabled_features?: Record<string, boolean>;
+  /** Custom plan: only the modules below exist for this tenant. */
+  module_scoped?: boolean;
+  modules?: Record<string, boolean> | null;
   is_custom?: boolean;
   duration?: number;
   stripe_subscription_id?: string;

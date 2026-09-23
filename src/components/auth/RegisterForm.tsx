@@ -25,7 +25,18 @@ import { DynamicLogo } from "./common/DynamicLogo";
 import { Skeleton } from "@/src/elements/ui/skeleton";
 import { AuthControls } from "./common/AuthControls";
 
-export const RegisterPage = () => {
+export interface RegisterPageProps {
+  /**
+   * Share token of a private plan, when the client arrived through /join/<token>.
+   * Sent with the registration and re-checked server-side; it is what puts the
+   * new account on that plan instead of leaving it planless.
+   */
+  planToken?: string;
+  /** Plan name, shown so the client can see what they are activating. */
+  planName?: string;
+}
+
+export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) => {
   const { t } = useTranslation();
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -132,6 +143,9 @@ export const RegisterPage = () => {
           // Re-verified server-side against the TSP. Sending it is a pointer,
           // not a claim to be believed.
           ...(esignTxn ? { esign_txn: esignTxn } : {}),
+          // Same rule: the server resolves the token itself and refuses the
+          // registration if the link has been withdrawn.
+          ...(planToken ? { plan_token: planToken } : {}),
         };
 
         const response: any = await register(payload).unwrap();
@@ -432,7 +446,12 @@ export const RegisterPage = () => {
     formik.setFieldValue(fieldByKey[key], value);
   };
 
-  if (!allow_user_signup) {
+  /*
+   * Public sign-up can be switched off platform-wide. An invitation link is not
+   * public sign-up — it was handed to a named client — so it keeps working, and
+   * the backend still refuses any token that is not a live private plan.
+   */
+  if (!allow_user_signup && !planToken) {
     return (
       <div className="w-full h-full min-h-screen flex items-center justify-center bg-linear-to-br from-slate-100 via-white-50 to-emerald-50 dark:bg-none dark:bg-(--page-body-bg)">
         <AuthControls />
@@ -558,6 +577,18 @@ export const RegisterPage = () => {
                 <h2 className="text-3xl text-slate-900 dark:text-white mb-2">{isAuthSetupLoading ? <Skeleton className="h-9 w-48" /> : content.title}</h2>
                 <div className="text-slate-600 dark:text-slate-400">{isAuthSetupLoading ? <Skeleton className="h-5 w-64" /> : content.subtitle}</div>
               </div>
+
+              {planName ? (
+                <div className="mb-6 rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/70 dark:bg-emerald-900/15 px-4 py-3 flex items-start gap-3">
+                  <Sparkles size={18} className="text-emerald-600 mt-0.5 shrink-0" />
+                  <div className="text-sm">
+                    <div className="font-medium text-slate-900 dark:text-white">{planName}</div>
+                    <div className="text-slate-600 dark:text-slate-400">
+                      {t("invited_plan_note", "This account will be activated on the plan you were invited to.")}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
 
               <form onSubmit={formik.handleSubmit} className="space-y-5">
                 <div className="grid md:grid-cols-2 gap-4">
