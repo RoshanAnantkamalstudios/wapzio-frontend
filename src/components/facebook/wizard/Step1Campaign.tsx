@@ -13,9 +13,10 @@ import {
 } from "@/src/elements/ui/select";
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
 import { cn } from "@/src/lib/utils";
+import { useGetFacebookPagesQuery } from "@/src/redux/api/facebookApi";
 import { useFormikContext } from "formik";
 import { Info } from "lucide-react";
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 const Step1Campaign: React.FC = () => {
@@ -33,6 +34,24 @@ const Step1Campaign: React.FC = () => {
     });
   }, [isFeatureEnabled]);
 
+  const { data: pagesResult, isLoading: isPagesLoading } =
+    useGetFacebookPagesQuery({ page: 1, limit: 100 });
+
+  const pages = useMemo(
+    () => (Array.isArray(pagesResult?.data) ? pagesResult.data : []),
+    [pagesResult],
+  );
+
+  // The ad runs FROM a page, so there is nothing to ask when there is only one.
+  // A page the tenant marked default wins over sync order.
+  useEffect(() => {
+    if (values?.fb_page_id || pages.length === 0) return;
+    const preselect =
+      pages.find((p: any) => p.is_default) ||
+      (pages.length === 1 ? pages[0] : null);
+    if (preselect) setFieldValue("fb_page_id", preselect._id);
+  }, [pages, values?.fb_page_id, setFieldValue]);
+
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
       <div className="flex flex-col gap-1 mb-4 sm:mb-6">
@@ -46,6 +65,62 @@ const Step1Campaign: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+        <div className="space-y-2.5 md:col-span-2">
+          <Label
+            htmlFor="fb_page_id"
+            className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300"
+          >
+            {t("facebook_page", "Facebook Page")}{" "}
+            <span className="text-red-500">*</span>
+          </Label>
+          <Select
+            value={values?.fb_page_id || ""}
+            onValueChange={(val) => setFieldValue("fb_page_id", val)}
+            disabled={isPagesLoading || pages.length === 0}
+          >
+            <SelectTrigger
+              className={cn(
+                "h-10 sm:h-11 py-5 sm:py-5.5 mb-0! bg-slate-50/50 dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color) focus:ring-2 focus:ring-emerald-600/20 transition-all text-sm sm:text-base",
+                touched.fb_page_id && errors.fb_page_id
+                  ? "border-red-500 bg-red-50/10"
+                  : "",
+              )}
+            >
+              <SelectValue
+                placeholder={
+                  isPagesLoading
+                    ? t("loading", "Loading...")
+                    : t("select_facebook_page", "Select a Facebook Page")
+                }
+              />
+            </SelectTrigger>
+            <SelectContent className="dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color) max-h-72">
+              {pages.map((pg: any) => (
+                <SelectItem
+                  className="dark:hover:bg-(--table-hover) text-sm"
+                  key={pg._id}
+                  value={pg._id}
+                >
+                  {pg.page_name || pg.page_id}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {!isPagesLoading && pages.length === 0 && (
+            <p className="text-[10px] sm:text-xs text-amber-600 dark:text-amber-500 mt-1 font-medium">
+              {t(
+                "no_facebook_page_connected",
+                "No Facebook Page is connected. Connect one under Facebook Connect before creating a campaign.",
+              )}
+            </p>
+          )}
+          {touched.fb_page_id && errors.fb_page_id && (
+            <p className="text-[10px] sm:text-xs text-red-500 mt-1 font-medium">
+              {errors.fb_page_id as string}
+            </p>
+          )}
+        </div>
+
         <div className="space-y-2.5">
           <Label
             htmlFor="name"
