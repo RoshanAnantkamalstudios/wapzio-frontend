@@ -16,6 +16,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MENUITEMS } from "@/src/data/SidebarList";
+import { moduleForSidebarItem } from "@/src/data/ModuleRegistry";
 import { ROUTES } from "@/src/constants";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/src/elements/ui/tooltip";
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
@@ -105,7 +106,7 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
     }
   }, [permissionsRes, dispatch]);
 
-  const { isFeatureEnabled, getEnabledChannels, isLoading: featureLoading, isPlatformAllowed, getPlatformFromSection } = useFeatureAccess();
+  const { isFeatureEnabled, getEnabledChannels, isLoading: featureLoading, isPlatformAllowed, getPlatformFromSection, isModuleAllowed } = useFeatureAccess();
   const enabledChannels = getEnabledChannels();
   // The whole Catalogue section depends on a Meta catalogue attached to a WABA,
   // which Baileys accounts do not have.
@@ -147,6 +148,17 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
 
     return { ...item, isPlanDisabled };
   }).filter((item) => {
+    /*
+     * 0a. Module scoping (custom plans).
+     *
+     * Removed from the list rather than crown-locked: a client on a hand-sold
+     * plan never bought the module, so offering it as an upsell is noise. Plans
+     * that are not module-scoped answer true here and nothing changes.
+     */
+    if (!isModuleAllowed(moduleForSidebarItem(item.path, item.section))) {
+      return false;
+    }
+
     // 0. Omnichannel platform admin setting check
     const platform = getPlatformFromSection(item.section);
     if (platform && !isPlatformAllowed(platform)) {

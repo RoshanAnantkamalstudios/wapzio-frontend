@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 import { useAppSelector } from "@/src/redux/hooks";
 import { useGetUserSubscriptionQuery } from "@/src/redux/api/subscriptionApi";
 import { MENUITEMS } from "@/src/data/SidebarList";
+import { LOCKED_MODULE_KEYS, ModuleKey, moduleForSidebarItem } from "@/src/data/ModuleRegistry";
 import { ROUTES, TELEGRAM_UI_ENABLED } from "@/src/constants";
 
 export const useFeatureAccess = () => {
@@ -36,6 +37,41 @@ export const useFeatureAccess = () => {
       ...((sub?.plan_id as any)?.features || {}),
     };
   }, [subscriptionRes]);
+
+  /**
+   * Module scoping — the custom-plan gate.
+   *
+   * Only plans a super admin marked module-scoped carry this; everything else
+   * reports false here and none of the module logic below does anything.
+   */
+  const moduleScoped = useMemo(() => {
+    if (!subscriptionRes?.success) return false;
+    const sub = subscriptionRes.data;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (sub as any)?.module_scoped === true;
+  }, [subscriptionRes]);
+
+  const grantedModules = useMemo(() => {
+    if (!subscriptionRes?.success) return null;
+    const sub = subscriptionRes.data;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return ((sub as any)?.modules || {}) as Record<string, boolean>;
+  }, [subscriptionRes]);
+
+  const isModuleAllowed = useCallback(
+    (moduleKey?: ModuleKey | null) => {
+      if (user?.isSelfTenant) return true;
+      // Until the subscription lands we cannot tell a restricted plan from an
+      // unrestricted one. Answering "allowed" here would flash the full sidebar
+      // and then collapse it; the Sidebar renders its skeleton while isLoading.
+      if (subLoading) return true;
+      if (!moduleScoped) return true;
+      if (!moduleKey) return false;
+      if (LOCKED_MODULE_KEYS.includes(moduleKey)) return true;
+      return grantedModules?.[moduleKey] === true;
+    },
+    [moduleScoped, grantedModules, subLoading, user?.isSelfTenant]
+  );
 
   const isFeatureEnabled = useCallback(
     (featureKey?: string) => {
@@ -122,6 +158,10 @@ export const useFeatureAccess = () => {
       const item = MENUITEMS.find((m) => m.path === path || path.startsWith(m.path + "/"));
       if (!item) return true;
 
+      // On a module-scoped plan the module decides first: a screen outside the
+      // plan is not "locked", it does not exist for this tenant.
+      if (!isModuleAllowed(moduleForSidebarItem(item.path, item.section))) return false;
+
       const platform = getPlatformFromSection(item.section);
       if (platform && !isPlatformAllowed(platform)) {
         return false;
@@ -145,12 +185,15 @@ export const useFeatureAccess = () => {
       if (!item.featureKey) return true;
       return isFeatureEnabled(item.featureKey);
     },
-    [isFeatureEnabled, getEnabledChannels, isPlatformAllowed, getPlatformFromSection]
+    [isFeatureEnabled, getEnabledChannels, isPlatformAllowed, getPlatformFromSection, isModuleAllowed]
   );
 
   return {
     isFeatureEnabled,
     isPathEnabled,
+    isModuleAllowed,
+    moduleScoped,
+    grantedModules,
     enabledFeatures,
     planFeatures,
     getEnabledChannels,
