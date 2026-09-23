@@ -1,5 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { ROUTES } from "@/src/constants/route";
+import AuthPanelBackdrop from "@/src/components/auth/common/AuthPanelBackdrop";
 import { STORAGE_KEYS } from "@/src/constants/storageKeys";
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
@@ -342,6 +343,11 @@ export const LoginPage = () => {
       <div className="relative z-10 w-full max-w-md lg:max-w-6xl">
         <div className="grid lg:grid-cols-2 gap-0 items-center">
           <div className="hidden lg:flex flex-col justify-center p-12 bg-linear-to-br from-emerald-600 via-emerald-700 to-teal-800 h-full rounded-tr-none rounded-br-none rounded-3xl relative overflow-hidden min-h-175">
+            <AuthPanelBackdrop
+              imageUrl={authContent?.side_panel?.image_url}
+              overlay={authContent?.side_panel?.image_overlay}
+              gradientClass="bg-linear-to-br from-emerald-600 via-emerald-700 to-teal-800"
+            />
             <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-32 -mt-32"></div>
             <div className="absolute bottom-0 left-0 w-80 h-80 bg-white/5 rounded-full -ml-40 -mb-40"></div>
             <div className="absolute top-1/2 right-10 w-2 h-32 bg-white/10 rotate-12"></div>
