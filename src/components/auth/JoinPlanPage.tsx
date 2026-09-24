@@ -157,9 +157,13 @@ export const JoinPlanPage = ({ token }: { token: string }) => {
           </div>
         ) : null}
 
+        {/* emerald-600, not --text-green-primary: that variable belongs to the
+            admin panel and is never declared in this app, so the button had a
+            transparent background with white text — present, clickable, and
+            completely invisible. */}
         <Button
           color="primary"
-          className="mt-8 w-full rounded-md py-5 bg-(--text-green-primary) hover:bg-(--text-green-primary)/90 text-white font-semibold"
+          className="mt-8 w-full rounded-md py-5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
           onClick={() => setStarted(true)}
         >
           {t("plan_link_cta", "Create your account")}
