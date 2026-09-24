@@ -36,6 +36,17 @@ export const FormLivePreview = ({ templateType, headerText, messageBody, variabl
     };
   }, [fileUrl]);
 
+  // The picked File knows its own name; a saved template only has the stored URL.
+  const fileName = useMemo(() => {
+    if (headerFile?.name) return headerFile.name;
+    if (!mediaUrl) return null;
+    try {
+      return decodeURIComponent(mediaUrl.split("?")[0].split("/").pop() || "") || null;
+    } catch {
+      return null;
+    }
+  }, [headerFile, mediaUrl]);
+
   const bodyText = resolveBody(messageBody, variables_example);
 
   // Dynamic branding configuration based on the platform
@@ -134,7 +145,7 @@ export const FormLivePreview = ({ templateType, headerText, messageBody, variabl
             </div>
           </div>
 
-          <TemplatePreviewBubble templateType={templateType} headerText={headerText} bodyText={bodyText} footerText={footerText} buttons={buttons} fileUrl={fileUrl} marketingType={marketingType} offerText={offerText} productCards={productCards} mediaCards={mediaCards} mediaButtonTemplates={mediaButtonTemplates} authData={authData} platform={platform} />
+          <TemplatePreviewBubble templateType={templateType} headerText={headerText} bodyText={bodyText} footerText={footerText} buttons={buttons} fileUrl={fileUrl} fileName={fileName} marketingType={marketingType} offerText={offerText} productCards={productCards} mediaCards={mediaCards} mediaButtonTemplates={mediaButtonTemplates} authData={authData} platform={platform} />
         </div>
       </div>
     </div>

@@ -55,9 +55,26 @@ export const TemplatePreviewBubble = ({
   mediaButtonTemplates = [],
   authData,
   platform = "whatsapp",
+  fileName = null,
 }: TemplatePreviewBubbleProps) => {
   const productScroll = useDraggableScroll();
   const mediaScroll = useDraggableScroll();
+
+  /** A blob: URL carries no filename, so fall back to the stored URL's last segment. */
+  const documentName = useMemo(() => {
+    if (fileName) return fileName;
+    if (!fileUrl || fileUrl.startsWith("blob:")) return "Document";
+    try {
+      return decodeURIComponent(new URL(fileUrl, window.location.origin).pathname.split("/").pop() || "") || "Document";
+    } catch {
+      return "Document";
+    }
+  }, [fileName, fileUrl]);
+
+  const documentExtension = useMemo(() => {
+    const match = documentName.match(/\.([a-z0-9]{2,5})$/i);
+    return match ? match[1].toUpperCase() : "PDF";
+  }, [documentName]);
   const cardObjectUrls = useCardObjectUrls(mediaCards);
 
   const isLimitedTimeOffer = marketingType === "limited_time_offer";
@@ -254,9 +271,39 @@ export const TemplatePreviewBubble = ({
           </div>
         )}
 
-        {!isSpecial && templateType !== "text" && templateType !== "none" && (
+        {/* A document has no picture to show, so WhatsApp renders a file tile —
+            name, type and size. Feeding the PDF to an <img> produced the
+            browser's broken-image box instead. */}
+        {!isSpecial && templateType === "document" && (
+          <div className="p-2">
+            <div className="flex items-center gap-2.5 rounded-lg bg-slate-100 dark:bg-slate-800/60 p-2.5">
+              <div className="w-9 h-11 shrink-0 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center">
+                <FileText size={18} className="text-red-500" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[12px] font-semibold text-slate-800 dark:text-slate-100 truncate">
+                  {documentName}
+                </p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 uppercase">
+                  {documentExtension}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {!isSpecial && templateType !== "text" && templateType !== "none" && templateType !== "document" && (
           <div className="aspect-video bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-slate-400 dark:text-slate-600 overflow-hidden relative">
-            {fileUrl ? (
+            {fileUrl && templateType === "video" ? (
+              // A real frame from the file, rather than a still of nothing.
+              <video
+                src={fileUrl}
+                muted
+                playsInline
+                preload="metadata"
+                className="w-full h-full object-cover"
+              />
+            ) : fileUrl && templateType !== "location" ? (
               <Image
                 src={fileUrl}
                 alt="Media"
@@ -277,11 +324,6 @@ export const TemplatePreviewBubble = ({
                     size={40}
                     className="text-slate-200 dark:text-slate-800"
                   />
-                ) : templateType === "document" ? (
-                  <FileText
-                    size={40}
-                    className="text-slate-200 dark:text-slate-800"
-                  />
                 ) : (
                   <ImageIcon
                     size={40}
@@ -294,7 +336,6 @@ export const TemplatePreviewBubble = ({
               <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-xs flex items-center justify-center text-white">
                 {templateType === "image" && <ImageIcon size={20} />}
                 {templateType === "video" && <Video size={20} />}
-                {templateType === "document" && <FileText size={20} />}
                 {templateType === "location" && <MapPin size={20} />}
                 {templateType === "sticker" && <StickyNote size={20} />}
               </div>
