@@ -197,6 +197,8 @@ export interface TemplatePreviewBubbleProps {
   footerText?: string;
   buttons: any[];
   fileUrl: string | null;
+  /** Shown on the document tile — a blob: URL carries no name of its own. */
+  fileName?: string | null;
   marketingType?: string;
   offerText?: string;
   productCards?: any[];
