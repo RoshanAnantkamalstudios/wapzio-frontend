@@ -13,8 +13,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useGetFacebookLeadFormByIdQuery, useGetFacebookLeadFormLeadsQuery } from "@/src/redux/api/facebookApi";
 import CommonHeader from "@/src/shared/CommonHeader";
 import { DataTable } from "@/src/shared/DataTable";
+import SendingBlockedBanner from "@/src/shared/SendingBlockedBanner";
 import { Column } from "@/src/types/shared";
 import { formatDateTime } from "@/src/utils";
+
+type TemplateDelivery = "sent" | "delivered" | "read" | "failed";
 
 interface LeadRow {
   _id: string;
@@ -25,7 +28,37 @@ interface LeadRow {
   status: "pending" | "mapped" | "created" | "failed";
   error_message?: string | null;
   created_at: string;
+  // The automated first template, tracked apart from `status`: the contact can
+  // exist while Meta refuses the message.
+  template_delivery?: TemplateDelivery | null;
+  template_failure_reason?: string | null;
+  template_failure_code?: number | null;
+  template_sent_at?: string | null;
 }
+
+const DELIVERY_META: Record<TemplateDelivery, { label: string; className: string }> = {
+  sent: { label: "Sent", className: "bg-blue-500/10 text-blue-600 border-blue-500/20 dark:bg-blue-500/20 dark:text-blue-400" },
+  delivered: { label: "Delivered", className: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:bg-emerald-500/20 dark:text-emerald-400" },
+  read: { label: "Read", className: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:bg-emerald-500/20 dark:text-emerald-400" },
+  failed: { label: "Not delivered", className: "bg-red-500/10 text-red-600 border-red-500/20 dark:bg-red-500/20 dark:text-red-400" },
+};
+
+const LEGACY_FAIL_PREFIX = "Automated template not sent:";
+
+/**
+ * What happened to the automated WhatsApp message for this lead. Rows written
+ * before delivery tracking existed only carry the failure inside error_message,
+ * so that prefix is read as a failure too.
+ */
+const templateOutcome = (row: LeadRow): { delivery: TemplateDelivery; reason: string | null } | null => {
+  if (row.template_delivery) {
+    return { delivery: row.template_delivery, reason: row.template_delivery === "failed" ? row.template_failure_reason || null : null };
+  }
+  if (row.status === "created" && row.error_message?.startsWith(LEGACY_FAIL_PREFIX)) {
+    return { delivery: "failed", reason: row.error_message.slice(LEGACY_FAIL_PREFIX.length).trim() };
+  }
+  return null;
+};
 
 /** Meta sends an array of {name, values}; older rows may already be flattened. */
 const toFields = (payload: LeadRow["raw_payload"]): { label: string; value: string }[] => {
@@ -85,6 +118,9 @@ const FormLeads: React.FC = () => {
 
   // The mapping decides whether a lead becomes a contact, so say plainly when there is none.
   const hasMapping = Array.isArray(form?.field_mapping) && form.field_mapping.length > 0;
+  // Whether this form is supposed to send a first template at all; decides
+  // what an empty WhatsApp column means.
+  const sendsTemplate = Boolean(form?.send_first_template && form?.template_id);
 
   const columns: Column<LeadRow>[] = [
     {
@@ -125,6 +161,22 @@ const FormLeads: React.FC = () => {
             {row.status === "failed" && row.error_message && (
               <span className="text-[11px] text-red-500 max-w-60 break-words">{row.error_message}</span>
             )}
+          </div>
+        );
+      },
+    },
+    {
+      header: "WhatsApp message",
+      cell: (row) => {
+        const outcome = templateOutcome(row);
+        if (!outcome) {
+          return <span className="text-xs text-gray-400 dark:text-gray-500">{sendsTemplate ? "Not sent" : "—"}</span>;
+        }
+        const meta = DELIVERY_META[outcome.delivery];
+        return (
+          <div className="flex flex-col gap-1">
+            <Badge className={`w-fit px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${meta.className}`}>{meta.label}</Badge>
+            {outcome.reason && <span className="text-[11px] text-red-500 max-w-64 break-words">{outcome.reason}</span>}
           </div>
         );
       },
@@ -180,6 +232,9 @@ const FormLeads: React.FC = () => {
         isLoading={isFetching}
         rightContent={statusFilter}
       />
+
+      {/* A number Meta refuses to send from makes every automated template here fail; say so where the leads are. */}
+      <SendingBlockedBanner />
 
       <div className="bg-white dark:bg-(--card-color) rounded-lg border border-slate-200/60 dark:border-(--card-border-color) overflow-hidden">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 border-b border-slate-200/60 dark:border-(--card-border-color)">
@@ -279,6 +334,31 @@ const FormLeads: React.FC = () => {
                   {openLead.error_message}
                 </div>
               )}
+
+              {(() => {
+                const outcome = templateOutcome(openLead);
+                if (!outcome) return null;
+                const meta = DELIVERY_META[outcome.delivery];
+                const failed = outcome.delivery === "failed";
+                return (
+                  <div
+                    className={`rounded-lg border px-3 py-2 ${
+                      failed
+                        ? "border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10"
+                        : "border-slate-200 dark:border-(--card-border-color)"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">WhatsApp message</span>
+                      <Badge className={`px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${meta.className}`}>{meta.label}</Badge>
+                    </div>
+                    {openLead.template_sent_at && (
+                      <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">Sent {formatDateTime(openLead.template_sent_at)}</div>
+                    )}
+                    {outcome.reason && <div className="mt-1 text-sm text-red-600 dark:text-red-400 break-words">{outcome.reason}</div>}
+                  </div>
+                );
+              })()}
             </div>
           )}
         </DialogContent>

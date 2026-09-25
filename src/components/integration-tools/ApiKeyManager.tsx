@@ -238,7 +238,9 @@ const ApiKeyManager = () => {
               <p className="font-semibold text-slate-900 dark:text-white">
                 {wabaStatus === "expired"
                   ? t("api_keys_waba_expired_title", "WhatsApp connection expired")
-                  : t("api_keys_waba_pending_title", "WhatsApp Business API not connected yet")}
+                  : wabaStatus === "blocked"
+                    ? t("api_keys_waba_blocked_title", "WhatsApp number cannot send yet")
+                    : t("api_keys_waba_pending_title", "WhatsApp Business API not connected yet")}
               </p>
               <p className="text-sm text-slate-600 dark:text-gray-400 mt-1 leading-relaxed">
                 {wabaStatus === "expired"
@@ -246,16 +248,31 @@ const ApiKeyManager = () => {
                     "api_keys_waba_expired_desc",
                     "Your keys stay valid, but every send fails until the access token is renewed. Reconnect WhatsApp to resume sending."
                   )
-                  : t(
-                    "api_keys_waba_pending_desc",
-                    "Keys you generate now are valid and work for the contact endpoints, so your developer can build and test the integration today. The send endpoints (sendtemplatemessage, sendmessage) answer 404 NO_SENDER_NUMBER until a WhatsApp sender number is connected to this account."
-                  )}
+                  : wabaStatus === "blocked"
+                    ? t(
+                      "api_keys_waba_blocked_desc",
+                      "Your keys are valid, but every send fails with error 131037 until Meta approves the display name of your WhatsApp number. Submit a display name in WhatsApp Manager; sending resumes as soon as it is approved."
+                    )
+                    : t(
+                      "api_keys_waba_pending_desc",
+                      "Keys you generate now are valid and work for the contact endpoints, so your developer can build and test the integration today. The send endpoints (sendtemplatemessage, sendmessage) answer 404 NO_SENDER_NUMBER until a WhatsApp sender number is connected to this account."
+                    )}
               </p>
               <Button
-                onClick={() => (wabaStatus === "expired" ? router.push(ROUTES.WABAConnection) : setApplyWabaOpen(true))}
+                onClick={() =>
+                  wabaStatus === "expired"
+                    ? router.push(ROUTES.WABAConnection)
+                    : wabaStatus === "blocked"
+                      ? router.push(ROUTES.WABAPhoneNumbers)
+                      : setApplyWabaOpen(true)
+                }
                 className="mt-4 h-10 px-5 rounded-lg text-white font-semibold"
               >
-                {wabaStatus === "expired" ? t("reconnect_whatsapp", "Reconnect") : t("apply_now", "Apply Now")}
+                {wabaStatus === "expired"
+                  ? t("reconnect_whatsapp", "Reconnect")
+                  : wabaStatus === "blocked"
+                    ? t("open_whatsapp_numbers", "Open WhatsApp numbers")
+                    : t("apply_now", "Apply Now")}
               </Button>
             </div>
           </div>

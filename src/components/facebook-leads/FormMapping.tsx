@@ -397,10 +397,29 @@ const FormMapping = () => {
                         {approvedTemplates.map((t) => (
                           <SelectItem key={t._id} value={t._id} className="py-3 font-bold dark:hover:bg-(--table-hover)">
                             <span className="truncate break-all whitespace-normal line-clamp-2 ">{t.template_name}</span>
+                            {t.category && (
+                              <span className="ms-2 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">{t.category}</span>
+                            )}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+
+                    {/* Marketing templates are the only ones Meta may refuse for a cold contact (131049) and never delivers to US numbers. */}
+                    {selectedTemplate?.category?.toUpperCase() === "MARKETING" ? (
+                      <div className="flex gap-2 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
+                        <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                        <p>
+                          This is a <span className="font-semibold">Marketing</span> template. WhatsApp can hold Marketing messages back from people who have not replied to you yet
+                          (error 131049), and does not deliver them to US numbers at all. For a lead follow-up, a <span className="font-semibold">Utility</span> template such as
+                          &ldquo;We received your enquiry&rdquo; is delivered every time.
+                        </p>
+                      </div>
+                    ) : selectedTemplate?.category?.toUpperCase() === "UTILITY" ? (
+                      <p className="text-xs text-emerald-700 dark:text-emerald-400">
+                        Utility template: delivered to new leads regardless of WhatsApp&apos;s marketing limits.
+                      </p>
+                    ) : null}
                   </div>
 
                   {selectedTemplate && (

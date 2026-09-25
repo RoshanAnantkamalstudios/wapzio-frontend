@@ -14,6 +14,7 @@ import { setSidebarToggle } from "@/src/redux/reducers/layoutSlice";
 import { setPageTitle } from "@/src/redux/reducers/settingSlice";
 import { ChevronLeft } from "lucide-react";
 import WabaRequired from "@/src/shared/WabaRequired";
+import SendingBlockedBanner from "@/src/shared/SendingBlockedBanner";
 import { useGetWorkspacesQuery } from "@/src/redux/api/workspaceApi";
 import { useGetConnectedChannelsQuery } from "@/src/redux/api/channelsApi";
 import Image from "next/image";
@@ -111,8 +112,10 @@ const Chat = () => {
 
   return (
     <>
-      <div className="flex h-[calc(100vh-82px)] bg-secondary-bg/50 dark:bg-(--dark-body)  dark:border-(--card-border-color)">
-        <div className="flex sm:m-4 m-3 flex-1 w-auto gap-4 [@media(max-width:335px)]:w-[calc(100%-22px)] relative">
+      <div className="flex flex-col h-[calc(100vh-82px)] bg-secondary-bg/50 dark:bg-(--dark-body)  dark:border-(--card-border-color)">
+        {/* Meta refusing to send from this number is the one thing the inbox cannot work around, so say it above the conversations. */}
+        <SendingBlockedBanner className="mx-3 mt-3 sm:mx-4 sm:mt-4 shrink-0" />
+        <div className="flex sm:m-4 m-3 flex-1 min-h-0 w-auto gap-4 [@media(max-width:335px)]:w-[calc(100%-22px)] relative">
           {leftSidebartoggle && <ChatSidebar />}
           {!isRehydrated ? (
             <div className="flex-1 flex items-center justify-center">

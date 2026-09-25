@@ -13,6 +13,7 @@ const STATUS_STYLES: Record<WabaApiStatus, string> = {
   pending: "text-red-500",
   live: "text-primary",
   expired: "text-red-500",
+  blocked: "text-red-500",
 };
 
 const ApiStatusBadge = () => {
@@ -23,7 +24,13 @@ const ApiStatusBadge = () => {
   const [modalOpen, setModalOpen] = useState(false);
 
   const statusLabel =
-    status === "pending" ? t("api_status_pending", "PENDING") : status === "expired" ? t("api_status_expired", "EXPIRED") : t("api_status_live", "LIVE");
+    status === "pending"
+      ? t("api_status_pending", "PENDING")
+      : status === "expired"
+        ? t("api_status_expired", "EXPIRED")
+        : status === "blocked"
+          ? t("api_status_blocked", "BLOCKED")
+          : t("api_status_live", "LIVE");
 
   return (
     <>

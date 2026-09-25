@@ -192,6 +192,34 @@ const PhoneNumbers = ({ wabaId }: PhoneNumbersProps) => {
       ),
     },
     {
+      // Meta's verdict on the display name. Anything but approved on a
+      // Meta-provided (+1 555) number means the number cannot send at all.
+      header: "Display name",
+      cell: (row) => {
+        const state = row.sending;
+        const tone =
+          state === "blocked"
+            ? "bg-rose-50 dark:bg-(--page-body-bg) dark:border-(--card-border-color) text-rose-700 border-rose-100"
+            : state === "warning"
+              ? "bg-amber-50 dark:bg-(--page-body-bg) dark:border-(--card-border-color) text-amber-700 border-amber-100"
+              : state === "ok"
+                ? "bg-emerald-50 dark:bg-(--page-body-bg) dark:border-(--card-border-color) text-primary border-emerald-100"
+                : "bg-(--input-color) dark:bg-(--page-body-bg) dark:border-(--card-border-color) text-slate-600 border-slate-100";
+        return (
+          <div className="flex flex-col gap-1">
+            <Badge variant="outline" className={`w-fit font-medium ${tone}`} title={row.sending_reason || undefined}>
+              {row.display_name_label || row.name_status || "Unknown"}
+            </Badge>
+            {state === "blocked" && (
+              <span className="text-[11px] text-rose-600 dark:text-rose-400 max-w-56 break-words">
+                Cannot send until Meta approves a display name.
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
       header: "Status",
       cell: (row) => (
         <Badge
