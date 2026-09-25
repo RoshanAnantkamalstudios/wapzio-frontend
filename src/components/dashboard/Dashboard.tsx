@@ -6,6 +6,7 @@ import { useAppSelector } from "@/src/redux/hooks";
 import confetti from "canvas-confetti";
 import { Loader2 } from "lucide-react";
 import { useEffect } from "react";
+import SendingBlockedBanner from "@/src/shared/SendingBlockedBanner";
 import ConnectedDashboard from "./ConnectedDashboard";
 import OnboardingDashboard from "./OnboardingDashboard";
 
@@ -41,7 +42,13 @@ const Dashboard = () => {
     );
   }
 
-  return isConnected && dashboardReady ? <ConnectedDashboard /> : <OnboardingDashboard />;
+  return (
+    <>
+      {/* Above both dashboard views: a number Meta refuses to send from is the first thing to fix. */}
+      <SendingBlockedBanner className="mx-4 mt-4 sm:mx-8 sm:mt-6" />
+      {isConnected && dashboardReady ? <ConnectedDashboard /> : <OnboardingDashboard />}
+    </>
+  );
 };
 
 export default Dashboard;

@@ -4,8 +4,16 @@
 import { useGetTokenHealthQuery } from "@/src/redux/api/whatsappApi";
 import { useGetWorkspacesQuery } from "@/src/redux/api/workspaceApi";
 import { useAppSelector } from "@/src/redux/hooks";
+import type { PhoneNumberHealth } from "@/src/types/whatsapp";
 
-export type WabaApiStatus = "pending" | "live" | "expired";
+/**
+ * pending  — no WhatsApp connected yet
+ * live     — connected and able to send
+ * expired  — connected but the Meta access token is dead
+ * blocked  — connected, token fine, but Meta refuses to send from the number
+ *            (display name not approved, error 131037)
+ */
+export type WabaApiStatus = "pending" | "live" | "expired" | "blocked";
 
 /**
  * Single source of truth for "is this workspace's WhatsApp connected, and how".
@@ -42,11 +50,37 @@ export const useWabaConnection = () => {
   const isEmbeddedConnected =
     isConnected && (wabaSource === "embedded_signup" || (wabaSource === undefined && !isBaileys));
 
-  const invalidWaba = tokenHealthData?.data?.find(
-    (w) => w.token_status === "invalid" && (!w.workspace_id || w.workspace_id === selectedWorkspace?._id)
+  const workspaceWabas = (tokenHealthData?.data || []).filter(
+    (w) => !w.workspace_id || w.workspace_id === selectedWorkspace?._id
   );
 
-  const status: WabaApiStatus = !wabaId ? "pending" : invalidWaba ? "expired" : "live";
+  const invalidWaba = workspaceWabas.find((w) => w.token_status === "invalid");
 
-  return { isConnected, isEmbeddedConnected, wabaId, wabaType, wabaSource, status };
+  // Per-number verdicts from Meta's display-name status. A WABA id and a valid
+  // token used to be the whole story, and the badge said LIVE while Meta refused
+  // every message from the number with 131037.
+  const phoneHealth: PhoneNumberHealth[] = workspaceWabas.flatMap((w) => w.phone_numbers || []);
+  const blockedNumbers = phoneHealth.filter((p) => p.sending === "blocked");
+  const warningNumbers = phoneHealth.filter((p) => p.sending === "warning");
+
+  const status: WabaApiStatus = !wabaId
+    ? "pending"
+    : invalidWaba
+      ? "expired"
+      : blockedNumbers.length > 0
+        ? "blocked"
+        : "live";
+
+  return {
+    isConnected,
+    isEmbeddedConnected,
+    wabaId,
+    wabaType,
+    wabaSource,
+    status,
+    phoneHealth,
+    blockedNumbers,
+    warningNumbers,
+    sendingBlocked: blockedNumbers.length > 0,
+  };
 };

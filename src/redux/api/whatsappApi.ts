@@ -1,5 +1,5 @@
 import { ConnectionPayload, ConnectWhatsAppPayload, RegisterResponse, ConnectWhatsAppResponse } from "@/src/types/auth";
-import { ConnectionsResponse } from "@/src/types/whatsapp";
+import { ConnectionsResponse, PhoneNumberHealth } from "@/src/types/whatsapp";
 import { baseApi } from "./baseApi";
 
 export const whatsappApi = baseApi.enhanceEndpoints({ addTagTypes: ["Whatsapp", "WhatsappStatus", "WhatsappConnections", "Workspace", "Template", "User"] }).injectEndpoints({
@@ -88,7 +88,25 @@ export const whatsappApi = baseApi.enhanceEndpoints({ addTagTypes: ["Whatsapp", 
       }),
       invalidatesTags: ["WhatsappStatus", "WhatsappConnections", "Workspace"],
     }),
-    getTokenHealth: builder.query<{ success: boolean; data: { waba_id: string; name: string; workspace_id?: string; is_active: boolean; token_status: "unchecked" | "healthy" | "invalid"; token_last_checked_at?: string; token_error?: string }[] }, void>({
+    getTokenHealth: builder.query<
+      {
+        success: boolean;
+        data: {
+          waba_id: string;
+          name: string;
+          workspace_id?: string;
+          is_active: boolean;
+          token_status: "unchecked" | "healthy" | "invalid";
+          token_last_checked_at?: string;
+          token_error?: string;
+          /** Per-number display-name verdicts; absent on a backend that predates them. */
+          phone_numbers?: PhoneNumberHealth[];
+          sending_blocked?: boolean;
+          sending_warning?: boolean;
+        }[];
+      },
+      void
+    >({
       query: () => ({
         url: "/whatsapp/token-health",
       }),

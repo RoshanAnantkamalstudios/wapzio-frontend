@@ -41,6 +41,9 @@ export interface WabaSetupGuideProps {
   isConnected: boolean;
 }
 
+/** Whether Meta lets a number send at all, judged from its display name status. */
+export type PhoneSendingState = "ok" | "warning" | "blocked" | "unknown";
+
 export interface WabaPhoneNumber {
   id: string;
   display_phone_number: string;
@@ -49,6 +52,27 @@ export interface WabaPhoneNumber {
   is_primary: string;
   code_verification_status: string;
   phone_number_id: string;
+  /** Meta's name_status: APPROVED, PENDING_REVIEW, DECLINED, NON_EXISTS, ... */
+  name_status?: string | null;
+  display_name_label?: string | null;
+  sending?: PhoneSendingState;
+  sending_reason?: string | null;
+}
+
+/** One number as reported by the token-health endpoint the header badge polls. */
+export interface PhoneNumberHealth {
+  waba_id: string;
+  id: string;
+  phone_number_id: string;
+  display_phone_number: string;
+  verified_name?: string | null;
+  is_primary: boolean;
+  is_active: boolean;
+  sending: PhoneSendingState;
+  reason?: string | null;
+  display_name_status?: string | null;
+  display_name_label?: string | null;
+  is_meta_provided?: boolean;
 }
 
 export interface PhoneNumbersProps {
