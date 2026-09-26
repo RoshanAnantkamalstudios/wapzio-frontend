@@ -23,6 +23,10 @@ interface JoinLink {
   currency_symbol: string | null;
   modules: string[];
   is_full: boolean;
+  // The link cannot currently produce a working account — out of seats, the
+  // reseller suspended, or no package behind it. Which one is not the
+  // prospect's business, so the backend sends only the flag.
+  is_closed: boolean;
 }
 
 /**
@@ -88,6 +92,30 @@ export const JoinPlanPage = ({ token }: { token: string }) => {
             {t("plan_link_invalid_title", "Invitation link not valid")}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">{error}</p>
+          <Button color="primary" className="px-5 rounded-md" onClick={() => router.push(ROUTES.Login)}>
+            {t("back_to_login", "Back to Login")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // A dead link says so before asking for a name, an email and a password.
+  // Without this the form was filled in and then refused on submit.
+  if (link.kind === "partner" && (link.is_closed || link.is_full)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4 bg-linear-to-br from-slate-50 via-white to-emerald-50 dark:bg-none dark:bg-(--page-body-bg)">
+        <div className="max-w-md w-full text-center rounded-2xl border border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--card-color) p-8 shadow-sm">
+          <ShieldAlert className="mx-auto mb-4 text-amber-500" size={40} />
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">
+            {t("plan_link_closed_title", "This invitation is not open right now")}
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
+            {t(
+              "plan_link_closed_body",
+              "This sign-up link is not accepting new accounts at the moment. Please contact the company that sent it to you."
+            )}
+          </p>
           <Button color="primary" className="px-5 rounded-md" onClick={() => router.push(ROUTES.Login)}>
             {t("back_to_login", "Back to Login")}
           </Button>
