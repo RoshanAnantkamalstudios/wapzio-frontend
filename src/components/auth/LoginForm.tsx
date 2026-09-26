@@ -117,6 +117,8 @@ export const LoginPage = () => {
       password_changed: t("session_ended_password_changed", "Your password was changed. Please sign in again."),
       impersonation: t("session_ended_impersonation", "An administrator has taken over this account session."),
       admin_revoke: t("session_ended_admin_revoke", "Your session was ended by an administrator."),
+      account_blocked: t("session_ended_account_blocked", "This account has been blocked. Please contact support."),
+      workspace_closed: t("session_ended_workspace_closed", "The account this login belongs to has been blocked. Please contact your account owner or support."),
     };
 
     setSessionEndedNotice(notices[reason] || t("session_ended_generic", "Your session has ended. Please sign in again."));

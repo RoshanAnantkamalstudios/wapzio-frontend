@@ -51,6 +51,12 @@ const isSessionExpired = (message: any): boolean => {
   return EXPIRATION_MESSAGES.some((expMsg) => message.toLowerCase().includes(expMsg.toLowerCase()));
 };
 
+// A 403 the session cannot recover from: the account was blocked, or the tenant
+// this agent belongs to was. Every subsequent call fails the same way, so the
+// app has nothing to show — sign out and say why, rather than leaving the user
+// clicking through screens that silently refuse to load.
+const BLOCKED_CODES = ["ACCOUNT_BLOCKED", "WORKSPACE_CLOSED"];
+
 const baseQueryWithLogout: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (args, api, extraOptions) => {
   const result = await baseQuery(args, api, extraOptions);
 
@@ -58,15 +64,18 @@ const baseQueryWithLogout: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQue
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const data = result.error.data as any;
     const message = data?.error || data?.message || "";
+    const blocked = result.error.status === 403 && BLOCKED_CODES.includes(data?.code);
 
-    if (isSessionExpired(message)) {
+    if (isSessionExpired(message) || blocked) {
       api.dispatch(resetChatState());
       api.dispatch(clearWorkspace());
       api.dispatch(setLogout());
       api.dispatch(setRTL(false));
 
       // Backend tags revoked sessions (single-session enforcement) so the login page can explain why
-      const reason = typeof data?.reason === "string" ? data.reason : null;
+      const reason = blocked
+        ? (data?.code === "WORKSPACE_CLOSED" ? "workspace_closed" : "account_blocked")
+        : (typeof data?.reason === "string" ? data.reason : null);
       const callbackUrl = reason ? `${ROUTES.Login}?session_ended=${encodeURIComponent(reason)}` : ROUTES.Login;
 
       signOut({ callbackUrl, redirect: true });
