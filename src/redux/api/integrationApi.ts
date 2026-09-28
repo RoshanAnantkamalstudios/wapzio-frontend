@@ -110,10 +110,55 @@ interface Pagination {
   itemsPerPage: number;
 }
 
+/** A platform that calls INTO Wapzio with an API key — the other direction. */
+export type ApiConnectionStatus = "connected" | "idle" | "waiting" | "paused";
+
+export interface ApiConnection {
+  id: string;
+  name: string;
+  platform: string;
+  platform_name: string;
+  color: string;
+  status: ApiConnectionStatus;
+  paused: boolean;
+  prefix: string;
+  last_used_at: string | null;
+  calls_total: number;
+  calls_24h: number;
+  failures_24h: number;
+  created_at: string;
+}
+
+export interface ApiPlatform {
+  key: string;
+  name: string;
+  color: string;
+}
+
+export interface ApiActivity {
+  id: string;
+  endpoint: string;
+  method: string;
+  outcome: "success" | "client_error" | "auth_error" | "rate_limited" | "upstream_error" | "server_error";
+  status_code: number | null;
+  error_message: string;
+  duration_ms: number | null;
+  created_at: string;
+}
+
 export interface IntegrationListResponse {
   success: boolean;
   data: IntegrationProvider[];
   events: Record<string, { label: string; description: string }>;
+  api_connections: ApiConnection[];
+  api_platforms: ApiPlatform[];
+  public_api: { base_url: string };
+}
+
+export interface CreateApiConnectionResponse {
+  success: boolean;
+  message?: string;
+  data?: { connection: ApiConnection; api_key: string; public_api: { base_url: string } };
 }
 
 export interface IntegrationRunListResponse {
@@ -128,9 +173,29 @@ export interface IntegrationConnectionResponse {
 }
 
 export const integrationApi = baseApi
-  .enhanceEndpoints({ addTagTypes: ["Integrations", "IntegrationRuns"] })
+  .enhanceEndpoints({ addTagTypes: ["Integrations", "IntegrationRuns", "ApiConnectionActivity", "ApiKeys"] })
   .injectEndpoints({
     endpoints: (builder) => ({
+      createApiConnection: builder.mutation<CreateApiConnectionResponse, { name: string; platform: string }>({
+        query: (body) => ({ url: "/integrations/api-connections", method: "POST", body }),
+        // ApiKeys too: the same key appears in Integration Tools' key manager.
+        invalidatesTags: ["Integrations", "ApiKeys"],
+      }),
+      updateApiConnection: builder.mutation<
+        { success: boolean; data?: ApiConnection; message?: string },
+        { id: string; enabled?: boolean; name?: string; platform?: string }
+      >({
+        query: ({ id, ...body }) => ({ url: `/integrations/api-connections/${id}`, method: "PATCH", body }),
+        invalidatesTags: ["Integrations", "ApiKeys"],
+      }),
+      deleteApiConnection: builder.mutation<{ success: boolean; message?: string }, string>({
+        query: (id) => ({ url: `/integrations/api-connections/${id}`, method: "DELETE" }),
+        invalidatesTags: ["Integrations", "ApiKeys"],
+      }),
+      getApiConnectionActivity: builder.query<{ success: boolean; data: ApiActivity[] }, string>({
+        query: (id) => ({ url: `/integrations/api-connections/${id}/activity` }),
+        providesTags: ["ApiConnectionActivity"],
+      }),
       getIntegrations: builder.query<IntegrationListResponse, void>({
         query: () => ({ url: "/integrations" }),
         providesTags: ["Integrations"],
@@ -168,6 +233,10 @@ export const integrationApi = baseApi
   });
 
 export const {
+  useCreateApiConnectionMutation,
+  useUpdateApiConnectionMutation,
+  useDeleteApiConnectionMutation,
+  useGetApiConnectionActivityQuery,
   useGetIntegrationsQuery,
   useStartIntegrationConnectMutation,
   useTestIntegrationConnectionMutation,
