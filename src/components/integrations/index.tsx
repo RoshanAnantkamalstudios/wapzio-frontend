@@ -131,7 +131,9 @@ const Integrations = () => {
   );
 
   return (
-    <div className="pb-10">
+    // The dashboard layout adds no padding of its own — every page carries the
+    // same p-4 sm:p-8 wrapper, which CommonHeader's negative margins expect.
+    <div className="min-h-full space-y-8 bg-(--page-body-bg) p-4 pt-0! pb-10 animate-in fade-in duration-500 sm:p-8 dark:bg-(--dark-body)">
       {/* rightContent, not onRefresh: onRefresh makes CommonHeader draw its
           full toolbar card, which on this page held nothing but one button. */}
       <CommonHeader
