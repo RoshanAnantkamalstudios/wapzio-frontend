@@ -13,7 +13,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/src/elements/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import ApiConnectionCard from "./ApiConnectionCard";
 import ApiConnectionDialog from "./ApiConnectionDialog";
 import ConnectApiAppDialog from "./ConnectApiAppDialog";
@@ -132,11 +132,17 @@ const Integrations = () => {
 
   return (
     <div className="pb-10">
+      {/* rightContent, not onRefresh: onRefresh makes CommonHeader draw its
+          full toolbar card, which on this page held nothing but one button. */}
       <CommonHeader
         title={t("integrations", "Integrations")}
         description={t("integrations_page_desc", "Connect the tools you already use. Wapzio keeps them up to date automatically.")}
-        onRefresh={() => refetch()}
-        isLoading={isFetching}
+        rightContent={
+          <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="h-10 gap-2">
+            <RefreshCw size={15} className={isFetching ? "animate-spin" : ""} />
+            {t("refresh", "Refresh")}
+          </Button>
+        }
       />
 
       {isLoading ? (
