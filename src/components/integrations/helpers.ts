@@ -6,6 +6,9 @@ export type CardStatus = "coming_soon" | "not_connected" | "connected" | "expire
 export const deriveStatus = (provider: IntegrationProvider): CardStatus => {
   const connection = provider.connection;
   if (!connection) return provider.available ? "not_connected" : "coming_soon";
+  // A disconnected row is kept so the tenant's choices survive a reconnect, but
+  // there is no login behind it any more — the card must read as not connected.
+  if (connection.status === "disconnected") return provider.available ? "not_connected" : "coming_soon";
   if (connection.status === "expired" || connection.status === "error") return "expired";
   if ((connection.health?.consecutive_failures || 0) >= 3) return "attention";
   return "connected";
