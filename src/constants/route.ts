@@ -111,6 +111,9 @@ export const ROUTES = {
   ImportJobs: "/contact_import_logs",
   AIConfig: "/ai_settings",
   IntegrationTools: "/integration_tools",
+  // One-click connectors (Google Sheets, HubSpot, Zoho CRM…). Distinct from
+  // Integration Tools above, which is the developer console (API keys, docs).
+  Integrations: "/integrations",
   PrivacyCentre: "/privacy_centre",
   // Public compliance surface — reachable without a session by design. The people
   // who need these pages (message recipients, data principals, regulators) have no

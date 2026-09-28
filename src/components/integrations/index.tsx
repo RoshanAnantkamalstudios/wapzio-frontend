@@ -1,0 +1,211 @@
+"use client";
+
+import { Skeleton } from "@/src/elements/ui/skeleton";
+import { usePermissions } from "@/src/hooks/usePermissions";
+import {
+  useGetIntegrationsQuery,
+  useStartIntegrationConnectMutation,
+  type IntegrationProvider,
+} from "@/src/redux/api/integrationApi";
+import CommonHeader from "@/src/shared/CommonHeader";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import React, { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import ConnectDialog from "./ConnectDialog";
+import IntegrationCard from "./IntegrationCard";
+import IntegrationDialog from "./IntegrationDialog";
+import { deriveStatus, errorText } from "./helpers";
+
+/**
+ * Setup & Integration > Integrations.
+ *
+ * One page, one path: Connect -> vendor login -> back here connected -> flip
+ * the switches you want. Anything technical lives inside the Manage dialog
+ * under "Advanced settings", closed by default.
+ */
+const Integrations = () => {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const { hasPermission } = usePermissions();
+  const canConnect = hasPermission("create.integrations");
+
+  const { data, isLoading, isFetching, refetch } = useGetIntegrationsQuery();
+  const [startConnect, { isLoading: isStarting }] = useStartIntegrationConnectMutation();
+
+  const providers = useMemo(() => data?.data ?? [], [data]);
+  const events = data?.events ?? {};
+
+  const [manageKey, setManageKey] = useState<string | null>(null);
+  const [questionKey, setQuestionKey] = useState<string | null>(null);
+  const [connectingKey, setConnectingKey] = useState<string | null>(null);
+
+  const manageProvider = providers.find((p) => p.key === manageKey) || null;
+  const questionProvider = providers.find((p) => p.key === questionKey) || null;
+
+  // Back from the vendor: ?integration=<key>&status=connected|error&reason=…
+  const returnedIntegration = searchParams.get("integration");
+  const returnedStatus = searchParams.get("status");
+  const returnedReason = searchParams.get("reason");
+  const returnKey = returnedIntegration && returnedStatus ? `${returnedIntegration}:${returnedStatus}:${returnedReason || ""}` : "";
+
+  // Open the Manage dialog for a freshly connected platform. Decided during
+  // render (guarded, once per return trip) rather than in an effect, so the
+  // dialog is there on the first paint.
+  const [handledReturn, setHandledReturn] = useState("");
+  if (returnKey && handledReturn !== returnKey) {
+    setHandledReturn(returnKey);
+    if (returnedStatus === "connected") setManageKey(returnedIntegration);
+  }
+
+  useEffect(() => {
+    if (!returnKey) return;
+
+    if (returnedStatus === "connected") {
+      toast.success(t("integrations_connected_toast", "Connected. Now choose what Wapzio should do."));
+      refetch();
+    } else {
+      toast.error(returnedReason || t("integrations_connect_failed", "The connection could not be completed. Please try again."));
+    }
+
+    // Clear the params so a reload does not repeat the toast.
+    router.replace(pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [returnKey]);
+
+  const beginConnect = async (provider: IntegrationProvider, answers: Record<string, string> = {}) => {
+    setConnectingKey(provider.key);
+    try {
+      const result = await startConnect({ provider: provider.key, answers }).unwrap();
+      if (result.data?.url) {
+        window.location.href = result.data.url;
+        return;
+      }
+      toast.error(t("integrations_connect_failed", "The connection could not be completed. Please try again."));
+    } catch (error) {
+      toast.error(errorText(error, t("integrations_connect_failed", "The connection could not be completed. Please try again.")));
+    } finally {
+      setConnectingKey(null);
+    }
+  };
+
+  const handleConnect = (provider: IntegrationProvider) => {
+    if (provider.connect_questions?.length) {
+      setQuestionKey(provider.key);
+      return;
+    }
+    beginConnect(provider);
+  };
+
+  const connected = providers.filter((p) => p.connection);
+  const available = providers.filter((p) => !p.connection && deriveStatus(p) !== "coming_soon");
+  const comingSoon = providers.filter((p) => !p.connection && deriveStatus(p) === "coming_soon");
+
+  const renderGrid = (items: IntegrationProvider[]) => (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {items.map((provider) => (
+        <IntegrationCard
+          key={provider.key}
+          provider={provider}
+          onConnect={handleConnect}
+          onManage={(p) => setManageKey(p.key)}
+          busy={connectingKey === provider.key || (isStarting && connectingKey === provider.key)}
+          canConnect={canConnect}
+        />
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="pb-10">
+      <CommonHeader
+        title={t("integrations", "Integrations")}
+        description={t("integrations_page_desc", "Connect the tools you already use. Wapzio keeps them up to date automatically.")}
+        onRefresh={() => refetch()}
+        isLoading={isFetching}
+      />
+
+      {isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-(--card-border-color) dark:bg-(--card-color)">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-13 w-13 rounded-xl" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-3 w-1/4" />
+                </div>
+              </div>
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-10 w-28" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {connected.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-gray-400">
+                {t("integrations_section_connected", "Connected")}
+              </h2>
+              {renderGrid(connected)}
+            </section>
+          )}
+
+          {available.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-gray-400">
+                {connected.length > 0
+                  ? t("integrations_section_more", "More integrations")
+                  : t("integrations_section_available", "Available integrations")}
+              </h2>
+              {renderGrid(available)}
+            </section>
+          )}
+
+          {comingSoon.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-gray-400">
+                {t("integrations_section_coming", "Coming soon")}
+              </h2>
+              {renderGrid(comingSoon)}
+            </section>
+          )}
+
+          {providers.length === 0 && (
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-(--card-border-color) dark:bg-(--card-color)">
+              <p className="text-sm text-slate-500 dark:text-gray-400">{t("integrations_empty", "No integrations are available yet.")}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      <ConnectDialog
+        provider={questionProvider}
+        open={!!questionProvider}
+        isSubmitting={!!connectingKey}
+        onClose={() => setQuestionKey(null)}
+        onSubmit={(answers) => {
+          if (!questionProvider) return;
+          setQuestionKey(null);
+          beginConnect(questionProvider, answers);
+        }}
+      />
+
+      <IntegrationDialog
+        provider={manageProvider}
+        events={events}
+        open={!!manageProvider}
+        onClose={() => setManageKey(null)}
+        onReconnect={(provider) => {
+          setManageKey(null);
+          handleConnect(provider);
+        }}
+      />
+    </div>
+  );
+};
+
+export default Integrations;
