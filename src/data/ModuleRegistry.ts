@@ -128,7 +128,7 @@ export const MODULE_DEFINITIONS: ModuleDefinition[] = [
   { key: "telegram", paths: [], sections: ["telegram_sidebar_title"] },
 
   { key: "event_notifications", paths: [ROUTES.Webhooks] },
-  { key: "integration_api", paths: [ROUTES.IntegrationTools] },
+  { key: "integration_api", paths: [ROUTES.IntegrationTools, ROUTES.Integrations] },
   { key: "google_workspace", paths: [ROUTES.GoogleAccount] },
   { key: "tools", paths: paths(ROUTES.Tools, OPTIONAL_ROUTES.CompetitorAnalysis) },
 

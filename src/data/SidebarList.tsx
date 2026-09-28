@@ -1,5 +1,5 @@
 ​import { MenuItem } from "@/src/types/components";
-import { BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, ShoppingCart, Signpost, SquareKanban, Store, Tags, Target, Timer, Truck, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck } from "lucide-react";
+import { Blocks, BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, ShoppingCart, Signpost, SquareKanban, Store, Tags, Target, Timer, Truck, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck } from "lucide-react";
 import { ROUTES } from "../constants";
 import { TwitterIcon } from "../utils/customIcon";
 
@@ -152,6 +152,16 @@ export const MENUITEMS: MenuItem[] = [
     order: 4,
     permission: "view.google_account",
     featureKey: "google_account",
+  },
+  // One-click connectors (Google Sheets, HubSpot, Zoho CRM…). 4.5 puts it
+  // between Google Account (4) and Integration Tools (5) without renumbering.
+  {
+    icon: <Blocks size={20} />,
+    label: "integrations",
+    path: ROUTES.Integrations,
+    section: "setup_integration_sidebar_title",
+    order: 4.5,
+    permission: "view.integrations",
   },
   {
     icon: <Cable size={20} />,
