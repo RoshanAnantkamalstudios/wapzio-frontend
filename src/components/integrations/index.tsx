@@ -12,6 +12,11 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { Button } from "@/src/elements/ui/button";
+import { Plus } from "lucide-react";
+import ApiConnectionCard from "./ApiConnectionCard";
+import ApiConnectionDialog from "./ApiConnectionDialog";
+import ConnectApiAppDialog from "./ConnectApiAppDialog";
 import ConnectDialog from "./ConnectDialog";
 import IntegrationCard from "./IntegrationCard";
 import IntegrationDialog from "./IntegrationDialog";
@@ -31,19 +36,26 @@ const Integrations = () => {
   const searchParams = useSearchParams();
   const { hasPermission } = usePermissions();
   const canConnect = hasPermission("create.integrations");
+  const canCreateKey = hasPermission("create.api_key");
 
   const { data, isLoading, isFetching, refetch } = useGetIntegrationsQuery();
   const [startConnect, { isLoading: isStarting }] = useStartIntegrationConnectMutation();
 
   const providers = useMemo(() => data?.data ?? [], [data]);
   const events = data?.events ?? {};
+  const apiConnections = useMemo(() => data?.api_connections ?? [], [data]);
+  const apiPlatforms = useMemo(() => data?.api_platforms ?? [], [data]);
+  const publicApiBaseUrl = data?.public_api?.base_url || "";
 
   const [manageKey, setManageKey] = useState<string | null>(null);
   const [questionKey, setQuestionKey] = useState<string | null>(null);
   const [connectingKey, setConnectingKey] = useState<string | null>(null);
+  const [apiManageId, setApiManageId] = useState<string | null>(null);
+  const [connectApiOpen, setConnectApiOpen] = useState(false);
 
   const manageProvider = providers.find((p) => p.key === manageKey) || null;
   const questionProvider = providers.find((p) => p.key === questionKey) || null;
+  const apiManageConnection = apiConnections.find((c) => c.id === apiManageId) || null;
 
   // Back from the vendor: ?integration=<key>&status=connected|error&reason=…
   const returnedIntegration = searchParams.get("integration");
@@ -154,6 +166,39 @@ const Integrations = () => {
             </section>
           )}
 
+          {/* The other direction: platforms that call Wapzio with an API key. */}
+          <section className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-gray-400">
+                  {t("integrations_section_api", "Apps using your Wapzio API")}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-gray-400">
+                  {t("integrations_section_api_desc", "A CRM or automation tool that sends WhatsApp through Wapzio. Green means it is calling.")}
+                </p>
+              </div>
+              {canCreateKey && (
+                <Button onClick={() => setConnectApiOpen(true)} className="h-10 gap-2">
+                  <Plus size={16} />
+                  {t("integrations_connect_app", "Connect an app")}
+                </Button>
+              )}
+            </div>
+            {apiConnections.length > 0 ? (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {apiConnections.map((connection) => (
+                  <ApiConnectionCard key={connection.id} connection={connection} onManage={(c) => setApiManageId(c.id)} />
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-(--card-border-color) dark:bg-(--card-color)">
+                <p className="text-sm text-slate-500 dark:text-gray-400">
+                  {t("integrations_api_empty", "No app is connected to your API yet.")}
+                </p>
+              </div>
+            )}
+          </section>
+
           {available.length > 0 && (
             <section className="space-y-3">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-gray-400">
@@ -203,6 +248,21 @@ const Integrations = () => {
           setManageKey(null);
           handleConnect(provider);
         }}
+      />
+
+      <ConnectApiAppDialog
+        open={connectApiOpen}
+        platforms={apiPlatforms}
+        publicApiBaseUrl={publicApiBaseUrl}
+        onClose={() => setConnectApiOpen(false)}
+      />
+
+      <ApiConnectionDialog
+        connection={apiManageConnection}
+        platforms={apiPlatforms}
+        publicApiBaseUrl={publicApiBaseUrl}
+        open={!!apiManageConnection}
+        onClose={() => setApiManageId(null)}
       />
     </div>
   );

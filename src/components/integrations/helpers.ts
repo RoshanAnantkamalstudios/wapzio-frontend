@@ -1,4 +1,4 @@
-import type { IntegrationProvider, IntegrationRecipeState } from "@/src/redux/api/integrationApi";
+import type { ApiConnectionStatus, IntegrationProvider, IntegrationRecipeState } from "@/src/redux/api/integrationApi";
 
 /** What the card shows, derived from the connection rather than stored. */
 export type CardStatus = "coming_soon" | "not_connected" | "connected" | "expired" | "attention";
@@ -34,6 +34,23 @@ export const STATUS_COPY: Record<CardStatus, { label: string; className: string 
   attention: {
     label: "Needs attention",
     className: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
+  },
+};
+
+/** Tiles for platforms calling INTO Wapzio. Status is decided by the backend from real usage. */
+export const API_STATUS_COPY: Record<ApiConnectionStatus, { label: string; className: string }> = {
+  connected: STATUS_COPY.connected,
+  waiting: {
+    label: "Waiting for first call",
+    className: "bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700",
+  },
+  idle: {
+    label: "Not calling lately",
+    className: STATUS_COPY.attention.className,
+  },
+  paused: {
+    label: "Paused",
+    className: "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700",
   },
 };
 
