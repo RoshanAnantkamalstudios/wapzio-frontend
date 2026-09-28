@@ -97,7 +97,9 @@ export const ROUTES = {
   IntegrationTools: "/integration_tools",
   // One-click connectors (Google Sheets, HubSpot, Zoho CRM…). Distinct from
   // Integration Tools above, which is the developer console (API keys, docs).
-  Integrations: "/integrations",
+  // Not "/integrations": next.config.ts permanently redirects that old
+  // marketing URL to the landing page, and browsers cache 308s.
+  Integrations: "/integrations_hub",
   PrivacyCentre: "/privacy_centre",
   // Public compliance surface — reachable without a session by design. The people
   // who need these pages (message recipients, data principals, regulators) have no
