@@ -39,7 +39,7 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({ provider, onConnect, 
 
       <p className="flex-1 text-sm text-slate-600 dark:text-gray-400">{provider.tagline}</p>
 
-      {connection && (
+      {connection && status !== "not_connected" && (
         <p className="text-xs text-slate-500 dark:text-gray-400">
           {connection.account?.label ? (
             <>
@@ -48,6 +48,14 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({ provider, onConnect, 
             </>
           ) : null}
           {t("integrations_recipes_on", "{{on}} of {{total}} turned on", { on, total })}
+        </p>
+      )}
+
+      {/* Disconnected, but the choices are still on file — say so, or connecting
+          again looks like starting from scratch. */}
+      {connection && status === "not_connected" && (
+        <p className="text-xs text-slate-500 dark:text-gray-400">
+          {t("integrations_setup_remembered", "Your previous setup is remembered. Connect again to switch it back on.")}
         </p>
       )}
 
