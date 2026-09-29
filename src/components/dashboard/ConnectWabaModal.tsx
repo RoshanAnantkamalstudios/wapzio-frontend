@@ -45,7 +45,9 @@ const ConnectWabaModal = ({ isOpen, onClose }: ConnectWabaModalProps) => {
         }
         onClose();
       } catch (error: any) {
-        toast.error(error?.data?.message || t("failed_to_connect_waba"));
+        // Ownership refusals carry a multi-sentence "what to do" message — give the
+        // tenant time to read it instead of the default 4s.
+        toast.error(error?.data?.message || error?.data?.error || t("failed_to_connect_waba"), { duration: 15000 });
       } finally {
         setIsConnecting(false);
       }

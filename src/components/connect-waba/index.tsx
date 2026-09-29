@@ -13,6 +13,7 @@ import { AlertTriangle, ExternalLink, Link2, MessageCircle, Plug } from "lucide-
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import ManualConnectionKeys from "./ManualConnectionKeys";
 import PinVerificationModal from "./PinVerificationModal";
 import TwoStepPinModal from "../waba/TwoStepPinModal";
@@ -112,11 +113,20 @@ const ConnectWABA = () => {
             setNewPinNumber(response.data.display_phone_number || null);
           }
         }
+      } catch (error: any) {
+        // This instance claims signups whose Apply modal was already closed, so a
+        // rejection here used to vanish into an unhandled promise — the tenant saw
+        // Meta say "connected" and Wapzio say nothing. Surface the backend's message
+        // (ownership refusals explain what to do next) and keep it up long enough to read.
+        toast.error(
+          error?.data?.message || error?.data?.error || t("failed_to_connect_waba", "Failed to connect WhatsApp Business Account"),
+          { duration: 15000 },
+        );
       } finally {
         setIsLoading(false);
       }
     },
-    [connection, selectedWorkspace, refetchWorkspaces, dispatch],
+    [connection, selectedWorkspace, refetchWorkspaces, dispatch, t],
   );
 
   // Priority 1 — the Apply modal (priority 2) wins the claim when both are mounted;
