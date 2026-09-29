@@ -110,6 +110,14 @@ const ConnectApiAppDialog: React.FC<ConnectApiAppDialogProps> = ({ open, platfor
                   <code className="break-all rounded bg-slate-100 px-1 py-0.5 text-xs dark:bg-(--dark-body)">{revealed.baseUrl}</code>
                 </span>
               </li>
+              <li className="flex gap-2">
+                <span className="font-semibold text-primary">4.</span>
+                <span>
+                  {t("api_conn_step_4", "To confirm it works, {{platform}} (or its developer) can call", { platform: revealed.platformName })}{" "}
+                  <code className="break-all rounded bg-slate-100 px-1 py-0.5 text-xs dark:bg-(--dark-body)">{revealed.baseUrl}/verify</code>{" "}
+                  {t("api_conn_step_4_tail", "with the key — it answers with your account name.")}
+                </span>
+              </li>
             </ol>
 
             <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/30 dark:bg-amber-500/10">

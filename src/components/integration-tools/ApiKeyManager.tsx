@@ -23,6 +23,10 @@ import { ROUTES } from "@/src/constants";
 import { useWabaConnection } from "@/src/hooks/useWabaConnection";
 import ApplyWabaModal from "@/src/components/waba/ApplyWabaModal";
 import { PUBLIC_API_FULL_BASE, PUBLIC_API_VERSION } from "./apiMeta";
+import { Switch } from "@/src/elements/ui/switch";
+import { usePermissions } from "@/src/hooks/usePermissions";
+import { useUpdateApiConnectionMutation } from "@/src/redux/api/integrationApi";
+import { API_STATUS_COPY, relativeTime } from "@/src/components/integrations/helpers";
 
 const ApiKeyManager = () => {
   const { t } = useTranslation();
@@ -145,6 +149,30 @@ const ApiKeyManager = () => {
     setPage(1);
   };
 
+  // Same switch as the Integrations page tile: off = the key is refused with
+  // API_KEY_PAUSED, nothing deleted. The mutation invalidates ApiKeys too, so
+  // this table and the tiles stay in step.
+  const { hasPermission } = usePermissions();
+  const canPause = hasPermission("create.api_key");
+  const [updateConnection, { isLoading: isPausing }] = useUpdateApiConnectionMutation();
+  const [pausingId, setPausingId] = useState<string | null>(null);
+
+  const handlePauseToggle = async (row: ApiKey, accepting: boolean) => {
+    setPausingId(row.id);
+    try {
+      await updateConnection({ id: row.id, enabled: accepting }).unwrap();
+      toast.success(
+        accepting
+          ? t("api_conn_resumed", "{{name}} can call Wapzio again", { name: row.name || row.prefix })
+          : t("api_conn_paused", "{{name}} is paused — its calls are refused", { name: row.name || row.prefix }),
+      );
+    } catch (error: any) {
+      toast.error(error?.data?.message || t("api_conn_update_failed", "That could not be changed. Please try again."));
+    } finally {
+      setPausingId(null);
+    }
+  };
+
   const columns: Column<ApiKey>[] = [
     {
       header: t("key_name"),
@@ -187,6 +215,39 @@ const ApiKeyManager = () => {
           <Clock size={12} className="text-slate-400" />
           {formatDate(row.created_at)}
         </div>
+      ),
+    },
+    {
+      // Decided by the backend from real usage — the same badge the tile on
+      // the Integrations page carries.
+      header: t("status", "Status"),
+      cell: (row) => {
+        const badge = API_STATUS_COPY[row.connection_status || (row.last_used_at ? "connected" : "waiting")];
+        return (
+          <div className="flex flex-col gap-1">
+            <span className={`w-fit rounded-full border px-2 py-0.5 text-[11px] font-medium ${badge.className}`}>{badge.label}</span>
+            <span className="text-[11px] text-slate-500 dark:text-gray-400">
+              {row.last_used_at
+                ? t("api_key_last_call", "Last call {{when}}", { when: relativeTime(row.last_used_at) })
+                : t("api_key_no_call", "No calls yet")}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      header: t("api_key_active", "Active"),
+      cell: (row) => (
+        <Switch
+          checked={row.status !== "paused"}
+          onCheckedChange={(next) => handlePauseToggle(row, next)}
+          disabled={!canPause || (isPausing && pausingId === row.id)}
+          aria-label={t("api_key_active", "Active")}
+          title={row.status === "paused"
+            ? t("api_key_paused_hint", "Paused — calls with this key are refused")
+            : t("api_key_active_hint", "Switch off to refuse calls with this key without deleting it")}
+          className="data-[state=checked]:bg-primary"
+        />
       ),
     },
     {
