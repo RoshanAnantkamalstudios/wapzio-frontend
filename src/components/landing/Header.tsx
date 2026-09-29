@@ -94,6 +94,95 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
       ],
     },
     {
+      title: "Industries",
+      link_type: "Sub",
+      mega_menu: true,
+      mega_menu_type: "Link With Image" as const,
+      status: true,
+      children: [
+        {
+          title: "Bakers & Cake Shops",
+          link_type: "Link",
+          path: "/bakers-cake-shops",
+          description: "Automate cake menus, custom design briefs & delivery slots",
+          status: true,
+          icon: "Cake",
+        },
+        {
+          title: "Car Garages & Mechanics",
+          link_type: "Link",
+          path: "/car-garages-mechanics",
+          description: "Service bay bookings, repair approvals & oil change reminders",
+          status: true,
+          icon: "Wrench",
+        },
+        {
+          title: "Doctors & Health Clinics",
+          link_type: "Link",
+          path: "/doctors-health-clinics",
+          description: "Doctor appointments, token booking & lab report delivery",
+          status: true,
+          icon: "HeartPulse",
+        },
+        {
+          title: "Gym & Fitness Centres",
+          link_type: "Link",
+          path: "/gym-fitness-centres",
+          description: "Free trial workout passes, trainer slots & renewal alerts",
+          status: true,
+          icon: "Dumbbell",
+        },
+        {
+          title: "Handyman & Home Repair",
+          link_type: "Link",
+          path: "/handyman-services",
+          description: "Plumbing, electrical repairs & technician live ETA dispatch",
+          status: true,
+          icon: "Wrench",
+        },
+        {
+          title: "Pest Control Businesses",
+          link_type: "Link",
+          path: "/pest-control-businesses",
+          description: "BHK treatment quotes, chemical safety & quarterly AMC renewals",
+          status: true,
+          icon: "ShieldAlert",
+        },
+        {
+          title: "Restaurants & Bars",
+          link_type: "Link",
+          path: "/restaurant-bars",
+          description: "Digital QR menus, table reservations & direct takeaway orders",
+          status: true,
+          icon: "Utensils",
+        },
+        {
+          title: "Salons & Spas",
+          link_type: "Link",
+          path: "/salon-owners",
+          description: "Stylist scheduling, haircut slots & pre-visit reminders",
+          status: true,
+          icon: "Sparkles",
+        },
+        {
+          title: "Tours & Travels",
+          link_type: "Link",
+          path: "/tours-and-travels",
+          description: "Holiday packages, day-wise PDF itineraries & visa uploads",
+          status: true,
+          icon: "Plane",
+        },
+        {
+          title: "Yoga & Wellness Studios",
+          link_type: "Link",
+          path: "/yoga-wellness",
+          description: "Trial class booking, Zoom links & monthly pass renewals",
+          status: true,
+          icon: "Sparkles",
+        },
+      ],
+    },
+    {
       title: "Pricing",
       link_type: "Link",
       path: "/#pricing",
@@ -127,11 +216,14 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
     ...(item.children ? { children: item.children.map(normalizeMenuItem) } : {}),
   });
 
-  // Always use the organized standard feature list so navigation is clean, balanced and properly categorized
-  const rawMenuItems = headerData?.menu_items && headerData.menu_items.length > 0
-    ? headerData.menu_items
-        .filter((item) => item.title?.toLowerCase() !== "services" && item.path !== "/services")
-        .map((dynamicItem) => {
+  // Always use the organized standard feature & industry lists so navigation is clean, balanced and properly categorized
+  const defaultIndustriesItem = defaultMenuItems.find((m) => m.title?.toLowerCase() === "industries");
+  let rawMenuItems: MenuItem[] = [];
+
+  if (headerData?.menu_items && headerData.menu_items.length > 0) {
+    const filtered = headerData.menu_items
+      .filter((item) => item.title?.toLowerCase() !== "services" && item.path !== "/services")
+      .map((dynamicItem) => {
         if (dynamicItem.title?.toLowerCase() === "features") {
           const defaultFeatures = defaultMenuItems.find(
             (m) => m.title?.toLowerCase() === "features"
@@ -140,13 +232,32 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
           return {
             ...dynamicItem,
             mega_menu: true,
-            mega_menu_type: "Link With Image",
+            mega_menu_type: "Link With Image" as const,
             children: defaultFeatures?.children || dynamicItem.children || [],
           };
         }
+        if (dynamicItem.title?.toLowerCase() === "industries" || dynamicItem.title?.toLowerCase() === "industry") {
+          return {
+            ...dynamicItem,
+            mega_menu: true,
+            mega_menu_type: "Link With Image" as const,
+            children: defaultIndustriesItem?.children || dynamicItem.children || [],
+          };
+        }
         return dynamicItem;
-      })
-    : defaultMenuItems;
+      });
+
+    const hasIndustries = filtered.some((m) => m.title?.toLowerCase() === "industries" || m.title?.toLowerCase() === "industry");
+    if (!hasIndustries && defaultIndustriesItem) {
+      // Insert Industries after Features or Channels
+      const featuresIdx = filtered.findIndex((m) => m.title?.toLowerCase() === "features");
+      const insertAt = featuresIdx >= 0 ? featuresIdx + 1 : 2;
+      filtered.splice(insertAt, 0, defaultIndustriesItem);
+    }
+    rawMenuItems = filtered;
+  } else {
+    rawMenuItems = defaultMenuItems;
+  }
 
   // Telegram is hidden from the public site — constants/featureFlags.ts. The
   // filter runs on the merged list because the menu can also be authored in the
@@ -236,7 +347,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
           `}
         >
           <Link href="/" className="flex items-center gap-2 shrink-0">
-            <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || t("app_name")} logo`} width={100} height={40} unoptimized className="h-7.75 w-auto object-contain" />
+            <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || "Wapzio"} logo`} width={100} height={40} unoptimized className="h-7.75 w-auto object-contain" />
           </Link>
 
           {/* ─── Desktop navigation ─── */}
@@ -350,7 +461,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
           {/* Drawer header */}
           <div className="flex items-center justify-between px-5 pt-5 pb-5 border-b border-white/10 shrink-0 bg-[#061e16]">
             <Link href="/" onClick={() => setIsMenuOpen(false)}>
-              <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || t("app_name")} logo`} width={90} height={34} unoptimized className="h-7 w-auto object-contain" />
+              <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || "Wapzio"} logo`} width={90} height={34} unoptimized className="h-7 w-auto object-contain" />
             </Link>
             <button
               aria-label="Close menu"

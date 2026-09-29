@@ -141,7 +141,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
 
   // Bottom bar content is admin-editable (Landing Page → Footer). Each piece is omitted
   // entirely when blank so the separators never end up doubled or dangling.
-  const copyrightText = data.copy_rights_text?.trim() || `© ${new Date().getFullYear()} ${app_name || t("app_name")}. All rights reserved.`;
+  const copyrightText = data.copy_rights_text?.trim() || `© ${new Date().getFullYear()} ${app_name || "Wapzio"}. All rights reserved.`;
   const productByText = data.product_by_text?.trim();
   const productByUrl = data.product_by_url?.trim();
   const footerPhone = data.contact_phone?.trim() || contactPhone?.trim();
@@ -229,7 +229,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
             <Images
               src={logoUrl}
               fallbackSrc={fallbackLogoUrl}
-              alt={`${app_name || t("app_name")} logo`}
+              alt={`${app_name || "Wapzio"} logo`}
               className="h-9 w-auto object-contain -translate-y-[10px]"
               width={140}
               height={50}
@@ -304,6 +304,9 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
                   </a>
                 )
               )}
+              <Link href={ROUTES.Partners} className={LINK_CLASS}>
+                Partner Program
+              </Link>
             </div>
           </div>
 
@@ -323,6 +326,9 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </Link>
               <Link href={ROUTES.PublicGuides} className={LINK_CLASS}>
                 Guides
+              </Link>
+              <Link href={ROUTES.Partners} className={LINK_CLASS}>
+                Partner Program
               </Link>
               {guides.map((guide) => (
                 <Link key={guide._id} href={ROUTES.PublicGuides} className={LINK_CLASS}>

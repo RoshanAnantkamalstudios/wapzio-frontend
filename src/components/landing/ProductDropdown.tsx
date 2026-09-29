@@ -36,32 +36,173 @@ const FacebookIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
 
 export const getBrandTheme = (title: string, iconName?: string) => {
   const t = title.toLowerCase();
+
+  // Channels & Core Social Brands
   if (t.includes("whatsapp")) {
     return {
       icon: <WhatsAppIcon className="w-4 h-4" />,
-      pillClass: "bg-[#25D366]/15 text-[#25D366] border-[#25D366]/30 group-hover/item:bg-[#25D366] group-hover/item:text-white group-hover/item:shadow-[0_0_12px_rgba(37,211,102,0.4)]",
+      pillClass: "bg-[#25D366]/15 text-[#25D366] border-[#25D366]/30 group-hover/item:bg-[#25D366] group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(37,211,102,0.5)]",
       hoverText: "group-hover/item:text-[#25D366]",
     };
   }
   if (t.includes("instagram")) {
     return {
       icon: <InstagramIcon className="w-4 h-4" />,
-      pillClass: "bg-[#E1306C]/15 text-[#E1306C] border-[#E1306C]/30 group-hover/item:bg-[#E1306C] group-hover/item:text-white group-hover/item:shadow-[0_0_12px_rgba(225,48,108,0.4)]",
+      pillClass: "bg-[#E1306C]/15 text-[#E1306C] border-[#E1306C]/30 group-hover/item:bg-[#E1306C] group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(225,48,108,0.5)]",
       hoverText: "group-hover/item:text-[#E1306C]",
     };
   }
   if (t.includes("telegram")) {
     return {
       icon: <TelegramIcon className="w-4 h-4" />,
-      pillClass: "bg-[#229ED9]/15 text-[#229ED9] border-[#229ED9]/30 group-hover/item:bg-[#229ED9] group-hover/item:text-white group-hover/item:shadow-[0_0_12px_rgba(34,158,217,0.4)]",
+      pillClass: "bg-[#229ED9]/15 text-[#229ED9] border-[#229ED9]/30 group-hover/item:bg-[#229ED9] group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(34,158,217,0.5)]",
       hoverText: "group-hover/item:text-[#229ED9]",
     };
   }
   if (t.includes("facebook")) {
     return {
       icon: <FacebookIcon className="w-4 h-4" />,
-      pillClass: "bg-[#1877F2]/15 text-[#1877F2] border-[#1877F2]/30 group-hover/item:bg-[#1877F2] group-hover/item:text-white group-hover/item:shadow-[0_0_12px_rgba(24,119,242,0.4)]",
+      pillClass: "bg-[#1877F2]/15 text-[#1877F2] border-[#1877F2]/30 group-hover/item:bg-[#1877F2] group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(24,119,242,0.5)]",
       hoverText: "group-hover/item:text-[#1877F2]",
+    };
+  }
+
+  // ─── Industry Specific Colors ───
+
+  // 1. Bakers & Cake Shops -> Warm Rose / Pink
+  if (t.includes("baker") || t.includes("cake")) {
+    const Icon = (LucideIcons as any)[iconName || "Cake"] || LucideIcons.Cake;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-pink-500/15 text-pink-400 border-pink-500/30 group-hover/item:bg-pink-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(236,72,153,0.5)]",
+      hoverText: "group-hover/item:text-pink-300",
+    };
+  }
+
+  // 2. Car Garages & Mechanics -> Royal Blue / Cobalt Steel
+  if (t.includes("garage") || t.includes("mechanic") || t.includes("car")) {
+    const Icon = (LucideIcons as any)[iconName || "Wrench"] || LucideIcons.Wrench;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-blue-500/15 text-blue-400 border-blue-500/30 group-hover/item:bg-blue-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(59,130,246,0.5)]",
+      hoverText: "group-hover/item:text-blue-300",
+    };
+  }
+
+  // 3. Doctors & Health Clinics -> Medical Rose / Crimson
+  if (t.includes("doctor") || t.includes("health") || t.includes("clinic")) {
+    const Icon = (LucideIcons as any)[iconName || "HeartPulse"] || LucideIcons.HeartPulse;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-rose-500/15 text-rose-400 border-rose-500/30 group-hover/item:bg-rose-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(244,63,94,0.5)]",
+      hoverText: "group-hover/item:text-rose-300",
+    };
+  }
+
+  // 4. Gym & Fitness Centres -> Fiery Athletic Orange
+  if (t.includes("gym") || t.includes("fitness")) {
+    const Icon = (LucideIcons as any)[iconName || "Dumbbell"] || LucideIcons.Dumbbell;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-orange-500/15 text-orange-400 border-orange-500/30 group-hover/item:bg-orange-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(249,115,22,0.5)]",
+      hoverText: "group-hover/item:text-orange-300",
+    };
+  }
+
+  // 5. Handyman & Home Repair -> Amber / Gold
+  if (t.includes("handyman") || t.includes("repair")) {
+    const Icon = (LucideIcons as any)[iconName || "Wrench"] || LucideIcons.Wrench;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-amber-500/15 text-amber-400 border-amber-500/30 group-hover/item:bg-amber-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(245,158,11,0.5)]",
+      hoverText: "group-hover/item:text-amber-300",
+    };
+  }
+
+  // 6. Pest Control Businesses -> Lime / Protection Green
+  if (t.includes("pest") || t.includes("control")) {
+    const Icon = (LucideIcons as any)[iconName || "ShieldAlert"] || LucideIcons.ShieldAlert;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-lime-500/15 text-lime-400 border-lime-500/30 group-hover/item:bg-lime-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(132,204,22,0.5)]",
+      hoverText: "group-hover/item:text-lime-300",
+    };
+  }
+
+  // 7. Restaurants & Bars -> Sunset Red / Coral
+  if (t.includes("restaurant") || t.includes("bar")) {
+    const Icon = (LucideIcons as any)[iconName || "Utensils"] || LucideIcons.Utensils;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-red-500/15 text-red-400 border-red-500/30 group-hover/item:bg-red-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(239,68,68,0.5)]",
+      hoverText: "group-hover/item:text-red-300",
+    };
+  }
+
+  // 8. Salons & Spas -> Violet / Glamour Purple
+  if (t.includes("salon") || t.includes("spa")) {
+    const Icon = (LucideIcons as any)[iconName || "Sparkles"] || LucideIcons.Sparkles;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-purple-500/15 text-purple-400 border-purple-500/30 group-hover/item:bg-purple-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(168,85,247,0.5)]",
+      hoverText: "group-hover/item:text-purple-300",
+    };
+  }
+
+  // 9. Tours & Travels -> Sky Blue / Cyan Azure
+  if (t.includes("tour") || t.includes("travel")) {
+    const Icon = (LucideIcons as any)[iconName || "Plane"] || LucideIcons.Plane;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-sky-500/15 text-sky-400 border-sky-500/30 group-hover/item:bg-sky-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(14,165,233,0.5)]",
+      hoverText: "group-hover/item:text-sky-300",
+    };
+  }
+
+  // 10. Yoga & Wellness Studios -> Zen Teal / Mint
+  if (t.includes("yoga") || t.includes("wellness")) {
+    const Icon = (LucideIcons as any)[iconName || "Sparkles"] || LucideIcons.Sparkles;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-teal-500/15 text-teal-400 border-teal-500/30 group-hover/item:bg-teal-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(20,184,166,0.5)]",
+      hoverText: "group-hover/item:text-teal-300",
+    };
+  }
+
+  // ─── Features Specific Colors ───
+  if (t.includes("voice") || t.includes("call")) {
+    const Icon = (LucideIcons as any)[iconName || "PhoneCall"] || LucideIcons.PhoneCall;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-violet-500/15 text-violet-400 border-violet-500/30 group-hover/item:bg-violet-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(139,92,246,0.5)]",
+      hoverText: "group-hover/item:text-violet-300",
+    };
+  }
+
+  if (t.includes("mcp") || t.includes("cpu")) {
+    const Icon = (LucideIcons as any)[iconName || "Cpu"] || LucideIcons.Cpu;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-cyan-500/15 text-cyan-400 border-cyan-500/30 group-hover/item:bg-cyan-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(6,182,212,0.5)]",
+      hoverText: "group-hover/item:text-cyan-300",
+    };
+  }
+
+  if (t.includes("dpdp") || t.includes("consent") || t.includes("shield")) {
+    const Icon = (LucideIcons as any)[iconName || "ShieldCheck"] || LucideIcons.ShieldCheck;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-amber-500/15 text-amber-400 border-amber-500/30 group-hover/item:bg-amber-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(245,158,11,0.5)]",
+      hoverText: "group-hover/item:text-amber-300",
+    };
+  }
+
+  if (t.includes("cart") || t.includes("ecommerce")) {
+    const Icon = (LucideIcons as any)[iconName || "ShoppingBag"] || LucideIcons.ShoppingBag;
+    return {
+      icon: <Icon className="w-4 h-4 shrink-0" />,
+      pillClass: "bg-orange-500/15 text-orange-400 border-orange-500/30 group-hover/item:bg-orange-500 group-hover/item:text-white group-hover/item:shadow-[0_0_14px_rgba(249,115,22,0.5)]",
+      hoverText: "group-hover/item:text-orange-300",
     };
   }
 
