@@ -151,6 +151,13 @@ const PlanSlider: React.FC<PlanSliderProps> = ({ plans, activePlanId, mode = "no
                                     : plan.billing_cycle}`}
                           </span>
                         </div>
+                        {plan.pricing && plan.pricing.tax_rate > 0 && (
+                          <p className="mt-1 text-[11px] font-semibold text-slate-400">
+                            {plan.pricing.tax_mode === "exclusive"
+                              ? `+ ${plan.pricing.tax_rate}% ${plan.pricing.gst_applies ? "GST" : t("checkout_tax", "tax")}`
+                              : `${t("checkout_incl_prefix", "incl.")} ${plan.pricing.tax_rate}% ${plan.pricing.gst_applies ? "GST" : t("checkout_tax", "tax")}`}
+                          </p>
+                        )}
                         {plan.trial_days > 0 && <p className={cn("mt-2 text-[12px] font-bold", theme.text)}>{t("free_trial", { days: plan.trial_days })}</p>}
                       </div>
 

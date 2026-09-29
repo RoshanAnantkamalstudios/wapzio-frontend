@@ -1,11 +1,34 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { LucideIcon } from "lucide-react";
 
+/**
+ * What the gateway charges for a plan, tax included, and the lines behind it.
+ * Computed server-side from the plan's tax rows (or the default GST rate) and
+ * the Invoice & Tax "Plan Price Is" setting. CGST/SGST vs IGST is decided
+ * client-side from the workspace state — it changes the split, never the total.
+ */
+export interface PlanPricing {
+  unit_price: number;
+  quantity: number;
+  subtotal: number;
+  taxable: number;
+  tax_mode: "inclusive" | "exclusive";
+  tax_rate: number;
+  tax_lines: { name: string; rate: number; type: "percentage" | "fixed"; amount: number }[];
+  tax_amount: number;
+  total: number;
+  currency: string;
+  gst_applies: boolean;
+  seller_state: string | null;
+  seller_country: string | null;
+}
+
 export interface Plan {
   _id: string;
   name: string;
   slug: string;
   price: number;
+  pricing?: PlanPricing;
   currency: any;
   billing_cycle: "monthly" | "yearly" | "lifetime";
   features: {
