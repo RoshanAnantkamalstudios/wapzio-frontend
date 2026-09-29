@@ -27,6 +27,27 @@ export const API_DOCS: ApiSection[] = [
       "Send WhatsApp from your own CRM or website. The token goes in the request body as `token` (or as an x-api-key header). You never send a WABA id, phone number id or Meta access token — those stay on the server. Unknown numbers are added to your contacts automatically, so no pre-sync is needed.",
     endpoints: [
       {
+        title: "Check Connection",
+        description:
+          "The cheapest call. Use it when the key is first saved and on a health check to show \"Connected to Wapzio\" in your own app. It tells you whose account the key belongs to and which WhatsApp numbers it can send from. GET works too (token as ?token= or the x-api-key header). A paused or revoked key answers 401 here, exactly as it would anywhere else.",
+        method: "POST",
+        path: "/api/wapzio/verify",
+        contentType: "application/json",
+        payload: { token: "YOUR_API_KEY" },
+        response: {
+          status: "success",
+          success: true,
+          message: "Connected to Wapzio",
+          data: {
+            connected: true,
+            account: { id: "64a1b2c3d4e5f6789abcdef0", name: "Kitchen Kraft" },
+            key: { name: "Zoho CRM", prefix: "3f9a1c", platform: "zoho_crm" },
+            whatsapp_numbers: [{ number: "+91 77769 53337", name: "Kitchen Kraft", primary: true }],
+            server_time: "2026-09-29T09:15:00.000Z",
+          },
+        },
+      },
+      {
         title: "Send Template Message",
         description:
           "The main endpoint. Works at any time, including outside the 24-hour window, because approved templates are not restricted by it. `phone` is digits only with country code — no '+' and no spaces.",
