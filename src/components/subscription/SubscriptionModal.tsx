@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/src/elements
 import { Label } from "@/src/elements/ui/label";
 import { cn } from "@/src/lib/utils";
 import { useChangePlanSubscriptionMutation, useCreateManualSubscriptionMutation, useCreatePayPalSubscriptionMutation, useCreateRazorpaySubscriptionMutation, useCreateStripeSubscriptionMutation } from "@/src/redux/api/subscriptionApi";
+import { useAppSelector } from "@/src/redux/hooks";
 import CurrencyValue from "@/src/shared/CurrencyValue";
 import { SubscriptionModalProps } from "@/src/types/subscription";
 import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
@@ -98,6 +99,36 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
 
   const isLoading = isStripeLoading || isRazorpayLoading || isPayPalLoading || isManualLoading || isChangeLoading;
 
+  // Tax breakdown. The total comes from the server (it is what the gateway
+  // charges); only the CGST+SGST vs IGST split is decided here, from the
+  // workspace's state against the seller's. Unknown state → supplier's location →
+  // intra-state (IGST Act s.12(2)(b)).
+  const { selectedWorkspace } = useAppSelector((state: any) => state.workspace);
+  const pricing = selectedPlan?.pricing;
+  const currencyCode = selectedPlan?.currency?.code || pricing?.currency || "USD";
+  const currencySymbol = selectedPlan?.currency?.symbol;
+  const payableTotal = pricing?.total ?? selectedPlan?.price ?? 0;
+  const hasTax = !!pricing && pricing.tax_amount > 0;
+  const buyerState = String(selectedWorkspace?.state || "").trim();
+  const sellerState = String(pricing?.seller_state || "").trim();
+  const intraState = !buyerState || !sellerState || buyerState.toLowerCase() === sellerState.toLowerCase();
+  const gstLines: { label: string; amount: number }[] = [];
+  if (hasTax && pricing) {
+    for (const line of pricing.tax_lines) {
+      if (line.type === "fixed") {
+        gstLines.push({ label: `${line.name}`, amount: line.amount });
+      } else if (pricing.gst_applies && intraState) {
+        const half = Math.round((line.amount / 2) * 100) / 100;
+        gstLines.push({ label: `${t("checkout_cgst", "CGST")} ${line.rate / 2}%`, amount: half });
+        gstLines.push({ label: `${t("checkout_sgst", "SGST")} ${line.rate / 2}%`, amount: Math.round((line.amount - half) * 100) / 100 });
+      } else if (pricing.gst_applies) {
+        gstLines.push({ label: `${t("checkout_igst", "IGST")} ${line.rate}%`, amount: line.amount });
+      } else {
+        gstLines.push({ label: `${line.name} ${line.rate}%`, amount: line.amount });
+      }
+    }
+  }
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-3xl! max-w-[calc(100%-2rem)]! max-h-[90vh] no-scrollbar gap-0! border-none shadow-2xl overflow-auto p-0! bg-white dark:bg-(--card-color) rounded-lg">
@@ -120,10 +151,41 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
               <div className="text-right [@media(max-width:497px)]:ml-auto">
                 <p className="text-sm font-black text-primary mb-1">{t("total_amount_label")}</p>
                 <div className="text-3xl font-black text-primary flex items-center justify-end">
-                  <CurrencyValue amount={selectedPlan?.price || 0} fromCode={selectedPlan?.currency?.code || "USD"} fallbackSymbol={selectedPlan?.currency.symbol} />
+                  <CurrencyValue amount={payableTotal} fromCode={currencyCode} fallbackSymbol={currencySymbol} />
                 </div>
+                {hasTax && (
+                  <p className="text-[11px] font-semibold text-slate-500 dark:text-gray-400 mt-0.5">
+                    {pricing?.gst_applies ? t("checkout_incl_gst", "Includes GST") : t("checkout_incl_tax", "Includes tax")} {pricing?.tax_rate}%
+                  </p>
+                )}
               </div>
             </div>
+
+            {hasTax && pricing && (
+              <div className="mb-5 rounded-lg border border-emerald-100 dark:border-(--card-border-color) bg-white/70 dark:bg-(--card-color) px-4 py-3 text-xs">
+                <div className="flex justify-between py-1 text-slate-600 dark:text-gray-400">
+                  <span>{t("checkout_plan_price", "Plan price")}</span>
+                  <CurrencyValue amount={pricing.taxable} fromCode={currencyCode} fallbackSymbol={currencySymbol} className="font-semibold text-slate-800 dark:text-white" />
+                </div>
+                {gstLines.map((line) => (
+                  <div key={line.label} className="flex justify-between py-1 text-slate-600 dark:text-gray-400">
+                    <span>{line.label}</span>
+                    <CurrencyValue amount={line.amount} fromCode={currencyCode} fallbackSymbol={currencySymbol} className="font-semibold text-slate-800 dark:text-white" />
+                  </div>
+                ))}
+                <div className="flex justify-between pt-2 mt-1 border-t border-emerald-100 dark:border-(--card-border-color) font-black text-slate-900 dark:text-white">
+                  <span>{t("checkout_total_payable", "Total payable")}</span>
+                  <CurrencyValue amount={pricing.total} fromCode={currencyCode} fallbackSymbol={currencySymbol} />
+                </div>
+                {pricing.gst_applies && (
+                  <p className="mt-2 text-[11px] text-slate-500 dark:text-gray-500">
+                    {t("checkout_place_of_supply", "Place of supply")}: {buyerState || sellerState || "—"}
+                    {" · "}
+                    {t("checkout_gst_invoice_note", "A GST tax invoice is issued automatically after payment.")}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <div className="flex items-center gap-3 text-xs font-bold text-slate-600 dark:text-gray-500">
