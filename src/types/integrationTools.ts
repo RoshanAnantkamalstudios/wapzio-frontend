@@ -7,6 +7,12 @@ export interface ApiKey {
   prefix: string;
   created_at: string;
   last_used_at?: string;
+  /** active | paused — paused keys are refused with API_KEY_PAUSED. */
+  status?: "active" | "paused";
+  platform?: string;
+  platform_name?: string;
+  /** Decided by the backend from real usage, same as the Integrations page tile. */
+  connection_status?: "connected" | "idle" | "waiting" | "paused";
 }
 
 export interface GenericApiResponse {
