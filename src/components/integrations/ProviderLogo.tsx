@@ -36,6 +36,17 @@ const MARKS: Record<string, React.ReactNode> = {
       <path d="M15 18h18L15 30h18" fill="none" stroke="#fff" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   ),
+  // The tenant's own website or server (outbound webhook). A globe with an
+  // arrow leaving Wapzio — direction is the whole point of that tile.
+  webhook: (
+    <svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true">
+      <circle cx="24" cy="24" r="16" fill="none" stroke="#0EA5E9" strokeWidth="3" />
+      <ellipse cx="24" cy="24" rx="7" ry="16" fill="none" stroke="#0EA5E9" strokeWidth="2.5" />
+      <path d="M9 19h30M9 29h30" stroke="#0EA5E9" strokeWidth="2.5" />
+      <circle cx="36" cy="36" r="8" fill="#0EA5E9" />
+      <path d="M32.5 36h7m-3-3l3 3-3 3" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
 };
 
 const ProviderLogo: React.FC<ProviderLogoProps> = ({ providerKey, name, color = "#64748b", size = 40 }) => {

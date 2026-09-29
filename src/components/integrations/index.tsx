@@ -1,7 +1,9 @@
 "use client";
 
 import { Skeleton } from "@/src/elements/ui/skeleton";
+import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
 import { usePermissions } from "@/src/hooks/usePermissions";
+import { useGetExternalWebhooksQuery } from "@/src/redux/api/externalWebhookApi";
 import {
   useGetIntegrationsQuery,
   useStartIntegrationConnectMutation,
@@ -13,13 +15,16 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/src/elements/ui/button";
-import { Plus, RefreshCw } from "lucide-react";
+import { Globe, Plus, RefreshCw } from "lucide-react";
 import ApiConnectionCard from "./ApiConnectionCard";
 import ApiConnectionDialog from "./ApiConnectionDialog";
 import ConnectApiAppDialog from "./ConnectApiAppDialog";
 import ConnectDialog from "./ConnectDialog";
+import ConnectWebhookDialog from "./ConnectWebhookDialog";
 import IntegrationCard from "./IntegrationCard";
 import IntegrationDialog from "./IntegrationDialog";
+import WebhookConnectionCard from "./WebhookConnectionCard";
+import WebhookConnectionDialog from "./WebhookConnectionDialog";
 import { deriveStatus, errorText } from "./helpers";
 
 /**
@@ -35,10 +40,22 @@ const Integrations = () => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { hasPermission } = usePermissions();
+  const { isModuleAllowed } = useFeatureAccess();
   const canConnect = hasPermission("create.integrations");
   const canCreateKey = hasPermission("create.api_key");
+  const canCreateWebhook = hasPermission("create.external_webhooks");
+  // Outbound webhooks live in their own module (Event Notifications) and
+  // behind their own permission; a tenant without either simply never sees
+  // the section. Their rows are the same ones Integration Tools manages.
+  const canSeeWebhooks = isModuleAllowed("event_notifications") && hasPermission("view.external_webhooks");
 
   const { data, isLoading, isFetching, refetch } = useGetIntegrationsQuery();
+  const {
+    data: webhookData,
+    isFetching: isFetchingWebhooks,
+    error: webhooksError,
+    refetch: refetchWebhooks,
+  } = useGetExternalWebhooksQuery({ limit: 100 }, { skip: !canSeeWebhooks });
   const [startConnect, { isLoading: isStarting }] = useStartIntegrationConnectMutation();
 
   const providers = useMemo(() => data?.data ?? [], [data]);
@@ -46,16 +63,27 @@ const Integrations = () => {
   const apiConnections = useMemo(() => data?.api_connections ?? [], [data]);
   const apiPlatforms = useMemo(() => data?.api_platforms ?? [], [data]);
   const publicApiBaseUrl = data?.public_api?.base_url || "";
+  const webhooks = useMemo(() => webhookData?.data ?? [], [webhookData]);
+  // A plan without the REST API feature answers 403 here — hide rather than nag.
+  const showWebhooks = canSeeWebhooks && !webhooksError;
 
   const [manageKey, setManageKey] = useState<string | null>(null);
   const [questionKey, setQuestionKey] = useState<string | null>(null);
   const [connectingKey, setConnectingKey] = useState<string | null>(null);
   const [apiManageId, setApiManageId] = useState<string | null>(null);
   const [connectApiOpen, setConnectApiOpen] = useState(false);
+  const [webhookManageId, setWebhookManageId] = useState<string | null>(null);
+  const [connectWebhookOpen, setConnectWebhookOpen] = useState(false);
 
   const manageProvider = providers.find((p) => p.key === manageKey) || null;
   const questionProvider = providers.find((p) => p.key === questionKey) || null;
   const apiManageConnection = apiConnections.find((c) => c.id === apiManageId) || null;
+  const webhookManageRow = webhooks.find((w) => w.id === webhookManageId) || null;
+
+  const refreshAll = () => {
+    refetch();
+    if (canSeeWebhooks) refetchWebhooks();
+  };
 
   // Back from the vendor: ?integration=<key>&status=connected|error&reason=…
   const returnedIntegration = searchParams.get("integration");
@@ -140,8 +168,8 @@ const Integrations = () => {
         title={t("integrations", "Integrations")}
         description={t("integrations_page_desc", "Connect the tools you already use. Wapzio keeps them up to date automatically.")}
         rightContent={
-          <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="h-10 gap-2">
-            <RefreshCw size={15} className={isFetching ? "animate-spin" : ""} />
+          <Button variant="outline" onClick={refreshAll} disabled={isFetching || isFetchingWebhooks} className="h-10 gap-2">
+            <RefreshCw size={15} className={isFetching || isFetchingWebhooks ? "animate-spin" : ""} />
             {t("refresh", "Refresh")}
           </Button>
         }
@@ -171,6 +199,41 @@ const Integrations = () => {
                 {t("integrations_section_connected", "Connected")}
               </h2>
               {renderGrid(connected)}
+            </section>
+          )}
+
+          {/* Wapzio -> the tenant's own website/server: outbound webhooks. */}
+          {showWebhooks && (
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-gray-400">
+                    {t("integrations_section_webhooks", "Your website & servers")}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-gray-400">
+                    {t("integrations_section_webhooks_desc", "Wapzio sends WhatsApp events to them as they happen. Green means deliveries are going through.")}
+                  </p>
+                </div>
+                {canCreateWebhook && (
+                  <Button onClick={() => setConnectWebhookOpen(true)} className="h-10 gap-2">
+                    <Globe size={16} />
+                    {t("integrations_connect_website", "Connect a website")}
+                  </Button>
+                )}
+              </div>
+              {webhooks.length > 0 ? (
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {webhooks.map((webhook) => (
+                    <WebhookConnectionCard key={webhook.id} webhook={webhook} onManage={(w) => setWebhookManageId(w.id)} />
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-(--card-border-color) dark:bg-(--card-color)">
+                  <p className="text-sm text-slate-500 dark:text-gray-400">
+                    {t("integrations_webhooks_empty", "No website or server is receiving events yet.")}
+                  </p>
+                </div>
+              )}
             </section>
           )}
 
@@ -272,6 +335,14 @@ const Integrations = () => {
         open={!!apiManageConnection}
         onClose={() => setApiManageId(null)}
       />
+
+      <ConnectWebhookDialog
+        open={connectWebhookOpen}
+        onClose={() => setConnectWebhookOpen(false)}
+        onConnected={(webhook) => setWebhookManageId(webhook.id)}
+      />
+
+      <WebhookConnectionDialog webhook={webhookManageRow} open={!!webhookManageRow} onClose={() => setWebhookManageId(null)} />
     </div>
   );
 };

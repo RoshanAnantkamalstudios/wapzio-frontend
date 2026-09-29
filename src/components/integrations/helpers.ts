@@ -1,4 +1,5 @@
 import type { ApiConnectionStatus, IntegrationProvider, IntegrationRecipeState } from "@/src/redux/api/integrationApi";
+import type { ExternalWebhook, ExternalWebhookEvent } from "@/src/redux/api/externalWebhookApi";
 
 /** What the card shows, derived from the connection rather than stored. */
 export type CardStatus = "coming_soon" | "not_connected" | "connected" | "expired" | "attention";
@@ -84,4 +85,57 @@ export const recipeStatusLine = (state: IntegrationRecipeState | undefined, trig
     return `Last ran ${relativeTime(stats.last_success_at)} · ${runs} ${runs === 1 ? "run" : "runs"}`;
   }
   return `On · waiting for the first ${triggerLabel.toLowerCase()}`;
+};
+
+// ---------------------------------------------------------------------------
+// Outbound webhooks — Wapzio POSTs events to the tenant's own website/server.
+// Same rows as Integration Tools > Outbound Webhooks; only the presentation
+// is different here (a tile with a status, not a table).
+// ---------------------------------------------------------------------------
+
+export type WebhookStatus = "connected" | "waiting" | "failing" | "paused";
+
+/** Decided from the delivery stats the backend keeps on the row; nothing is stored. */
+export const deriveWebhookStatus = (webhook: ExternalWebhook): WebhookStatus => {
+  if (!webhook.is_active) return "paused";
+  const stats = webhook.stats || {};
+  if (!stats.last_delivery_at) return "waiting";
+  const code = stats.last_status_code;
+  // last_error is cleared to null on a successful attempt, so it alone says
+  // "the most recent delivery failed"; the code check is belt and braces.
+  if (stats.last_error || (typeof code === "number" && (code < 200 || code >= 300))) return "failing";
+  return "connected";
+};
+
+export const WEBHOOK_STATUS_COPY: Record<WebhookStatus, { label: string; className: string }> = {
+  connected: STATUS_COPY.connected,
+  waiting: {
+    label: "Waiting for first event",
+    className: API_STATUS_COPY.waiting.className,
+  },
+  failing: {
+    label: "Needs attention",
+    className: STATUS_COPY.attention.className,
+  },
+  paused: API_STATUS_COPY.paused,
+};
+
+/** Plain-language names for the events a website can receive. Order = display order. */
+export const WEBHOOK_EVENT_COPY: { id: ExternalWebhookEvent; label: string; description: string }[] = [
+  { id: "message.received", label: "Customer messages", description: "A customer sends you a WhatsApp message." },
+  { id: "message.status", label: "Delivery updates", description: "A message you sent is delivered, read or fails." },
+  { id: "order.cod_confirmed", label: "COD orders confirmed", description: "A shopper taps Confirm on a Cash on Delivery message." },
+  { id: "order.cod_cancelled", label: "COD orders cancelled", description: "A shopper taps Cancel on a Cash on Delivery message." },
+  { id: "order.feedback", label: "Order feedback", description: "A shopper answers a feedback message." },
+];
+
+export const webhookEventLabel = (id: string): string => WEBHOOK_EVENT_COPY.find((e) => e.id === id)?.label || id;
+
+/** "kitchenkraft.in" from a full URL — what a non-technical reader recognises. */
+export const webhookHost = (url: string): string => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 };
