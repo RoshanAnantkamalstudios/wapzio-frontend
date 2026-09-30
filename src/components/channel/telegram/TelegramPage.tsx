@@ -1,18 +1,21 @@
 "use client";
 
 import { ROUTES } from "@/src/constants";
-import { telegramFeatures } from "@/src/data/ChannelConnectionInfo";
+import { telegramFeatures, telegramFaqItems } from "@/src/data/ChannelConnectionInfo";
 import { Button } from "@/src/elements/ui/button";
 import { useAppSelector } from "@/src/redux/hooks";
 import { TelegramPageProps } from "@/src/types/channel";
 import { getResolvedImageUrl } from "@/src/utils/image";
-import { Check, Send, Zap } from "lucide-react";
+import { Check, Send, Zap, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import TelegramFeatures from "./components/TelegramFeatures";
 import TelegramSalesCTA from "./components/TelegramSalesCTA";
 import TelegramSteps from "./components/TelegramSteps";
 import RelatedPages from "@/src/components/seo/RelatedPages";
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
+import ChannelFAQs from "../common/ChannelFAQs";
 
 const TelegramPage = ({ pageData }: TelegramPageProps) => {
   const router = useRouter();
@@ -22,10 +25,8 @@ const TelegramPage = ({ pageData }: TelegramPageProps) => {
   const isPageValid = page && page.status && page.dynamic_content;
   const content = isPageValid ? page.dynamic_content : {};
 
-  const colorConfig = page?.color_config || {};
-  const primaryColor = colorConfig.primary_color || "#0088cc";
   const tgGradient =
-    "linear-gradient(135deg, oklch(0.72 0.13 235) 0%, oklch(0.60 0.16 240) 50%, oklch(0.50 0.18 245) 100%)";
+    "linear-gradient(135deg, #0088cc 0%, #2AABEE 50%, #229ED9 100%)";
 
   const hero = {
     badge:
@@ -33,14 +34,23 @@ const TelegramPage = ({ pageData }: TelegramPageProps) => {
         ? content.hero_section.badge
         : "Official Telegram Connection",
     title:
-      content.hero_section?.title || "Automate Your Telegram Customer Chats",
+      !content.hero_section?.title || content.hero_section?.title?.toLowerCase().includes("automate your telegram")
+        ? "Telegram Automation Platform for Scalable Customer Messaging"
+        : content.hero_section.title,
     subtitle:
-      content.hero_section?.subtitle ||
-      "Connect your business chat, create quick message templates with buttons, set up automatic replies for customer questions, and track all incoming messages easily.",
+      content.hero_section?.subtitle || (
+        <>
+          Connect your business chat, create quick message templates with buttons, set up automatic replies, and unify customer support alongside the{" "}
+          <Link href="/channel/whatsapp" className="text-sky-600 font-semibold underline underline-offset-2 decoration-sky-400/30 hover:decoration-sky-600 transition-colors">
+            WhatsApp Business API
+          </Link>
+          .
+        </>
+      ),
     button_text: content.hero_section?.button_text || "Link Your Chat Bot",
     button_url: content.hero_section?.button_url || ROUTES.SignUp,
-    button_2_text: content.hero_section?.button_2_text || "See What It Can Do",
-    button2_url: content.hero_section?.button2_url || "",
+    button_2_text: content.hero_section?.button_2_text || "View Pricing",
+    button2_url: content.hero_section?.button2_url || ROUTES.BillingPlans,
     bullets: Array.isArray(content.hero_section?.bullets)
       ? content.hero_section.bullets
       : [
@@ -53,6 +63,15 @@ const TelegramPage = ({ pageData }: TelegramPageProps) => {
       content.hero_section?.side_gif ||
       null,
   };
+
+  const counters = Array.isArray(content.counters)
+    ? content.counters
+    : [
+        { count: "+95%", title: "Bot Delivery Rate", desc: "Instant zero-latency message triggers" },
+        { count: "2.5x", title: "Lead Engagement", desc: "Interactive reply buttons & inline menus" },
+        { count: "<1s", title: "Automated Response", desc: "Instant replies for frequent questions" },
+        { count: "24/7", title: "Uninterrupted Uptime", desc: "Official Telegram Bot API gateway" },
+      ];
 
   const featuresSection = {
     badge:
@@ -70,141 +89,234 @@ const TelegramPage = ({ pageData }: TelegramPageProps) => {
 
   const stepsSection = content.steps || {};
 
+  const faqs = {
+    badge: content.faqs?.badge || "FAQs",
+    title:
+      content.faqs?.title || "Frequently Asked Questions about Telegram",
+    subtitle:
+      content.faqs?.subtitle ||
+      "Learn how to link your Telegram bot, automate customer support, build interactive menus, and manage chats in a shared inbox.",
+    items: Array.isArray(content.faqs?.items) && content.faqs.items.length > 0
+      ? content.faqs.items
+      : telegramFaqItems,
+  };
+
   const sales = content.sales_section || {};
 
   return (
-    <div className="relative overflow-x-clip bg-[#fafbfe] text-slate-800">
-      <div
-        className="absolute top-0 left-0 right-0 h-[900px] pointer-events-none -z-10"
-        style={{
-          background:
-            "linear-gradient(180deg, color-mix(in oklab, oklch(0.65 0.18 240) 12%, white) 0%, color-mix(in oklab, oklch(0.75 0.12 210) 6%, white) 60%, rgba(255,255,255,0) 100%)",
-        }}
-      />
+    <div className="relative overflow-x-clip bg-white text-slate-800 select-none">
+      
+      {/* ════════════════ HERO SECTION ════════════════ */}
+      <section className="relative pt-6 sm:pt-10 pb-12 sm:pb-16 overflow-hidden bg-white">
+        
+        {/* Soft Ambient Radial Glow Behind Mockup */}
+        <div className="absolute top-1/4 right-5 w-[450px] h-[450px] bg-sky-400/10 rounded-full blur-[100px] pointer-events-none" />
+        <div className="absolute bottom-10 left-10 w-[350px] h-[350px] bg-blue-400/10 rounded-full blur-[90px] pointer-events-none" />
 
-      <div
-        className="absolute top-[20%] left-[-10%] w-[45vw] h-[45vw] rounded-full blur-[120px] pointer-events-none"
-        style={{ backgroundColor: primaryColor, opacity: 0.05 }}
-      />
-      <div
-        className="absolute top-[60%] right-[-8%] w-[40vw] h-[40vw] rounded-full blur-[120px] pointer-events-none"
-        style={{ backgroundColor: primaryColor, opacity: 0.05 }}
-      />
-
-      <section className="relative pt-[calc(30px+40*((100vw-320px)/1600))] pb-[calc(40px+50*((100vw-320px)/1600))] overflow-visible">
-        <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-[calc(16px+(48-16)*((100vw-320px)/(1920-320)))] items-center">
-            <div className="flex flex-col text-center lg:text-left items-center lg:items-start">
-              {hero.badge && (
-                <div
-                  className="inline-flex items-center gap-2 px-4 py-2 mb-6 rounded-full uppercase text-white tracking-wide"
-                  style={{ background: tgGradient }}
-                >
-                  <Send size={14} style={{ color: "white" }} />
-                  <span className="text-xs font-bold text-white">
-                    {hero.badge}
-                  </span>
-                </div>
-              )}
-
-              <h1 className="text-[calc(26px+24*((100vw-320px)/1600))] font-bold text-slate-900 leading-[1.1] mb-[calc(9px+(24-9)*((100vw-320px)/(1920-320)))] tracking-tight max-w-2xl">
-                {hero.title ? (
-                  hero.title.includes("Telegram") ? (
-                    <>
-                      {hero.title.split("Telegram")[0]}
-                      <span
-                        className="text-transparent"
-                        style={{
-                          background: tgGradient,
-                          WebkitBackgroundClip: "text",
-                          WebkitTextFillColor: "transparent",
-                          backgroundClip: "text",
-                        }}
-                      >
-                        Telegram
-                      </span>
-                      {hero.title.split("Telegram")[1]}
-                    </>
-                  ) : (
-                    hero.title
-                  )
-                ) : (
-                  "Automate Your Telegram Customer Chats"
+        <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            
+            {/* ════════════════ LEFT COLUMN: TYPOGRAPHY & CONVERSION ACTIONS ════════════════ */}
+            <div className="lg:col-span-6 flex flex-col justify-center text-left items-start">
+              <ScrollReveal variant="fade-up" duration={800}>
+                
+                {/* Announcement Badge Pill */}
+                {hero.badge && (
+                  <div className="mb-5 flex justify-start">
+                    <div
+                      onClick={() => router.push(ROUTES.Login)}
+                      className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-50 border border-sky-200/80 text-sky-950 font-bold text-xs tracking-tight shadow-2xs hover:bg-sky-100/70 transition-all cursor-pointer group"
+                    >
+                      <Send size={13} className="text-[#0088cc]" />
+                      <span>{hero.badge}</span>
+                      <ArrowRight size={13} className="text-sky-700 group-hover:translate-x-0.5 transition-transform" />
+                    </div>
+                  </div>
                 )}
-              </h1>
 
-              <p className="text-[17px] text-slate-600 mb-[calc(12px+(32-12)*((100vw-320px)/(1920-320)))] max-w-xl leading-relaxed font-medium">
-                {hero.subtitle}
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-                <Button
-                  onClick={() =>
-                    router.push(
-                      isAuthenticated ? ROUTES.Dashboard : hero.button_url,
+                {/* Headline with Telegram Sky Blue Gradient Highlight */}
+                <h1 className="text-3xl sm:text-4xl lg:text-[46px] xl:text-[52px] font-black text-slate-950 leading-[1.08] tracking-tight mb-5">
+                  {hero.title ? (
+                    hero.title.includes("Telegram") ? (
+                      <>
+                        {hero.title.split("Telegram")[0]}
+                        <span className="bg-gradient-to-r from-[#0088cc] via-[#2AABEE] to-[#0099e6] bg-clip-text text-transparent font-black">
+                          Telegram
+                        </span>
+                        {hero.title.split("Telegram")[1]}
+                      </>
+                    ) : (
+                      hero.title
                     )
-                  }
-                  className="text-white px-8! py-6! h-12! rounded-lg! font-bold! text-[16px]! shadow-lg! border-none! cursor-pointer! flex! items-center! justify-center! gap-2!"
+                  ) : (
+                    "Automate Your Telegram Customer Chats"
+                  )}
+                </h1>
+
+                {/* Subtitle Description */}
+                <p className="text-base sm:text-lg text-slate-600 font-normal leading-relaxed mb-8 max-w-xl">
+                  {hero.subtitle}
+                </p>
+
+                {/* CTA Buttons Row */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 mb-6 w-full sm:w-auto">
+                  <Button
+                    onClick={() =>
+                      router.push(
+                        isAuthenticated ? ROUTES.Dashboard : hero.button_url,
+                      )
+                    }
+                    className="rounded-xl text-white font-bold text-base px-8 py-3.5 h-12 shadow-xl shadow-sky-500/25 transition-all hover:scale-[1.02] active:scale-[0.98] border-none flex items-center justify-center gap-2 cursor-pointer"
+                    style={{
+                      background:
+                        "linear-gradient(135deg, #0088cc 0%, #2AABEE 50%, #229ED9 100%)",
+                    }}
+                  >
+                    <Zap
+                      size={18}
+                      strokeWidth={2.5}
+                      className="text-white fill-white"
+                    />
+                    <span>{hero.button_text}</span>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    onClick={() => router.push(hero.button2_url || ROUTES.BillingPlans)}
+                    className="rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-900 font-bold text-base px-6 py-3.5 h-12 shadow-xs transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer group"
+                  >
+                    <span>{hero.button_2_text}</span>
+                    <ArrowRight size={15} className="text-slate-500 group-hover:text-slate-900 group-hover:translate-x-0.5 transition-all" />
+                  </Button>
+                </div>
+
+                {/* Feature Bullets */}
+                {hero.bullets.length > 0 && (
+                  <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm font-semibold text-slate-600">
+                    {hero.bullets.map((bullet: string, idx: number) => (
+                      <span key={idx} className="flex items-center gap-1.5">
+                        <Check size={14} strokeWidth={3} className="text-[#0088cc]" />
+                        <span>{bullet}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </ScrollReveal>
+            </div>
+
+            {/* ════════════════ RIGHT COLUMN: SIGNATURE TELEGRAM SHOWCASE CARD ════════════════ */}
+            <div className="lg:col-span-6 w-full flex justify-center lg:justify-end">
+              <ScrollReveal variant="scale-up" duration={850} delay={150} className="w-full flex justify-center lg:justify-end">
+                <div
+                  className="relative w-full max-w-[500px] xl:max-w-[520px] rounded-[28px] sm:rounded-[36px] p-4 sm:p-6 lg:p-7 overflow-hidden shadow-2xl shadow-sky-950/25 border border-sky-400/30 ring-1 ring-white/20 flex flex-col justify-between text-white select-none group"
                   style={{
-                    background: tgGradient,
-                    boxShadow:
-                      "0 8px 30px color-mix(in oklab, oklch(0.60 0.16 240) 35%, transparent)",
+                    background:
+                      "linear-gradient(135deg, #082f49 0%, #0369a1 35%, #0284c7 70%, #38bdf8 100%)",
                   }}
                 >
-                  <Zap
-                    size={18}
-                    strokeWidth={2.5}
-                    className="text-white fill-white"
-                  />
-                  {hero.button_text}
-                </Button>
-              </div>
+                  
+                  {/* Background Coordinate Grid Overlay */}
+                  <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff12_1px,transparent_1px),linear-gradient(to_bottom,#ffffff12_1px,transparent_1px)] bg-[size:28px_28px] pointer-events-none" />
 
-              {hero.bullets.length > 0 && (
-                <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 justify-center lg:justify-start text-xs font-bold text-slate-600">
-                  {hero.bullets.map((bullet: string, idx: number) => (
-                    <span key={idx} className="flex items-center gap-1.5">
-                      <Check
-                        size={14}
-                        style={{ color: primaryColor }}
-                        className="font-black"
-                      />{" "}
-                      {bullet}
-                    </span>
-                  ))}
+                  {/* Background Ambient Radial Glow */}
+                  <div className="absolute top-0 right-0 w-64 h-64 bg-sky-300/25 rounded-full blur-2xl pointer-events-none" />
+                  <div className="absolute bottom-0 left-0 w-60 h-60 bg-cyan-400/25 rounded-full blur-xl pointer-events-none" />
+
+                  {/* Top Floating Partner Badge & Starburst */}
+                  <div className="relative z-10 flex items-center justify-between w-full mb-4">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/70 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold shadow-md">
+                      <span className="w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
+                      <span>Official Telegram Bot API</span>
+                    </div>
+
+                    <div className="relative flex items-center gap-1.5">
+                      <svg
+                        viewBox="0 0 100 100"
+                        className="w-7 h-7 text-sky-300 filter drop-shadow-md hover:rotate-45 transition-transform duration-700"
+                        fill="currentColor"
+                      >
+                        <g transform="translate(50,50)">
+                          {[0, 45, 90, 135, 180, 225, 270, 315].map((angle, i) => (
+                            <rect
+                              key={i}
+                              x="-5.5"
+                              y="-38"
+                              width="11"
+                              height="30"
+                              rx="5.5"
+                              transform={`rotate(${angle})`}
+                            />
+                          ))}
+                        </g>
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* Mockup Showcase Canvas */}
+                  <div className="relative z-10 w-full rounded-2xl overflow-hidden shadow-xl border border-white/20 bg-white/95 backdrop-blur-sm p-1.5 flex items-center justify-center group-hover:scale-[1.01] transition-transform duration-500">
+                    <Image
+                      src={getResolvedImageUrl(hero.side_image)}
+                      alt="Telegram features"
+                      width={1000}
+                      height={900}
+                      unoptimized
+                      className="w-full h-auto max-h-[420px] sm:max-h-[460px] object-contain object-top rounded-xl"
+                    />
+                  </div>
+
                 </div>
-              )}
+              </ScrollReveal>
             </div>
 
-            <div className="relative w-full max-w-[878px] mx-auto z-10 p-4 h-full flex">
-              <div className="w-full h-full flex items-center justify-center">
-                <div className="w-full h-full max-h-[400px] lg:max-h-[560px] rounded-lg transition-all duration-500 hover:-translate-y-1">
-                  <Image
-                    src={getResolvedImageUrl(hero.side_image)}
-                    alt="Telegram features"
-                    width={480}
-                    height={300}
-                    unoptimized
-                    className="w-full h-full object-contain rounded-lg"
-                  />
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
+
+      {/* ════════════════ METRICS & COUNTERS STRIP ════════════════ */}
+      {counters.length > 0 && (
+        <section className="bg-[#0B1120] border-y border-white/10 relative overflow-hidden text-white">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+            <ScrollReveal variant="fade" duration={700} className="w-full">
+              <div className="grid grid-cols-2 lg:grid-cols-4 divide-y-0 sm:divide-y-0 divide-x-0 lg:divide-x divide-white/10 gap-y-6 sm:gap-y-8 lg:gap-y-0 py-6 sm:py-10">
+                {counters.map((c: any, idx: number) => (
+                  <div
+                    key={idx}
+                    className="flex flex-col justify-center items-center sm:items-start px-3 sm:px-6 lg:px-8 hover:bg-white/[0.04] transition-colors text-center sm:text-left group"
+                  >
+                    <span className="text-2xl sm:text-3xl lg:text-5xl font-black text-sky-400 tracking-tight leading-none mb-1.5 sm:mb-2.5 group-hover:scale-105 transition-transform duration-300 origin-center sm:origin-left inline-block">
+                      {c.count}
+                    </span>
+                    <span className="text-xs sm:text-sm lg:text-base font-bold text-white leading-snug">
+                      {c.title}
+                    </span>
+                    {c.desc && (
+                      <span className="text-[11px] sm:text-xs text-slate-400 font-medium mt-1 leading-relaxed">
+                        {c.desc}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </ScrollReveal>
+          </div>
+        </section>
+      )}
 
       <TelegramFeatures
         featuresSection={featuresSection}
         getResolvedImageUrl={getResolvedImageUrl}
         tgGradient={tgGradient}
-        primaryColor={primaryColor}
       />
 
       <TelegramSteps
         stepsSection={stepsSection}
-        primaryColor={primaryColor}
         tgGradient={tgGradient}
+      />
+
+      <ChannelFAQs
+        faqs={faqs}
+        primaryColor="#0088cc"
+        badgeGradient={tgGradient}
       />
 
       <RelatedPages slug="telegram" />
@@ -213,8 +325,6 @@ const TelegramPage = ({ pageData }: TelegramPageProps) => {
         sales={sales}
         isAuthenticated={isAuthenticated}
         router={router}
-        primaryColor={primaryColor}
-        tgGradient={tgGradient}
       />
     </div>
   );

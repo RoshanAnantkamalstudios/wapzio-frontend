@@ -1,5 +1,5 @@
 ​import { MenuItem } from "@/src/types/components";
-import { Blocks, BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, ShoppingCart, Signpost, SquareKanban, Store, Tags, Target, Timer, Truck, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck } from "lucide-react";
+import { Blocks, BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, ShoppingCart, Signpost, SquareKanban, Store, Tags, Target, Timer, Truck, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck, Radar } from "lucide-react";
 import { ROUTES } from "../constants";
 import { TwitterIcon } from "../utils/customIcon";
 
@@ -63,6 +63,15 @@ export const MENUITEMS: MenuItem[] = [
     path: ROUTES.InstagramReelsAutomation,
     section: "instagram_sidebar_title",
     order: 6,
+    permission: "view.automations",
+    featureKey: "ig_comment_dm",
+  },
+  {
+    icon: <Layers size={20} />,
+    label: "instagram_publish_center",
+    path: ROUTES.InstagramPublishCenter,
+    section: "instagram_sidebar_title",
+    order: 7,
     permission: "view.automations",
     featureKey: "ig_comment_dm",
   },
@@ -494,7 +503,8 @@ export const MENUITEMS: MenuItem[] = [
     order: 7,
   },
 
-  // 9. MARKETING
+  // 9. MARKETING (facebook_sidebar_title / instagram_sidebar_title items only —
+  // event_notifications moved to TOOLS below, so this section is never rendered)
   {
     icon: <ChartSpline size={20} />,
     label: "facebook_account",
@@ -521,22 +531,22 @@ export const MENUITEMS: MenuItem[] = [
     order: 2,
     permission: "manage.facebook",
   },
+
+  // 10. TOOLS
   {
     icon: <Webhook size={20} />,
     label: "event_notifications",
     path: ROUTES.Webhooks,
-    section: "marketing_sidebar_title",
-    order: 5,
+    section: "tools_sidebar_title",
+    order: 1,
     permission: "view.ecommerce_webhooks",
   },
-
-  // 9. TOOLS
   {
     icon: <Wrench size={20} />,
     label: "tools",
     path: ROUTES.Tools,
     section: "tools_sidebar_title",
-    order: 1,
+    order: 2,
     permission: "view.short_links",
   },
   {
@@ -544,7 +554,15 @@ export const MENUITEMS: MenuItem[] = [
     label: "user_guide",
     path: ROUTES.Guide,
     section: "tools_sidebar_title",
-    order: 2,
+    order: 3,
+  },
+  {
+    icon: <Radar size={20} />,
+    label: "competitor_analysis",
+    path: ROUTES.CompetitorAnalysis,
+    section: "tools_sidebar_title",
+    order: 4,
+    permission: "view.competitor_analysis",
   },
 
   // 9. TEAM MANAGEMENT

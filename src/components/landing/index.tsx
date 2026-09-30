@@ -8,9 +8,9 @@ import Header from "./Header";
 import Home from "./Home";
 import HowItWorks from "./HowItWorks";
 import PricingPlan from "./PricingPlan";
+import ScrollReveal from "./ScrollReveal";
 import TapTop from "./TapTop";
 import Testimonial from "./Testimonial";
-import TrustpilotReviewCollector from "./TrustpilotReviewCollector";
 import { useGetLandingPageQuery } from "../../redux/api/landingPageApi";
 import { useEffect } from "react";
 import { useTheme } from "next-themes";
@@ -99,19 +99,29 @@ const Landing = ({ initialData }: { initialData?: any }) => {
   }
 
   return (
-    <div>
+    <div className="overflow-x-hidden">
       <Header />
-      <Home data={data.hero_section} />
-      <Features data={data.features_section} />
-      <HowItWorks data={data.platform_section} />
-      <PricingPlan data={data.pricing_section} />
-      <Testimonial data={data.testimonials_section} />
-      {/* Trustpilot Review Collector strip just above the FAQ */}
-      <div className="bg-white pt-10">
-        <TrustpilotReviewCollector className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8" />
-      </div>
-      <Faq data={data.faq_section} />
-      <Connect data={data.contact_section} />
+      <ScrollReveal direction="fade" duration={600}>
+        <Home data={data.hero_section} />
+      </ScrollReveal>
+      <ScrollReveal direction="up" duration={800}>
+        <Features data={data.features_section} />
+      </ScrollReveal>
+      <ScrollReveal direction="up" duration={800}>
+        <HowItWorks data={data.platform_section} />
+      </ScrollReveal>
+      <ScrollReveal direction="up" duration={800}>
+        <PricingPlan data={data.pricing_section} />
+      </ScrollReveal>
+      <ScrollReveal direction="up" duration={800}>
+        <Testimonial data={data.testimonials_section} />
+      </ScrollReveal>
+      <ScrollReveal direction="up" duration={800}>
+        <Faq data={data.faq_section} />
+      </ScrollReveal>
+      <ScrollReveal direction="up" duration={800}>
+        <Connect data={data.contact_section} />
+      </ScrollReveal>
       <Footer data={data.footer_section} contactPhone={data.contact_section?.phone_no} />
       <TapTop />
     </div>

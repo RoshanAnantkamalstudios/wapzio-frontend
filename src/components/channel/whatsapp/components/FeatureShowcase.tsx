@@ -3,10 +3,13 @@
 import { FeatureShowcaseProps } from "@/src/types/channel";
 import { getResolvedImageUrl } from "@/src/utils/image";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check } from "lucide-react";
+import { Check, Sparkles, ArrowRight, ShieldCheck, Zap } from "lucide-react";
 import Image from "next/image";
 import { Button } from "@/src/elements/ui/button";
-
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
+import { useRouter } from "next/navigation";
+import { ROUTES } from "@/src/constants";
+import React, { useEffect } from "react";
 
 export default function FeatureShowcase({
   featuresSection,
@@ -15,134 +18,191 @@ export default function FeatureShowcase({
   setImageError,
   getWhatsAppIcon,
 }: FeatureShowcaseProps) {
+  const router = useRouter();
+
+  // Auto-switch capability tab every 2 minutes (120,000ms), resetting timer on user interaction
+  useEffect(() => {
+    if (!featuresSection?.features || featuresSection.features.length <= 1) return;
+
+    const interval = setInterval(() => {
+      setActiveFeatureIndex((activeFeatureIndex + 1) % featuresSection.features.length);
+    }, 120000);
+
+    return () => clearInterval(interval);
+  }, [activeFeatureIndex, featuresSection?.features?.length, setActiveFeatureIndex]);
+
   if (featuresSection.features.length === 0) return null;
 
+  const currentFeature = featuresSection.features[activeFeatureIndex] || featuresSection.features[0];
+
   return (
-    <section className="py-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))] bg-slate-50/60 border-y border-slate-200/50 relative">
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#e2e8f080_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f080_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
-
-      <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16 relative z-10">
-        <div className="text-center max-w-3xl mx-auto mb-[calc(14px+(64-14)*((100vw-320px)/(1920-320)))]">
-          {featuresSection.badge && (
-            <span className="text-[12px] font-bold text-primary uppercase tracking-wide  bg-primary/15 px-4.5 py-1.5 rounded-full inline-block mb-3.5">
-              {featuresSection.badge}
-            </span>
-          )}
-          <h2 className="text-[calc(24px+14*((100vw-320px)/1600))] font-black text-slate-900 tracking-tight leading-tight">
-            {featuresSection.title}
-          </h2>
-          {featuresSection.sub_title && (
-            <p className="mt-4 text-[15px] font-medium text-slate-600 leading-relaxed">
-              {featuresSection.sub_title}
-            </p>
-          )}
-        </div>
-
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[1.1fr_2.1fr] rounded-lg border border-slate-200/80 bg-white overflow-hidden shadow-2xl shadow-slate-100/90 min-h-[500px]">
-          <div className="border-r border-slate-200 sm:p-6 p-4 flex flex-col justify-start gap-2 bg-slate-50/60">
-            <div className="pb-3 mb-4 border-b border-slate-200 text-[14px] font-black text-slate-600">
-              Select Capabilities
-            </div>
-            <div className="space-y-1.5 max-h-[480px] overflow-y-auto pr-1.5 custom-scrollbar">
-              {featuresSection.features.map((feat: any, index: number) => {
-                const isActive = activeFeatureIndex === index;
-                return (
-                  <Button variant="unstyled"
-                    key={index}
-                    onClick={() => setActiveFeatureIndex(index)}
-                    className={`w-full flex items-center gap-3.5 sm:px-5 px-4 py-4 rounded-lg cursor-pointer transition-all duration-300 text-left border-none ${
-                      isActive
-                        ? "bg-primary! text-white! font-extrabold shadow-sm border-l-4 border-[#25D366]"
-                        : "bg-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-100/80"
-                    }`}
-                  >
-                    <div
-                      className={`shrink-0 transition-colors ${isActive ? "text-white" : "text-slate-455"}`}
-                    >
-                      {getWhatsAppIcon(index)}
-                    </div>
-                    <span className="text-[14.5px] font-extrabold tracking-tight">
-                      {feat.title}
-                    </span>
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="p-[calc(14px+(32-14)*((100vw-320px)/(1920-320)))]  flex flex-col justify-between bg-white relative">
-            <div className="w-full mb-[calc(16px+(32-16)*((100vw-320px)/(1920-320)))] relative z-10">
-              <div className="bg-white rounded-2xl shadow-xl shadow-slate-100/60 overflow-hidden">
-                <div className="relative aspect-[16/9] md:aspect-[16/9] w-full bg-slate-50 flex items-center justify-center overflow-hidden ">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeFeatureIndex}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.25 }}
-                      className="w-full h-full"
-                    >
-                      {(() => {
-                        const feat =
-                          featuresSection.features[activeFeatureIndex];
-                        return (
-                          <Image
-                            src={getResolvedImageUrl(feat?.image)}
-                            alt={feat?.title}
-                            onError={() => setImageError(true)}
-                            className="w-full h-full object-cover transition-transform duration-500 hover:scale-102"
-                            width={100}
-                            height={100}
-                            unoptimized
-                          />
-                        );
-                      })()}
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
+    <section className="py-16 sm:py-20 lg:py-24 bg-slate-50/70 border-y border-slate-200/60 relative select-none">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16 relative z-10">
+        
+        {/* ──── Section Header ──── */}
+        <ScrollReveal variant="fade-up" duration={800}>
+          <div className="text-center max-w-4xl sm:max-w-5xl mx-auto mb-10 sm:mb-12">
+            {featuresSection.badge && (
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-100/70 border border-emerald-200/80 text-emerald-950 text-xs font-bold uppercase tracking-wider mb-4 shadow-2xs">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                <span>{featuresSection.badge}</span>
               </div>
-            </div>
+            )}
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-950 tracking-tight uppercase leading-[1.08]">
+              {featuresSection.title}
+            </h2>
+            {featuresSection.sub_title && (
+              <p className="mt-4 text-base sm:text-lg font-normal text-slate-500 leading-relaxed max-w-3xl mx-auto">
+                {featuresSection.sub_title}
+              </p>
+            )}
+          </div>
+        </ScrollReveal>
 
-            <div className="text-left relative z-10">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeFeatureIndex}
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -15 }}
-                  transition={{ duration: 0.3, ease: "easeOut" }}
+        {/* ──── Horizontal Capability Switcher Pills ──── */}
+        <ScrollReveal variant="fade-up" duration={800} delay={100}>
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-8 sm:mb-10 max-w-5xl mx-auto">
+            {featuresSection.features.map((feat: any, index: number) => {
+              const isActive = activeFeatureIndex === index;
+              return (
+                <button
+                  key={index}
+                  onClick={() => setActiveFeatureIndex(index)}
+                  className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 cursor-pointer ${
+                    isActive
+                      ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/25 scale-[1.03]"
+                      : "bg-white border border-slate-200/90 text-slate-700 hover:text-slate-950 hover:bg-slate-50 hover:border-slate-300 shadow-2xs"
+                  }`}
                 >
-                  <h3 className="text-[25px] font-black text-slate-900 tracking-tight mb-3">
-                    {featuresSection.features[activeFeatureIndex]?.title}
-                  </h3>
-                  <p className="text-[14.5px] font-semibold text-slate-550 leading-relaxed mb-[calc(12px+(24-12)*((100vw-320px)/(1920-320)))] max-w-3xl">
-                    {featuresSection.features[activeFeatureIndex]?.description}
-                  </p>
+                  <span className={`shrink-0 transition-colors ${isActive ? "text-white" : "text-emerald-600"}`}>
+                    {getWhatsAppIcon(index)}
+                  </span>
+                  <span className="whitespace-nowrap">{feat.title}</span>
+                </button>
+              );
+            })}
+          </div>
+        </ScrollReveal>
 
-                  {Array.isArray(
-                    featuresSection.features[activeFeatureIndex]?.bullets,
-                  ) && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-2">
-                      {featuresSection.features[activeFeatureIndex].bullets.map(
-                        (bullet: string, bIdx: number) => (
+        {/* ──── Main Interactive Bento Showcase Card ──── */}
+        <ScrollReveal variant="card" duration={850} delay={150}>
+          <div className="w-full mx-auto bg-white rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] border border-slate-200 shadow-2xl shadow-slate-200/60 overflow-hidden p-6 sm:p-10 lg:p-12">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+              
+              {/* ──── Left Column: Feature Details & Actions ──── */}
+              <div className="lg:col-span-5 flex flex-col justify-center text-left">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeFeatureIndex}
+                    initial={{ opacity: 0, x: -16 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 16 }}
+                    transition={{ duration: 0.28, ease: "easeInOut" }}
+                    className="space-y-6"
+                  >
+                    {/* Capability Index Badge */}
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-950 text-xs font-black uppercase tracking-wider">
+                      <Zap className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600" />
+                      <span>CAPABILITY 0{activeFeatureIndex + 1} / 0{featuresSection.features.length}</span>
+                    </div>
+
+                    {/* Headline */}
+                    <h3 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-950 tracking-tight uppercase leading-[1.12]">
+                      {currentFeature?.title}
+                    </h3>
+
+                    {/* Description Copy */}
+                    <p className="text-base sm:text-lg text-slate-600 font-normal leading-relaxed">
+                      {currentFeature?.description}
+                    </p>
+
+                    {/* Feature Verification Bullets */}
+                    {Array.isArray(currentFeature?.bullets) && currentFeature.bullets.length > 0 && (
+                      <div className="space-y-2.5 pt-2">
+                        {currentFeature.bullets.map((bullet: string, bIdx: number) => (
                           <div
                             key={bIdx}
-                            className="flex items-center gap-2.5 text-[13px] font-bold text-slate-600"
+                            className="flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-100 text-slate-800 font-bold text-xs sm:text-sm"
                           >
-                            <Check size={15} className="text-[#25D366]" />
+                            <div className="w-5 h-5 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
+                              <Check size={13} strokeWidth={3} className="text-emerald-700" />
+                            </div>
                             <span>{bullet}</span>
                           </div>
-                        ),
+                        ))}
+                      </div>
+                    )}
+
+                    {/* CTA Button */}
+                    <div className="pt-4 flex items-center gap-4">
+                      <Button
+                        onClick={() => router.push(ROUTES.SignUp)}
+                        className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm sm:text-base px-7 py-3 h-12 shadow-lg shadow-emerald-600/20 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2 cursor-pointer"
+                      >
+                        <span>Start Free Trial</span>
+                        <ArrowRight size={16} />
+                      </Button>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* ──── Right Column: Visual Mockup Showcase Stage ──── */}
+              <div className="lg:col-span-7 w-full flex justify-center">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeFeatureIndex}
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.3, ease: "easeOut" }}
+                    className="relative w-full rounded-[24px] sm:rounded-[32px] bg-gradient-to-br from-[#047857] via-[#034d38] to-[#022c22] p-4 sm:p-6 lg:p-8 overflow-hidden shadow-2xl shadow-emerald-950/20 border border-emerald-500/30 flex items-center justify-center group/card"
+                  >
+                    {/* Background Coordinate Grid */}
+                    <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff0f_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0f_1px,transparent_1px)] bg-[size:28px_28px] pointer-events-none" />
+                    
+                    {/* Ambient Glow */}
+                    <div className="absolute top-0 right-0 w-72 h-72 bg-emerald-400/20 rounded-full blur-3xl pointer-events-none" />
+                    <div className="absolute bottom-0 left-0 w-72 h-72 bg-teal-400/20 rounded-full blur-3xl pointer-events-none" />
+
+                    {/* Top Floating Badge */}
+                    <div className="absolute top-4 left-4 z-20">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white text-[11px] font-bold shadow-md">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Live WhatsApp Assistant</span>
+                      </span>
+                    </div>
+
+                    {/* Mockup Canvas */}
+                    <div className="relative z-10 w-full flex items-center justify-center pt-8 sm:pt-6">
+                      {currentFeature?.image ? (
+                        <Image
+                          src={getResolvedImageUrl(currentFeature.image)}
+                          alt={currentFeature?.title || "Feature Showcase"}
+                          width={800}
+                          height={500}
+                          unoptimized
+                          onError={() => setImageError(true)}
+                          className="w-full h-auto max-h-[420px] object-contain rounded-2xl shadow-2xl group-hover/card:scale-[1.01] transition-transform duration-500"
+                        />
+                      ) : (
+                        <img
+                          src="/assets/images2/home_hero_showcase.png"
+                          alt={currentFeature?.title || "Feature Showcase"}
+                          className="w-full h-auto max-h-[420px] object-contain rounded-2xl shadow-2xl group-hover/card:scale-[1.01] transition-transform duration-500"
+                        />
                       )}
                     </div>
-                  )}
-                </motion.div>
-              </AnimatePresence>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
             </div>
           </div>
-        </div>
+        </ScrollReveal>
+
       </div>
     </section>
   );
 }
+

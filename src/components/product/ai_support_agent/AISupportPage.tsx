@@ -63,6 +63,38 @@ const AISupportPage = () => {
         }}
       />
 
+      {/* ════════════════ AEO SECTION: AI SUPPORT AGENT DIRECT DEFINITION ════════════════ */}
+      <section className="py-14 sm:py-16 bg-white border-t border-slate-100">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+          <div className="max-w-4xl mx-auto">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3.5 py-1.5 rounded-full border border-emerald-200/80 mb-3.5 inline-block">
+              Support Automation Overview
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight leading-tight mb-4">
+              What Is an AI Support Agent?
+            </h2>
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed mb-6">
+              An AI Support Agent is an automated customer service assistant designed to answer recurring client questions, troubleshoot inquiries, and resolve support chats 24/7. Grounded in your business FAQs, manuals, and support documentation, it handles support-oriented conversations in real time and escalates complex issues to human agents with full conversation context.
+            </p>
+            <div className="bg-slate-50 p-5 sm:p-6 rounded-2xl border border-slate-200/80">
+              <h3 className="text-sm sm:text-base font-bold text-slate-900 mb-2">
+                AI Support Agent vs AI WhatsApp Agent
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                While the AI Support Agent is focused on customer service and inquiry resolution, our{" "}
+                <a
+                  href="/ai-whatsapp-agent"
+                  className="text-emerald-700 font-semibold underline underline-offset-2 decoration-emerald-500/40 hover:decoration-emerald-700 transition-colors"
+                >
+                  AI WhatsApp Agent
+                </a>{" "}
+                provides broader customer-facing capabilities including advanced RAG document retrieval, autonomous lead qualification, and end-to-end sales booking workflows.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <RelatedPages slug="ai_support_agent" />
     </ProductLayout>
   );

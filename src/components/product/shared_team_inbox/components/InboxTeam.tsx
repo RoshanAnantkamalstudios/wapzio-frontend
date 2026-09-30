@@ -4,104 +4,105 @@ import { InboxTeamProps } from "@/src/types/product";
 import { getResolvedImageUrl } from "@/src/utils/image";
 import * as LucideIcons from "lucide-react";
 import Image from "next/image";
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
+import { Sparkles, ArrowRight } from "lucide-react";
 
 const getIconComponent = (iconName?: string) => {
   if (!iconName) return (LucideIcons as any).Sparkles;
   return (LucideIcons as any)[iconName] || (LucideIcons as any).Sparkles;
 };
 
-export default function InboxTeam({ team, primaryColor }: InboxTeamProps) {
+const TEAM_ICON_STYLES = [
+  "bg-emerald-50 text-emerald-600 border-emerald-200/80",
+  "bg-teal-50 text-teal-600 border-teal-200/80",
+  "bg-sky-50 text-sky-600 border-sky-200/80",
+];
+
+export default function InboxTeam({ team }: InboxTeamProps) {
   const teamCards = Array.isArray(team.cards) ? team.cards : [];
   const imageUrl = team.side_image || team.image || "";
 
   return (
-    <section className="py-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))] bg-[#f8fafc] border-b border-slate-200/50 relative overflow-hidden">
-      {/* Subtle background blob */}
-      <div
-        className="absolute right-[-10%] bottom-[-5%] w-[35vw] h-[35vw] rounded-full blur-[90px] pointer-events-none"
-        style={{ backgroundColor: "#059669", opacity: 0.05 }}
-      />
-
-      <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-[calc(20px+(64-20)*((100vw-320px)/(1920-320)))] items-center max-w-7xl mx-auto">
+    <section className="py-16 sm:py-24 bg-gradient-to-b from-slate-50/50 via-white to-slate-50/70 border-t border-slate-100 select-none overflow-hidden">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center max-w-7xl mx-auto">
+          
           {/* Left Column: Text & Structured Feature Rows */}
-          <div className="flex flex-col text-left">
-            <div
-              className="inline-flex items-center gap-2 px-3 py-1 mb-6 rounded-full uppercase tracking-wide shadow-sm w-fit"
-              style={{ backgroundColor: primaryColor + "10" }}
-            >
-              <span
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ backgroundColor: primaryColor }}
-              />
-              <span
-                className="text-xs font-bold font-mono"
-                style={{ color: primaryColor }}
+          <div className="lg:col-span-6 flex flex-col text-left">
+            <ScrollReveal variant="fade-up" duration={800}>
+              <div
+                className="inline-flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider px-4 py-1.5 rounded-full mb-5 shadow-md shadow-emerald-500/20"
+                style={{
+                  background:
+                    "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
+                }}
               >
-                {team.badge || "Team Collaboration"}
-              </span>
-            </div>
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{team.badge || "Team Collaboration"}</span>
+              </div>
 
-            <h2 className="text-[calc(20px+8*((100vw-320px)/1600))] font-black text-slate-900 tracking-tight leading-[1.1] mb-6">
-              {team.title || "Build Better Collaborations Behind the Scenes"}
-            </h2>
+              <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-black text-slate-950 tracking-tight leading-tight mb-4">
+                {team.title || "Build Better Collaborations Behind the Scenes"}
+              </h2>
 
-            {team.description && (
-              <p className="text-[15px] font-medium text-slate-600 leading-relaxed mb-[calc(16px+(32-16)*((100vw-320px)/(1920-320)))]">
-                {team.description}
-              </p>
-            )}
+              {team.description && (
+                <p className="text-base sm:text-lg font-normal text-slate-600 leading-relaxed mb-8">
+                  {team.description}
+                </p>
+              )}
 
-            <div className="space-y-4">
-              {teamCards.map((card: any, idx: number) => {
-                const IconComp = getIconComponent(card.icon);
-                const bgColors = [
-                  "bg-emerald-50 text-primary",
-                  "bg-teal-50 text-teal-600",
-                  "bg-purple-50 text-purple-600",
-                ];
-                const colClass = bgColors[idx % bgColors.length];
+              <div className="space-y-4">
+                {teamCards.map((card: any, idx: number) => {
+                  const IconComp = getIconComponent(card.icon);
+                  const iconStyle = TEAM_ICON_STYLES[idx % TEAM_ICON_STYLES.length];
 
-                return (
-                  <div
-                    key={idx}
-                    className="p-4 bg-white rounded-lg border border-slate-200/60 shadow-sm hover:border-emerald-300 transition-colors flex gap-4"
-                  >
+                  return (
                     <div
-                      className={`w-10 h-10 rounded-xl ${colClass} flex items-center justify-center shrink-0`}
+                      key={idx}
+                      className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-md shadow-slate-100/60 hover:shadow-xl hover:border-emerald-300 transition-all duration-300 flex items-start gap-4 group"
                     >
-                      <IconComp size={18} />
+                      <div
+                        className={`w-11 h-11 rounded-xl ${iconStyle} border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 duration-300`}
+                      >
+                        <IconComp size={20} />
+                      </div>
+                      <div>
+                        <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-snug group-hover:text-emerald-600 transition-colors">
+                          {card.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm font-normal text-slate-600 mt-1 leading-relaxed">
+                          {card.description}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-[14px] font-bold text-slate-800 break-all whitespace-normal line-clamp-1">
-                        {card.title}
-                      </p>
-                      <p className="text-[14px] font-medium text-slate-600 mt-1 leading-relaxed break-all whitespace-normal line-clamp-4">
-                        {card.description}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            </ScrollReveal>
           </div>
 
           {/* Right Column: Visual Collaboration dynamic image */}
-          <div className="relative p-1 w-full max-w-[500px] mx-auto">
-            <div className="w-full hover:-translate-y-1 transition-all duration-300">
-              <div className="relative w-full aspect-[4/3] rounded-lg overflow-hidden min-w-[600px]">
-                <Image
-                  src={getResolvedImageUrl(imageUrl)}
-                  alt={team.title || "Team Collaboration Preview"}
-                  fill
-                  unoptimized
-                  className="object-contain rounded-lg"
-                />
+          <div className="lg:col-span-6 flex items-center justify-center">
+            <ScrollReveal variant="scale-up" duration={850} delay={150} className="w-full flex justify-center">
+              <div className="relative w-full max-w-[540px] rounded-3xl overflow-hidden shadow-2xl shadow-emerald-950/10 border border-slate-200/90 bg-white p-2.5 group">
+                <div className="relative w-full rounded-2xl overflow-hidden bg-slate-50 flex items-center justify-center">
+                  <Image
+                    src={getResolvedImageUrl(imageUrl)}
+                    alt={team.title || "Team Collaboration Preview"}
+                    width={800}
+                    height={600}
+                    priority
+                    unoptimized
+                    className="w-full h-auto object-contain rounded-xl group-hover:scale-[1.015] transition-transform duration-500"
+                  />
+                </div>
               </div>
-            </div>
+            </ScrollReveal>
           </div>
+
         </div>
       </div>
     </section>
   );
 }
+

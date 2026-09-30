@@ -2,6 +2,8 @@
 
 import { FormsPaletteProps } from "@/src/types/product";
 import * as LucideIcons from "lucide-react";
+import { Sparkles } from "lucide-react";
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
 
 const getIconComponent = (iconName?: string) => {
   if (!iconName) return LucideIcons.Sparkles;
@@ -10,62 +12,66 @@ const getIconComponent = (iconName?: string) => {
 
 export default function FormsPalette({
   componentsSection,
-  primaryColor,
 }: FormsPaletteProps) {
   const items = Array.isArray(componentsSection.components)
     ? componentsSection.components
     : [];
 
   return (
-    <section className="py-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))]">
-      <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16 text-left">
-        <div className="max-w-7xl mx-auto">
-          <div className="mb-[calc(14px+(56-14)*((100vw-320px)/(1920-320)))] text-center max-w-2xl mx-auto">
-            <span
-              className="text-xs bg-emerald-100 px-4 py-1.5 rounded-full uppercase tracking-wide font-bold text-primary font-mono"
-              style={{ color: primaryColor }}
+    <section className="py-16 sm:py-24 bg-gradient-to-b from-slate-50/70 via-white to-slate-50/80 border-t border-slate-100 select-none overflow-hidden">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16 text-left">
+        {/* Section Header */}
+        <ScrollReveal variant="fade-up" duration={800}>
+          <div className="text-center max-w-4xl mx-auto mb-14 sm:mb-18">
+            <div
+              className="inline-flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider px-4 py-1.5 rounded-full mb-4 shadow-md shadow-emerald-500/20"
+              style={{
+                background:
+                  "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
+              }}
             >
-              {componentsSection.badge || "Field Palette"}
-            </span>
-            <h2 className="text-[calc(20px+(30-20)*((100vw-320px)/(1920-320)))] font-black text-slate-900 tracking-tight mt-2">
-              {componentsSection.title || "Available form components"}
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{componentsSection.badge || "Field Palette"}</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-black text-slate-950 tracking-tight leading-tight">
+              {componentsSection.title || "Available Form Components"}
             </h2>
             {componentsSection.description && (
-              <p className="text-[17px] text-slate-600 mt-2 font-medium font-sans">
+              <p className="mt-3.5 text-base sm:text-lg font-normal text-slate-600 leading-relaxed max-w-2xl mx-auto">
                 {componentsSection.description}
               </p>
             )}
           </div>
+        </ScrollReveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {items.map((item, i) => {
-              const IconComponent = getIconComponent(item.icon);
+        {/* 4-Column Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
+          {items.map((item, i) => {
+            const IconComponent = getIconComponent(item.icon);
 
-              return (
-                <div
-                  key={i}
-                  className="group bg-white rounded-lg border border-slate-200/60 sm:p-5 p-4 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300"
-                >
-                  <div
-                    className="w-10 h-10 rounded-lg flex items-center justify-center mb-3 border"
-                    style={{
-                      backgroundColor: primaryColor + "10",
-                      borderColor: primaryColor + "20",
-                      color: primaryColor,
-                    }}
-                  >
-                    <IconComponent size={18} />
+            return (
+              <ScrollReveal
+                key={i}
+                variant="fade-up"
+                duration={600}
+                delay={i * 60}
+              >
+                <div className="group bg-white rounded-3xl border border-slate-200/90 p-6 shadow-xl shadow-slate-100/60 hover:shadow-2xl hover:shadow-emerald-950/10 hover:border-emerald-300 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between h-full">
+                  <div>
+                    <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center mb-4 shadow-2xs group-hover:scale-105 group-hover:bg-emerald-100 transition-all">
+                      <IconComponent className="w-5 h-5 text-emerald-700" />
+                    </div>
+                    <h3 className="text-base font-bold text-slate-900 group-hover:text-emerald-700 transition-colors mb-1.5">
+                      {item.label}
+                    </h3>
+                    <p className="text-xs sm:text-sm font-normal text-slate-600 leading-relaxed">
+                      {item.desc || item.description}
+                    </p>
                   </div>
-                  <h3 className="text-[14px] font-bold text-slate-900 break-all whitespace-normal line-clamp-4">
-                    {item.label}
-                  </h3>
-                  <p className="text-[12px] text-slate-600 font-semibold mt-0.5 font-sans break-all whitespace-normal line-clamp-5">
-                    {item.desc || item.description}
-                  </p>
                 </div>
-              );
-            })}
-          </div>
+              </ScrollReveal>
+            );
+          })}
         </div>
       </div>
     </section>

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { Eye, FileText, Inbox } from "lucide-react";
+import { Eye, FileText, Inbox, Info } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import React, { useMemo, useState } from "react";
 
@@ -155,11 +155,16 @@ const FormLeads: React.FC = () => {
       header: "Status",
       cell: (row) => {
         const meta = STATUS_META[row.status] || STATUS_META.pending;
+        const failed = row.status === "failed" && row.error_message;
+        // The reason itself stays out of the row: table cells never wrap, so a long
+        // Meta error would run across the page. Full text lives in the lead dialog.
         return (
-          <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-1.5">
             <Badge className={`w-fit px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${meta.className}`}>{meta.label}</Badge>
-            {row.status === "failed" && row.error_message && (
-              <span className="text-[11px] text-red-500 max-w-60 break-words">{row.error_message}</span>
+            {failed && (
+              <span title={row.error_message as string} className="flex items-center text-red-500" aria-label="Open this lead to read why it failed">
+                <Info size={13} className="shrink-0" />
+              </span>
             )}
           </div>
         );
@@ -174,9 +179,13 @@ const FormLeads: React.FC = () => {
         }
         const meta = DELIVERY_META[outcome.delivery];
         return (
-          <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-1.5">
             <Badge className={`w-fit px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${meta.className}`}>{meta.label}</Badge>
-            {outcome.reason && <span className="text-[11px] text-red-500 max-w-64 break-words">{outcome.reason}</span>}
+            {outcome.reason && (
+              <span title={outcome.reason} className="flex items-center text-red-500" aria-label="Open this lead to read why it was not delivered">
+                <Info size={13} className="shrink-0" />
+              </span>
+            )}
           </div>
         );
       },

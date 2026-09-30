@@ -9,6 +9,7 @@ import { useTheme } from "next-themes";
 import dynamic from "next/dynamic";
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { adCurrencySymbol, formatAdSpend } from "@/src/utils/currencyValue";
 
 const ReactApexChart = dynamic(() => import("react-apexcharts"), {
   ssr: false,
@@ -17,8 +18,11 @@ const ReactApexChart = dynamic(() => import("react-apexcharts"), {
 const InsightsTrendChart: React.FC<InsightsTrendChartProps> = ({
   data = [],
   isLoading,
+  periodDays = 7,
+  currency = "USD",
 }) => {
   const { t } = useTranslation();
+  const symbol = adCurrencySymbol(currency);
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
 
@@ -87,9 +91,9 @@ const InsightsTrendChart: React.FC<InsightsTrendChartProps> = ({
     },
     yaxis: [
       {
-        title: { text: t("spend", "Spend ($)"), style: { color: legendColor } },
+        title: { text: t("spend_axis", "Spend ({{symbol}})", { symbol }), style: { color: legendColor } },
         labels: {
-          formatter: (v) => `$${v.toFixed(0)}`,
+          formatter: (v) => formatAdSpend(v, currency, 0),
           style: { colors: textColor },
         },
       },
@@ -121,7 +125,7 @@ const InsightsTrendChart: React.FC<InsightsTrendChartProps> = ({
       y: {
         formatter: (v, opts) => {
           const seriesIndex = opts?.seriesIndex;
-          if (seriesIndex === 0) return `$${v.toFixed(2)}`;
+          if (seriesIndex === 0) return formatAdSpend(v, currency, 2);
           return v.toLocaleString();
         },
       },
@@ -140,7 +144,7 @@ const InsightsTrendChart: React.FC<InsightsTrendChartProps> = ({
               {t("performance_trend", "Performance Trend")}
             </h4>
             <p className="text-[11px] sm:text-sm text-slate-400 font-bold">
-              {t("last_7_days_analysis", "Daily analysis for the last 7 days")}
+              {t("last_n_days_analysis", "Daily analysis for the last {{days}} days, including today", { days: periodDays })}
             </p>
           </div>
         </div>

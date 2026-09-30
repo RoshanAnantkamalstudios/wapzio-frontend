@@ -36,6 +36,7 @@ export interface CreativePerformance {
 export interface CreativePerformanceTableProps {
   data?: CreativePerformance[];
   isLoading: boolean;
+  currency?: string;
 }
 
 export interface DemographicData {
@@ -76,6 +77,7 @@ export interface InsightsSummary {
 export interface InsightsStatsGridProps {
   summary?: InsightsSummary;
   isLoading: boolean;
+  currency?: string;
 }
 
 export interface ChartDataPoint {
@@ -90,6 +92,8 @@ export interface ChartDataPoint {
 export interface InsightsTrendChartProps {
   data?: ChartDataPoint[];
   isLoading: boolean;
+  periodDays?: number;
+  currency?: string;
 }
 
 export interface FacebookFeedPreviewProps {

@@ -37,14 +37,14 @@ const ProductLayout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   if (isSettingsLoaded && landing_page_enabled === false) return null;
 
   return (
-    <div className="bg-[var(--soft-white)] text-slate-900 relative">
+    <div className="bg-[var(--soft-white)] text-slate-900 relative w-full overflow-x-hidden">
       <div className="fixed inset-0 overflow-hidden pointer-events-none -z-10">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/3 rounded-full blur-[120px]" />
         <div className="absolute bottom-[20%] right-[-5%] w-[30%] h-[30%] bg-teal-500/3 rounded-full blur-[100px]" />
       </div>
 
       <Header isColor={true} />
-      <main className="pt-20">{children}</main>
+      <main className="pt-20 w-full overflow-x-hidden">{children}</main>
       <Footer data={(landingData?.data?.footer_section as any) || {}} />
       <TapTop />
     </div>

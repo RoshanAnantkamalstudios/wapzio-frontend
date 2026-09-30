@@ -13,7 +13,12 @@ export async function GET(
     const session = await getServerSession(authoption);
     const token = session?.accessToken as string | undefined;
 
-    const response = await fetch(`${PUBLIC_API_URL}/facebook-ads/insights/${level}/${id}`, {
+    // The dashboard's period selector travels as ?days=; without forwarding it
+    // the backend always answered for 7 days whatever the user picked.
+    const days = request.nextUrl.searchParams.get("days");
+    const query = days ? `?days=${encodeURIComponent(days)}` : "";
+
+    const response = await fetch(`${PUBLIC_API_URL}/facebook-ads/insights/${level}/${id}${query}`, {
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),

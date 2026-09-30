@@ -3,16 +3,19 @@
 import { ROUTES } from "@/src/constants";
 import { useAppSelector } from "@/src/redux/hooks";
 import CurrencyValue from "@/src/shared/CurrencyValue";
-import { Check, Star, UserRound } from "lucide-react";
+import { Check, Star, UserRound, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PricingPlanProps } from "../../types/landingPage";
 import { Button } from "@/src/elements/ui/button";
+import ScrollReveal from "./ScrollReveal";
+import TrustpilotReviewCollector from "./TrustpilotReviewCollector";
+import GoogleReviewCollector from "./GoogleReviewCollector";
 
 // How many feature rows a card shows before it collapses the rest into
 // "And Many More...".
-const MAX_VISIBLE_FEATURES = 8;
+const MAX_VISIBLE_FEATURES = 6;
 
 // Billing cycles come from the plan documents (plan.billing_cycle). Anything not
 // listed here falls back to a prettified version of the raw cycle string.
@@ -56,8 +59,6 @@ const prettifyCycle = (cycle: string) =>
 const getCycleMeta = (rawCycle: string, trialDays = 0) => {
   const cycle = (rawCycle || "").toLowerCase().trim();
 
-  // A trial plan is described by its length ("7 Days Trial" / "/ 7 Days") rather
-  // than by a recurring cycle, so trial_days drives the copy when it's set.
   const isTrial = cycle.includes("trial") || cycle === "free";
   if (isTrial && trialDays > 0) {
     const unit = trialDays === 1 ? "Day" : "Days";
@@ -80,8 +81,6 @@ const PricingPlan: React.FC<PricingPlanProps> = ({ data }) => {
   // Tracks which cards have their full feature list open (keyed by card index).
   const [expandedCards, setExpandedCards] = useState<Record<number, boolean>>({});
 
-  // Every plan is shown as its own card — the billing-cycle tabs are gone, so a
-  // plan is never hidden just because its cycle isn't the selected one.
   const plans: PlanCard[] = (data.plans || [])
     .map((p): PlanCard | null => {
       const planDoc = p._id;
@@ -92,15 +91,12 @@ const PricingPlan: React.FC<PricingPlanProps> = ({ data }) => {
       const features = Object.entries(planDoc.features || {})
         .filter(([key]) => !["_id", "id", "__v"].includes(key))
         .filter(([key, value]) => {
-          // Hide anything explicitly toggled off, or zeroed/false in the plan.
           if (key in enabled && !enabled[key]) return false;
           return !(value === 0 || value === "0" || value === false);
         })
         .map(([key, value]) => ({
           key,
           label: t(`plan_features_${key}`, key.replace(/_/g, " ")),
-          // Booleans are already conveyed by the tick, so only numbers/strings
-          // are worth printing next to the label.
           value: typeof value === "boolean" || value == null ? null : value,
         }));
 
@@ -121,8 +117,6 @@ const PricingPlan: React.FC<PricingPlanProps> = ({ data }) => {
     })
     .filter((p): p is PlanCard => p !== null);
 
-  // Exactly one card gets the highlight. Prefer an explicitly featured plan,
-  // then a plan literally named "Pro", then the most expensive one.
   let highlightedIndex = -1;
   const featured = plans.filter((p) => p.is_featured);
   if (featured.length === 1) {
@@ -144,169 +138,249 @@ const PricingPlan: React.FC<PricingPlanProps> = ({ data }) => {
   };
 
   return (
-    <section
-      id="pricing"
-      className="py-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))] bg-gray-50"
-    >
-      <div className="max-w-[1435px] mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="text-center max-w-3xl mx-auto mb-[calc(24px+(56-24)*((100vw-320px)/(1920-320)))]">
-          <span className="inline-block text-[12px] font-bold text-primary bg-primary/10 px-4 py-1.5 rounded-full mb-4">
-            {data.badge || "PRICING"}
-          </span>
-          <h2 className="text-[calc(20px+(36-20)*((100vw-320px)/(1920-320)))] font-black text-slate-900 mb-[calc(14px+(24-14)*((100vw-320px)/(1920-320)))] leading-tight">
-            {data.title || "Simple, Transparent Pricing"}
-          </h2>
-          <p className="text-[17px] text-slate-600 leading-relaxed">
-            {data.description ||
-              "Choose the perfect plan for your business size and needs."}
-          </p>
+    <section id="pricing" className="py-8 sm:py-10 lg:py-12 bg-slate-50/70 select-none">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* ════════════════ HERO SHOWCASE BANNER CONTAINER ════════════════ */}
+        <div className="relative w-full rounded-[28px] sm:rounded-[36px] lg:rounded-[44px] bg-gradient-to-br from-[#059669] via-[#047857] to-[#022c22] p-6 sm:p-10 lg:p-14 overflow-hidden shadow-2xl shadow-emerald-950/25 border border-emerald-500/30 text-white text-center flex flex-col items-center justify-between">
+          
+          {/* Subtle Coordinate Grid Overlay */}
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff0f_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0f_1px,transparent_1px)] bg-[size:36px_36px] pointer-events-none" />
+          
+          {/* Ambient Radial Glows */}
+          <div className="absolute -top-24 -left-24 w-80 h-80 bg-emerald-400/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-teal-400/20 rounded-full blur-3xl pointer-events-none" />
+
+          {/* Hand-Drawn Doodle Swirl Loop (Left) */}
+          <div className="absolute top-24 left-4 sm:left-10 w-16 sm:w-24 h-16 sm:h-24 opacity-75 pointer-events-none hidden lg:block">
+            <svg viewBox="0 0 100 100" fill="none" className="w-full h-full text-white/80">
+              <path
+                d="M 10 50 C 30 10, 60 10, 50 50 C 40 90, 80 80, 90 40"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                fill="none"
+              />
+            </svg>
+          </div>
+
+          {/* Hand-Drawn Doodle Arrow (Right) */}
+          <div className="absolute top-32 right-8 sm:right-16 w-14 sm:w-20 h-14 sm:h-20 opacity-80 pointer-events-none hidden lg:block">
+            <svg viewBox="0 0 100 100" fill="none" className="w-full h-full text-white/90">
+              <path
+                d="M 20 20 C 50 30, 80 50, 70 80"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeDasharray="4 4"
+                fill="none"
+              />
+              <path
+                d="M 55 78 L 72 82 L 74 65"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+
+          {/* Header Content */}
+          <ScrollReveal variant="fade-up" duration={800}>
+            <div className="relative z-10 max-w-3xl mx-auto space-y-3 pt-2 mb-8 sm:mb-12">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-emerald-200 text-xs font-bold uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
+                {data?.badge || "TRANSPARENT PRICING"}
+              </span>
+
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight uppercase leading-[1.08]">
+                {data?.title || "SIMPLIFYING CONVERSATIONS FOR GROWING BUSINESSES"}
+              </h2>
+
+              <p className="text-emerald-100/90 text-sm sm:text-base font-normal max-w-xl mx-auto leading-relaxed">
+                {data?.description || "Join over 300+ partners and fast-growing businesses already scaling on WhatsApp with Wapzio."}
+              </p>
+            </div>
+          </ScrollReveal>
+
+          {/* ════════════════ REAL FULL PLAN CARDS ════════════════ */}
+          <div className="relative z-10 w-full max-w-7xl mx-auto mb-10">
+
+            {plans.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-emerald-200 font-semibold text-base">
+                  No plans available right now.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-stretch gap-6 lg:gap-6">
+                {plans.map((plan, idx) => {
+                  const isFeatured = idx === highlightedIndex;
+                  const isExpanded = !!expandedCards[idx];
+                  const visibleFeatures = isExpanded
+                    ? plan.features
+                    : plan.features.slice(0, MAX_VISIBLE_FEATURES);
+                  const hiddenCount = plan.features.length - visibleFeatures.length;
+
+                  return (
+                    <ScrollReveal
+                      key={plan.id || idx}
+                      variant="card"
+                      delay={idx * 120}
+                      duration={850}
+                      className="flex justify-center w-full"
+                    >
+                      <div
+                        className={`relative flex w-full flex-col rounded-3xl border p-6 sm:p-8 text-left transition-all duration-300 text-[#0f172a] ${
+                          isFeatured
+                            ? "border-2 border-emerald-400 bg-white shadow-2xl shadow-emerald-950/40 scale-[1.02] z-20"
+                            : "border-slate-200 bg-white shadow-xl hover:shadow-2xl hover:scale-[1.01] z-10"
+                        }`}
+                      >
+                        {isFeatured && (
+                          <span className="absolute -top-3.5 right-6 inline-flex items-center gap-1 rounded-full bg-emerald-700 text-white px-3.5 py-1 text-[10px] font-black shadow-md shadow-emerald-900/30 uppercase tracking-wider border border-emerald-500/40">
+                            <Star size={11} className="fill-amber-400 text-amber-400" />
+                            Most Popular
+                          </span>
+                        )}
+
+                        {/* Plan Icon */}
+                        <span
+                          className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl ${
+                            isFeatured ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/30" : "bg-slate-100 text-[#0f172a]"
+                          }`}
+                        >
+                          <UserRound size={22} />
+                        </span>
+
+                        {/* Plan Name & Billing Cycle */}
+                        <h3 className="mt-5 text-2xl font-black text-[#0f172a]">{plan.name}</h3>
+                        {plan.cycleLabel && (
+                          <p className="mt-1 text-xs font-bold text-emerald-700 uppercase tracking-wider">
+                            {plan.cycleLabel}
+                          </p>
+                        )}
+
+                        {/* Price Display */}
+                        <div className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                          <CurrencyValue
+                            amount={plan.price}
+                            fromCode={plan.currencyCode}
+                            className="text-4xl sm:text-5xl font-black text-[#0f172a] leading-none tracking-tight"
+                            fallbackSymbol={plan.isInr ? "₹" : "$"}
+                            decimals={0}
+                          />
+                          <span className="text-xs font-semibold text-[#64748b]">
+                            {plan.isInr && plan.price > 0 ? "+ GST " : ""}
+                            {plan.priceSuffix}
+                          </span>
+                        </div>
+
+                        <p className="mt-1.5 text-xs font-semibold text-[#64748b]">
+                          No Contract · Cancel Anytime
+                        </p>
+
+                        <div className="my-5 border-t border-dashed border-slate-200" />
+
+                        {/* Feature Items List with explicit dark high-contrast styling */}
+                        <ul className="flex flex-1 flex-col gap-2.5 text-[#0f172a]">
+                          {visibleFeatures.map((feature) => (
+                            <li key={feature.key} className="flex items-start gap-2.5">
+                              <Check
+                                size={15}
+                                strokeWidth={3}
+                                className="mt-0.5 shrink-0 text-emerald-600"
+                              />
+                              <span className="text-xs sm:text-[13px] font-semibold text-[#334155] leading-snug">
+                                {feature.label}
+                                {feature.value !== null && (
+                                  <span className="ml-1.5 font-black text-[#0f172a]">
+                                    {String(feature.value)}
+                                  </span>
+                                )}
+                              </span>
+                            </li>
+                          ))}
+
+                          {hiddenCount > 0 && (
+                            <li>
+                              <Button
+                                variant="unstyled"
+                                type="button"
+                                onClick={() =>
+                                  setExpandedCards((prev) => ({ ...prev, [idx]: true }))
+                                }
+                                className="flex items-start gap-2.5 cursor-pointer text-left"
+                              >
+                                <Check
+                                  size={15}
+                                  strokeWidth={3}
+                                  className="mt-0.5 shrink-0 text-emerald-600"
+                                />
+                                <span className="text-xs font-bold text-emerald-700 hover:text-emerald-800 underline underline-offset-2">
+                                  +{hiddenCount} More Features...
+                                </span>
+                              </Button>
+                            </li>
+                          )}
+
+                          {isExpanded && plan.features.length > MAX_VISIBLE_FEATURES && (
+                            <li>
+                              <Button
+                                variant="unstyled"
+                                type="button"
+                                onClick={() =>
+                                  setExpandedCards((prev) => ({ ...prev, [idx]: false }))
+                                }
+                                className="cursor-pointer pl-6 text-xs font-bold text-emerald-700 hover:text-emerald-800"
+                              >
+                                View Less
+                              </Button>
+                            </li>
+                          )}
+                        </ul>
+
+                        {/* CTA Button */}
+                        <Button
+                          variant="unstyled"
+                          type="button"
+                          onClick={handleChoosePlan}
+                          className={`mt-6 w-full cursor-pointer rounded-xl py-3 text-sm font-black transition-all duration-200 ${
+                            isFeatured
+                              ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-700 hover:shadow-xl hover:scale-[1.01] active:scale-[0.99]"
+                              : "border-2 border-slate-200 bg-white text-[#0f172a] hover:border-emerald-600 hover:text-emerald-700 hover:bg-emerald-50/50"
+                          }`}
+                        >
+                          {plan.price > 0 ? "Get Started" : `Start ${plan.name}`}
+                        </Button>
+                      </div>
+                    </ScrollReveal>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Trust & Review Badges directly below the plan cards */}
+          <div className="relative z-10 flex flex-wrap items-center justify-center gap-3 w-full mb-8">
+            <TrustpilotReviewCollector className="flex justify-center items-center w-full max-w-xs" />
+            <GoogleReviewCollector className="flex justify-center items-center w-full max-w-xs" />
+          </div>
+
+          {/* Bottom Trust & Verification Footer */}
+          <div className="relative z-10 w-full flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-white/10 text-[10px] text-emerald-100/75">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Official WhatsApp Business Solution Provider · 99.99% Uptime SLA</span>
+            </div>
+
+            <div className="flex items-center gap-2 text-emerald-200/80 font-medium">
+              <span>Enterprise Grade Security & Compliance</span>
+            </div>
+          </div>
+
         </div>
 
-        {plans.length === 0 ? (
-          <div className="text-center py-16">
-            <p className="text-slate-400 font-semibold text-base">
-              No plans available right now.
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-wrap justify-center items-stretch gap-6 lg:gap-8">
-            {plans.map((plan, idx) => {
-              const isFeatured = idx === highlightedIndex;
-              const isExpanded = !!expandedCards[idx];
-              const visibleFeatures = isExpanded
-                ? plan.features
-                : plan.features.slice(0, MAX_VISIBLE_FEATURES);
-              const hiddenCount = plan.features.length - visibleFeatures.length;
-
-              return (
-                <div
-                  key={plan.id || idx}
-                  className={`relative flex w-full max-w-[380px] flex-col rounded-2xl border p-6 sm:p-8 transition-all duration-200 ${
-                    isFeatured
-                      ? "border-primary/40 bg-emerald-50/60 shadow-xl shadow-emerald-100"
-                      : "border-slate-200 bg-white shadow-sm hover:shadow-lg"
-                  }`}
-                >
-                  {isFeatured && (
-                    <span className="absolute -top-3 right-6 inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-300 px-3 py-1 text-[11px] font-black text-slate-700 shadow-sm">
-                      <Star size={11} className="fill-amber-400 text-amber-400" />
-                      Most Popular
-                    </span>
-                  )}
-
-                  {/* Plan icon */}
-                  <span
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
-                      isFeatured ? "bg-primary/15 text-primary" : "bg-slate-100 text-primary"
-                    }`}
-                  >
-                    <UserRound size={20} />
-                  </span>
-
-                  {/* Name + billing cycle */}
-                  <h3 className="mt-5 text-xl font-black text-slate-900">{plan.name}</h3>
-                  {plan.cycleLabel && (
-                    <p className="mt-1 text-sm font-bold text-primary">{plan.cycleLabel}</p>
-                  )}
-
-                  {/* Price */}
-                  <div className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <CurrencyValue
-                      amount={plan.price}
-                      fromCode={plan.currencyCode}
-                      className="text-[calc(24px+(32-24)*((100vw-320px)/(1920-320)))] font-black text-slate-900 leading-none"
-                      fallbackSymbol={plan.isInr ? "₹" : "$"}
-                      decimals={0}
-                    />
-                    <span className="text-sm font-semibold text-slate-500">
-                      {plan.isInr && plan.price > 0 ? "+ GST " : ""}
-                      {plan.priceSuffix}
-                    </span>
-                  </div>
-
-                  <p className="mt-2 text-xs font-semibold text-slate-400">
-                    No Contract. Cancel Anytime
-                  </p>
-
-                  <div className="my-6 border-t border-dashed border-slate-200" />
-
-                  {/* Features */}
-                  <ul className="flex flex-1 flex-col gap-3">
-                    {visibleFeatures.map((feature) => (
-                      <li key={feature.key} className="flex items-start gap-2.5">
-                        <Check
-                          size={16}
-                          strokeWidth={3}
-                          className="mt-0.5 shrink-0 text-primary"
-                        />
-                        <span className="text-sm font-semibold capitalize text-slate-600">
-                          {feature.label}
-                          {feature.value !== null && (
-                            <span className="ml-1 font-black text-slate-800">
-                              {String(feature.value)}
-                            </span>
-                          )}
-                        </span>
-                      </li>
-                    ))}
-
-                    {hiddenCount > 0 && (
-                      <li>
-                        <Button
-                          variant="unstyled"
-                          type="button"
-                          onClick={() =>
-                            setExpandedCards((prev) => ({ ...prev, [idx]: true }))
-                          }
-                          className="flex items-start gap-2.5 cursor-pointer text-left"
-                        >
-                          <Check
-                            size={16}
-                            strokeWidth={3}
-                            className="mt-0.5 shrink-0 text-primary"
-                          />
-                          <span className="text-sm font-semibold text-slate-600 hover:text-primary">
-                            And Many More...
-                          </span>
-                        </Button>
-                      </li>
-                    )}
-
-                    {isExpanded && plan.features.length > MAX_VISIBLE_FEATURES && (
-                      <li>
-                        <Button
-                          variant="unstyled"
-                          type="button"
-                          onClick={() =>
-                            setExpandedCards((prev) => ({ ...prev, [idx]: false }))
-                          }
-                          className="cursor-pointer pl-6 text-sm font-bold text-primary hover:text-primary/80"
-                        >
-                          View Less
-                        </Button>
-                      </li>
-                    )}
-                  </ul>
-
-                  {/* CTA */}
-                  <Button
-                    variant="unstyled"
-                    type="button"
-                    onClick={handleChoosePlan}
-                    className={`mt-8 w-full cursor-pointer rounded-lg py-3 text-sm font-extrabold transition-all ${
-                      isFeatured
-                        ? "bg-primary text-white shadow-md shadow-primary/25 hover:bg-primary/90"
-                        : "border border-primary/40 bg-white text-primary hover:bg-primary/5"
-                    }`}
-                  >
-                    {plan.price > 0 ? "Get Started" : `Start ${plan.name}`}
-                  </Button>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
     </section>
   );

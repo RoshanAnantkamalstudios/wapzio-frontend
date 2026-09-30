@@ -53,19 +53,29 @@ export const featuresCapabilities = [
 
 export const faqItems = [
   {
-    question: "Which AI Models are supported?",
+    question: "Which AI Models are supported for AI Voice Calling?",
     answer:
-      "The call agent uses Gemini models configured via your API key inside the backend settings.",
+      "The call agent uses Gemini, OpenAI GPT-4o Realtime, and ElevenLabs neural speech engines configured securely via your API credentials inside the backend settings.",
   },
   {
     question: "How do speech-triggered functions work?",
     answer:
-      "You can map triggers to active keyword sets. When client speech matches a keyword, the bot calls the defined API endpoint, passes parameters, and speaks the response context.",
+      "You can map triggers to active keyword sets. When client speech matches a keyword, the bot calls the defined API endpoint, passes parameters, and speaks the response context naturally.",
   },
   {
-    question: "Are call recordings stored?",
+    question: "Are call recordings and transcripts stored?",
     answer:
-      "Yes. All conversations are recorded, and full speech-to-text transcripts are saved inside the call history logs dashboard.",
+      "Yes. All conversations are recorded with audio playback, and full speaker-diarized speech-to-text transcripts with sentiment analysis are saved inside your call logs dashboard.",
+  },
+  {
+    question: "Can the voice agent transfer calls to a live human rep?",
+    answer:
+      "Yes! When a caller requests a representative or encounters a complex inquiry, the AI performs a warm transfer to your phone line or SIP endpoint along with a live context briefing.",
+  },
+  {
+    question: "Can the AI trigger a WhatsApp message or payment link after the call?",
+    answer:
+      "Yes! The voice agent can automatically trigger WhatsApp follow-ups with booking confirmations, PDF receipts, or payment links immediately as the call ends.",
   },
 ];
 
@@ -147,7 +157,7 @@ export const bookingFaqItems = [
   {
     question: "How does the calendar sync prevent overlap?",
     answer:
-      "Operates with real-time API integrations. Whenever a customer opens the WhatsApp Flow scheduler form, It queries your Google/Outlook calendar to block out slots that contain existing events.",
+      "Operates with real-time API integrations. Whenever a customer opens the WhatsApp Flow scheduler form, it queries your Google/Outlook calendar to block out slots that contain existing events.",
   },
   {
     question: "Can customers reschedule or cancel their slots?",
@@ -158,6 +168,16 @@ export const bookingFaqItems = [
     question: "Does it support multiple timezones?",
     answer:
       "Yes. Timezones are managed dynamically. When a client triggers the scheduling form, the system automatically detects their phone's local timezone settings and displays calendar slot schedules adjusted accordingly.",
+  },
+  {
+    question: "Can we collect advance booking deposits in chat?",
+    answer:
+      "Yes! You can mandate an advance deposit via Stripe, Razorpay, or PayPal directly in WhatsApp before the calendar slot is locked.",
+  },
+  {
+    question: "How do automated WhatsApp appointment reminders work?",
+    answer:
+      "Wapzio sends automated WhatsApp reminders (e.g. 24 hours and 2 hours before the visit) with interactive confirmation and directions buttons to drastically reduce no-shows.",
   },
 ];
 
@@ -411,6 +431,16 @@ export const automationFaqItems = [
     answer:
       "Our chatbot handover block routes the customer context to the Shared Team Inbox immediately. The automation stops running on that active thread, letting agents converse natively.",
   },
+  {
+    question: "Can I set up multi-step drip campaigns on WhatsApp?",
+    answer:
+      "Yes! You can configure sequence delays (hours or days) between messages to deliver onboarding courses, follow-ups, or seasonal promotions automatically.",
+  },
+  {
+    question: "What types of interactive elements can I add to flows?",
+    answer:
+      "You can add Quick Reply buttons, 10-item List menus, Call-To-Action buttons, media files (PDF/images), WhatsApp native Forms, and catalog product collections.",
+  },
 ];
 
 export const FEATURE_ICONS = [
@@ -522,19 +552,44 @@ export const templateType = [
 
 export const broadcastFaqItems = [
   {
-    question: "What is the difference between Utility and Marketing templates?",
+    question: "What is WhatsApp broadcast messaging?",
     answer:
-      "Marketing templates contain promotional offers, discounts, or brand invites. Utility templates deliver transactional alerts like billing reminders, shipping details, or account codes.",
+      "WhatsApp broadcast messaging is a communication capability that allows businesses to deliver targeted messages to multiple opt-in contacts simultaneously as individual, private conversations through the official WhatsApp Business API.",
   },
   {
-    question: "Are WhatsApp Broadcasts safe from account bans?",
+    question: "Do WhatsApp broadcasts use message templates?",
     answer:
-      "Yes. Our application runs broadcasts using the official WhatsApp Business Cloud API. By adhering to Meta's opt-in criteria and pre-approving templates, your account runs zero risk of phone number blocking.",
+      "Yes. Outbound business-initiated broadcasts on WhatsApp must use pre-approved Meta message templates across marketing, utility, or authentication categories to ensure quality and compliance.",
   },
   {
     question: "Can I personalize parameters for each individual recipient?",
     answer:
-      "Absolutely. Using standard dynamic tags you can inject custom variables (names, coupon codes, outstanding balances) for each member of your recipient broadcast list.",
+      "Absolutely. Using dynamic template variables, you can inject custom recipient attributes (such as first name, order number, custom links, or coupon codes) for each member of your broadcast list.",
+  },
+  {
+    question: "Can broadcast campaigns be scheduled in advance?",
+    answer:
+      "Yes. You can schedule campaigns for specific dates, times, and recipient timezones, or trigger them immediately based on audience readiness.",
+  },
+  {
+    question: "Can broadcast contacts be segmented?",
+    answer:
+      "Yes. Contacts can be filtered and segmented by custom tags, contact attributes, past interaction history, and opt-in consent categories before launching a campaign.",
+  },
+  {
+    question: "How does Wapzio handle opt-out contacts?",
+    answer:
+      "When a contact requests to unsubscribe or sends an opt-out keyword, their number is automatically added to a suppression list to prevent future promotional broadcasts.",
+  },
+  {
+    question: "What is the difference between Utility and Marketing templates?",
+    answer:
+      "Marketing templates include promotional offers, product drops, and newsletters. Utility templates deliver essential transactional updates like order confirmations, billing reminders, and account alerts.",
+  },
+  {
+    question: "How fast are bulk broadcast campaigns delivered?",
+    answer:
+      "Broadcasts are sent via high-throughput Cloud API clusters capable of delivering thousands of messages per minute with real-time delivery and read status metrics.",
   },
 ];
 
@@ -583,6 +638,16 @@ export const cataloguesFaqItems = [
     question: "Can I trigger chatbot automations when a customer buys?",
     answer:
       "Absolutely. When a customer adds items or checkout, it fires webhook signals that can trigger specific automation builders (like assigning tags, enrolling the contact in automated email flows, or routing them to human inbox specialists).",
+  },
+  {
+    question: "Can customers browse multiple product categories in chat?",
+    answer:
+      "Yes! You can organize your inventory into distinct product sets and collections, allowing customers to filter items by department, size, or price range.",
+  },
+  {
+    question: "Does it sync stock counts automatically with Shopify or WooCommerce?",
+    answer:
+      "Yes, inventory levels sync in real-time. If an item sells out on your store, it is automatically marked out-of-stock or hidden on WhatsApp.",
   },
 ];
 
@@ -686,19 +751,34 @@ export const ctwaStepLaunch = [
 
 export const ctwaFaq = [
   {
-    question: "What is Click to WhatsApp Ads and how does it work?",
+    question: "What are Click-to-WhatsApp Ads?",
     answer:
-      "Click to WhatsApp Ads are Facebook and Instagram advertisements with a CTA button that opens a WhatsApp chat conversation directly — no forms, no landing pages, no friction.",
+      "Click-to-WhatsApp Ads are Facebook and Instagram advertisements with a call-to-action button that launches a WhatsApp chat conversation directly with your business instead of sending users to an external website.",
   },
   {
-    question: "Do I need a Facebook Business Manager to create ads?",
+    question: "How do Click-to-WhatsApp Ads work?",
     answer:
-      "Yes. Our system connects to your Facebook Business Manager to sync ad accounts, Facebook Pages, and Instagram professional accounts. You manage everything from our dashboard.",
+      "When a user taps your ad on Facebook or Instagram, WhatsApp opens automatically on their device with a pre-configured greeting message, allowing your business to initiate immediate conversation and lead capture.",
   },
   {
-    question: "What ad formats and creative types are supported?",
+    question: "Can Click-to-WhatsApp Ads start an automated WhatsApp conversation?",
     answer:
-      "We support image, video, and carousel ad formats, each with a WhatsApp CTA button and optional Welcome Experience with greeting text and ice breaker suggestions.",
+      "Yes! You can configure instant automated greetings, interactive question flows, or connect an AI agent to engage the customer the moment they send their first message.",
+  },
+  {
+    question: "Can leads from Click-to-WhatsApp Ads be captured automatically?",
+    answer:
+      "Yes. The user's phone number is captured upon sending their first message, and interactive questions or native WhatsApp Forms can collect name, email, and specific purchase requirements.",
+  },
+  {
+    question: "Do I need a Facebook Business Manager to create Click-to-WhatsApp ads?",
+    answer:
+      "Yes. Wapzio connects to your Meta Business Manager to synchronize your ad accounts, Facebook Pages, Instagram professional profiles, and official WhatsApp Business accounts.",
+  },
+  {
+    question: "How does Wapzio track ad conversions and attribution?",
+    answer:
+      "Wapzio associates incoming conversations with the originating ad campaign, ad set, and creative parameters so you can track lead quality, conversion milestones, and sales attribution.",
   },
 ];
 
@@ -818,7 +898,9 @@ export const stepsFallback = [
   export const faqsFallback = [
     { question: "How do WhatsApp Forms differ from regular web forms?", answer: "Unlike traditional web forms that redirect users to external pages, WhatsApp Forms render directly inside the chat conversation. This eliminates friction, reduces drop-offs, and achieves significantly higher completion rates — users never leave the familiar WhatsApp interface." },
     { question: "Can I trigger forms automatically based on user messages?", answer: "Absolutely. Using Keyword Triggers, you can configure specific keywords (e.g. \"Apply\", \"Register\", \"Book\") to automatically deliver your form. When a user sends a matching keyword, the system responds instantly with the interactive form — no manual intervention needed." },
-    { question: "What field types are available in the form builder?", answer: "The visual builder supports Text Input, Text Area, Number, Email, Phone, Dropdown, Single Choice (radio), Checkbox, and Date Picker. Each field can be configured with a display label, placeholder text, and required validation toggle." }
+    { question: "What field types are available in the form builder?", answer: "The visual builder supports Text Input, Text Area, Number, Email, Phone, Dropdown, Single Choice (radio), Checkbox, and Date Picker. Each field can be configured with a display label, placeholder text, and required validation toggle." },
+    { question: "Where are form submission responses saved?", answer: "Form responses are saved directly inside your contact profiles, exportable to CSV/Excel, and can be synced in real-time to Google Sheets, CRMs, or external endpoints via webhooks." },
+    { question: "Can I trigger automated follow-up messages upon form completion?", answer: "Yes! You can configure instant automated confirmation messages, dynamic PDF downloads, discount codes, or appointment invites triggered immediately after form submission." }
   ];
 
   // The shipped brand icon. Was sidebarLogo.png — a wide wordmark, which a browser

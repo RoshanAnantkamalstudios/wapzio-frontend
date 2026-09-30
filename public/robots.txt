@@ -1,0 +1,155 @@
+# ==============================================================================
+# Robots.txt for Wapzio (https://wapzio.com)
+# Enterprise WhatsApp CRM, Automations & AI Agent Platform
+# ==============================================================================
+
+# Default crawl policy for all legitimate search engine bots
+User-agent: *
+Allow: /
+Allow: /landing
+Allow: /product/
+Allow: /page/
+Allow: /channel/
+Allow: /free-tools/
+Allow: /guides
+Allow: /help_center
+Allow: /services
+Allow: /ai-call-agent
+Allow: /abandoned-cart-recovery
+Allow: /dpdp-consent
+Allow: /whatsapp-automation
+Allow: /instagram-automation
+Allow: /ai-whatsapp-agent
+Allow: /whatsapp-crm
+Allow: /mcp-ai-agent
+Allow: /privacy-policy
+Allow: /terms-and-conditions
+Allow: /refund-policy
+Allow: /cookie-policy
+Allow: /delete-account
+Allow: /legal
+Allow: /grievance-redressal
+Allow: /data-request
+Allow: /sub-processors
+Allow: /auth/login
+Allow: /auth/register
+Allow: /assets/
+Allow: /_next/static/
+Allow: /_next/image
+Allow: /favicon.ico
+Allow: /manifest.json
+Allow: /sitemap.xml
+Allow: /robots.txt
+
+# Disallow private user workspaces, auth callbacks, and internal APIs
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /admin
+Disallow: /admin/
+Disallow: /instagram-callback
+Disallow: /*?*preview=*
+Disallow: /*?*token=*
+
+# ==============================================================================
+# Major Search Engine Crawlers (Full Public Access)
+# ==============================================================================
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /instagram-callback
+
+User-agent: Googlebot-Image
+Allow: /assets/
+Allow: /_next/image
+Allow: /_next/static/
+Disallow: /api/
+Disallow: /workspace
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /instagram-callback
+
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /instagram-callback
+
+User-agent: Baiduspider
+Allow: /
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /instagram-callback
+
+User-agent: YandexBot
+Allow: /
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /instagram-callback
+
+# ==============================================================================
+# AI Search & LLM Citation Crawlers (SearchGPT, Claude, Perplexity, Applebot)
+# ==============================================================================
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /instagram-callback
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /instagram-callback
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /instagram-callback
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /instagram-callback
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /instagram-callback
+
+User-agent: Applebot
+Allow: /
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /instagram-callback
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /workspace
+Disallow: /workspace/
+Disallow: /instagram-callback
+
+# ==============================================================================
+# Host & Sitemap Directives
+# ==============================================================================
+Host: https://wapzio.com
+Sitemap: https://wapzio.com/sitemap.xml

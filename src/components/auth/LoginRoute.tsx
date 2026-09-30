@@ -1,7 +1,7 @@
 "use client";
 import { LoginPage } from "@/src/components/auth/LoginForm";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
 /**
@@ -9,15 +9,24 @@ import { useEffect } from "react";
  * server component and export generateMetadata — a "use client" page cannot,
  * which is why the route shipped with no canonical. Behaviour is unchanged.
  */
+// Only ever forwarded to the workspace picker, never used as a generic open
+// redirect — matches the check in LoginForm.tsx and workspace/page.tsx.
+const isSafeCallbackUrl = (url: string | null): url is string => !!url && url.startsWith("/oauth/consent");
+
 const LoginRoute = () => {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get("callbackUrl");
 
   useEffect(() => {
     if (status === "authenticated" && session) {
-      router.replace("/workspace");
+      // Landed here already signed in (e.g. an assistant reopened the OAuth consent
+      // link in a session that's still valid) — go straight back to it instead of
+      // dropping the pending request on the workspace picker.
+      router.replace(isSafeCallbackUrl(callbackUrl) ? callbackUrl : "/workspace");
     }
-  }, [session, status, router]);
+  }, [session, status, router, callbackUrl]);
 
   if (status === "loading") {
     return (

@@ -1,74 +1,76 @@
 "use client";
 
-import { stepGradients } from "@/src/data/product";
 import { CtwaWizardProps } from "@/src/types/product";
+import { CheckCircle2, Sparkles, Zap, ArrowRight } from "lucide-react";
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
 
 export default function CtwaWizard({
   stepsLaunch,
-  primaryColor,
 }: CtwaWizardProps) {
   const steps = Array.isArray(stepsLaunch.steps) ? stepsLaunch.steps : [];
 
   return (
-    <section className="py-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))]">
-      <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-[calc(18px+(56-18)*((100vw-320px)/(1920-320)))]">
-            <span
-              className="text-xs bg-[#4f46e510] px-4 py-1.5 rounded-full uppercase tracking-wide font-bold text-primary font-mono"
-              style={{ color: primaryColor }}
+    <section className="py-8 sm:py-10 bg-white border-t border-slate-100 select-none overflow-hidden">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16 text-left">
+        {/* Section Header */}
+        <ScrollReveal variant="fade-up" duration={800}>
+          <div className="text-center max-w-4xl mx-auto mb-6 sm:mb-8">
+            <div
+              className="inline-flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider px-4 py-1.5 rounded-full mb-4 shadow-md shadow-emerald-500/20"
+              style={{
+                background:
+                  "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
+              }}
             >
-              {stepsLaunch.badge || "Wizard"}
-            </span>
-            <h2 className="text-[calc(20px+(30-20)*((100vw-320px)/(1920-320)))] font-black text-slate-900 tracking-tight mt-2">
-              {stepsLaunch.title || "Three simple steps to launch"}
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{stepsLaunch.badge || "Campaign Wizard"}</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-black text-slate-950 tracking-tight leading-tight">
+              {stepsLaunch.title || "Three Simple Steps to Launch"}
             </h2>
             {stepsLaunch.description && (
-              <p className="text-[17px] text-slate-600 mt-2 font-medium font-sans">
+              <p className="mt-3.5 text-base sm:text-lg font-normal text-slate-600 leading-relaxed max-w-2xl mx-auto">
                 {stepsLaunch.description}
               </p>
             )}
           </div>
+        </ScrollReveal>
 
-          <div className="relative text-left">
-            <div className="space-y-10">
-              {steps.map((step, i) => {
-                const g = stepGradients[i % stepGradients.length];
-                return (
-                  <div
-                    key={i}
-                    className="relative md:pl-20 mb-[calc(14px+(40-14)*((100vw-320px)/(1920-320)))]"
-                  >
-                    <div
-                      className="absolute left-[23px] w-px hidden md:block z-0"
-                      style={{
-                        backgroundColor: primaryColor + "40",
-                        top: i === 0 ? "50%" : "0",
-                        bottom:
-                          i === steps.length - 1
-                            ? "50%"
-                            : "calc(-1 * max(2.5rem, 14px + (40 - 14) * ((100vw - 320px) / (1920 - 320))))",
-                      }}
-                    />
-                    <div
-                      className={`hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 w-[46px] h-[46px] rounded-lg text-white items-center justify-center font-mono font-black text-lg shadow-lg ${g.shadow} z-10`}
-                      style={{ backgroundColor: primaryColor }}
-                    >
-                      {String(i + 1).padStart(2, "0")}
-                    </div>
-                    <div className="bg-white border border-slate-200/60 rounded-lg p-[calc(10px+(28-10)*((100vw-320px)/(1920-320)))] shadow-sm hover:shadow-md transition-all">
-                      <h3 className="text-[calc(14px+(18-14)*((100vw-320px)/(1920-320)))] font-bold text-slate-900 mb-2 break-all whitespace-normal">
-                        {step.title}
-                      </h3>
-                      <p className="text-[14px] text-slate-600 font-medium leading-relaxed font-sans">
-                        {step.description}
-                      </p>
-                    </div>
+        {/* 3 Step Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+          {steps.map((step, i) => (
+            <ScrollReveal
+              key={i}
+              variant="fade-up"
+              duration={700}
+              delay={i * 100}
+            >
+              <div className="group bg-slate-50/70 hover:bg-white rounded-3xl border border-slate-200/90 hover:border-emerald-300 p-7 sm:p-8 shadow-xl shadow-slate-100/60 hover:shadow-2xl hover:shadow-emerald-950/10 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between h-full">
+                <div>
+                  <div className="flex items-center justify-between mb-5">
+                    <span className="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono font-black text-sm flex items-center justify-center shadow-2xs group-hover:scale-105 group-hover:bg-emerald-600 group-hover:text-white transition-all">
+                      0{i + 1}
+                    </span>
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                      Step 0{i + 1}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          </div>
+
+                  <h3 className="text-xl font-black text-slate-950 group-hover:text-emerald-700 transition-colors mb-2.5 leading-tight">
+                    {step.title}
+                  </h3>
+                  <p className="text-sm sm:text-base font-normal text-slate-600 leading-relaxed">
+                    {step.description}
+                  </p>
+                </div>
+
+                <div className="pt-4 mt-5 border-t border-slate-200/70 flex items-center gap-2 text-xs font-semibold text-emerald-700">
+                  <CheckCircle2 size={14} className="text-emerald-600" />
+                  <span>Automated Meta Ads Wizard</span>
+                </div>
+              </div>
+            </ScrollReveal>
+          ))}
         </div>
       </div>
     </section>

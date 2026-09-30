@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import LoginRoute from "@/src/components/auth/LoginRoute";
 import { buildMarketingMetadata } from "@/src/lib/seo";
 
@@ -16,8 +17,15 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+// LoginRoute (and the LoginForm it renders) reads callbackUrl via useSearchParams(),
+// which opts a client component out of prerendering unless wrapped in Suspense —
+// see the same note on src/app/auth/impersonate/page.tsx.
 const Page = () => {
-  return <LoginRoute />;
+  return (
+    <Suspense fallback={null}>
+      <LoginRoute />
+    </Suspense>
+  );
 };
 
 export default Page;

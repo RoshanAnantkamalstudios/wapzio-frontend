@@ -1,6 +1,7 @@
 "use client";
 
 import MetaTechProviderBadge from "@/public/assets/logos/meta.png";
+import UnnamedBadge from "@/public/assets/logos/dun_bradstreet.png";
 import { ROUTES } from "@/src/constants";
 import { useAppSelector } from "@/src/redux/hooks";
 import Images from "@/src/shared/Image";
@@ -24,6 +25,7 @@ import { useTranslation } from "react-i18next";
 import { getUrlWithBasePath } from "@/src/utils";
 import LegalLinks from "@/src/components/shared/LegalLinks";
 import TrustpilotReviewCollector from "./TrustpilotReviewCollector";
+import GoogleReviewCollector from "./GoogleReviewCollector";
 
 /**
  * The contract documents that get their own footer column. The four consumer
@@ -139,7 +141,7 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
 
   // Bottom bar content is admin-editable (Landing Page → Footer). Each piece is omitted
   // entirely when blank so the separators never end up doubled or dangling.
-  const copyrightText = data.copy_rights_text?.trim() || `© ${new Date().getFullYear()} ${app_name || t("app_name")}. All rights reserved.`;
+  const copyrightText = data.copy_rights_text?.trim() || `© ${new Date().getFullYear()} ${app_name || "Wapzio"}. All rights reserved.`;
   const productByText = data.product_by_text?.trim();
   const productByUrl = data.product_by_url?.trim();
   const footerPhone = data.contact_phone?.trim() || contactPhone?.trim();
@@ -223,19 +225,19 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               box but its iframe stays 52px tall, so a wider card gets clipped —
               and centring costs nothing. From lg the column is only as wide as
               the badges, so it goes back to left-aligned with the links. */}
-          <div className="col-span-2 flex flex-col items-center text-center space-y-6 lg:col-span-1 lg:items-start lg:text-left">
+          <div className="col-span-2 flex flex-col items-center text-center space-y-3 lg:col-span-1 lg:items-start lg:text-left">
             <Images
               src={logoUrl}
               fallbackSrc={fallbackLogoUrl}
-              alt={`${app_name || t("app_name")} logo`}
-              className="h-9 w-auto object-contain"
+              alt={`${app_name || "Wapzio"} logo`}
+              className="h-9 w-auto object-contain -translate-y-[10px]"
               width={140}
               height={50}
               unoptimized
             />
 
             {socialLinksArray.length > 0 && (
-              <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
+              <div className="flex flex-wrap items-center justify-center gap-2.5 lg:justify-start -translate-y-[10px]">
                 {socialLinksArray.map(({ icon, label, href }) => (
                   <a
                     key={label}
@@ -251,28 +253,33 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </div>
             )}
 
-            {/* Trust badges, stacked to a shared 220px footprint. That width is
-                measured, not chosen: the TrustBox scales its card to whatever
-                box it is given, and below 220px it breaks "Review us on
-                Trustpilot" across two lines — at 104px it rendered as a cramped
-                little square. At 220px the card fills its box, which is also
-                what puts it flush left with the chip above: the widget centres
-                itself and ignores data-style-alignment, so the only way to
-                control where it sits is to leave it no slack. The Meta art is
-                dark-on-transparent and needs the white chip to stay legible on
-                the dark panel; matching the chip to the same width is what
-                makes the two read as a pair. */}
-            <div className="flex flex-col items-start gap-3">
-              <div className="flex h-[46px] w-[220px] items-center justify-center rounded-lg bg-white px-4">
-                <Images
-                  src={MetaTechProviderBadge}
-                  alt="Meta Tech Provider"
-                  className="h-8 w-auto object-contain"
-                  width={160}
-                  height={54}
-                />
+            {/* Trust badges — Meta Tech Provider, Unnamed, Trustpilot & Google Reviews */}
+            <div className="flex flex-col items-start gap-1.5 -translate-y-[10px]">
+              {/* Meta + Unnamed side by side */}
+              <div className="flex gap-2">
+                <div className="flex h-[54px] w-[118px] items-center justify-center rounded-xl bg-white px-3 shadow-xs border border-slate-100/90 hover:shadow-md transition-all hover:scale-[1.02]">
+                  <Images
+                    src={MetaTechProviderBadge}
+                    alt="Meta Tech Provider"
+                    className="h-8 w-auto object-contain"
+                    width={100}
+                    height={48}
+                    unoptimized
+                  />
+                </div>
+                <div className="flex h-[54px] w-[118px] items-center justify-center rounded-xl bg-white px-1 shadow-xs border border-slate-100/90 hover:shadow-md transition-all hover:scale-[1.02]">
+                  <Images
+                    src={UnnamedBadge}
+                    alt="Dun &amp; Bradstreet"
+                    className="h-12 w-full object-contain"
+                    width={116}
+                    height={54}
+                    unoptimized
+                  />
+                </div>
               </div>
-              <TrustpilotReviewCollector className="w-[220px]" />
+              <TrustpilotReviewCollector className="w-[244px]" />
+              <GoogleReviewCollector className="w-[244px]" />
             </div>
           </div>
 
@@ -297,6 +304,9 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
                   </a>
                 )
               )}
+              <Link href={ROUTES.Partners} className={LINK_CLASS}>
+                Partner Program
+              </Link>
             </div>
           </div>
 
@@ -316,6 +326,9 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
               </Link>
               <Link href={ROUTES.PublicGuides} className={LINK_CLASS}>
                 Guides
+              </Link>
+              <Link href={ROUTES.Partners} className={LINK_CLASS}>
+                Partner Program
               </Link>
               {guides.map((guide) => (
                 <Link key={guide._id} href={ROUTES.PublicGuides} className={LINK_CLASS}>

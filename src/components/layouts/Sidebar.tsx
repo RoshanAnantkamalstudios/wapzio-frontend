@@ -192,8 +192,10 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
   // ECOMMERCE replaces the old standalone SHOPIFY section: Shopify Connect and
   // Shopify Products now live inside it, alongside stores, carts and recovery.
   // An empty section renders nothing (see the length check below), so leaving
-  // "shopify_sidebar_title" out costs nothing but a dead style branch.
-  const sections = ["overview_sidebar_title", "communication_sidebar_title", "instagram_sidebar_title", "facebook_sidebar_title", "telegram_sidebar_title", "twitter_sidebar_title", "contacts_audience_sidebar_title", "automation_sidebar_title", "operations_sidebar_title", "catalogue_sidebar_title", "ecommerce_sidebar_title", "marketing_sidebar_title", "tools_sidebar_title", "team_management_sidebar_title", "setup_integration_sidebar_title", "billing_settings_sidebar_title"];
+  // "shopify_sidebar_title" out costs nothing but a dead style branch. Same
+  // reasoning is why "marketing_sidebar_title" is gone too — Event
+  // Notifications (its only item) now lives under Tools.
+  const sections = ["overview_sidebar_title", "communication_sidebar_title", "instagram_sidebar_title", "facebook_sidebar_title", "telegram_sidebar_title", "twitter_sidebar_title", "contacts_audience_sidebar_title", "automation_sidebar_title", "operations_sidebar_title", "catalogue_sidebar_title", "ecommerce_sidebar_title", "tools_sidebar_title", "team_management_sidebar_title", "setup_integration_sidebar_title", "billing_settings_sidebar_title"];
   const filteredSections = sections;
   const [clickedItemId, setClickedItemId] = useState<string | null>(null);
   const [isMobileOpen, setIsMobileOpen] = useState(false);

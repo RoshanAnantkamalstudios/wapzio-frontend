@@ -53,6 +53,7 @@ export interface PlatformItem {
 export interface PlatformSection {
   badge: string;
   title: string;
+  description?: string;
   items: PlatformItem[];
   _id?: string;
 }

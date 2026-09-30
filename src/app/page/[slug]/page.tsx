@@ -1,4 +1,6 @@
 import DynamicPageClient from "@/src/components/landing/DynamicPageClient";
+import Header from "@/src/components/landing/Header";
+import LandingFooter from "@/src/components/landing/LandingFooter";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { lookupCmsPageBySlug } from "@/src/lib/cms.server";
@@ -79,5 +81,40 @@ export default async function DynamicPage({ params }: { params: Promise<{ slug: 
   const lookup = await lookupCmsPageBySlug(slug);
   if (lookup.status === "missing") notFound();
 
-  return <DynamicPageClient slug={slug} />;
+  // The client component fetches through RTK Query in the browser, so the HTML
+  // the server sends is a spinner. That is the right fallback when the API could
+  // not be reached — the browser gets a second chance — but it was also the
+  // *only* render path, which meant every /page/* URL reached Googlebot with a
+  // <title> and canonical and not one word of body text. Google will not index
+  // an empty page, so each sat in "Crawled - currently not indexed" while its
+  // legal twins, which render on the server, were indexed fine.
+  if (lookup.status === "unavailable") return <DynamicPageClient slug={slug} />;
+
+  const page = lookup.page;
+  const content = typeof page.content === "string" ? page.content : "";
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-900">
+      <Header />
+
+      <main className="flex-1 pt-32 pb-20 px-6 md:px-12 lg:px-[calc(20px+(243-20)*((100vw-320px)/(1920-320)))]">
+        <div className="max-w-4xl mx-auto">
+          <div className="mb-9">
+            <h1 className="text-3xl font-extrabold break-all whitespace-normal text-slate-900 dark:text-white mb-4">
+              {page.title}
+            </h1>
+          </div>
+
+          <div className="bg-white rounded-lg p-4 md:p-8 shadow-sm border border-gray-100">
+            <div
+              className="dynamic-content max-w-none"
+              dangerouslySetInnerHTML={{ __html: content }}
+            />
+          </div>
+        </div>
+      </main>
+
+      <LandingFooter />
+    </div>
+  );
 }

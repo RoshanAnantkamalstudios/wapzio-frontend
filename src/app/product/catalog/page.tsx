@@ -29,6 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+import { cataloguesFaqItems as fallbackFaqs } from "@/src/data/product";
+
 export default async function CatalogContainer() {
   const [catalog, productCatalog] = await Promise.all([
     getCmsPageBySlug("catalog"),
@@ -37,8 +39,8 @@ export default async function CatalogContainer() {
 
   const pageData = catalog ?? productCatalog;
 
-  // Built from the exact array CatalogPage renders; omitted when the CMS has none.
-  const faqItems = pageData?.data?.dynamic_content?.faqs?.items;
+  const rawFaqs = pageData?.data?.dynamic_content?.faqs?.items;
+  const faqList = Array.isArray(rawFaqs) && rawFaqs.length > 0 ? rawFaqs : fallbackFaqs;
 
   return (
     <>
@@ -48,8 +50,8 @@ export default async function CatalogContainer() {
           { name: ROUTE_LABELS["catalog"], path: "/product/catalog" },
         ])}
       />
-      {Array.isArray(faqItems) && faqItems.length > 0 && (
-        <JsonLd data={faqSchema(faqItems)} />
+      {Array.isArray(faqList) && faqList.length > 0 && (
+        <JsonLd data={faqSchema(faqList)} />
       )}
       <CatalogPage pageData={pageData} />
     </>

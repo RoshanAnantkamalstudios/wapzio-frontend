@@ -1,0 +1,26 @@
+import { PUBLIC_API_URL } from "@/src/constants/route";
+import { getServerSession } from "next-auth";
+import { authoption } from "@/src/app/api/auth/[...nextauth]/authOption";
+import { NextRequest } from "next/server";
+import { passThroughJson, unreachable } from "@/src/app/api/_lib/upstream";
+
+const BASE = `${PUBLIC_API_URL}/oauth/consent/deny`;
+
+const authHeaders = async () => {
+  const session = await getServerSession(authoption);
+  const token = session?.accessToken as string | undefined;
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {})
+  };
+};
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const response = await fetch(BASE, { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+    return passThroughJson(response, "POST /oauth/consent/deny");
+  } catch (error) {
+    return unreachable("POST /oauth/consent/deny", error);
+  }
+}

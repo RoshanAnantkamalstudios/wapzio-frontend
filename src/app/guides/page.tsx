@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Header from "@/src/components/landing/Header";
+import LandingFooter from "@/src/components/landing/LandingFooter";
 import GuideContainer from "@/src/components/guide/GuideContainer";
 import LightThemeShell from "@/src/components/landing/LightThemeShell";
 import { getPublicGuides } from "@/src/lib/cms.server";
@@ -39,11 +40,12 @@ export default async function PublicGuidesPage() {
 
   return (
     <LightThemeShell>
-      <div className="h-screen flex flex-col bg-[var(--soft-white)] text-slate-900">
+      <div className="min-h-screen flex flex-col bg-[var(--soft-white)] text-slate-900">
         <Header isColor />
-        <main className="flex-1 pt-20 min-h-0 [&_>_div]:h-full">
+        <main className="flex-1 pt-20">
           <GuideContainer initialGuides={guides} />
         </main>
+        <LandingFooter />
       </div>
     </LightThemeShell>
   );

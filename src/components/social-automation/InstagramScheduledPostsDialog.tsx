@@ -68,7 +68,7 @@ const InstagramScheduledPostsDialog: React.FC<InstagramScheduledPostsDialogProps
             {t("Scheduled posts")}
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-500 dark:text-gray-400">
-            {t("Wapzio publishes these at the time you picked — Instagram's API cannot schedule.")}
+            {t("Wapzio publishes these at the time you picked, for Instagram and Facebook alike.")}
           </DialogDescription>
         </DialogHeader>
 
@@ -132,6 +132,13 @@ const InstagramScheduledPostsDialog: React.FC<InstagramScheduledPostsDialogProps
                         {t(post.status)}
                       </span>
                       <span className="text-[10px] text-slate-400 uppercase">{t(post.mode)}</span>
+                      {/* Facebook rows share this same list and cron; the platform is
+                          the only thing that tells them apart at a glance. */}
+                      {post.platform === "facebook" && (
+                        <span className="text-[10px] font-semibold uppercase tracking-wide rounded-full px-2 py-0.5 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+                          {t("Facebook")}
+                        </span>
+                      )}
                     </div>
 
                     <p className="text-sm text-slate-600 dark:text-gray-300 mt-1 line-clamp-2 break-words">

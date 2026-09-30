@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { Mona_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import Script from "next/script";
 import { ReactNode } from "react";
@@ -11,6 +11,7 @@ import { ToastManager } from "../components/providers/ToastManager";
 import ImagePreviewModal from "../components/shared/ImagePreviewModal";
 import CookieConsent from "../components/shared/CookieConsent";
 import FloatingWidget from "../components/shared/FloatingWidget";
+import SiteAnnouncementPopup from "../components/shared/SiteAnnouncementPopup";
 import { TooltipProvider } from "../elements/ui/tooltip";
 import SessionWrapper from "../shared/SessionWrapper";
 import "./globals.css";
@@ -20,9 +21,10 @@ import { ThemeProvider } from "./ThemeProvider";
 import JsonLd from "../components/seo/JsonLd";
 import { organizationSchema, websiteSchema } from "../lib/structured-data";
 
-const geistSans = Mona_Sans({
-  variable: "--font-mona-sans",
+const geistSans = Geist({
+  variable: "--font-geist-sans",
   subsets: ["latin"],
+  fallback: ["Arial", "sans-serif"],
 });
 
 // const geistMono = Geist_Mono({
@@ -34,11 +36,18 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 // Analytics container IDs. Overridable per-environment so a staging deploy can
 // point at a different container (or none) without a code change.
-const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-58XX663S";
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-5DXWQJM5";
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-GPL1VK30QW";
+const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID || "yj5s4t9xhu";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+};
 
 export const metadata: Metadata = {
-  description: "All-in-One WhatsApp Marketing & Automation Platform with CRM, Campaigns, Live Chat, Lead Generation, Business API SaaS Platform",
+  description: "Wapzio is an omnichannel business messaging and AI automation platform for WhatsApp, Instagram, Facebook, and Telegram featuring shared team inboxes, visual CRM pipelines, RAG AI agents, and Meta Cloud API integration.",
   // Declared here rather than left to app/favicon.ico, so every icon a crawler,
   // browser or phone can ask for comes from the one brand set in /public.
   // favicon.svg is deliberately not listed: it is a 1.9 MB embedded raster, and a
@@ -69,14 +78,15 @@ export const metadata: Metadata = {
 // browser instead; the dashboard guards already render <Loading /> while it does.
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="h-full" suppressHydrationWarning>
+    <html lang="en" className={`h-full ${geistSans.variable}`} suppressHydrationWarning>
       <head>
         <link rel="manifest" href={`${BASE_PATH}/manifest.json`} />
         {/* Speeds up the first analytics request: the DNS/TLS handshake to
             Google's tag hosts starts while the document is still parsing. */}
         <link rel="preconnect" href="https://www.googletagmanager.com" />
+        <link rel="preconnect" href="https://www.clarity.ms" />
       </head>
-      <body className={`${geistSans.variable} antialiased h-full custom-scrollbar`} suppressHydrationWarning>
+      <body className={`${geistSans.variable} ${geistSans.className} font-sans antialiased h-full custom-scrollbar`} suppressHydrationWarning>
         {/* Google Tag Manager (noscript fallback). Must be the first thing in
             <body>; next/script cannot emit a <noscript>, so it stays inline. */}
         {GTM_ID ? (
@@ -103,9 +113,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           </Script>
         ) : null}
 
-        {/* Google Analytics 4 (gtag.js), loaded directly as well as through GTM
-            so the GA property keeps receiving hits even if the container is
-            edited or paused. */}
+        {/* Google Analytics 4 (gtag.js) */}
         {GA_ID ? (
           <>
             <Script
@@ -120,6 +128,18 @@ gtag('js', new Date());
 gtag('config', '${GA_ID}');`}
             </Script>
           </>
+        ) : null}
+
+        {/* Microsoft Clarity. Same afterInteractive treatment as GTM/GA above —
+            off the critical path, loaded once the page is hydrated. */}
+        {CLARITY_ID ? (
+          <Script id="clarity-init" strategy="afterInteractive">
+            {`(function(c,l,a,r,i,t,y){
+    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+})(window,document,"clarity","script","${CLARITY_ID}");`}
+          </Script>
         ) : null}
 
         {/* Site-wide identity. Page-specific schema (BreadcrumbList, FAQPage,
@@ -154,6 +174,7 @@ gtag('config', '${GA_ID}');`}
                <ImagePreviewModal />
               <CookieConsent />
               <FloatingWidget />
+              <SiteAnnouncementPopup />
             </ReduxProvider>
             <Toaster position="top-center" theme="dark" richColors closeButton />
             <ToastManager />

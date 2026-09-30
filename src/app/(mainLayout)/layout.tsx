@@ -1,6 +1,14 @@
+import type { Metadata } from "next";
 import { ReactNode } from "react";
 import LayoutClient from "./LayoutClient";
 import { requireSession } from "@/src/shared/requireSession";
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 /**
  * Server wrapper around the dashboard's client layout, and the only reason it

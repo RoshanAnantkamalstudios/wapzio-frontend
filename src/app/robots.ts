@@ -17,9 +17,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: [
-          '/$',
-          // Kept crawlable even though it 308s to "/": crawlers must be able to
-          // fetch it to follow the redirect for any inbound link still using it.
+          '/',
           '/landing',
           '/product/',
           '/page/',
@@ -27,83 +25,127 @@ export default function robots(): MetadataRoute.Robots {
           '/free-tools/',
           '/guides',
           '/help_center',
-          // Legal pages are their own server-rendered routes, not CMS /page/* entries.
+          '/services',
+          '/partners',
+          '/about',
+          '/ai-call-agent',
+          '/abandoned-cart-recovery',
+          '/dpdp-consent',
+          '/whatsapp-automation',
+          '/instagram-automation',
+          '/ai-whatsapp-agent',
+          '/whatsapp-crm',
+          '/mcp-ai-agent',
+          '/bakers-cake-shops',
+          '/car-garages-mechanics',
+          '/doctors-health-clinics',
+          '/gym-fitness-centres',
+          '/handyman-services',
+          '/pest-control-businesses',
+          '/restaurant-bars',
+          '/salon-owners',
+          '/tours-and-travels',
+          '/yoga-wellness',
+          '/industry/',
           '/privacy-policy',
           '/terms-and-conditions',
           '/refund-policy',
           '/cookie-policy',
           '/delete-account',
+          '/legal',
+          '/grievance-redressal',
+          '/data-request',
+          '/sub-processors',
           '/auth/login',
           '/auth/register',
-          // Permanent aliases, allowed for the same reason as "/landing" above:
-          // each 308s to its real route, and a crawler that cannot fetch the URL
-          // never sees the redirect, so the legacy URL keeps its own entry in the
-          // index and passes no signal on. /login and /products are the
-          // paths from the pre-Next.js site, and are the URLs Search Console lists
-          // under "Not found (404)"; /register and /signup were made permanent
-          // redirects for exactly this purpose.
-          '/login',
-          '/products',
-          '/register',
-          '/signup',
-          // The rest of the pre-Next.js URL set, allowed for that same reason.
-          // Each one 308s to the page that replaced it (see next.config.ts). A
-          // crawler blocked from fetching the old URL never learns it moved, so
-          // blocking these would keep every one of them in the index as its own
-          // dead entry and hand the destination nothing.
-          '/terms',
-          '/privacy',
-          '/refunds',
-          '/cookies',
-          '/tutorials',
-          '/blog',
-          '/support',
-          '/help',
-          '/docs',
-          // Anchored with "$": a bare "/contact" prefix would also unblock the
-          // private /contact_directory and /contact_import_logs dashboards.
-          '/contact$',
-          '/faq',
-          '/faqs',
-          '/features',
-          '/pricing',
-          '/integrations',
-          '/about',
-          '/press',
-          '/demo',
-          '/careers',
-          '/whatsapp-api',
-          // The rest of the pre-Next.js URL set, taken from the Search Console
-          // coverage export of 2026-08-24. Same reasoning as above: a crawler
-          // blocked from fetching the old URL never learns it moved.
-          '/forgot-password',
-          '/gdpr',
-          '/gdpr-policy',
-          '/terms-conditions',
-          '/community',
-          '/blog/',
-          '/integrations/',
-          '/whatsapp-chatbot',
-          '/whatsapp-broadcast',
-          '/whatsapp-payments',
-          '/whatsapp-business-api',
-          '/whatsapp-conversation-pricing-calculator',
           '/assets/',
           '/_next/static/',
           '/_next/image',
           '/favicon.ico',
           '/manifest.json',
-          // Must be explicitly allowed: the catch-all "Disallow: /" below also
-          // blocks these, and Googlebot refuses to fetch a robots-blocked
-          // sitemap (reported as "Couldnt fetch" in Search Console).
           '/sitemap.xml',
           '/robots.txt',
         ],
-        // The catch-all already covers these; listed explicitly so the intent
-        // survives anyone loosening the whitelist above.
-        disallow: ['/', '/api/', '/workspace', '/instagram-callback'],
+        disallow: [
+          '/api/',
+          '/workspace',
+          '/workspace/',
+          '/admin',
+          '/admin/',
+          '/instagram-callback',
+          '/*?*preview=*',
+          '/*?*token=*',
+        ],
+      },
+      // Search Engines: Googlebot, Bingbot, DuckDuckBot, Baiduspider, Yandex
+      {
+        userAgent: 'Googlebot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'Googlebot-Image',
+        allow: ['/assets/', '/_next/image', '/_next/static/'],
+        disallow: ['/api/', '/workspace'],
+      },
+      {
+        userAgent: 'Bingbot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'DuckDuckBot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'Baiduspider',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'YandexBot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      // AI Search & LLM Citation Crawlers (ASEO / Geo-AI / SearchGPT / Perplexity / Claude)
+      {
+        userAgent: 'GPTBot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'ChatGPT-User',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'ClaudeBot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'Claude-Web',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'PerplexityBot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'Applebot',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
+      },
+      {
+        userAgent: 'Applebot-Extended',
+        allow: '/',
+        disallow: ['/api/', '/workspace', '/workspace/', '/instagram-callback'],
       },
     ],
     sitemap: `${BASE}/sitemap.xml`,
+    host: 'https://wapzio.com',
   };
 }

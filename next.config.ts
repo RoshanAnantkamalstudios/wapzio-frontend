@@ -108,7 +108,6 @@ const nextConfig: NextConfig = {
       // closest honest destination — it covers the channels /integrations
       // listed and is the page a visitor following any of these links wants.
       { source: "/integrations", destination: "/", permanent: true },
-      { source: "/about", destination: "/", permanent: true },
       { source: "/press", destination: "/", permanent: true },
       { source: "/demo", destination: "/", permanent: true },
       { source: "/careers", destination: "/", permanent: true },

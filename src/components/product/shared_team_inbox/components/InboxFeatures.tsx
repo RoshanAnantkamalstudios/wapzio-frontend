@@ -2,89 +2,102 @@
 
 import { InboxFeaturesProps } from "@/src/types/product";
 import * as LucideIcons from "lucide-react";
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
+import { Sparkles, ArrowRight } from "lucide-react";
 
 const getIconComponent = (iconName?: string) => {
   if (!iconName) return (LucideIcons as any).Sparkles;
   return (LucideIcons as any)[iconName] || (LucideIcons as any).Sparkles;
 };
 
+const FEATURE_ICON_STYLES = [
+  "bg-emerald-50 text-emerald-600 border-emerald-200/80",
+  "bg-teal-50 text-teal-600 border-teal-200/80",
+  "bg-sky-50 text-sky-600 border-sky-200/80",
+  "bg-blue-50 text-blue-600 border-blue-200/80",
+  "bg-indigo-50 text-indigo-600 border-indigo-200/80",
+  "bg-purple-50 text-purple-600 border-purple-200/80",
+];
+
 export default function InboxFeatures({
   features,
-  primaryColor,
 }: InboxFeaturesProps) {
   const featureCards = Array.isArray(features.cards) ? features.cards : [];
 
   if (featureCards.length === 0) return null;
 
   return (
-    <section className="py-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))] bg-white border-b border-slate-200/50">
-      <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16">
-        <div className="text-center max-w-4xl mx-auto mb-[calc(20px+(48-20)*((100vw-320px)/(1920-320)))]">
-          <span
-            className="text-sm font-bold bg-primary/10 rounded-full text-primary px-4.5 py-1 uppercase tracking-wide font-mono inline-block"
-            style={{ color: primaryColor }}
-          >
-            {features.badge || "Engineered for Results"}
-          </span>
-          <h2 className="text-[calc(20px+12*((100vw-320px)/1600))] font-black text-slate-900 tracking-tight leading-tight mt-2.5">
-            {features.title ||
-              "Everything You Need to Automate Customer Success"}
-          </h2>
-        </div>
+    <section className="py-16 sm:py-24 bg-gradient-to-b from-slate-50/50 via-white to-slate-50/70 border-t border-slate-100 select-none">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+        
+        {/* Section Header */}
+        <ScrollReveal variant="fade-up" duration={800}>
+          <div className="text-center max-w-4xl mx-auto mb-12 sm:mb-16">
+            <div
+              className="inline-flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider px-4 py-1.5 rounded-full mb-4 shadow-md shadow-emerald-500/20"
+              style={{
+                background:
+                  "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
+              }}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{features.badge || "Core Capabilities"}</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-black text-slate-950 tracking-tight leading-tight">
+              {features.title || "Everything You Need to Automate Customer Success"}
+            </h2>
+            <p className="mt-3.5 text-base sm:text-lg font-normal text-slate-600 leading-relaxed max-w-2xl mx-auto">
+              Empower your support and sales team with intelligent multi-agent routing, integrated AI assistance, and total customer privacy.
+            </p>
+          </div>
+        </ScrollReveal>
 
-        {/* Custom styled features grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[calc(16px+(32-16)*((100vw-320px)/(1920-320)))] max-w-7xl mx-auto">
+        {/* 6 Feature Cards Grid (3 Columns) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
           {featureCards.map((card: any, idx: number) => {
             const IconComp = getIconComponent(card.icon);
-            const bgColors = [
-              `${primaryColor}10`,
-              "bg-teal-50 text-teal-600",
-              "bg-purple-50 text-purple-600",
-              "bg-orange-50 text-orange-600",
-              "bg-yellow-50 text-yellow-600",
-              "bg-red-50 text-red-600",
-            ];
-            const textColors = [
-              primaryColor,
-              "text-teal-600",
-              "text-purple-600",
-              "text-orange-600",
-              "text-yellow-600",
-              "text-red-600",
-            ];
-            const bgClass = idx === 0 ? "" : bgColors[idx % bgColors.length];
-            const textClass =
-              idx === 0 ? "" : textColors[idx % textColors.length];
+            const iconStyle = FEATURE_ICON_STYLES[idx % FEATURE_ICON_STYLES.length];
 
             return (
-              <div
+              <ScrollReveal
                 key={idx}
-                className="feature-box sm:p-6 p-4 relative border-none bg-transparent text-left"
+                variant="fade-up"
+                duration={750}
+                delay={idx * 70}
               >
-                <div
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center mb-5 shrink-0 ${idx === 0 ? "" : bgClass}`}
-                  style={
-                    idx === 0
-                      ? {
-                          backgroundColor: primaryColor + "10",
-                          color: primaryColor,
-                        }
-                      : {}
-                  }
-                >
-                  <IconComp size={22} className={idx === 0 ? "" : textClass} />
+                <div className="h-full bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-7 shadow-lg shadow-slate-100/60 hover:shadow-2xl hover:border-emerald-300 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group">
+                  <div>
+                    <div className="flex items-center justify-between mb-5">
+                      <div
+                        className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border shadow-xs transition-transform group-hover:scale-105 duration-300 ${iconStyle}`}
+                      >
+                        <IconComp size={22} />
+                      </div>
+                      <span className="text-xs font-black text-slate-300 group-hover:text-emerald-600 transition-colors">
+                        0{idx + 1}
+                      </span>
+                    </div>
+
+                    <h3 className="text-lg sm:text-xl font-black text-slate-950 leading-tight mb-2.5 group-hover:text-emerald-600 transition-colors">
+                      {card.title}
+                    </h3>
+                    <p className="text-sm font-normal text-slate-600 leading-relaxed">
+                      {card.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span>Feature details</span>
+                    <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                  </div>
                 </div>
-                <h3 className="text-lg font-black text-slate-800">
-                  {card.title}
-                </h3>
-                <p className="text-[15px] font-medium text-slate-600 mt-3 leading-relaxed">
-                  {card.description}
-                </p>
-              </div>
+              </ScrollReveal>
             );
           })}
         </div>
+
       </div>
     </section>
   );
 }
+

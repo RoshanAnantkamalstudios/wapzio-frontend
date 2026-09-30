@@ -45,11 +45,29 @@ export const LEGAL_SLUGS = [
   "grievance-redressal-notice",
 ] as const;
 
+/**
+ * Older CMS records that hold the same document as one of the LEGAL_SLUGS above,
+ * under a different slug. The seed script published the Part 3 documents under
+ * the route names, but the admin panel had already been carrying these three
+ * under their original titles, so each document was live at two URLs with
+ * byte-for-byte the same text — the sitemap listed both, and Search Console
+ * showed the /page/* twin as a duplicate of the route it could not choose
+ * between. Each now 308s to the route; the record stays in the CMS untouched.
+ */
+export const LEGAL_ALIAS_SLUGS: Record<string, (typeof LEGAL_SLUGS)[number]> = {
+  "terms-of-service": "terms-and-conditions",
+  "refund-cancellation-chargeback-policy": "refund-policy",
+  "grievance-redressal-intermediary-compliance-notice": "grievance-redressal-notice",
+};
+
 /** CMS slug -> the canonical URL that renders it. */
 export const CMS_CANONICAL_PATHS: Record<string, string> = {
   ...Object.fromEntries(PRODUCT_SLUGS.map((s) => [s, `/product/${s}`])),
   ...Object.fromEntries(CHANNEL_SLUGS.map((s) => [s, `/channel/${s}`])),
   ...Object.fromEntries(LEGAL_SLUGS.map((s) => [s, `/${s}`])),
+  ...Object.fromEntries(
+    Object.entries(LEGAL_ALIAS_SLUGS).map(([alias, target]) => [alias, `/${target}`])
+  ),
 };
 
 /**
@@ -85,4 +103,23 @@ export const ROUTE_LABELS: Record<string, string> = {
   instagram: "Instagram",
   telegram: "Telegram",
   facebook: "Facebook",
+  services: "Services",
+  "ai-call-agent": "AI Call Agent",
+  "abandoned-cart-recovery": "Abandoned Cart Recovery",
+  "dpdp-consent": "DPDP Consent Manager",
+  "whatsapp-automation": "WhatsApp Automation",
+  "instagram-automation": "Instagram Automation",
+  "ai-whatsapp-agent": "AI WhatsApp Agent",
+  "whatsapp-crm": "WhatsApp CRM",
+  "mcp-ai-agent": "MCP AI Agent",
+  "bakers-cake-shops": "Bakers & Cake Shops",
+  "car-garages-mechanics": "Car Garages & Mechanics",
+  "doctors-health-clinics": "Doctors & Health Clinics",
+  "gym-fitness-centres": "Gym & Fitness Centres",
+  "handyman-services": "Handyman & Repair Services",
+  "pest-control-businesses": "Pest Control Businesses",
+  "restaurant-bars": "Restaurants & Bars",
+  "salon-owners": "Salons & Spas",
+  "tours-and-travels": "Tours & Travels",
+  "yoga-wellness": "Yoga & Wellness Studios",
 };

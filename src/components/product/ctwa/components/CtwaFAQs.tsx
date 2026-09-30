@@ -1,74 +1,100 @@
 "use client";
 
-import { Button } from "@/src/elements/ui/button";
 import { CtwaFAQsProps } from "@/src/types/product";
 import { AnimatePresence, motion } from "framer-motion";
+import { ChevronDown, Sparkles } from "lucide-react";
 import { useState } from "react";
+import ScrollReveal from "@/src/components/landing/ScrollReveal";
 
-export default function CtwaFAQs({ faqs, primaryColor }: CtwaFAQsProps) {
+export default function CtwaFAQs({ faqs }: CtwaFAQsProps) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const items = Array.isArray(faqs.items) ? faqs.items : [];
 
   if (items.length === 0) return null;
 
   return (
-    <section className="py-[calc(20px+(50-20)*((100vw-320px)/(1920-320)))] bg-white">
-      <div className="container mx-auto px-[calc(8px+(24-8)*((100vw-320px)/(1920-320)))] md:px-12 xl:px-16">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-[calc(16px+(48-16)*((100vw-320px)/(1920-320)))]">
-            <span
-              className="text-xs bg-[#4f46e510]! px-4 py-1.5 rounded-full uppercase tracking-wide font-bold text-primary font-mono"
-              style={{ color: primaryColor }}
+    <section className="py-8 sm:py-10 bg-white border-t border-slate-100 select-none overflow-hidden">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 xl:px-16">
+        {/* Section Header */}
+        <ScrollReveal variant="fade-up" duration={800}>
+          <div className="text-center max-w-4xl mx-auto mb-6 sm:mb-8">
+            <div
+              className="inline-flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider px-4 py-1.5 rounded-full mb-4 shadow-md shadow-emerald-500/20"
+              style={{
+                background:
+                  "linear-gradient(135deg, #059669 0%, #10B981 50%, #047857 100%)",
+              }}
             >
-              {faqs.badge || "FAQs"}
-            </span>
-            <h2 className="text-[calc(18px+(24-18)*((100vw-320px)/(1920-320)))] font-black text-slate-900 tracking-tight mt-2">
-              {faqs.title || "Click to WhatsApp Ads — common questions"}
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{faqs.badge || "FAQs"}</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-black text-slate-950 tracking-tight leading-tight">
+              {faqs.title || "Click to WhatsApp Ads — Common Questions"}
             </h2>
           </div>
+        </ScrollReveal>
 
-          <div className="space-y-3 text-left">
-            {items.map((item, i) => (
-              <div
-                key={i}
-                className="bg-white border border-slate-200/60 rounded-lg overflow-hidden shadow-sm"
+        {/* FAQ Accordions */}
+        <div className="max-w-3xl mx-auto space-y-3.5 text-left">
+          {items.map((item, idx) => {
+            const isOpen = openFaqIndex === idx;
+            return (
+              <ScrollReveal
+                key={idx}
+                variant="fade-up"
+                duration={600}
+                delay={idx * 50}
               >
-                <Button
-                  onClick={() => setOpenFaqIndex(openFaqIndex === i ? null : i)}
-                  className="w-full h-[77px] hover:bg-[unset] break-all whitespace-normal flex justify-between items-center sm:p-5 p-4 text-left bg-transparent border-none cursor-pointer outline-none"
+                <div
+                  className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
+                    isOpen
+                      ? "bg-slate-50/80 border-emerald-300 shadow-md shadow-emerald-500/5"
+                      : "bg-white border-slate-200/80 hover:border-slate-300 shadow-2xs"
+                  }`}
                 >
-                  <span className="text-[15px] font-bold text-slate-800 pr-4">
-                    {item.question}
-                  </span>
-                  <span
-                    className="font-bold text-lg shrink-0 transition-transform duration-300"
-                    style={{
-                      color: primaryColor,
-                      transform:
-                        openFaqIndex === i ? "rotate(45deg)" : "rotate(0deg)",
-                    }}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenFaqIndex(isOpen ? null : idx)
+                    }
+                    className="w-full flex justify-between items-center p-5 sm:p-6 text-left cursor-pointer bg-transparent border-none outline-none group gap-4"
                   >
-                    +
-                  </span>
-                </Button>
-
-                <AnimatePresence>
-                  {openFaqIndex === i && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.2 }}
+                    <span
+                      className={`text-base sm:text-lg font-bold transition-colors ${
+                        isOpen ? "text-emerald-700" : "text-slate-900 group-hover:text-emerald-600"
+                      }`}
                     >
-                      <div className="px-5 pb-5 pt-1 text-[14.5px] font-semibold text-slate-500 leading-relaxed border-t border-slate-100 text-left">
-                        {item.answer}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            ))}
-          </div>
+                      {item.question}
+                    </span>
+                    <div
+                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform duration-300 ${
+                        isOpen
+                          ? "bg-emerald-100 text-emerald-700 rotate-180"
+                          : "bg-slate-100 text-slate-500 group-hover:bg-slate-200/70"
+                      }`}
+                    >
+                      <ChevronDown size={16} />
+                    </div>
+                  </button>
+
+                  <AnimatePresence>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.25 }}
+                      >
+                        <div className="px-5 sm:px-6 pb-5 sm:pb-6 text-sm sm:text-base font-normal text-slate-600 leading-relaxed border-t border-slate-200/60 pt-3">
+                          {item.answer}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </ScrollReveal>
+            );
+          })}
         </div>
       </div>
     </section>

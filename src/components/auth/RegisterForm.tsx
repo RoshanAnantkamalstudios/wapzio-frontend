@@ -24,6 +24,8 @@ import { CountrySelect } from "../shared/CountrySelect";
 import { DynamicLogo } from "./common/DynamicLogo";
 import { Skeleton } from "@/src/elements/ui/skeleton";
 import { AuthControls } from "./common/AuthControls";
+import { useFormAnalytics } from "@/src/hooks/useFormAnalytics";
+import { trackSignUp } from "@/src/lib/analytics";
 
 export interface RegisterPageProps {
   /**
@@ -101,7 +103,14 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
     },
   };
 
+  const { onFieldInteraction, onSubmitSuccess, onSubmitError } = useFormAnalytics({
+    formId: "auth_register_form",
+    formName: "Sign Up Registration Form",
+    formDestination: "/auth/register",
+  });
+
   const handleCountryChange = (countryName: string) => {
+    onFieldInteraction("country");
     const selectedCountry = COUNTRIES.find((c) => c.name === countryName);
     formik.setFieldValue("country", countryName);
     formik.setFieldValue("countryCode", selectedCountry?.dial_code || "");
@@ -151,6 +160,16 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
         const response: any = await register(payload).unwrap();
 
         if (response.success) {
+          // Track Analytics conversion
+          onSubmitSuccess({
+            country: values.country,
+            marketing_consent: values.consentMarketing,
+          });
+          trackSignUp({
+            method: "credentials",
+            userId: response.data?._id || response.data?.identifier,
+          });
+
           if (response.data?.demo_otp && response.data?.identifier) {
             try {
               const verifyRes: any = await verifySignUpOTP({
@@ -181,6 +200,8 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
           }
         }
       } catch (error: any) {
+        const errMsg = error?.data?.message || error?.message || error?.error || t("registration_failed");
+        onSubmitError(errMsg);
         if (error?.data?.message) {
           toast.error(error.data.message);
         } else if (error?.message) {
@@ -598,7 +619,18 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                     </Label>
                     <div className="relative group">
                       <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
-                      <Input id="fullName" name="fullName" placeholder={t("full_name_placeholder")} value={formik.values.fullName} onChange={formik.handleChange} onBlur={formik.handleBlur} className="pl-12 h-11 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-primary rounded-lg" />
+                      <Input
+                        id="fullName"
+                        name="fullName"
+                        placeholder={t("full_name_placeholder")}
+                        value={formik.values.fullName}
+                        onChange={(e) => {
+                          onFieldInteraction("fullName");
+                          formik.handleChange(e);
+                        }}
+                        onBlur={formik.handleBlur}
+                        className="pl-12 h-11 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-primary rounded-lg"
+                      />
                     </div>
                     {formik.touched.fullName && formik.errors.fullName && <p className="text-red-500 text-xs mt-1">{formik.errors.fullName}</p>}
                   </div>
@@ -609,7 +641,19 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                     </Label>
                     <div className="relative group">
                       <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
-                      <Input id="email" name="email" type="email" placeholder={t("email_placeholder")} value={formik.values.email} onChange={formik.handleChange} onBlur={formik.handleBlur} className="pl-12 h-11 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-primary rounded-lg" />
+                      <Input
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder={t("email_placeholder")}
+                        value={formik.values.email}
+                        onChange={(e) => {
+                          onFieldInteraction("email");
+                          formik.handleChange(e);
+                        }}
+                        onBlur={formik.handleBlur}
+                        className="pl-12 h-11 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-primary rounded-lg"
+                      />
                     </div>
                     {formik.touched.email && formik.errors.email && <p className="text-red-500 text-xs mt-1">{formik.errors.email}</p>}
                   </div>
@@ -622,7 +666,19 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                     </Label>
                     <div className="relative group">
                       <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
-                      <Input id="phone" name="phone" type="number" placeholder={t("phone_placeholder")} value={formik.values.phone} onChange={(e) => formik.setFieldValue("phone", e.target.value.replace(/\D/g, ""))} onBlur={formik.handleBlur} className="pl-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg" />
+                      <Input
+                        id="phone"
+                        name="phone"
+                        type="number"
+                        placeholder={t("phone_placeholder")}
+                        value={formik.values.phone}
+                        onChange={(e) => {
+                          onFieldInteraction("phone");
+                          formik.setFieldValue("phone", e.target.value.replace(/\D/g, ""));
+                        }}
+                        onBlur={formik.handleBlur}
+                        className="pl-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg"
+                      />
                     </div>
                     {formik.touched.phone && formik.errors.phone && <p className="text-red-500 text-xs mt-1">{formik.errors.phone}</p>}
                   </div>
@@ -655,7 +711,20 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                     </div>
                     <div className="relative group">
                       <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
-                      <Input id="password" name="password" type={showPassword ? "text" : "password"} disabled={passwordLocked} placeholder={passwordLocked ? t("password_after_signing", "Set after signing") : t("password_placeholder")} value={formik.values.password} onChange={formik.handleChange} onBlur={formik.handleBlur} className="pl-12 pr-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed" />
+                      <Input
+                        id="password"
+                        name="password"
+                        type={showPassword ? "text" : "password"}
+                        disabled={passwordLocked}
+                        placeholder={passwordLocked ? t("password_after_signing", "Set after signing") : t("password_placeholder")}
+                        value={formik.values.password}
+                        onChange={(e) => {
+                          onFieldInteraction("password");
+                          formik.handleChange(e);
+                        }}
+                        onBlur={formik.handleBlur}
+                        className="pl-12 pr-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
+                      />
                       <Button type="button" onClick={() => setShowPassword(!showPassword)} className="bg-transparent hover:bg-transparent absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                         {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                       </Button>
@@ -669,7 +738,23 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                     </Label>
                     <div className="relative group">
                       <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
-                      <Input id="confirmPassword" name="confirmPassword" type={showConfirmPassword ? "text" : "password"} disabled={passwordLocked} placeholder={passwordLocked ? t("password_after_signing", "Set after signing") : t("confirm_password_placeholder")} value={formik.values.confirmPassword} onChange={formik.handleChange} onBlur={formik.handleBlur} onPaste={blockClipboard} onDrop={blockClipboard} autoComplete="off" className="pl-12 pr-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed" />
+                      <Input
+                        id="confirmPassword"
+                        name="confirmPassword"
+                        type={showConfirmPassword ? "text" : "password"}
+                        disabled={passwordLocked}
+                        placeholder={passwordLocked ? t("password_after_signing", "Set after signing") : t("confirm_password_placeholder")}
+                        value={formik.values.confirmPassword}
+                        onChange={(e) => {
+                          onFieldInteraction("confirmPassword");
+                          formik.handleChange(e);
+                        }}
+                        onBlur={formik.handleBlur}
+                        onPaste={blockClipboard}
+                        onDrop={blockClipboard}
+                        autoComplete="off"
+                        className="pl-12 pr-12 h-12 bg-(--input-color) dark:bg-(--page-body-bg) border border-(--input-border-color) focus:border-emerald-500 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
+                      />
                       <Button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="bg-transparent hover:bg-transparent absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                         {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                       </Button>

@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { useGetLandingPageQuery } from "../../redux/api/landingPageApi";
 import Images from "../../shared/Image";
 import CurrencyDropdown from "../layouts/CurrencyDropdown";
-import ProductDropdown from "./ProductDropdown";
+import ProductDropdown, { getBrandTheme } from "./ProductDropdown";
 import { defaultMenuItems } from "@/src/data/landing";
 import { stripHiddenMenuItems } from "@/src/constants";
 
@@ -72,19 +72,114 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
       mega_menu_type: "Link With Image",
       status: true,
       children: [
-        { title: "Bulk WhatsApp Broadcast", link_type: "Link", path: "/product/broadcast_bulk_messages", description: "Reach Everyone Instantly with Bulk WhatsApp Broadcast", status: true, icon: "Send" },
-        { title: "Shared Inbox", link_type: "Link", path: "/product/shared_team_inbox", description: "Centralized Communication with Shared Inbox", status: true, icon: "Inbox" },
-        { title: "WhatsApp Catalog", link_type: "Link", path: "/product/catalog", description: "Showcase Resources with WhatsApp Catalog", status: true, icon: "ShoppingBag" },
-        { title: "AI Voice Calling", link_type: "Link", path: "/product/ai_calling", description: "AI voice agents handling inbound & outbound voice calls", status: true, icon: "Phone" },
-        { title: "Appointment Booking", link_type: "Link", path: "/product/appointment_booking", description: "Let customers book appointments directly", status: true, icon: "Calendar" },
-        { title: "Click To WhatsApp Ads", link_type: "Link", path: "/product/ctwa", description: "Drive instant conversations with ads", status: true, icon: "Sparkles" },
-        { title: "Automation Builder", link_type: "Link", path: "/product/automation_builder", description: "AI-powered, human-like chatbots for every use case", status: true, icon: "GitBranch" },
-        { title: "WhatsApp Forms", link_type: "Link", path: "/product/whatsapp_forms", description: "Create and share forms that collect responses", status: true, icon: "FileText" },
-        // Was missing from every menu, so /product/ai_support_agent had no internal
-        // link pointing at it anywhere on the site. Note this is only the fallback —
-        // the live menu comes from header_section.menu_items in the CMS, which needs
-        // the same entry added through the admin before the nav link appears.
-        { title: "AI Support Agent", link_type: "Link", path: "/product/ai_support_agent", description: "Train an AI agent on your documents to answer support chats", status: true, icon: "Bot" },
+        // WhatsApp & Messaging Core
+        { title: "Bulk Broadcast", link_type: "Link", path: "/product/broadcast_bulk_messages", description: "Send broadcast campaigns to thousands instantly", status: true, icon: "Send" },
+        { title: "Shared Team Inbox", link_type: "Link", path: "/product/shared_team_inbox", description: "Centralized multi-agent chat inbox", status: true, icon: "Inbox" },
+        { title: "WhatsApp CRM", link_type: "Link", path: "/whatsapp-crm", description: "Visual Kanban pipelines & lead management", status: true, icon: "Users" },
+        { title: "WhatsApp Catalog", link_type: "Link", path: "/product/catalog", description: "Showcase products & collections in chat", status: true, icon: "ShoppingBag" },
+        { title: "Click-to-WhatsApp Ads", link_type: "Link", path: "/product/ctwa", description: "Drive direct ad traffic to conversations", status: true, icon: "Sparkles" },
+        { title: "WhatsApp Forms", link_type: "Link", path: "/product/whatsapp_forms", description: "Capture structured data with native forms", status: true, icon: "FileText" },
+        
+        // Automation & E-Commerce
+        { title: "WhatsApp Automation", link_type: "Link", path: "/whatsapp-automation", description: "Visual flows, drip sequences & webhooks", status: true, icon: "Zap" },
+        { title: "Instagram Automation", link_type: "Link", path: "/instagram-automation", description: "Auto-reply to DMs, story tags & Reel comments", status: true, icon: "Instagram" },
+        { title: "Abandoned Cart Recovery", link_type: "Link", path: "/abandoned-cart-recovery", description: "Recover abandoned store checkouts automatically", status: true, icon: "ShoppingCart" },
+        { title: "Appointment Booking", link_type: "Link", path: "/product/appointment_booking", description: "Self-serve calendar booking in chat", status: true, icon: "Calendar" },
+        
+        // AI Agents & Compliance
+        { title: "AI Voice Calling", link_type: "Link", path: "/ai-call-agent", description: "Human-like AI phone agents for inbound/outbound calls", status: true, icon: "PhoneCall" },
+        { title: "AI WhatsApp Agent", link_type: "Link", path: "/ai-whatsapp-agent", description: "RAG-powered AI chatbot trained on your docs", status: true, icon: "Brain" },
+        { title: "MCP AI Agent", link_type: "Link", path: "/mcp-ai-agent", description: "Model Context Protocol tool execution runtime", status: true, icon: "Cpu" },
+        { title: "DPDP Consent Manager", link_type: "Link", path: "/dpdp-consent", description: "100% compliant data consent & audit ledger", status: true, icon: "ShieldCheck" },
+      ],
+    },
+    {
+      title: "Industries",
+      link_type: "Sub",
+      mega_menu: true,
+      mega_menu_type: "Link With Image" as const,
+      status: true,
+      children: [
+        {
+          title: "Bakers & Cake Shops",
+          link_type: "Link",
+          path: "/bakers-cake-shops",
+          description: "Automate cake menus, custom design briefs & delivery slots",
+          status: true,
+          icon: "Cake",
+        },
+        {
+          title: "Car Garages & Mechanics",
+          link_type: "Link",
+          path: "/car-garages-mechanics",
+          description: "Service bay bookings, repair approvals & oil change reminders",
+          status: true,
+          icon: "Wrench",
+        },
+        {
+          title: "Doctors & Health Clinics",
+          link_type: "Link",
+          path: "/doctors-health-clinics",
+          description: "Doctor appointments, token booking & lab report delivery",
+          status: true,
+          icon: "HeartPulse",
+        },
+        {
+          title: "Gym & Fitness Centres",
+          link_type: "Link",
+          path: "/gym-fitness-centres",
+          description: "Free trial workout passes, trainer slots & renewal alerts",
+          status: true,
+          icon: "Dumbbell",
+        },
+        {
+          title: "Handyman & Home Repair",
+          link_type: "Link",
+          path: "/handyman-services",
+          description: "Plumbing, electrical repairs & technician live ETA dispatch",
+          status: true,
+          icon: "Wrench",
+        },
+        {
+          title: "Pest Control Businesses",
+          link_type: "Link",
+          path: "/pest-control-businesses",
+          description: "BHK treatment quotes, chemical safety & quarterly AMC renewals",
+          status: true,
+          icon: "ShieldAlert",
+        },
+        {
+          title: "Restaurants & Bars",
+          link_type: "Link",
+          path: "/restaurant-bars",
+          description: "Digital QR menus, table reservations & direct takeaway orders",
+          status: true,
+          icon: "Utensils",
+        },
+        {
+          title: "Salons & Spas",
+          link_type: "Link",
+          path: "/salon-owners",
+          description: "Stylist scheduling, haircut slots & pre-visit reminders",
+          status: true,
+          icon: "Sparkles",
+        },
+        {
+          title: "Tours & Travels",
+          link_type: "Link",
+          path: "/tours-and-travels",
+          description: "Holiday packages, day-wise PDF itineraries & visa uploads",
+          status: true,
+          icon: "Plane",
+        },
+        {
+          title: "Yoga & Wellness Studios",
+          link_type: "Link",
+          path: "/yoga-wellness",
+          description: "Trial class booking, Zoom links & monthly pass renewals",
+          status: true,
+          icon: "Sparkles",
+        },
       ],
     },
     {
@@ -98,11 +193,6 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
       link_type: "Sub",
       status: true,
       children: [
-        // Both of these pointed off-site or nowhere, which left /help_center and
-        // /guides — and the six help-centre categories reachable only from
-        // /help_center — without a single internal link anywhere on wapzio.com.
-        // Sitemap-only pages are what Search Console files under "Discovered -
-        // currently not indexed"; a nav link on every page is the fix.
         { title: "Help Center", link_type: "Link", path: ROUTES.HelpCenter, description: "FAQs, How-to's & more", status: true, icon: "LifeBuoy" },
         { title: "Guides", link_type: "Link", path: ROUTES.PublicGuides, description: "Setup walkthroughs & documentation", status: true, icon: "BookOpen" },
         { title: "FAQs", link_type: "Link", path: "/#faqs", description: "Quick answers to common questions", status: true, icon: "MessageCircleQuestionMark" },
@@ -112,10 +202,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
 
   // The nav is admin-editable, and the saved menu points Home at "/landing",
   // Pricing at "/landing#pricing" and FAQs at "/landing#faqs". /landing 308s to
-  // "/", so every page on the site was linking its primary nav at a redirect —
-  // crawl budget spent on a hop that exists only for old inbound links, and the
-  // signal passed to "/" second-hand. Rewriting here rather than in the admin
-  // record means no future edit can reintroduce it.
+  // "/", so every page on the site was linking its primary nav at a redirect.
   const toCanonicalPath = (path?: string): string | undefined => {
     if (!path) return path;
     if (path === "/landing") return "/";
@@ -123,22 +210,59 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
     return path;
   };
 
-  const normalizeMenuItem = (item: MenuItem): MenuItem => ({
+  const normalizeMenuItem = (item: any): MenuItem => ({
     ...item,
     path: toCanonicalPath(item.path),
     ...(item.children ? { children: item.children.map(normalizeMenuItem) } : {}),
   });
 
+  // Always use the organized standard feature & industry lists so navigation is clean, balanced and properly categorized
+  const defaultIndustriesItem = defaultMenuItems.find((m) => m.title?.toLowerCase() === "industries");
+  let rawMenuItems: MenuItem[] = [];
+
+  if (headerData?.menu_items && headerData.menu_items.length > 0) {
+    const filtered = headerData.menu_items
+      .filter((item) => item.title?.toLowerCase() !== "services" && item.path !== "/services")
+      .map((dynamicItem) => {
+        if (dynamicItem.title?.toLowerCase() === "features") {
+          const defaultFeatures = defaultMenuItems.find(
+            (m) => m.title?.toLowerCase() === "features"
+          );
+
+          return {
+            ...dynamicItem,
+            mega_menu: true,
+            mega_menu_type: "Link With Image" as const,
+            children: defaultFeatures?.children || dynamicItem.children || [],
+          };
+        }
+        if (dynamicItem.title?.toLowerCase() === "industries" || dynamicItem.title?.toLowerCase() === "industry") {
+          return {
+            ...dynamicItem,
+            mega_menu: true,
+            mega_menu_type: "Link With Image" as const,
+            children: defaultIndustriesItem?.children || dynamicItem.children || [],
+          };
+        }
+        return dynamicItem;
+      });
+
+    const hasIndustries = filtered.some((m) => m.title?.toLowerCase() === "industries" || m.title?.toLowerCase() === "industry");
+    if (!hasIndustries && defaultIndustriesItem) {
+      // Insert Industries after Features or Channels
+      const featuresIdx = filtered.findIndex((m) => m.title?.toLowerCase() === "features");
+      const insertAt = featuresIdx >= 0 ? featuresIdx + 1 : 2;
+      filtered.splice(insertAt, 0, defaultIndustriesItem);
+    }
+    rawMenuItems = filtered;
+  } else {
+    rawMenuItems = defaultMenuItems;
+  }
+
   // Telegram is hidden from the public site — constants/featureFlags.ts. The
   // filter runs on the merged list because the menu can also be authored in the
   // admin panel, where a Telegram link could be added back at any time.
-  const menuItems = stripHiddenMenuItems(
-    (
-      headerData?.menu_items && headerData.menu_items.length > 0
-        ? headerData.menu_items
-        : defaultMenuItems
-    ).map(normalizeMenuItem)
-  );
+  const menuItems = stripHiddenMenuItems(rawMenuItems.map(normalizeMenuItem));
 
   // The header logo was hardcoded to the bundled asset, so the logo uploaded in
   // Landing Page Setup -> Header was stored on the document and never rendered
@@ -211,44 +335,68 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
   };
 
   return (
-    <header className="fixed top-0 left-0 w-full z-50">
-      <div
-        className={`
-          px-4 sm:px-6 lg:px-10 xl:px-16
-          flex items-center justify-between
-          py-3 border-b border-white-opacity-15
-          transition-all duration-300
-          bg-landing-theme-dark/95 backdrop-blur-md shadow-md
-        `}
-      >
-        <Link href="/" className="flex items-center gap-2 shrink-0">
-          <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || t("app_name")} logo`} width={100} height={40} unoptimized className="h-7.75 w-auto object-contain" />
-        </Link>
+    <>
+      <header className="fixed top-0 left-0 w-full z-40 bg-landing-theme-dark/95 backdrop-blur-md shadow-md border-b border-white-opacity-15">
+        <div
+          className={`
+            max-w-[1440px] mx-auto
+            px-4 sm:px-6 lg:px-10 xl:px-16
+            flex items-center justify-between
+            py-3
+            transition-all duration-300
+          `}
+        >
+          <Link href="/" className="flex items-center gap-2 shrink-0">
+            <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || "Wapzio"} logo`} width={100} height={40} unoptimized className="h-7.75 w-auto object-contain" />
+          </Link>
 
-        {/* ─── Desktop navigation ─── */}
-        <nav className="hidden min-[1100px]:flex items-center gap-8 flex-1 justify-center">
-          {menuItems.filter((item) => item.status).map((item) => {
-            if (item.link_type === "Sub") {
+          {/* ─── Desktop navigation ─── */}
+          <nav className="header-desktop-nav items-center gap-8 flex-1 justify-center">
+            {menuItems.filter((item) => item.status).map((item) => {
+              if (item.link_type === "Sub") {
+                return (
+                  <ProductDropdown
+                    key={item.title}
+                    item={item}
+                    scrollToSection={scrollToSection}
+                  />
+                );
+              }
+
+              const isAnchor = item.path && (item.path.startsWith("#") || !item.path.startsWith("/"));
+              const cleanPath = item.path ? item.path.replace("#", "") : "";
+              const isActive = activeSection === cleanPath;
+
+              if (isAnchor) {
+                return (
+                  <a
+                    key={item.title}
+                    onClick={(e) => handleLinkClick(item, e)}
+                    className={`relative text-[17px] font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5
+                      ${isActive ? "text-white!" : "text-slate-300! hover:text-primary"}`}
+                  >
+                    {item.title}
+                    {item.badge_text && (
+                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white! ${item.badge_color === "green" ? "bg-emerald-500!" : item.badge_color === "black" ? "bg-black!" : item.badge_color === "yellow" ? "bg-amber-500!" : "bg-red-500!"}`}>
+                        {item.badge_text}
+                      </span>
+                    )}
+                    {isActive && (
+                      <span className="absolute -bottom-5.75 left-1/2 -translate-x-1/2 flex flex-col items-center">
+                        <span className="w-1 h-1 bg-primary rounded-full absolute -top-1.5" />
+                        <span className="w-5 h-0.5 bg-primary rounded-full mt-1.5" />
+                      </span>
+                    )}
+                  </a>
+                );
+              }
+
               return (
-                <ProductDropdown
+                <Link
                   key={item.title}
-                  item={item}
-                  scrollToSection={scrollToSection}
-                />
-              );
-            }
-
-            const isAnchor = item.path && (item.path.startsWith("#") || !item.path.startsWith("/"));
-            const cleanPath = item.path ? item.path.replace("#", "") : "";
-            const isActive = activeSection === cleanPath;
-
-            if (isAnchor) {
-              return (
-                <a
-                  key={item.title}
-                  onClick={(e) => handleLinkClick(item, e)}
-                  className={`relative text-[17px] font-medium transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5
-                    ${isActive ? "text-white!" : "text-slate-300! hover:text-primary"}`}
+                  href={item.path || "#"}
+                  target={item.target_blank ? "_blank" : undefined}
+                  className="text-[17px] font-medium text-slate-300! hover:text-primary transition-colors whitespace-nowrap flex items-center gap-1.5"
                 >
                   {item.title}
                   {item.badge_text && (
@@ -256,118 +404,125 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
                       {item.badge_text}
                     </span>
                   )}
-                  {isActive && (
-                    <span className="absolute -bottom-5.75 left-1/2 -translate-x-1/2 flex flex-col items-center">
-                      <span className="w-1 h-1 bg-primary rounded-full absolute -top-1.5" />
-                      <span className="w-5 h-0.5 bg-primary rounded-full mt-1.5" />
-                    </span>
-                  )}
-                </a>
+                </Link>
               );
-            }
+            })}
+          </nav>
 
-            return (
-              <Link
-                key={item.title}
-                href={item.path || "#"}
-                target={item.target_blank ? "_blank" : undefined}
-                className="text-[17px] font-medium text-slate-300! hover:text-primary transition-colors whitespace-nowrap flex items-center gap-1.5"
+          {/* Right: Actions */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <CurrencyDropdown onDark />
+
+            {/* Sign In — desktop only */}
+            <div className="header-desktop-nav items-center">
+              <Button
+                className="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 h-10 rounded-xl font-bold text-[15px] transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap shadow-sm cursor-pointer"
+                onClick={handleAuthAction}
               >
-                {item.title}
-                {item.badge_text && (
-                  <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white! ${item.badge_color === "green" ? "bg-emerald-500!" : item.badge_color === "black" ? "bg-black!" : item.badge_color === "yellow" ? "bg-amber-500!" : "bg-red-500!"}`}>
-                    {item.badge_text}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
+                {isAuthenticated ? "Dashboard" : "Sign In"}
+              </Button>
+            </div>
 
-        {/* Right: Actions */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <CurrencyDropdown onDark />
-
-          {/* Sign In / Get Started — desktop only */}
-          <div className="hidden min-[1100px]:block">
-            <Button className="bg-primary hover:bg-primary/90 text-white px-6 py-2.5 h-10 rounded-lg font-semibold text-[15px] transition-all hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap" onClick={handleAuthAction}>
-              {isAuthenticated ? "Get Started" : "Sign In"}
-            </Button>
+            {/* Hamburger — mobile/tablet only */}
+            <button
+              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+              type="button"
+              className="header-mobile-toggle text-white p-2 hover:bg-white/10 rounded-xl transition-colors cursor-pointer items-center justify-center bg-white/5 border border-white/10"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+            >
+              {isMenuOpen ? <X size={24} className="text-white" /> : <Menu size={24} className="text-white" />}
+            </button>
           </div>
-
-          {/* Hamburger — mobile/tablet only */}
-          <Button aria-label={isMenuOpen ? "Close menu" : "Open menu"} className="min-[1100px]:hidden! text-white! p-2! hover:bg-white-opacity-10! rounded-lg! bg-[unset]! transition-colors" onClick={() => setIsMenuOpen(!isMenuOpen)}>
-            {isMenuOpen ? <X size={26} /> : <Menu size={26} />}
-          </Button>
         </div>
-      </div>
+      </header>
 
-      {/* ─── Overlay ─── */}
-      {isMenuOpen && <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 min-[1100px]:hidden" onClick={() => setIsMenuOpen(false)} />}
+      {/* ─── Overlay (Outside header for full-viewport stacking) ─── */}
+      {isMenuOpen && (
+        <div
+          id="mobile-drawer-overlay"
+          className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+          style={{ zIndex: 99998 }}
+          onClick={() => setIsMenuOpen(false)}
+        />
+      )}
 
-      {/* ─── Mobile drawer ─── */}
+      {/* ─── Mobile drawer (Outside header with full viewport height & top-level z-index) ─── */}
       <div
-        className={`
-          fixed top-0 right-0 h-full w-80 max-w-[85vw]
-          bg-landing-theme-dark z-50 shadow-2xl
-          transition-transform duration-300 ease-in-out
-          min-[1100px]:hidden
-          ${isMenuOpen ? "translate-x-0" : "translate-x-full"}
-        `}
+        id="mobile-navigation-drawer"
+        className="fixed top-0 right-0 bottom-0 w-[300px] sm:w-[360px] max-w-[85vw] bg-[#07241b] border-l border-emerald-500/20 shadow-[0_0_50px_rgba(0,0,0,0.8)] flex flex-col transition-transform duration-300 ease-in-out text-white"
+        style={{
+          zIndex: 99999,
+          transform: isMenuOpen ? "translateX(0)" : "translateX(100%)",
+          visibility: isMenuOpen ? "visible" : "hidden",
+          height: "100dvh",
+        }}
       >
         <div className="flex flex-col h-full overflow-y-auto custom-scrollbar">
           {/* Drawer header */}
-          <div className="flex items-center justify-between px-5 pt-5 pb-6 border-b border-white/10">
+          <div className="flex items-center justify-between px-5 pt-5 pb-5 border-b border-white/10 shrink-0 bg-[#061e16]">
             <Link href="/" onClick={() => setIsMenuOpen(false)}>
-              <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || t("app_name")} logo`} width={90} height={34} unoptimized className="h-7.75 w-auto object-contain" />
+              <Images src={logoUrl} fallbackSrc={fallbackLogoUrl} alt={`${app_name || "Wapzio"} logo`} width={90} height={34} unoptimized className="h-7 w-auto object-contain" />
             </Link>
-            <Button aria-label="Close menu" className="text-white! p-2! bg-[unset]! hover:bg-white-opacity-10! rounded-lg! transition-colors" onClick={() => setIsMenuOpen(false)}>
-              <X size={22} />
-            </Button>
+            <button
+              aria-label="Close menu"
+              type="button"
+              className="text-white p-2 hover:bg-white/10 rounded-lg transition-colors cursor-pointer flex items-center justify-center"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              <X size={22} className="text-white" />
+            </button>
           </div>
 
           {/* Drawer nav */}
-          <nav className="flex flex-col gap-1 px-4 pt-4 pb-6">
+          <nav className="flex flex-col gap-1 px-4 pt-4 pb-8 flex-1">
             {menuItems.filter((item) => item.status).map((item) => {
               if (item.link_type === "Sub") {
                 const isSubOpen = !!openMobileSubMenus[item.title];
                 const subChildren = item.children || [];
                 return (
-                  <div key={item.title}>
-                    <Button
+                  <div key={item.title} className="mb-1">
+                    <button
+                      type="button"
                       onClick={() => toggleMobileSubMenu(item.title)}
-                      className={`w-full! flex items-center bg-[unset]! justify-between px-3! py-3! rounded-lg! text-[15px]! font-medium! transition-colors
-                        ${isSubOpen ? "text-primary! h-11.5! bg-white/5!" : "text-white/80! h-11.5! hover:text-primary! hover:bg-white/5!"}`}
+                      className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[15px] font-semibold transition-all cursor-pointer ${
+                        isSubOpen ? "text-emerald-400 bg-white/10 shadow-sm" : "text-slate-200 hover:text-white hover:bg-white/5"
+                      }`}
                     >
-                      <span className="flex items-center gap-1.5">
+                      <span className="flex items-center gap-2">
                         <span>{item.title}</span>
                         {item.badge_text && (
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white! ${item.badge_color === "green" ? "bg-emerald-500!" : item.badge_color === "black" ? "bg-black!" : item.badge_color === "yellow" ? "bg-amber-500!" : "bg-red-500!"}`}>
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded text-white ${
+                            item.badge_color === "green" ? "bg-emerald-500" : item.badge_color === "black" ? "bg-black" : item.badge_color === "yellow" ? "bg-amber-500" : "bg-red-500"
+                          }`}>
                             {item.badge_text}
                           </span>
                         )}
                       </span>
-                      <ChevronDown size={17} className={`transition-transform duration-300 ${isSubOpen ? "rotate-180" : ""}`} />
-                    </Button>
+                      <ChevronDown size={18} className={`transition-transform duration-300 ${isSubOpen ? "rotate-180 text-emerald-400" : "text-slate-400"}`} />
+                    </button>
 
                     {isSubOpen && (
-                      <div className="mt-1 ml-2 flex flex-col gap-0.5 border-l border-white/10 pl-3 animate-in fade-in slide-in-from-top-2 duration-300">
-                        {subChildren.filter((c) => c.status).map((child) => {
-                          const icon = getMenuIcon(child.icon);
+                      <div className="mt-1.5 ml-2 flex flex-col gap-1 border-l-2 border-emerald-500/30 pl-3">
+                        {subChildren.filter((c) => c.status).map((child, idx) => {
+                          const brand = getBrandTheme(child.title, child.icon);
                           const isAnchor = child.path && (child.path.startsWith("#") || !child.path.startsWith("/"));
 
                           const imageOrIcon = child.link_image ? (
-                            <Images src={child.link_image} alt="" className="w-6 h-6 rounded object-cover bg-white/5 border border-white/10 shrink-0 animate-in fade-in duration-300" width={24} height={24} unoptimized />
+                            <Images src={child.link_image} alt="" className="w-6 h-6 rounded-lg object-cover bg-white/5 border border-white/10 shrink-0" width={24} height={24} unoptimized />
                           ) : (
-                            <span className="text-white/40 group-hover:text-primary transition-colors shrink-0">{icon || <Sparkles className="w-4 h-4" />}</span>
+                            <div className={`w-6 h-6 rounded-md border flex items-center justify-center transition-all shrink-0 ${brand.pillClass}`}>
+                              {brand.icon}
+                            </div>
                           );
 
                           const content = (
                             <>
                               {imageOrIcon}
-                              <span className="flex-1 leading-snug text-white">{child.title}</span>
+                              <span className={`flex-1 text-[13.5px] font-medium leading-snug text-slate-200 ${brand.hoverText} transition-colors`}>{child.title}</span>
                               {child.badge_text && (
-                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white! ${child.badge_color === "green" ? "bg-emerald-500!" : child.badge_color === "black" ? "bg-black!" : child.badge_color === "yellow" ? "bg-amber-500!" : "bg-red-500!"}`}>
+                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white ${
+                                  child.badge_color === "green" ? "bg-emerald-500" : child.badge_color === "black" ? "bg-black" : child.badge_color === "yellow" ? "bg-amber-500" : "bg-red-500"
+                                }`}>
                                   {child.badge_text}
                                 </span>
                               )}
@@ -377,12 +532,12 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
                           if (isAnchor) {
                             return (
                               <a
-                                key={child.title}
+                                key={`${child.path || child.title}-${idx}`}
                                 onClick={(e) => {
                                   handleLinkClick(child, e);
                                   setIsMenuOpen(false);
                                 }}
-                                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[14px] text-white/65 hover:text-primary hover:bg-white/5 transition-colors group cursor-pointer"
+                                className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors group cursor-pointer"
                               >
                                 {content}
                               </a>
@@ -391,11 +546,11 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
 
                           return (
                             <Link
-                              key={child.title}
+                              key={`${child.path || child.title}-${idx}`}
                               href={child.path || "#"}
                               target={child.target_blank ? "_blank" : undefined}
                               onClick={() => setIsMenuOpen(false)}
-                              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-[14px] text-white/65 hover:text-primary hover:bg-white/5 transition-colors group"
+                              className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors group"
                             >
                               {content}
                             </Link>
@@ -419,10 +574,11 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
                       handleLinkClick(item, e);
                       setIsMenuOpen(false);
                     }}
-                    className={`flex items-center gap-3 px-3 py-3 rounded-lg text-[15px] font-medium transition-colors cursor-pointer
-                      ${isActive ? "text-primary! bg-white/5" : "text-white/80! hover:text-primary hover:bg-white/5"}`}
+                    className={`flex items-center justify-between px-3.5 py-3 rounded-xl text-[15px] font-semibold transition-all cursor-pointer ${
+                      isActive ? "text-emerald-400 bg-white/10 shadow-sm" : "text-slate-200 hover:text-white hover:bg-white/5"
+                    }`}
                   >
-                    {item.title}
+                    <span>{item.title}</span>
                   </a>
                 );
               }
@@ -433,17 +589,17 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
                   href={item.path || "#"}
                   target={item.target_blank ? "_blank" : undefined}
                   onClick={() => setIsMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-3 rounded-lg text-[15px] text-white/80! font-medium hover:text-primary hover:bg-white/5 transition-colors"
+                  className="flex items-center justify-between px-3.5 py-3 rounded-xl text-[15px] font-semibold text-slate-200 hover:text-white hover:bg-white/5 transition-all"
                 >
-                  {item.title}
+                  <span>{item.title}</span>
                 </Link>
               );
             })}
 
             {/* CTA inside drawer */}
-            <div className="mt-4 pt-4 border-t border-white/10">
+            <div className="mt-5 pt-5 border-t border-white/10">
               <Button
-                className="bg-primary hover:bg-primary/90 text-white w-full h-11 rounded-lg font-semibold text-[15px] transition-all hover:scale-[1.01] active:scale-[0.99]"
+                className="bg-emerald-600 hover:bg-emerald-500 text-white w-full h-11 rounded-xl font-bold text-[15px] shadow-lg shadow-emerald-950/40 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
                 onClick={() => {
                   handleAuthAction();
                   setIsMenuOpen(false);
@@ -455,7 +611,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
           </nav>
         </div>
       </div>
-    </header>
+    </>
   );
 };
 

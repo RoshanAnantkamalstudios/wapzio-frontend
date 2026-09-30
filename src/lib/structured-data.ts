@@ -73,8 +73,22 @@ export const organizationSchema = () => ({
   "@type": "Organization",
   "@id": organizationId(),
   name: SITE_NAME,
+  // The legal entity that develops and operates Wapzio, as disclosed on the
+  // /delete-account page and in the Terms. Without legalName the Organization
+  // node describes only a brand, and AI engines cannot resolve it to a real
+  // registered company.
+  legalName: "Anantkamal Software Labs",
   url: absoluteUrl("/"),
   description: ORGANIZATION_DESCRIPTION,
+  // Verified location — Nashik, Maharashtra, India is stated in the contact
+  // block on /delete-account. No street address or postal code is declared
+  // here because neither is published anywhere in the project.
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Nashik",
+    addressRegion: "Maharashtra",
+    addressCountry: "IN",
+  },
   logo: {
     "@type": "ImageObject",
     url: absoluteUrl(LOGO_PATH),

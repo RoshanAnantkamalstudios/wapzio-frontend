@@ -584,3 +584,116 @@ export const defaultInstagramSales = {
   button2_url: "/pricing",
   bullets: ["Easy Sign In", "Official Connection", "Cancel Anytime"],
 };
+
+export const whatsappFaqItems = [
+  {
+    question: "How does Wapzio connect to WhatsApp?",
+    answer:
+      "Wapzio connects directly through Meta's Official WhatsApp Business Cloud API. You can link your official business phone number in under 5 minutes without needing any third-party gateway or risking number bans.",
+  },
+  {
+    question: "Can multiple team members use the same WhatsApp number?",
+    answer:
+      "Yes. Wapzio's Shared Team Inbox allows unlimited team members and support agents to collaborate, respond to chats, assign conversations, and write internal notes from one centralized WhatsApp number.",
+  },
+  {
+    question: "Can I send bulk broadcasts without getting banned?",
+    answer:
+      "Yes. By utilizing Meta-approved WhatsApp template messages over the official Cloud API, you can send broadcasts, promotions, and updates to thousands of opted-in customers safely with 99%+ deliverability.",
+  },
+  {
+    question: "Do I need coding skills to create chatbots and auto-replies?",
+    answer:
+      "No coding required. Wapzio provides a visual drag-and-drop flow builder and AI assistants. You can configure button menus, keyword triggers, automated lead qualification, and appointment booking effortlessly.",
+  },
+  {
+    question: "Can I connect WhatsApp with Shopify, WooCommerce, or my CRM?",
+    answer:
+      "Yes. Wapzio supports deep integrations with Shopify, WooCommerce, CRMs, and custom webhooks to automatically trigger abandoned cart reminders, order confirmations, shipping updates, and customer syncs in real time.",
+  },
+];
+
+export const telegramFaqItems = [
+  {
+    question: "How do I link my Telegram bot to Wapzio?",
+    answer:
+      "Connecting Telegram takes less than 60 seconds. Simply create a bot with @BotFather on Telegram, copy your HTTP API token, and paste it into Wapzio. All incoming and outgoing customer messages sync immediately.",
+  },
+  {
+    question: "Can I set up keyword triggers and interactive reply buttons?",
+    answer:
+      "Yes. You can build interactive workflows with inline buttons, link triggers, and keyword-based automatic replies so your Telegram bot answers frequently asked customer questions 24/7.",
+  },
+  {
+    question: "Can multiple team members manage Telegram customer chats?",
+    answer:
+      "Yes. All incoming Telegram chats appear in Wapzio's unified omnichannel team inbox. Agents can assign tickets, reply using canned responses, tag conversations, and collaborate smoothly.",
+  },
+  {
+    question: "Are there any message limits or hidden costs for Telegram bots?",
+    answer:
+      "Telegram's Bot API is completely free from per-conversation Meta-style fees. You can send automated notifications, answers, and broadcasts to your Telegram subscribers with ultra-fast delivery and zero extra fees.",
+  },
+  {
+    question: "Can Telegram bots capture customer leads and sync with CRM?",
+    answer:
+      "Yes. Telegram workflows can qualify leads, collect phone numbers, emails, and customer feedback, and automatically sync all captured parameters directly into your CRM or external databases via webhooks.",
+  },
+];
+
+export const instagramFaqItems = [
+  {
+    question: "How does Instagram automation with Wapzio work?",
+    answer:
+      "Wapzio connects through Meta's Official Instagram Messaging API. When users comment on your posts or Reels, send direct messages, or mention you in stories, Wapzio can automatically trigger instant DM replies, discount codes, or interactive sales flows.",
+  },
+  {
+    question: "What type of Instagram account is required?",
+    answer:
+      "You need an Instagram Professional Account (Business or Creator) linked to a Facebook Business Page. Once linked with 'Allow Access to Messages' enabled in your Instagram privacy settings, Wapzio connects in one click.",
+  },
+  {
+    question: "Can I automatically send DMs when users comment on Reels or Posts?",
+    answer:
+      "Yes! You can set specific trigger words (such as 'LINK', 'PRICE', 'INFO') or trigger on all comments. Wapzio will instantly post a public comment reply and dispatch a personalized direct message with product links or discounts.",
+  },
+  {
+    question: "Is Instagram automation safe from account shadowbans or restrictions?",
+    answer:
+      "Yes, 100% safe. Wapzio uses Meta's official Graph API and strictly adheres to Meta platform policies. We do not use unsafe browser scrapers, password logins, or unofficial tools that could jeopardize your account.",
+  },
+  {
+    question: "Can I manage Instagram DMs alongside WhatsApp and Facebook messages?",
+    answer:
+      "Yes. All incoming Instagram direct messages, story replies, and comment interactions flow directly into Wapzio's shared team inbox, allowing your team to manage all customer channels in one centralized dashboard.",
+  },
+];
+
+export const facebookFaqItems = [
+  {
+    question: "How do Facebook Page & Messenger connections work in Wapzio?",
+    answer:
+      "You can securely connect your Facebook Business Pages via official Meta OAuth in one click. Once authorized, Wapzio syncs Facebook Messenger chats, page comments, and instant lead forms directly into your workspace.",
+  },
+  {
+    question: "How does Wapzio capture and follow up with Facebook Lead Ads?",
+    answer:
+      "When prospective customers submit a Facebook Instant Lead Form, Wapzio captures the lead in real time, logs the contact, and can automatically send an instant WhatsApp, SMS, or Messenger confirmation message to close deals faster.",
+  },
+  {
+    question: "Can I automate Facebook Messenger conversations with chatbots?",
+    answer:
+      "Yes. You can build interactive Messenger chatbot flows with quick replies, carousel cards, buttons, and AI-powered question answering to qualify leads and provide customer support 24/7.",
+  },
+  {
+    question: "Can multiple team members manage Facebook customer messages simultaneously?",
+    answer:
+      "Yes. Facebook Messenger chats are integrated into the unified omnichannel inbox, allowing multiple team members to manage incoming messages, assign conversations, and collaborate without sharing page admin credentials.",
+  },
+  {
+    question: "Do I need admin rights to connect my Facebook page?",
+    answer:
+      "Yes, you need administrative or full control access to your Facebook Business Page and Meta Business Portfolio to grant the necessary permissions for messaging, lead syncing, and page management.",
+  },
+];
+

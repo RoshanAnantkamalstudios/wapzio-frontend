@@ -26,7 +26,7 @@ interface TestimonialItem {
 }
 
 const TestimonialCard = ({ item }: { item: TestimonialItem }) => (
-  <div className="w-[340px] sm:w-[380px] shrink-0 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all duration-300 flex flex-col justify-between select-none mx-3">
+  <div className="w-[300px] sm:w-[380px] shrink-0 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all duration-300 flex flex-col justify-between select-none mx-2.5 sm:mx-3">
     <div>
       {/* Stars only. The "Google Review" badge that sat here was a hardcoded
           string with a Google logo — nothing in this codebase reads the Google
@@ -68,7 +68,7 @@ const TestimonialCard = ({ item }: { item: TestimonialItem }) => (
         </span>
       )}
       <div className="min-w-0">
-        <h3 className="font-bold text-slate-900 text-sm leading-tight truncate">{item.name}</h3>
+        <p className="font-bold text-slate-900 text-sm leading-tight truncate">{item.name}</p>
         <p className="text-xs text-slate-500 font-medium truncate">{item.role}</p>
       </div>
     </div>
@@ -119,11 +119,11 @@ const Testimonial: React.FC<TestimonialProps> = ({ data }) => {
   const marqueeRow2 = [...row2Data, ...row2Data, ...row2Data];
 
   return (
-    <section id="testimonials" className="py-16 lg:py-24 bg-slate-50/60 overflow-hidden relative border-t border-slate-100">
+    <section id="testimonials" className="py-8 sm:py-10 lg:py-12 bg-slate-50/60 overflow-hidden relative border-t border-slate-100">
       {/* Background Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[350px] bg-emerald-500/5 blur-[120px] pointer-events-none rounded-full" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12 text-center relative z-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8 text-center relative z-10">
         {/* Was a hardcoded "4.9 / 5 Rating on Google Reviews" badge. Nothing
             computed that score and nothing verified it against Google, so it is
             replaced by the section's own CMS badge (Landing Page Setup →

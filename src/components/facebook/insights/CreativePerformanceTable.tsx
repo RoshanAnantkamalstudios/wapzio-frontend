@@ -16,10 +16,12 @@ import { Image as ImageIcon } from "lucide-react";
 import Image from "next/image";
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { formatAdSpend } from "@/src/utils/currencyValue";
 
 const CreativePerformanceTable: React.FC<CreativePerformanceTableProps> = ({
   data = [],
   isLoading,
+  currency = "USD",
 }) => {
   const { t } = useTranslation();
 
@@ -126,7 +128,7 @@ const CreativePerformanceTable: React.FC<CreativePerformanceTableProps> = ({
                   </TableCell>
                   <TableCell className="text-right">
                     <span className="font-semibold text-slate-900 dark:text-white">
-                      ${ad.spend.toFixed(2)}
+                      {formatAdSpend(ad.spend, currency)}
                     </span>
                   </TableCell>
                   <TableCell className="text-right">
@@ -139,7 +141,7 @@ const CreativePerformanceTable: React.FC<CreativePerformanceTableProps> = ({
                   </TableCell>
                   <TableCell className="text-right">
                     <span className="text-sm font-bold text-slate-500">
-                      ${ad.cost_per_result.toFixed(2)}
+                      {formatAdSpend(ad.cost_per_result, currency)}
                     </span>
                   </TableCell>
                 </TableRow>
