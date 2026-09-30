@@ -76,6 +76,7 @@ const getCycleMeta = (rawCycle: string, trialDays = 0) => {
 const PricingPlan: React.FC<PricingPlanProps> = ({ data }) => {
   const router = useRouter();
   const { isAuthenticated, user } = useAppSelector((state) => state.auth);
+  const { setting } = useAppSelector((state) => state.setting);
   const { t } = useTranslation();
 
   // Tracks which cards have their full feature list open (keyed by card index).

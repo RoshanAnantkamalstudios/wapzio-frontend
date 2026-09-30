@@ -28,7 +28,7 @@ const Dashboard = () => {
         spread: 120,
         origin: { y: 0.6 },
         zIndex: 9999,
-        colors: ["#6366f1", "#8b5cf6", "#ec4899", "#f59e0b", "#059669"],
+        colors: ["#6366f1", "#8b5cf6", "#ec4899", "#f59e0b", "var(--primary)"],
       });
       localStorage.removeItem("whatsappcrm_new_registration");
     }

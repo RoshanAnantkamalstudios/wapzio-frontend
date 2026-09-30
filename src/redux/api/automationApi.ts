@@ -185,12 +185,25 @@ export const automationApi = baseApi.enhanceEndpoints({ addTagTypes: ["Automatio
         };
       },
     }),
+    cloneAutomationFlow: builder.mutation({
+      query: ({ flowId, workspace_id }) => {
+        const queryParams = new URLSearchParams();
+        if (workspace_id) queryParams.append("workspace_id", workspace_id);
+        const qStr = queryParams.toString();
+        return {
+          url: `/automation/${flowId}/clone${qStr ? `?${qStr}` : ""}`,
+          method: "POST",
+        };
+      },
+      invalidatesTags: ["AutomationFlow"],
+    }),
   }),
 });
 
 export const {
   useGetAutomationFlowsQuery,
   useGetAutomationFlowQuery,
+  useLazyGetAutomationFlowQuery,
   useCreateAutomationFlowMutation,
   useUpdateAutomationFlowMutation,
   useDeleteAutomationFlowMutation,
@@ -205,4 +218,5 @@ export const {
   useDeleteAutomationFlowDraftMutation,
   useGetAutomationExecutionsQuery,
   useGetAutomationExecutionQuery,
+  useCloneAutomationFlowMutation,
 } = automationApi;

@@ -40,13 +40,31 @@ export const subscriptionApi = baseApi.enhanceEndpoints({ addTagTypes: ["Subscri
       }),
       invalidatesTags: ["Subscription"],
     }),
-    changePlanSubscription: builder.mutation<CreateSubscriptionResponse, { id: string; new_plan_id: string; payment_method?: string }>({
-      query: ({ id, new_plan_id, payment_method }) => ({
+    changePlanSubscription: builder.mutation<CreateSubscriptionResponse, { id: string; new_plan_id?: string; payment_method?: string; body?: FormData }>({
+      query: ({ id, new_plan_id, payment_method, body }) => ({
         url: `/subscription/${id}/change-plan`,
         method: "POST",
-        // payment_method matters when upgrading from the free trial — the backend
-        // routes the first real purchase by the method chosen at checkout.
-        body: { new_plan_id, ...(payment_method ? { payment_method } : {}) },
+        // A manual upgrade posts multipart FormData because it carries the payment
+        // receipt (the route runs it through the 'receipts' uploader). Every other
+        // path posts JSON, where payment_method matters for a trial upgrade: the
+        // backend routes that first real purchase by the method chosen at checkout.
+        body: body ?? { new_plan_id, ...(payment_method ? { payment_method } : {}) },
+      }),
+      invalidatesTags: ["Subscription"],
+    }),
+    createMidtransSubscription: builder.mutation<CreateSubscriptionResponse, { plan_id: string }>({
+      query: (body) => ({
+        url: "/subscription/create-midtrans",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["Subscription"],
+    }),
+    createMollieSubscription: builder.mutation<CreateSubscriptionResponse, { plan_id: string }>({
+      query: (body) => ({
+        url: "/subscription/create-mollie",
+        method: "POST",
+        body,
       }),
       invalidatesTags: ["Subscription"],
     }),
@@ -58,7 +76,15 @@ export const subscriptionApi = baseApi.enhanceEndpoints({ addTagTypes: ["Subscri
       }),
       invalidatesTags: ["Subscription"],
     }),
+    getMyBillingHistory: builder.query<any, any>({
+      query: (params) => ({
+        url: "/subscription/my-billing-history",
+        method: "GET",
+        params,
+      }),
+      providesTags: ["Subscription"],
+    }),
   }),
 });
 
-export const { useGetUserSubscriptionQuery, useCreateStripeSubscriptionMutation, useCreateRazorpaySubscriptionMutation, useCreateManualSubscriptionMutation, useCreatePayPalSubscriptionMutation, useChangePlanSubscriptionMutation, useCancelSubscriptionMutation } = subscriptionApi;
+export const { useGetUserSubscriptionQuery, useCreateStripeSubscriptionMutation, useCreateRazorpaySubscriptionMutation, useCreateManualSubscriptionMutation, useCreatePayPalSubscriptionMutation, useCreateMidtransSubscriptionMutation, useCreateMollieSubscriptionMutation, useChangePlanSubscriptionMutation, useCancelSubscriptionMutation, useGetMyBillingHistoryQuery } = subscriptionApi;

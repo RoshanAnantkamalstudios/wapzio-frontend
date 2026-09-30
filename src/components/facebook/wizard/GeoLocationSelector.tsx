@@ -509,7 +509,7 @@ const GeoLocationSelector: React.FC<GeoLocationSelectorProps> = ({ value, onChan
     <div className="space-y-6">
       <div className="space-y-3">
         <Label className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
-          <Globe size={14} className="text-emerald-500" />
+          <Globe size={14} className="text-primary" />
           {t("location_targeting")}
         </Label>
 

@@ -5,6 +5,7 @@ import { OverviewPerformanceFunnel } from "./OverviewPerformanceFunnel";
 import { OverviewConfiguration } from "./OverviewConfiguration";
 import { OverviewRetargets } from "./OverviewRetargets";
 import { OverviewComplianceGate } from "./OverviewComplianceGate";
+import { OverviewBatchProgress } from "./OverviewBatchProgress";
 
 export const OverviewTab = ({ campaign, stats, progress, active }: { campaign: Campaign; stats: CampaignStats; progress: number; active: boolean }) => {
   const wabaId = typeof campaign.waba_id === "object" && campaign.waba_id !== null ? (campaign.waba_id as ManageWabaColumn).whatsapp_business_account_id : campaign.waba_id;
@@ -12,7 +13,8 @@ export const OverviewTab = ({ campaign, stats, progress, active }: { campaign: C
   return (
     <TabsContent active={active} className="space-y-6 focus:outline-none mt-0">
       <OverviewDeliveryBanner stats={stats} progress={progress} />
-      <OverviewPerformanceFunnel stats={stats} />
+      <OverviewBatchProgress campaign={campaign} />
+      <OverviewPerformanceFunnel stats={stats} campaign={campaign} />
       <OverviewConfiguration campaign={campaign} wabaId={wabaId} />
       <OverviewComplianceGate campaign={campaign} />
       <OverviewRetargets campaignId={campaign._id} />

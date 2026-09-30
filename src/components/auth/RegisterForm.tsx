@@ -189,6 +189,7 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
 
           toast.success(t("registration_success"));
           localStorage.setItem("whatsappcrm_new_registration", btoa(values.email));
+          localStorage.setItem("whatsappcrm_new_registration_phone", btoa(`${values.countryCode}${values.phone}`));
           const identifier = values.email;
           dispatch(setAuthRedirectField(identifier));
 
@@ -474,10 +475,10 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
    */
   if (!allow_user_signup && !planToken) {
     return (
-      <div className="w-full h-full min-h-screen flex items-center justify-center bg-linear-to-br from-slate-100 via-white-50 to-emerald-50 dark:bg-none dark:bg-(--page-body-bg)">
+      <div className="w-full h-full min-h-screen flex items-center justify-center bg-linear-to-br from-slate-100 via-white-50 to-primary/5 dark:bg-none dark:bg-(--page-body-bg)">
         <AuthControls />
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-1/4 -left-32 w-96 h-96 bg-emerald-200/30 dark:bg-emerald-600/15 rounded-full blur-3xl"></div>
+          <div className="absolute top-1/4 -left-32 w-96 h-96 bg-[var(--primary-opacity-30)]/30 dark:bg-primary/15 rounded-full blur-3xl"></div>
           <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-blue-200/30 dark:bg-blue-600/15 rounded-full blur-3xl"></div>
         </div>
         <div className="flex flex-col items-center justify-center">
@@ -492,10 +493,10 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
   }
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-slate-50 via-white to-emerald-50 dark:bg-none dark:bg-(--page-body-bg) flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-linear-to-br from-slate-50 via-white to-primary/5 dark:bg-none dark:bg-(--page-body-bg) flex items-center justify-center p-4 relative overflow-hidden">
       <AuthControls />
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 -left-32 w-96 h-96 bg-emerald-200/30 dark:bg-emerald-600/15 rounded-full blur-3xl"></div>
+        <div className="absolute top-1/4 -left-32 w-96 h-96 bg-[var(--primary-opacity-30)]/30 dark:bg-primary/15 rounded-full blur-3xl"></div>
         <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-blue-200/30 dark:bg-blue-600/15 rounded-full blur-3xl"></div>
       </div>
 
@@ -514,13 +515,13 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
 
             <div className="relative z-10 space-y-10">
               <div className="flex items-center gap-3">
-                <DynamicLogo />
+                <DynamicLogo logoType="dark" />
               </div>
 
               <div>
-                <div className="inline-flex items-center gap-2 bg-emerald-500/20 px-4 py-2 rounded-full mb-4">
-                  <Sparkles className="w-4 h-4 text-emerald-300" />
-                  <span className="text-emerald-200 text-sm font-medium">{isAuthSetupLoading ? <Skeleton className="h-4 w-24 bg-white/20" /> : content.side_panel.badge}</span>
+                <div className="inline-flex items-center gap-2 bg-primary/20 px-4 py-2 rounded-full mb-4">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                  <span className="text-white/70 text-sm font-medium">{isAuthSetupLoading ? <Skeleton className="h-4 w-24 bg-white/20" /> : content.side_panel.badge}</span>
                 </div>
                 <h2 className="text-3xl text-white leading-tight mb-4">
                   {isAuthSetupLoading ? (
@@ -547,8 +548,8 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                     ))
                   : content.side_panel.bullets.map((benefit, index) => (
                     <div key={index} className="flex items-center gap-3 text-slate-200">
-                      <div className="w-6 h-6 bg-emerald-500/20 rounded-full flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      <div className="w-6 h-6 bg-primary/20 rounded-full flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="w-4 h-4 text-primary" />
                       </div>
                       <div className="flex flex-col">
                         <span className="font-medium">{benefit.title}</span>
@@ -587,11 +588,11 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
           </div>
 
           <div className="bg-white dark:bg-(--card-color) rounded-3xl lg:rounded-l-none lg:rounded-r-3xl shadow-2xl p-8 lg:p-10 flex flex-col justify-center relative lg:col-span-3 min-h-200 overflow-hidden">
-            <div className="absolute top-0 right-0 w-40 h-40 bg-linear-to-br from-emerald-100 to-blue-100 dark:from-emerald-500/20 dark:to-blue-500/20 opacity-40 dark:opacity-100 rounded-bl-[100px]"></div>
+            <div className="absolute top-0 right-0 w-40 h-40 bg-linear-to-br from-primary/20 to-primary/10 dark:from-primary/30 dark:to-primary/20 opacity-40 dark:opacity-100 rounded-bl-[100px]"></div>
 
             <div className="relative z-10 max-w-2xl mx-auto w-full">
               <div className="lg:hidden flex items-center gap-3 mb-8">
-                <DynamicLogo width={140} height={40} className="h-10 w-auto object-contain" skeletonClassName="h-10 w-32" />
+                <DynamicLogo logoType="light" width={140} height={40} className="h-10 w-auto object-contain" skeletonClassName="h-10 w-32" />
               </div>
 
               <div className="mb-8">
@@ -779,8 +780,8 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {passwordRequirements.map((req, index) => (
                       <div key={index} className="flex items-center gap-2.5 text-sm">
-                        {req.met ? <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" /> : <div className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-slate-600 shrink-0"></div>}
-                        <span className={req.met ? "text-emerald-700 dark:text-emerald-400 font-medium" : "text-slate-600 dark:text-slate-400"}>{req.label}</span>
+                        {req.met ? <CheckCircle2 className="w-4 h-4 text-primary dark:text-primary shrink-0" /> : <div className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-slate-600 shrink-0"></div>}
+                        <span className={req.met ? "text-primary dark:text-primary font-medium" : "text-slate-600 dark:text-slate-400"}>{req.label}</span>
                       </div>
                     ))}
                   </div>
@@ -910,7 +911,7 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
               <div className="mt-8 text-center">
                 <div className="text-slate-600 dark:text-slate-400">
                   {isAuthSetupLoading ? <Skeleton className="h-4 w-32 inline-block mr-2" /> : content.login_text}{" "}
-                  <Button onClick={onNavigateToLogin} className="bg-transparent hover:bg-[unset] px-2 font-semibold text-primary hover:text-emerald-700 transition-colors">
+                  <Button onClick={onNavigateToLogin} className="bg-transparent hover:bg-[unset] px-2 font-semibold text-primary hover:text-primary-dark transition-colors">
                     {isAuthSetupLoading ? <Skeleton className="h-4 w-24 inline-block" /> : content.login_link_text}
                   </Button>
                 </div>
