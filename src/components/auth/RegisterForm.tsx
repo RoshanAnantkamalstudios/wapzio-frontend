@@ -49,7 +49,8 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
   const { allow_user_signup, authPageSetup, setting } = useAppSelector((state) => state.setting);
 
   // Consent documents + data-use disclosure come from the backend (versioned there too)
-  const { data: consentData } = useGetConsentRequirementsQuery();
+  // The partner link token (if any) makes the notice name the partner.
+  const { data: consentData } = useGetConsentRequirementsQuery(planToken);
   const consentRequirements = consentData?.data;
 
   /*

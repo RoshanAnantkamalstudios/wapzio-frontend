@@ -103,6 +103,14 @@ export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, 
         <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{t("consent_heading", "Your privacy choices")}</p>
       </div>
 
+      {/* Who else can see the data, shown where it cannot be missed and before any
+          box is ticked. Only appears for a sign-up through a partner's link. */}
+      {dataUse?.partner_disclosure && (
+        <p className="rounded-lg border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/70 dark:bg-emerald-900/15 px-3 py-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+          {dataUse.partner_disclosure.text}
+        </p>
+      )}
+
       {esignMode ? (
         <>
           {/* One tick, three consents. See the note on `esignMode`. */}
@@ -208,11 +216,38 @@ export const ConsentSection = ({ requirements, values, onChange, privacyPrefix, 
                 </li>
               ))}
             </ul>
-            {requirements?.contact_email && (
+            {(dataUse.contact?.privacy_email || requirements?.contact_email) && (
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                {t("consent_contact", "To exercise these rights, contact")} <span className="font-semibold">{requirements.contact_email}</span>
+                {t("consent_contact", "To exercise these rights, contact")}{" "}
+                <span className="font-semibold">{dataUse.contact?.privacy_email || requirements?.contact_email}</span>
               </p>
             )}
+            {dataUse.contact?.contact_person_email && (
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {t("consent_contact_person", "Questions about your data:")}{" "}
+                <span className="font-semibold">
+                  {dataUse.contact.contact_person_name ? `${dataUse.contact.contact_person_name}, ` : ""}
+                  {dataUse.contact.contact_person_email}
+                </span>
+              </p>
+            )}
+            {dataUse.contact?.grievance_email && (
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {t("consent_grievance", "Grievances:")}{" "}
+                <span className="font-semibold">
+                  {dataUse.contact.grievance_name ? `${dataUse.contact.grievance_name}, ` : ""}
+                  {dataUse.contact.grievance_email}
+                </span>
+              </p>
+            )}
+            {dataUse.board_complaint_url && (
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                <a href={dataUse.board_complaint_url} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                  {t("consent_board_link", "Data Protection Board of India")}
+                </a>
+              </p>
+            )}
+            {dataUse.language_note && <p className="text-xs text-slate-500 dark:text-slate-500">{dataUse.language_note}</p>}
           </div>
 
           <p className="text-[11px] text-slate-400 dark:text-slate-500">

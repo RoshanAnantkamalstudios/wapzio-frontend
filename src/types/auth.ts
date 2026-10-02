@@ -168,6 +168,19 @@ export interface ConsentRequirements {
     sharing: string[];
     rights: string[];
     retention: string;
+    // DPDP Act s.5 / Rule 3: who to write to, the Board route and the language
+    // option. All optional so an older API response still renders.
+    contact?: {
+      privacy_email: string | null;
+      grievance_name: string | null;
+      grievance_email: string | null;
+      contact_person_name: string | null;
+      contact_person_email: string | null;
+    };
+    language_note?: string;
+    board_complaint_url?: string | null;
+    // Present only when the person is signing up through a partner's link.
+    partner_disclosure?: { partner_name: string; text: string } | null;
   };
   marketing: {
     required: boolean;

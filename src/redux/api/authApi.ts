@@ -64,8 +64,10 @@ export const authApi = baseApi.enhanceEndpoints({ addTagTypes: ["User", "Busines
       }),
     }),
     // Consent documents + data-use disclosure the sign-up form must show (server-versioned)
-    getConsentRequirements: builder.query<ConsentRequirementsResponse, void>({
-      query: () => "/auth/consent-requirements",
+    // `joinToken` is a partner's sign-up link token: the notice then names the partner.
+    getConsentRequirements: builder.query<ConsentRequirementsResponse, string | undefined>({
+      query: (joinToken) =>
+        joinToken ? `/auth/consent-requirements?join_token=${encodeURIComponent(joinToken)}` : "/auth/consent-requirements",
     }),
     forgotPassword: builder.mutation<GenericResponse, ForgotPasswordRequest>({
       query: (data) => ({
