@@ -175,12 +175,43 @@ export default function SocialComposer() {
     setSelectedMedia((prev) => prev.filter((m) => m._id !== id));
   };
 
-  const handleMediaSelectFromLibrary = (attachments: Attachment[]) => {
-    setSelectedMedia((prev) => {
-      const existingIds = prev.map((m) => m._id);
-      const newItems = attachments.filter((att) => !existingIds.includes(att._id));
-      return [...prev, ...newItems];
-    });
+  // MediaSelectionModal is shared with chat, and its "Send from Local" button
+  // stages a picked file as an attachment whose fileUrl is a URL.createObjectURL
+  // blob (MediaSelectionModal.tsx:228), handing the real File back on `localFile`.
+  // Chat's send path uploads that; ours did not — so a locally picked video went
+  // to POST /social-publish/publish as "blob:https://wapzio.com/...", which the
+  // server cannot fetch. The post failed with a broken thumbnail and no error
+  // that pointed anywhere. Upload those here and keep the saved record, which is
+  // what the file-input path beside this one already does.
+  const handleMediaSelectFromLibrary = async (attachments: Attachment[]) => {
+    const stored = attachments.filter((att) => !(att as any).localFile);
+    const pendingUpload = attachments.filter((att) => (att as any).localFile);
+
+    if (stored.length > 0) {
+      setSelectedMedia((prev) => {
+        const existingIds = prev.map((m) => m._id);
+        return [...prev, ...stored.filter((att) => !existingIds.includes(att._id))];
+      });
+    }
+
+    for (const att of pendingUpload) {
+      const formData = new FormData();
+      formData.append("attachments", (att as any).localFile);
+      try {
+        const res = await createAttachment(formData).unwrap();
+        if (res.success && res.data && res.data.length > 0) {
+          const uploaded = res.data[0];
+          setSelectedMedia((prev) =>
+            prev.some((m) => m._id === uploaded._id) ? prev : [...prev, uploaded]
+          );
+        }
+      } catch (err: any) {
+        toast.error(
+          err?.data?.message ||
+            `Failed to upload ${(att as any).original_name || "file"}`
+        );
+      }
+    }
   };
 
   const handleLocalFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
