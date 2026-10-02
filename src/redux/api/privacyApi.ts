@@ -177,6 +177,23 @@ export const privacyApi = baseApi
         providesTags: [{ type: "Privacy", id: "MY_DATA" }],
       }),
 
+      // The caller's own marketing email consent (DPDP s.6(4): withdrawal as easy as giving).
+      getMarketingConsent: builder.query<
+        { success: boolean; data: { opted_in: boolean; consented_at: string | null; changed_at: string | null } },
+        void
+      >({
+        query: () => ({ url: "/privacy/marketing" }),
+        providesTags: [{ type: "Privacy", id: "MARKETING" }],
+      }),
+
+      setMarketingConsent: builder.mutation<
+        { success: boolean; message: string; data: { opted_in: boolean; consented_at: string | null; changed_at: string | null } },
+        { opted_in: boolean }
+      >({
+        query: (body) => ({ url: "/privacy/marketing", method: "PUT", body }),
+        invalidatesTags: [{ type: "Privacy", id: "MARKETING" }],
+      }),
+
       getMyAcceptances: builder.query<Paged<AcceptanceRow>, ListParams | void>({
         query: (params) => ({ url: "/privacy/acceptances", params: params || {} }),
         providesTags: [{ type: "Privacy", id: "ACCEPTANCES" }],
@@ -235,6 +252,8 @@ export const {
   useAcceptOutstandingMutation,
   useAcceptDocumentMutation,
   useGetMyDataQuery,
+  useGetMarketingConsentQuery,
+  useSetMarketingConsentMutation,
   useGetMyAcceptancesQuery,
   useGetAcceptedDocumentQuery,
   useGetPublicDocumentQuery,

@@ -15,6 +15,8 @@ import {
   useGetMySuppressionQuery,
   useGetMyComplianceChecksQuery,
   useGetMyDataQuery,
+  useGetMarketingConsentQuery,
+  useSetMarketingConsentMutation,
   useAcceptOutstandingMutation,
 } from "@/src/redux/api/privacyApi";
 
@@ -53,6 +55,80 @@ const fmt = (value: unknown, withTime = false) => {
   } catch {
     return "—";
   }
+};
+
+/**
+ * Marketing email consent, switched on or off in one click.
+ *
+ * DPDP s.6(4) and Rule 3 say withdrawing consent must be as easy as giving it, and
+ * the sign-up gave it with a single tick. So this is one switch, not an email to
+ * support. Service and security emails are not marketing and are not affected.
+ * Each change is recorded in the audit log by the server.
+ */
+const MarketingChoice = () => {
+  const { t } = useTranslation();
+  const { data, isLoading } = useGetMarketingConsentQuery();
+  const [setMarketing, { isLoading: saving }] = useSetMarketingConsentMutation();
+  const state = data?.data;
+
+  const flip = async () => {
+    if (!state) return;
+    try {
+      const res = await setMarketing({ opted_in: !state.opted_in }).unwrap();
+      toast.success(res.message);
+    } catch (error) {
+      const message = (error as { data?: { message?: string } })?.data?.message;
+      toast.error(message || t("privacy_marketing_error", "Could not save your choice. Please try again."));
+    }
+  };
+
+  return (
+    <div className="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+      <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">
+        {t("privacy_your_choices", "Your choices")}
+      </h3>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+            {t("privacy_marketing_title", "Marketing emails")}
+          </div>
+          <div className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+            {t(
+              "privacy_marketing_desc",
+              "Product updates, tips and offers from Wapzio. Service and security emails are always sent, whatever you choose here."
+            )}
+          </div>
+          {state && (
+            <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+              {state.changed_at
+                ? `${state.opted_in ? t("privacy_marketing_on_since", "Switched on") : t("privacy_marketing_off_since", "Switched off")} ${format(new Date(state.changed_at), "d MMM yyyy, h:mm a")}`
+                : state.opted_in && state.consented_at
+                  ? `${t("privacy_marketing_agreed", "You agreed at sign-up on")} ${format(new Date(state.consented_at), "d MMM yyyy")}`
+                  : t("privacy_marketing_never", "You did not opt in.")}
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={state?.opted_in === true}
+          aria-label={t("privacy_marketing_title", "Marketing emails")}
+          onClick={flip}
+          disabled={isLoading || saving || !state}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
+            state?.opted_in ? "bg-primary" : "bg-gray-300 dark:bg-gray-600"
+          }`}
+        >
+          <span
+            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+              state?.opted_in ? "translate-x-5" : ""
+            }`}
+          />
+        </button>
+      </div>
+    </div>
+  );
 };
 
 type TabKey = "overview" | "agreements" | "consent" | "optouts" | "checks" | "mydata";
@@ -536,6 +612,8 @@ const PrivacyCentre = () => {
               "What Wapzio holds about your account, and why. This covers your own personal data — your contacts' data belongs to you and is exported from the Contacts area."
             )}
           </p>
+
+          <MarketingChoice />
 
           <div className="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
             <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">
