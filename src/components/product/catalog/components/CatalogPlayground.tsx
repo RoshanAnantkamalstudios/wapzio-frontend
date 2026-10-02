@@ -2,6 +2,7 @@
 
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
+import { useAppSelector } from "@/src/redux/hooks";
 import { CatalogItem, CatalogPlaygroundProps } from "@/src/types/product";
 import { AnimatePresence, motion } from "framer-motion";
 import {

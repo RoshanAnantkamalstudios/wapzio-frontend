@@ -283,8 +283,13 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
     el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const isAnchorLink = (path?: string) => {
+    if (!path) return false;
+    return path.startsWith("#") || (!path.startsWith("/") && !path.startsWith("http://") && !path.startsWith("https://") && !path.startsWith("mailto:") && !path.startsWith("tel:"));
+  };
+
   const handleLinkClick = (item: MenuItem, e: React.MouseEvent) => {
-    if (item.path && (item.path.startsWith("#") || !item.path.startsWith("/"))) {
+    if (item.path && isAnchorLink(item.path)) {
       e.preventDefault();
       const cleanId = item.path.replace("#", "");
       scrollToSection(cleanId);
@@ -400,7 +405,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
                 >
                   {item.title}
                   {item.badge_text && (
-                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white! ${item.badge_color === "green" ? "bg-emerald-500!" : item.badge_color === "black" ? "bg-black!" : item.badge_color === "yellow" ? "bg-amber-500!" : "bg-red-500!"}`}>
+                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded text-white! ${item.badge_color === "green" ? "bg-primary!" : item.badge_color === "black" ? "bg-black!" : item.badge_color === "yellow" ? "bg-amber-500!" : "bg-red-500!"}`}>
                       {item.badge_text}
                     </span>
                   )}
@@ -562,7 +567,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
                 );
               }
 
-              const isAnchor = item.path && (item.path.startsWith("#") || !item.path.startsWith("/"));
+              const isAnchor = item.path && isAnchorLink(item.path);
               const cleanPath = item.path ? item.path.replace("#", "") : "";
               const isActive = activeSection === cleanPath;
 

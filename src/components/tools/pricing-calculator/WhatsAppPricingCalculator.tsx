@@ -280,6 +280,10 @@ const WhatsAppPricingCalculator = () => {
                 <span>Service • {serviceMsgs.toLocaleString()} msgs</span>
                 <span className="font-medium text-slate-700">{currencySymbol}{(serviceMsgs * RATES[selectedCountry].Utility).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
               </div>
+              <div className="flex justify-between items-center text-xs sm:text-sm text-slate-500">
+                <span>Service • {serviceMsgs.toLocaleString()} msgs</span>
+                <span className="font-medium text-slate-700">{currencySymbol}{(serviceMsgs * RATES[selectedCountry].Utility).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>
+              </div>
             </div>
           </div>
 

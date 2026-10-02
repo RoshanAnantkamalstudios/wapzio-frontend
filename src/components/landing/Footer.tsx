@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import React from "react";
 import { FooterProps } from "../../types/landingPage";
 import { useGetPublicPagesQuery } from "@/src/redux/api/pageApi";
+import { useGetLandingPageQuery } from "@/src/redux/api/landingPageApi";
 import {
   CHANNEL_SLUGS,
   LEGAL_SLUGS,
@@ -99,6 +100,32 @@ const Footer: React.FC<FooterProps> = ({ data, contactPhone }) => {
   // logo-less on a fresh install or after a broken upload.
   const fallbackLogoUrl = getUrlWithBasePath("/assets/logos/wapzio_white.png");
   const logoUrl = data.logo_url?.trim() || landing_logo_url?.trim() || logo_dark_url?.trim() || fallbackLogoUrl;
+
+  const { data: landingResponse } = useGetLandingPageQuery();
+  const landingData = landingResponse?.data;
+
+  const hasTestimonials = landingData
+    ? (landingData.testimonials_section?.testimonials || [])
+        .map((item) => item?._id)
+        .filter((item) => !!item && typeof item === "object").length > 0
+    : true;
+
+  const hasFaqs = landingData
+    ? (landingData.faq_section?.faqs || [])
+        .map((f) => f?._id)
+        .filter(Boolean).length > 0
+    : true;
+
+  const filteredFooterOptions = FOOTEROPTIONS.filter((option) => {
+    const optLower = option.toLowerCase();
+    if (optLower === "testimonials") {
+      return hasTestimonials;
+    }
+    if (optLower === "faqs") {
+      return hasFaqs;
+    }
+    return true;
+  });
 
   const scrollToSection = (id: string) => {
     const mapping: Record<string, string> = {

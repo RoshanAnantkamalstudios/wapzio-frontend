@@ -216,13 +216,15 @@ export const getBrandTheme = (title: string, iconName?: string) => {
 
 const ProductDropdown = ({ item, scrollToSection }: ProductDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const children = item.children || [];
+  const children = (item.children || []).filter((child) => child.status !== false);
+
+  const isAnchorLink = (path?: string) => {
+    if (!path) return false;
+    return path.startsWith("#") || (!path.startsWith("/") && !path.startsWith("http://") && !path.startsWith("https://") && !path.startsWith("mailto:") && !path.startsWith("tel:"));
+  };
 
   const handleLinkClick = (child: MenuItem, e: React.MouseEvent) => {
-    if (
-      child.path &&
-      (child.path.startsWith("#") || !child.path.startsWith("/"))
-    ) {
+    if (child.path && isAnchorLink(child.path)) {
       e.preventDefault();
       const cleanId = child.path.replace("#", "");
       scrollToSection(cleanId);

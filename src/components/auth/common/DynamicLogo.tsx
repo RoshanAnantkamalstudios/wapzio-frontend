@@ -4,6 +4,8 @@ import { Skeleton } from "@/src/elements/ui/skeleton";
 import { useAppSelector } from "@/src/redux/hooks";
 import { DynamicLogoProps } from "@/src/types/auth";
 import Image from "next/image";
+import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
 
 import { getUrlWithBasePath } from "@/src/utils";
 

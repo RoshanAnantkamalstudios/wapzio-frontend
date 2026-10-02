@@ -1,5 +1,6 @@
 "use client";
 
+import { RETARGET_FAILED_MIN_DELAY_HOURS } from "@/src/components/campaigns/wizard/utils/validation";
 import { Badge } from "@/src/elements/ui/badge";
 import { Button } from "@/src/elements/ui/button";
 import {
@@ -95,7 +96,11 @@ export const OverviewRetargets = ({ campaignId }: { campaignId: string }) => {
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                   {t("campaign_retarget_rule_line", {
-                    hours: rule.delay_hours,
+                    // Rules saved before the 24h minimum still wait 24h (server side).
+                    hours:
+                      rule.condition === "failed_soft"
+                        ? Math.max(rule.delay_hours, RETARGET_FAILED_MIN_DELAY_HOURS)
+                        : rule.delay_hours,
                     template: rule.template_name || "-",
                   })}
                 </p>

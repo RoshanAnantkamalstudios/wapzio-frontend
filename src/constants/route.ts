@@ -87,6 +87,7 @@ export const ROUTES = {
   WhatsappForm: "/whatsapp_form",
   WhatsappFormCreate: "/whatsapp_form/create",
   BillingPlans: "/billing_plans",
+  BillingHistory: "/billing_history",
   MessageCampaigns: "/broadcast_campaigns",
   MessageCampaignsAdd: "/broadcast_campaigns/add",
   // Catalogue — the WhatsApp storefront. Everything a merchant needs for the
@@ -151,6 +152,9 @@ export const ROUTES = {
   EcommerceReports: "/ecommerce/reports",
   EcommerceOrderMessages: "/ecommerce/order_messages",
   HelpCenter: "/help_center",
+  SocialMediaConnect: "/social_media/connect",
+  SocialMediaPublish: "/social_media/publish",
+  SocialMediaActivity: "/social_media/activity",
 };
 
 

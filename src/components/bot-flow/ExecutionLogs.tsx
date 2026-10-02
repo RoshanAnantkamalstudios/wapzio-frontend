@@ -84,7 +84,7 @@ export const ExecutionLogs: React.FC<ExecutionLogsProps> = ({
   return (
     <div className="space-y-3">
       <h4 className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-        <Terminal size={14} className="text-emerald-500" />
+        <Terminal size={14} className="text-primary" />
         {title}
       </h4>
       <div
@@ -105,7 +105,7 @@ export const ExecutionLogs: React.FC<ExecutionLogsProps> = ({
                   className={cn(
                     "font-bold text-sm",
                     log.status === "success"
-                      ? "text-emerald-400"
+                      ? "text-primary"
                       : "text-rose-400",
                   )}
                 >

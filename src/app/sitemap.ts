@@ -29,7 +29,9 @@ const STATIC_CONTENT_LAST_MODIFIED = "2026-09-28T00:00:00.000Z";
 const PRODUCT_ROUTES = PRODUCT_SLUGS;
 
 // Telegram's page now 404s (constants/featureFlags.ts), so it must leave the
-// sitemap too — submitting a URL that returns 404 is a crawl-quality hit.
+// sitemap too — submitting a URL that returns 404 is a crawl-quality hit. The
+// slug stays in CHANNEL_SLUGS because the canonical/redirect machinery and the
+// footer's "everything else" filter still need to know the record exists.
 const CHANNEL_ROUTES = CHANNEL_SLUGS.filter(
   (slug) => TELEGRAM_UI_ENABLED || slug !== "telegram"
 );
