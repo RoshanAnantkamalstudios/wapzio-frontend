@@ -39,6 +39,7 @@ export type ModuleKey =
   | "facebook"
   | "instagram"
   | "telegram"
+  | "social_media"
   | "event_notifications"
   | "integration_api"
   | "google_workspace"
@@ -126,6 +127,13 @@ export const MODULE_DEFINITIONS: ModuleDefinition[] = [
   { key: "facebook", paths: [], sections: ["facebook_sidebar_title"] },
   { key: "instagram", paths: [], sections: ["instagram_sidebar_title"] },
   { key: "telegram", paths: [], sections: ["telegram_sidebar_title"] },
+  // Matched by section AND by path: the section covers the sidebar group, the
+  // paths cover deep links and any item rendered outside it.
+  {
+    key: "social_media",
+    sections: ["social_media_sidebar_title"],
+    paths: [ROUTES.SocialMediaConnect, ROUTES.SocialMediaPublish, ROUTES.SocialMediaActivity],
+  },
 
   { key: "event_notifications", paths: [ROUTES.Webhooks] },
   { key: "integration_api", paths: [ROUTES.IntegrationTools, ROUTES.Integrations] },
