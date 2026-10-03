@@ -16,6 +16,7 @@ import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import PlatformCard from "./PlatformCard";
+import GoogleVerificationNotice from "./GoogleVerificationNotice";
 
 const SocialMediaConnect = () => {
   const { selectedWorkspace } = useAppSelector((state: any) => state.workspace);
@@ -155,6 +156,8 @@ const SocialMediaConnect = () => {
     }
   };
 
+  const youtubeConnected = !!connectedRes?.data?.some((c: any) => c.platform === "youtube");
+
   const rightContent = (
     <Button
       onClick={refetchConnections}
@@ -174,6 +177,14 @@ const SocialMediaConnect = () => {
         description="Connect and authenticate your YouTube, LinkedIn, Twitter, and Threads workspace publishing accounts to post updates directly."
         rightContent={rightContent}
       />
+
+      {/*
+        Shown only while YouTube is on offer AND no channel is connected yet --
+        i.e. exactly when someone is about to press Connect and meet Google's
+        warning screen. Once a channel is connected the notice is noise, and it
+        comes back on its own if they disconnect.
+      */}
+      {enabledPlatforms.includes("youtube") && !youtubeConnected && <GoogleVerificationNotice />}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {["youtube", "linkedin", "twitter", "threads"]

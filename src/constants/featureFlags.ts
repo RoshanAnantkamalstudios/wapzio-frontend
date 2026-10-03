@@ -58,3 +58,24 @@ export const stripHiddenMenuItems = <T extends { title?: string; path?: string; 
     return kept;
   }, []);
 };
+
+/**
+ * Whether Google has finished verifying the OAuth app behind YouTube publishing.
+ *
+ * While this is `false`, every client who connects a YouTube channel is shown
+ * Google's red "Google hasn't verified this app" interstitial and has to click
+ * Advanced → Go to Wapzio CRM (unsafe) to continue. That screen is not a fault
+ * and nothing in our code can suppress it: the app requests `youtube.upload` and
+ * `youtube.readonly`, which Google classes as sensitive, and an unverified app
+ * asking for sensitive scopes always gets it. It disappears when Google approves
+ * verification, which takes weeks.
+ *
+ * What we can do in the meantime is make sure nobody meets it unprepared, which
+ * is the difference between "this product looks dodgy" and "right, the two
+ * clicks they told me about". GoogleVerificationNotice renders on Connect
+ * Platforms while this is off.
+ *
+ * Flip to `true` the day verification is granted — that is the whole change.
+ * Status and what is still outstanding: docs/GOOGLE-VERIFICATION-2026-10-02.md
+ */
+export const GOOGLE_APP_VERIFIED = false;
