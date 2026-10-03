@@ -32,7 +32,7 @@ const loadRazorpayScript = (): Promise<boolean> => {
 
 const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, selectedPlan, mode = "none", currentSubscriptionId, currentPaymentGateway }) => {
   const { t } = useTranslation();
-  const [paymentMethod, setPaymentMethod] = useState<string>("stripe");
+  const [paymentMethodChoice, setPaymentMethod] = useState<string>("stripe");
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
 
   /*
@@ -55,15 +55,22 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
     return hasGateway ? enabled : PAYMENTMETHODLIST;
   }, [settings]);
 
-  // The initial state is "stripe", which is wrong whenever Stripe is one of the
-  // gateways that is off. Correct it to something the customer can actually pay
-  // with, and leave an inherited gateway alone if it is still available.
-  useEffect(() => {
-    if (!isOpen) return;
-    if (availablePaymentMethods.some((m) => m.id === paymentMethod)) return;
+  /*
+   * The stored value is the customer's explicit choice; this is the one that is
+   * actually charged. They differ because the initial state is hardcoded to
+   * "stripe" and the inherited gateway on an upgrade comes from a subscription
+   * taken out before the admin changed anything — either can name a gateway
+   * that is now off.
+   *
+   * Derived rather than corrected in an effect, so there is no first render
+   * where the selection is a gateway the customer cannot pay with: pressing Pay
+   * immediately would otherwise have sent them to the one that is switched off.
+   */
+  const paymentMethod = useMemo(() => {
+    if (availablePaymentMethods.some((m) => m.id === paymentMethodChoice)) return paymentMethodChoice;
     const fallback = availablePaymentMethods.find((m) => m.activeFlag) || availablePaymentMethods[0];
-    if (fallback) setPaymentMethod(fallback.id);
-  }, [isOpen, availablePaymentMethods, paymentMethod]);
+    return fallback?.id ?? paymentMethodChoice;
+  }, [availablePaymentMethods, paymentMethodChoice]);
 
   useEffect(() => {
     // 'free' = trial subscription: no gateway to inherit, the user picks one here.
