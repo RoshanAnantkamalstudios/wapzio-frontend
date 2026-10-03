@@ -33,12 +33,21 @@ export const CHATBOTTRAINLIST = [
   { id: "document", label: "Documents", icon: FileText },
 ];
 
+// `activeFlag` is the field on the settings payload that says whether the super
+// admin has actually configured and switched this gateway on. The checkout used
+// to show all of these unconditionally, so a customer could pick a gateway that
+// was never set up and only find out when the redirect failed. Cash has no flag
+// because there is nothing to configure — it just raises an invoice.
 export const PAYMENTMETHODLIST = [
-  { id: "stripe", name: "Stripe", icon: CreditCard, description: "Card, Apple/Google Pay" },
-  { id: "razorpay", name: "Razorpay", icon: Wallet, description: "UPI, Cards (India)" },
-  { id: "paypal", name: "PayPal", icon: CircleDollarSign, description: "PayPal, Credit Card" },
-  { id: "midtrans", name: "Midtrans", icon: CreditCard, description: "GoPay, Cards (Indo)" },
-  { id: "pending", name: "Cash", icon: Clock, description: "Transfer/Invoice" },
+  { id: "stripe", name: "Stripe", icon: CreditCard, description: "Card, Apple/Google Pay", activeFlag: "is_stripe_active" },
+  { id: "razorpay", name: "Razorpay", icon: Wallet, description: "UPI, Cards (India)", activeFlag: "is_razorpay_active" },
+  { id: "paypal", name: "PayPal", icon: CircleDollarSign, description: "PayPal, Credit Card", activeFlag: "is_paypal_active" },
+  { id: "midtrans", name: "Midtrans", icon: CreditCard, description: "GoPay, Cards (Indo)", activeFlag: "is_midtrans_active" },
+  // Shipped in 3.3 with admin settings, backend handlers and a
+  // `paymentMethod === "mollie"` branch in SubscriptionModal, but never added
+  // here -- so the branch was unreachable and the gateway unsellable.
+  { id: "mollie", name: "Mollie", icon: CreditCard, description: "iDEAL, Cards (EU)", activeFlag: "is_mollie_active" },
+  { id: "pending", name: "Cash", icon: Clock, description: "Transfer/Invoice", activeFlag: null },
 ];
 
 export const PROTIPSSHORTLINK = ["Verify your number format to avoid redirection errors.", "Use clear call-to-actions (CTA) like 'Chat with Us' or 'Get Support'.", "Include your short link in social media bios for 40% more leads."];

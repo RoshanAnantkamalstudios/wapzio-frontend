@@ -11,7 +11,7 @@ import { useChangePlanSubscriptionMutation, useCreateManualSubscriptionMutation,
 import CurrencyValue from "@/src/shared/CurrencyValue";
 import { SubscriptionModalProps } from "@/src/types/subscription";
 import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import ManualPaymentModal from "./ManualPaymentModal";
@@ -34,6 +34,36 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
   const { t } = useTranslation();
   const [paymentMethod, setPaymentMethod] = useState<string>("stripe");
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
+
+  /*
+   * Only offer gateways the super admin has actually switched on.
+   *
+   * PAYMENTMETHODLIST was rendered unconditionally, so every customer saw all
+   * of them and found out a gateway was never configured at the redirect. The
+   * is_*_active flags are already on the public settings payload, which
+   * DynamicSettingsProvider puts in redux, so no extra request is needed.
+   *
+   * The empty-list fallback is deliberate. If the settings document predates
+   * these flags, or an admin runs a live gateway without ticking its box,
+   * filtering would leave nothing but Cash and brick a working checkout.
+   * Falling back to the full list means the worst case is the old behaviour.
+   */
+  const settings = useAppSelector((state: any) => state.setting?.setting);
+  const availablePaymentMethods = useMemo(() => {
+    const enabled = PAYMENTMETHODLIST.filter((m) => !m.activeFlag || settings?.[m.activeFlag] === true);
+    const hasGateway = enabled.some((m) => m.activeFlag);
+    return hasGateway ? enabled : PAYMENTMETHODLIST;
+  }, [settings]);
+
+  // The initial state is "stripe", which is wrong whenever Stripe is one of the
+  // gateways that is off. Correct it to something the customer can actually pay
+  // with, and leave an inherited gateway alone if it is still available.
+  useEffect(() => {
+    if (!isOpen) return;
+    if (availablePaymentMethods.some((m) => m.id === paymentMethod)) return;
+    const fallback = availablePaymentMethods.find((m) => m.activeFlag) || availablePaymentMethods[0];
+    if (fallback) setPaymentMethod(fallback.id);
+  }, [isOpen, availablePaymentMethods, paymentMethod]);
 
   useEffect(() => {
     // 'free' = trial subscription: no gateway to inherit, the user picks one here.
@@ -294,7 +324,7 @@ const SubscriptionModal: React.FC<SubscriptionModalProps> = ({ isOpen, onClose, 
           <div className="space-y-6">
             <Label className="text-sm font-black text-slate-400 ml-2">{t("payment_method_title")}</Label>
             <div className="grid grid-cols-1 [@media(min-width:525px)_and_(max-width:639px)]:grid-cols-2 sm:grid-cols-4 gap-4">
-              {PAYMENTMETHODLIST.map((method) => (
+              {availablePaymentMethods.map((method) => (
                 <Button key={method.id} onClick={() => setPaymentMethod(method.id as string)} className={cn("flex h-[150px] flex-col items-center text-center sm:p-6 p-4 border rounded-lg transition-all duration-300 group relative", paymentMethod === method.id ? "border-primary hover:bg-primary/5 bg-primary/5" : "border-slate-100 hover:bg-white dark:hover:bg-(--table-hover) dark:border-(--card-border-color) bg-white dark:bg-(--table-hover) dark:hover:border-(--card-border-color) hover:border-slate-200")}>
                   <div className={cn("w-12 h-12 p-4 rounded-lg flex items-center justify-center mb-4 transition-all duration-300", paymentMethod === method.id ? "bg-primary text-white shadow-lg shadow-primary/20 scale-110" : "bg-slate-50 dark:bg-(--dark-body) text-slate-400 group-hover:bg-(--card-color)")}>
                     <method.icon className="h-6 w-6" />
