@@ -86,11 +86,11 @@ const ChatbotFormModal = ({ isOpen, onClose, onSubmit, isLoading, editItem, waba
           </div>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="sm:p-6 p-4 pt-3 space-y-4 max-h-[80vh] overflow-y-auto custom-scrollbar">
+        <form onSubmit={handleSubmit} autoComplete="off" className="sm:p-6 p-4 pt-3 space-y-4 max-h-[80vh] overflow-y-auto custom-scrollbar">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5 col-span-2">
               <Label className="text-sm font-medium text-slate-400">Chatbot Name</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sales Assistant" required disabled={isLoading} className="h-11 rounded-lg border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--dark-body)" />
+              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sales Assistant" autoComplete="off" required disabled={isLoading} className="h-11 rounded-lg border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--dark-body)" />
             </div>
 
             <div className="space-y-1.5">
@@ -111,7 +111,7 @@ const ChatbotFormModal = ({ isOpen, onClose, onSubmit, isLoading, editItem, waba
 
             <div className="space-y-1.5">
               <Label className="text-sm font-medium text-slate-400">API Key</Label>
-              <Input value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Sk-..." type="password" required disabled={isLoading} className="h-11 rounded-lg border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--dark-body)" />
+              <Input value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Sk-..." type="password" autoComplete="new-password" required disabled={isLoading} className="h-11 rounded-lg border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--dark-body)" />
             </div>
 
             <div className="space-y-1.5 col-span-2">
