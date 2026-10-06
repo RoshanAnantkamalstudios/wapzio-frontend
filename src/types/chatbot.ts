@@ -13,7 +13,8 @@ export interface Chatbot {
   waba_id: string;
   name: string;
   ai_model: any; // Populated model object or ID
-  api_key: string;
+  /** Never sent by the API — the stored provider key stays on the server. */
+  has_api_key?: boolean;
   business_name?: string;
   business_description?: string;
   training_data?: ChatbotTrainingItem[];
@@ -34,7 +35,8 @@ export interface ChatbotCreatePayload {
   waba_id: string;
   name: string;
   ai_model: string;
-  api_key: string;
+  /** Required when creating. Omit on an edit to keep the stored key. */
+  api_key?: string;
   business_name?: string;
   business_description?: string;
   tone?: "professional" | "casual" | "friendly" | "humorous" | "empathetic" | "direct";

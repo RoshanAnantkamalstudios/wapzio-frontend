@@ -27,6 +27,10 @@ const ChatbotFormModal = ({ isOpen, onClose, onSubmit, isLoading, editItem, waba
   const [handoffMessage, setHandoffMessage] = useState<string>("I'm connecting you with a human agent now. Someone will be with you shortly.");
   const [keywordInput, setKeywordInput] = useState("");
 
+  // Editing never shows the stored key, so a blank field here means "keep it"
+  // rather than "no key given" — the two have to be told apart on submit.
+  const isEditing = Boolean(editItem);
+
   const { data: modelsData, isLoading: loadingModels } = useGetAllModelsQuery();
   const models = modelsData?.data?.models || [];
 
@@ -36,7 +40,11 @@ const ChatbotFormModal = ({ isOpen, onClose, onSubmit, isLoading, editItem, waba
       setName(editItem?.name ?? "");
       const editAiModel = editItem?.ai_model;
       setAiModel(editAiModel && typeof editAiModel === "object" ? editAiModel._id : editAiModel ?? "");
-      setApiKey(editItem?.api_key ?? "");
+      // The API no longer returns the stored key, and it should not: it is a
+      // tenant's provider credential and had no business being in a page
+      // payload. Editing starts blank and a blank field means "keep the
+      // existing key"; only a typed value replaces it.
+      setApiKey("");
       setBusinessName(editItem?.business_name ?? "");
       setBusinessDescription(editItem?.business_description ?? "");
       setTone(editItem?.tone ?? "professional");
@@ -51,13 +59,15 @@ const ChatbotFormModal = ({ isOpen, onClose, onSubmit, isLoading, editItem, waba
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !aiModel || !apiKey) return;
+    if (!name.trim() || !aiModel) return;
+    if (!isEditing && !apiKey.trim()) return;
 
     const payload = {
       waba_id: wabaId,
       name: name.trim(),
       ai_model: aiModel,
-      api_key: apiKey.trim(),
+      // Omitted when left blank on an edit, so the server keeps the stored key.
+      ...(apiKey.trim() ? { api_key: apiKey.trim() } : {}),
       business_name: businessName.trim(),
       business_description: businessDescription.trim(),
       tone,
@@ -111,7 +121,7 @@ const ChatbotFormModal = ({ isOpen, onClose, onSubmit, isLoading, editItem, waba
 
             <div className="space-y-1.5">
               <Label className="text-sm font-medium text-slate-400">API Key</Label>
-              <Input value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="Sk-..." type="password" autoComplete="new-password" required disabled={isLoading} className="h-11 rounded-lg border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--dark-body)" />
+              <Input value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={isEditing ? "Leave blank to keep the current key" : "sk-..."} type="password" autoComplete="new-password" required={!isEditing} disabled={isLoading} className="h-11 rounded-lg border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--dark-body)" />
             </div>
 
             <div className="space-y-1.5 col-span-2">
