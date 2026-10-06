@@ -214,6 +214,21 @@ const ChatProfile = () => {
     }
   };
 
+  // Lifting a pause is not the same as assigning a bot: the contact already has
+  // one, it has simply stopped answering them. Sending chatbot_paused:false also
+  // clears the pause reason and restarts their 24h message window.
+  const handleResumeChatbot = async () => {
+    try {
+      await assignChatbot({
+        contact_id: contactId as string,
+        chatbot_paused: false,
+      }).unwrap();
+      toast.success(t("chatbot_resumed_success", { defaultValue: "AI resumed for this contact" }));
+    } catch {
+      toast.error(t("failed_to_resume_chatbot", { defaultValue: "Failed to resume AI" }));
+    }
+  };
+
   const handleUnassignChatbot = async () => {
     try {
       await unassignChatbot({
@@ -441,6 +456,15 @@ const ChatProfile = () => {
               onUnassign={handleUnassignChatbot}
               isLoading={isAssigningChatbot}
               isUnassigning={isUnassigningChatbot}
+              chatbotPaused={
+                profileData?.chatbot_paused ?? profileData?.contact?.chatbot_paused
+              }
+              pauseReason={
+                profileData?.chatbot_pause_reason ??
+                profileData?.contact?.chatbot_pause_reason
+              }
+              onResume={handleResumeChatbot}
+              isResuming={isAssigningChatbot}
             />
           )}
 
