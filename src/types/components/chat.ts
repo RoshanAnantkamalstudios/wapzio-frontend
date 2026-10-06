@@ -601,6 +601,11 @@ export interface ProfileAssignChatbotProps {
   onUnassign: () => void;
   isLoading: boolean;
   isUnassigning: boolean;
+  chatbotPaused?: boolean;
+  /** Why the AI stopped: 'limit' lifts itself after 24h, the others need a person. */
+  pauseReason?: "limit" | "handoff" | "manual" | null;
+  onResume?: () => void;
+  isResuming?: boolean;
 }
 
 export interface ProfileClearChatProps {

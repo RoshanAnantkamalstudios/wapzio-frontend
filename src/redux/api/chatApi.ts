@@ -392,7 +392,7 @@ export const chatApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (result, error, { contact_id }) => [{ type: "Chats", id: contact_id }],
     }),
-    assignChatbot: builder.mutation<void, { contact_id: string; chatbot_id: string }>({
+    assignChatbot: builder.mutation<void, { contact_id: string; chatbot_id?: string; chatbot_paused?: boolean }>({
       query: (body) => ({
         url: "/whatsapp/assign-chatbot",
         method: "POST",

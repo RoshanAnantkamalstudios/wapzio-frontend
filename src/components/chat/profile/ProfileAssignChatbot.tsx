@@ -13,7 +13,7 @@ import { useChatTheme } from "@/src/hooks/useChatTheme";
 import { cn } from "@/src/lib/utils";
 import { useAppSelector } from "@/src/redux/hooks";
 import { ProfileAssignChatbotProps } from "@/src/types/components/chat";
-import { Bot, Loader2, X } from "lucide-react";
+import { Bot, Loader2, PauseCircle, RotateCcw, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 const ProfileAssignChatbot = ({
@@ -24,6 +24,10 @@ const ProfileAssignChatbot = ({
   onUnassign,
   isLoading,
   isUnassigning,
+  chatbotPaused,
+  pauseReason,
+  onResume,
+  isResuming,
 }: ProfileAssignChatbotProps) => {
   const { t } = useTranslation();
   const { isCustom } = useChatTheme();
@@ -32,6 +36,24 @@ const ProfileAssignChatbot = ({
 
   const currentChatbot =
     assignedChatbot || chatbots.find((b) => b._id === selectedChatbotId);
+
+  // A paused contact gets no AI reply at all and nothing else on this screen
+  // says so, which is how one goes unnoticed for days. Name the reason: a limit
+  // pause clears itself when the contact's 24h window rolls over, while a
+  // handoff or a manual pause waits for a person to lift it.
+  const pauseCopy: Record<string, string> = {
+    limit: t("chatbot_paused_limit", {
+      defaultValue:
+        "This contact used up today's AI replies. The AI resumes on its own within 24 hours, or you can resume it now.",
+    }),
+    handoff: t("chatbot_paused_handoff", {
+      defaultValue:
+        "This chat was handed to a human, so the AI stopped replying. It stays off until you resume it.",
+    }),
+    manual: t("chatbot_paused_manual", {
+      defaultValue: "The AI was paused for this contact. It stays off until you resume it.",
+    }),
+  };
 
   return (
     <div
@@ -108,6 +130,38 @@ const ProfileAssignChatbot = ({
           </SelectContent>
         </Select>
       </div>
+
+      {chatbotPaused && (
+        <div className="flex items-start gap-3 p-3 rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30">
+          <PauseCircle size={16} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="flex flex-col gap-2 min-w-0">
+            <span className="text-xs font-bold text-amber-800 dark:text-amber-300">
+              {t("chatbot_paused_title", { defaultValue: "AI paused for this contact" })}
+            </span>
+            <span className="text-[11px] leading-relaxed text-amber-700 dark:text-amber-200/80">
+              {pauseCopy[pauseReason ?? ""] ??
+                t("chatbot_paused_unknown", {
+                  defaultValue:
+                    "The AI is not replying to this contact. Resume it to let the AI answer again.",
+                })}
+            </span>
+            {onResume && (
+              <Button
+                onClick={onResume}
+                disabled={isResuming}
+                className="h-7 w-fit px-3 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-600 text-white hover:bg-amber-700"
+              >
+                {isResuming ? (
+                  <Loader2 className="animate-spin h-3 w-3 mr-1" />
+                ) : (
+                  <RotateCcw size={12} className="mr-1" />
+                )}
+                {t("resume_ai", { defaultValue: "Resume AI" })}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
 
       {selectedChatbotId && currentChatbot && (
         <div className="pt-2">
