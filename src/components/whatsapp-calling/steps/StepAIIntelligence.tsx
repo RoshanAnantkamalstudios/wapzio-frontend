@@ -42,7 +42,7 @@ const StepAIIntelligence = () => {
         </div>
         <div className="space-y-2">
           <Label className="text-sm font-medium">{t("ai_api_key", "AI API Key")}</Label>
-          <Input type="password" placeholder="••••••••••••••••" {...getFieldProps("ai_config.api_key")} className={cn("h-12 rounded-lg", (touched.ai_config as any)?.api_key && (errors.ai_config as any)?.api_key && "border-red-500")} />
+          <Input type="password" autoComplete="new-password" placeholder="••••••••••••••••" {...getFieldProps("ai_config.api_key")} className={cn("h-12 rounded-lg", (touched.ai_config as any)?.api_key && (errors.ai_config as any)?.api_key && "border-red-500")} />
         </div>
       </div>
 

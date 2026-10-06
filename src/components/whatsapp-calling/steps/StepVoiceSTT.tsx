@@ -46,7 +46,7 @@ const StepVoiceSTT = () => {
         <div className="space-y-6">
           <div className="space-y-2">
             <Label className="text-sm font-semibold">{t("elevenlabs_api_key", "ElevenLabs API Key")}</Label>
-            <Input type="password" placeholder="••••••••••••••••" {...getFieldProps("voice_config.api_key")} className="h-11 rounded-lg shadow-inner bg-slate-50/50" />
+            <Input type="password" autoComplete="new-password" placeholder="••••••••••••••••" {...getFieldProps("voice_config.api_key")} className="h-11 rounded-lg shadow-inner bg-slate-50/50" />
             <p className="text-[11px] text-slate-500">{t("secure_key_tts_desc", "Your secure key for text-to-speech generation.")}</p>
           </div>
 

@@ -124,6 +124,7 @@ const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
           className="h-11"
           id="key_secret"
           type="password"
+          autoComplete="new-password"
           value={credentials.key_secret || ""}
           onChange={(e) => handleCredentialChange("key_secret", e.target.value)}
           placeholder={editData ? "••••••••" : "Key Secret"}
@@ -152,6 +153,7 @@ const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
         <Input
           id="secret_key"
           type="password"
+          autoComplete="new-password"
           value={credentials.secret_key || ""}
           onChange={(e) => handleCredentialChange("secret_key", e.target.value)}
           placeholder={editData ? "••••••••" : "sk_test_..."}
@@ -180,6 +182,7 @@ const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
           className="h-11"
           id="client_secret"
           type="password"
+          autoComplete="new-password"
           value={credentials.client_secret || ""}
           onChange={(e) =>
             handleCredentialChange("client_secret", e.target.value)
@@ -244,6 +247,7 @@ const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
           className="h-11"
           id="server_key"
           type="password"
+          autoComplete="new-password"
           value={credentials.server_key || ""}
           onChange={(e) => handleCredentialChange("server_key", e.target.value)}
           placeholder={editData ? "••••••••" : "Server Key"}
@@ -281,6 +285,7 @@ const PaymentGatewayModal: React.FC<PaymentGatewayModalProps> = ({
           className="h-11"
           id="api_key"
           type="password"
+          autoComplete="new-password"
           value={credentials.api_key || ""}
           onChange={(e) => handleCredentialChange("api_key", e.target.value)}
           placeholder={editData ? "••••••••" : "test_..."}

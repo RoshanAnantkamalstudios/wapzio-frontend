@@ -247,6 +247,7 @@ const StoreFormModal = ({ isOpen, onClose, store, defaultPlatform = "shopify" }:
                 <Input
                   id="shopify-token"
                   type="password"
+                  autoComplete="new-password"
                   value={form.admin_api_access_token}
                   onChange={(event) => set("admin_api_access_token", event.target.value)}
                   placeholder={store?.shopify?.access_token_hint || "shpat_..."}
@@ -258,6 +259,7 @@ const StoreFormModal = ({ isOpen, onClose, store, defaultPlatform = "shopify" }:
                 <Input
                   id="shopify-secret"
                   type="password"
+                  autoComplete="new-password"
                   value={form.api_secret}
                   onChange={(event) => set("api_secret", event.target.value)}
                   placeholder={store?.shopify?.api_secret_hint || "Shown once when you install the app"}
@@ -313,6 +315,7 @@ const StoreFormModal = ({ isOpen, onClose, store, defaultPlatform = "shopify" }:
                   <Input
                     id="woo-secret"
                     type="password"
+                    autoComplete="new-password"
                     value={form.consumer_secret}
                     onChange={(event) => set("consumer_secret", event.target.value)}
                     placeholder={store?.woocommerce?.consumer_secret_hint || "cs_..."}
