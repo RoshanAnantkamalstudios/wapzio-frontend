@@ -11,6 +11,7 @@ import {
 import { Button } from "@/src/elements/ui/button";
 import { cn } from "@/src/lib/utils";
 import { useTestAutomationFlowMutation } from "@/src/redux/api/automationApi";
+import { useFlowLanguage } from "./FlowLanguageContext";
 import { useAppSelector } from "@/src/redux/hooks";
 import { Facebook, Instagram, MessageSquare, Send, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -38,6 +39,10 @@ export default function TestFlowModal({
     null,
   );
   const [executionLogs, setExecutionLogs] = useState<any[]>([]);
+  // There is no contact behind a simulator run, so the engine would fall to
+  // the tenant default. Sending the tab being edited is what lets a tenant
+  // actually read their Marathi flow before a customer does.
+  const { activeLanguage } = useFlowLanguage();
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const [testFlow, { isLoading: isTesting }] = useTestAutomationFlowMutation();
@@ -74,6 +79,7 @@ export default function TestFlowModal({
       await testFlow({
         flowId: flowId || "new",
         test_data: { reset: true },
+        test_language: activeLanguage,
         unsaved_flow: getUnsavedFlowPayload(),
         workspace_id: selectedWorkspace?._id,
       }).unwrap();
@@ -116,6 +122,7 @@ export default function TestFlowModal({
           interactive_id: interactiveId,
           messageType: interactiveId ? "interactive" : "text",
         },
+        test_language: activeLanguage,
         unsaved_flow: payload,
         workspace_id: selectedWorkspace?._id,
       }).unwrap();

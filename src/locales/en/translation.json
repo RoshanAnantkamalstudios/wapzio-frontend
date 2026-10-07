@@ -487,6 +487,7 @@
   "contact": "Contact Directory",
   "segments": "Segments",
   "setup": "AI Settings",
+  "customer_languages": "Customer Languages",
   "overview_sidebar_title": "OVERVIEW",
   "setup_integration_sidebar_title": "SETUP & INTEGRATION",
   "telegram_sidebar_title": "TELEGRAM",
@@ -500,7 +501,6 @@
   "social_media_activity": "Publishing History",
   "access_denied_title": "Access Denied",
   "access_denied_description": "You don't have permission to access this page. Please contact your administrator to request access.",
-
   "communication_sidebar_title": "COMMUNICATION",
   "contacts_audience_sidebar_title": "CONTACTS & AUDIENCE",
   "automation_sidebar_title": "AUTOMATION",
@@ -2045,7 +2045,6 @@
   "plan_features_tw_template": "Twitter Template",
   "plan_features_tw_keyword": "Twitter Keyword",
   "plan_features_unlimited": "Unlimited",
-
   "message_templates": "Message Templates",
   "live_chat": "Live Chat",
   "agents_label": "Agents",
@@ -2057,7 +2056,6 @@
   "apply_waba_requirement_1": "A Registered Business & Working Website",
   "apply_waba_migrate": "Migrate from another vendor",
   "apply_waba_video_soon": "Tutorial video coming soon",
-
   "onb_status_pending": "API Status · Pending",
   "onb_welcome": "Hey",
   "onb_welcome_to": "welcome to Wapzio!",
@@ -2105,7 +2103,6 @@
   "bv_how_5_title": "Wait for Meta's review, then refresh here",
   "bv_how_5_desc": "Review usually takes minutes to a few business days. Come back and hit Check status — this step turns green automatically once Meta approves.",
   "bv_tip": "Tip: the business name, address and phone number you submit must match your documents exactly — mismatches are the most common reason Meta rejects verification.",
-  "copy": "Copy",
   "copy_failed": "Copy failed — select the ID and copy manually.",
   "onb_step_plan": "Choose your plan",
   "onb_step_plan_desc": "Pick a package to keep everything unlocked after the trial, or continue on the free trial for now.",

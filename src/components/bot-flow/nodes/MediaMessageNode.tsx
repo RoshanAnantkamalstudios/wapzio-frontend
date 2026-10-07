@@ -19,11 +19,15 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { BaseNode } from "./BaseNode";
 import { NodeField } from "./NodeField";
+import { LocalizedTextarea } from "./LocalizedField";
+import { useFlowLanguage } from "../FlowLanguageContext";
+import { resolveLocalized, WHATSAPP_LIMITS } from "@/src/lib/contentLanguages";
 import Image from "next/image";
 
 
 export function MediaMessageNode({ data, id }: any) {
   const { setNodes } = useReactFlow();
+  const { activeLanguage, defaultLanguage } = useFlowLanguage();
   const [createAttachment] = useCreateAttachmentMutation();
   const [touched, setTouched] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -190,16 +194,14 @@ export function MediaMessageNode({ data, id }: any) {
       )}
 
       <NodeField label="Add Caption">
-        <Input
-          value={data.caption || ""}
+        <LocalizedTextarea
+          value={data.caption}
           onFocus={() => setTouched(true)}
-          onChange={(e) => updateNodeData("caption", e.target.value)}
+          onChange={(value) => updateNodeData("caption", value)}
           placeholder="Optional text description..."
-          className="h-9 text-sm bg-gray-50 border-gray-200 dark:bg-(--page-body-bg) dark:border-(--card-border-color)"
+          maxLength={WHATSAPP_LIMITS.BODY}
+          className="min-h-9 resize-none text-sm bg-gray-50 border-gray-200 dark:bg-(--page-body-bg) dark:border-(--card-border-color)"
         />
-        <div className="mt-1 text-right text-[10px] text-gray-400 font-medium">
-          {data.caption?.length || 0}/1024
-        </div>
       </NodeField>
 
       <div className="pt-2">
@@ -272,10 +274,10 @@ export function MediaMessageNode({ data, id }: any) {
                   <X size={12} />
                 </Button>
               </div>
-              {data.caption && (
+              {resolveLocalized(data.caption, activeLanguage, defaultLanguage) && (
                 <div className="p-3 bg-white/50 backdrop-blur-sm border-t border-gray-100 dark:bg-transparent dark:border-dark-accent">
                   <p className="text-[11px] font-medium text-gray-600 dark:text-gray-400 leading-normal line-clamp-3 italic">
-                    {data.caption}
+                    {resolveLocalized(data.caption, activeLanguage, defaultLanguage)}
                   </p>
                 </div>
               )}

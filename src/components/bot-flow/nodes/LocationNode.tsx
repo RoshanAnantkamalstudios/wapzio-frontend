@@ -2,12 +2,12 @@
 "use client";
 
 import { Input } from "@/src/elements/ui/input";
-import { Textarea } from "@/src/elements/ui/textarea";
 import { useReactFlow } from "@xyflow/react";
 import { Map as MapIcon, MapPin, Navigation } from "lucide-react";
 import { useState } from "react";
 import { BaseNode } from "./BaseNode";
 import { NodeField } from "./NodeField";
+import { LocalizedInput, LocalizedTextarea } from "./LocalizedField";
 
 export function LocationNode({ data, id }: any) {
   const { setNodes } = useReactFlow();
@@ -67,17 +67,17 @@ export function LocationNode({ data, id }: any) {
 
       <NodeField label="Identity & Descriptive Address">
         <div className="space-y-2">
-          <Input
-            value={data.name || ""}
+          <LocalizedInput
+            value={data.name}
             onFocus={() => setTouched(true)}
-            onChange={(e) => updateNodeData("name", e.target.value)}
+            onChange={(value) => updateNodeData("name", value)}
             placeholder="Label (e.g. My Business)"
             className="h-9 text-[11px] font-bold bg-white border-gray-100 dark:bg-(--page-body-bg) dark:border-(--card-border-color) rounded-lg focus-visible:ring-violet-500/20 focus-visible:border-violet-500"
           />
-          <Textarea
-            value={data.address || ""}
+          <LocalizedTextarea
+            value={data.address}
             onFocus={() => setTouched(true)}
-            onChange={(e) => updateNodeData("address", e.target.value)}
+            onChange={(value) => updateNodeData("address", value)}
             placeholder="Detailed address content..."
             className="min-h-17.5 resize-none text-[11px] leading-relaxed bg-white border-gray-100 dark:bg-(--page-body-bg) dark:border-(--card-border-color) rounded-lg focus-visible:ring-violet-500/20 focus-visible:border-violet-500"
           />
