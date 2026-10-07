@@ -3,21 +3,24 @@
 
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
-import { Textarea } from "@/src/elements/ui/textarea";
 import { useReactFlow } from "@xyflow/react";
 import { Zap } from "lucide-react";
 import { useState } from "react";
 import { BaseNode } from "./BaseNode";
 import { NodeField } from "./NodeField";
+import { LocalizedInput, LocalizedTextarea } from "./LocalizedField";
+import { useFlowLanguage } from "../FlowLanguageContext";
+import { defaultValueOf, resolveLocalized, WHATSAPP_LIMITS } from "@/src/lib/contentLanguages";
 
 export function CtaButtonNode({ data, id }: any) {
   const { setNodes } = useReactFlow();
+  const { activeLanguage, defaultLanguage } = useFlowLanguage();
   const [touched, setTouched] = useState(false);
 
   const errors: string[] = [];
   if (touched || data.forceValidation) {
-    if (!data.text || !data.text.trim()) errors.push("Message text is required.");
-    if (!data.button_text || !data.button_text.trim()) errors.push("Button label is required.");
+    if (!defaultValueOf(data.text, defaultLanguage).trim()) errors.push("Message text is required.");
+    if (!defaultValueOf(data.button_text, defaultLanguage).trim()) errors.push("Button label is required.");
     if (!data.url || !data.url.trim()) errors.push("URL link is required.");
   }
 
@@ -56,16 +59,17 @@ export function CtaButtonNode({ data, id }: any) {
           label="Message Body"
           required
           error={
-            (touched || data.forceValidation) && !data.text
+            (touched || data.forceValidation) && !defaultValueOf(data.text, defaultLanguage).trim()
               ? "Text is required."
               : ""
           }
         >
-          <Textarea
+          <LocalizedTextarea
             placeholder="Main message text..."
-            value={data.text || ""}
+            value={data.text}
             onFocus={() => setTouched(true)}
-            onChange={(e) => updateNodeData("text", e.target.value)}
+            onChange={(value) => updateNodeData("text", value)}
+            maxLength={WHATSAPP_LIMITS.BODY}
             className="min-h-20 resize-none text-sm bg-gray-50 border-gray-200 focus:bg-gray-50 dark:focus:bg-(--page-body-bg) dark:bg-(--page-body-bg) dark:border-(--card-border-color)"
           />
         </NodeField>
@@ -74,18 +78,18 @@ export function CtaButtonNode({ data, id }: any) {
           label="Button Name"
           required
           error={
-            (touched || data.forceValidation) && !data.button_text
+            (touched || data.forceValidation) && !defaultValueOf(data.button_text, defaultLanguage).trim()
               ? "Button name is required."
               : ""
           }
         >
-          <Input
+          <LocalizedInput
             placeholder="e.g. Visit Website"
-            value={data.button_text || ""}
+            value={data.button_text}
             onFocus={() => setTouched(true)}
-            onChange={(e) => updateNodeData("button_text", e.target.value)}
+            onChange={(value) => updateNodeData("button_text", value)}
+            maxLength={WHATSAPP_LIMITS.BUTTON_LABEL}
             className="text-sm bg-gray-50 border-gray-200 focus:bg-gray-50 dark:focus:bg-(--page-body-bg) dark:bg-(--page-body-bg) dark:border-(--card-border-color)"
-            maxLength={20}
           />
         </NodeField>
 
@@ -113,13 +117,13 @@ export function CtaButtonNode({ data, id }: any) {
           </span>
           <div className="mt-2 p-3 bg-gray-50/50 rounded-lg border border-dashed border-gray-200 text-center dark:bg-(--page-body-bg) dark:border-(--card-border-color)">
             <p className="text-[11px] text-gray-600 mb-2 truncate dark:text-gray-400">
-              {data.text || "Compose your message..."}
+              {resolveLocalized(data.text, activeLanguage, defaultLanguage) || "Compose your message..."}
             </p>
             <Button
               size="sm"
               className="w-full bg-primary hover:bg-primary h-8 text-[11px] font-bold text-white shadow-sm transition-all active:scale-95"
             >
-              {data.button_text || "Visit our site"}
+              {resolveLocalized(data.button_text, activeLanguage, defaultLanguage) || "Visit our site"}
             </Button>
           </div>
         </div>

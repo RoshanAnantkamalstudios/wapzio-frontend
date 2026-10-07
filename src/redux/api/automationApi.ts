@@ -100,14 +100,18 @@ export const automationApi = baseApi.enhanceEndpoints({ addTagTypes: ["Automatio
       ],
     }),
     testAutomationFlow: builder.mutation({
-      query: ({ flowId, test_data, unsaved_flow, workspace_id }) => {
+      query: ({ flowId, test_data, unsaved_flow, workspace_id, test_language }) => {
         const queryParams = new URLSearchParams();
         if (workspace_id) queryParams.append("workspace_id", workspace_id);
         const qStr = queryParams.toString();
         return {
           url: `/automation/${flowId}/test${qStr ? `?${qStr}` : ""}`,
           method: "POST",
-          body: { test_data, unsaved_flow },
+          // test_language is sent alongside test_data rather than inside it: the
+          // server validates it against the tenant's enabled languages before it
+          // can decide what any node resolves to, and test_data is passed through
+          // to the engine untouched.
+          body: { test_data, unsaved_flow, test_language },
         };
       },
     }),

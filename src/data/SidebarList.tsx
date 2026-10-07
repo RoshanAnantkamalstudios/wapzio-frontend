@@ -1,5 +1,5 @@
 ​import { MenuItem } from "@/src/types/components";
-import { Blocks, BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, ShoppingCart, Signpost, SquareKanban, Store, Tags, Target, Timer, Truck, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck, Radar, Link2, Landmark } from "lucide-react";
+import { Blocks, BookImage, BookKey, Bot, BotMessageSquare, Braces, Cable, ChartSpline, CheckSquare, ClipboardClock, Columns, Contact, CreditCard, Database, FileImage, Form, FormInput, GitBranch, HatGlasses, Image as ImageIcon, Import, Instagram, Layers, LayoutDashboard, LayoutTemplate, ListOrdered, MailCheck, Megaphone, Menu, MessageCircle, MessageSquare, MessageSquareText, Navigation, Package, Phone, PhoneCall, PlayCircle, Plug, PlugZap, Receipt, Settings, ShieldUser, ShoppingBag, ShoppingCart, Signpost, SquareKanban, Store, Tags, Target, Timer, Truck, UserRoundPen, Users, Webhook, Workflow, Wrench, Zap, Send, Facebook, UserStar, Video, Sparkles, XIcon, Twitter, ListChecks, ShieldCheck, Radar, Link2, Landmark, Languages } from "lucide-react";
 import { ROUTES } from "../constants";
 import { TwitterIcon } from "../utils/customIcon";
 
@@ -653,6 +653,14 @@ export const MENUITEMS: MenuItem[] = [
     permission: "view.payment_gateways",
   },
   {
+    icon: <Languages size={20} />,
+    label: "customer_languages",
+    path: ROUTES.ContentLanguages,
+    section: "billing_settings_sidebar_title",
+    order: 6,
+    permission: "view.user_settings",
+  },
+  {
     icon: <Settings size={20} />,
     label: "setup",
     path: ROUTES.AIConfig,
@@ -709,6 +717,14 @@ export const NODETEMPLATES = [
     color: "#a855f7",
     category: "MESSAGING",
     featureKey: "forms",
+  },
+  {
+    id: "set_language",
+    label: "Ask Language",
+    description: "Let the contact pick the language every later message is sent in",
+    icon: <Languages />,
+    color: "#0ea5e9",
+    category: "MESSAGING",
   },
   {
     id: "list_message",

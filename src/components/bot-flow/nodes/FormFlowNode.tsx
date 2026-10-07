@@ -10,11 +10,15 @@ import { BaseNode } from "./BaseNode";
 import { NodeField } from "./NodeField";
 import { useGetFormsQuery } from "@/src/redux/api/formBuilderApi";
 import { Textarea } from "@/src/elements/ui/textarea";
+import { LocalizedInput, LocalizedTextarea } from "./LocalizedField";
+import { useFlowLanguage } from "../FlowLanguageContext";
+import { defaultValueOf, WHATSAPP_LIMITS } from "@/src/lib/contentLanguages";
 
 import { useAppSelector } from "@/src/redux/hooks";
 
 export function FormFlowNode({ data, id }: any) {
   const { setNodes } = useReactFlow();
+  const { defaultLanguage } = useFlowLanguage();
   const [touched, setTouched] = useState(false);
 
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
@@ -31,7 +35,7 @@ export function FormFlowNode({ data, id }: any) {
     if (!data.form_id) {
       errors.push("Form selection is required.");
     }
-    if (!data.message_body || !data.message_body.trim()) {
+    if (!defaultValueOf(data.message_body, defaultLanguage).trim()) {
       errors.push("Message body is required.");
     }
   }
@@ -59,12 +63,12 @@ export function FormFlowNode({ data, id }: any) {
           </Select>
         </NodeField>
 
-        <NodeField label="Message Body" required error={(touched || data.forceValidation) && !data.message_body?.trim() ? "Message is required." : ""}>
-          <Textarea placeholder="Hello {{contact_name}}, please complete our registration form to continue." value={data.message_body || ""} onFocus={() => setTouched(true)} onChange={(e) => updateNodeData("message_body", e.target.value)} className="text-sm bg-gray-50 border-gray-200 focus:bg-white dark:bg-(--page-body-bg) dark:border-(--card-border-color) dark:focus:bg-(--page-body-bg) min-h-20" />
+        <NodeField label="Message Body" required error={(touched || data.forceValidation) && !defaultValueOf(data.message_body, defaultLanguage).trim() ? "Message is required." : ""}>
+          <LocalizedTextarea placeholder="Hello {{contact_name}}, please complete our registration form to continue." value={data.message_body} onFocus={() => setTouched(true)} onChange={(value) => updateNodeData("message_body", value)} maxLength={WHATSAPP_LIMITS.BODY} className="text-sm bg-gray-50 border-gray-200 focus:bg-white dark:bg-(--page-body-bg) dark:border-(--card-border-color) dark:focus:bg-(--page-body-bg) min-h-20" />
         </NodeField>
 
         <NodeField label="Button Text">
-          <Input placeholder="Start Registration" value={data.button_text || ""} onFocus={() => setTouched(true)} onChange={(e) => updateNodeData("button_text", e.target.value)} className="text-sm bg-gray-50 border-gray-200 focus:bg-white dark:bg-(--page-body-bg) dark:border-(--card-border-color) dark:focus:bg-(--page-body-bg)" />
+          <LocalizedInput placeholder="Start Registration" value={data.button_text} onFocus={() => setTouched(true)} onChange={(value) => updateNodeData("button_text", value)} maxLength={WHATSAPP_LIMITS.BUTTON_LABEL} className="text-sm bg-gray-50 border-gray-200 focus:bg-white dark:bg-(--page-body-bg) dark:border-(--card-border-color) dark:focus:bg-(--page-body-bg)" />
         </NodeField>
 
         <div className="flex items-center gap-2 p-2 bg-light-primary dark:bg-primary-darker/10 rounded-md border border-[var(--primary-opacity-20)] dark:border-primary-darker/20 mt-4">

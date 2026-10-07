@@ -11,10 +11,14 @@ import { MessageCircleQuestion, Plus, Trash2, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { BaseNode } from "./BaseNode";
 import { NodeField } from "./NodeField";
+import { LocalizedInput, LocalizedTextarea } from "./LocalizedField";
+import { useFlowLanguage } from "../FlowLanguageContext";
+import { defaultValueOf, WHATSAPP_LIMITS } from "@/src/lib/contentLanguages";
 import { Label } from "@/src/elements/ui/label";
 
 export function AskAndWaitNode({ data, id }: any) {
   const { setNodes } = useReactFlow();
+  const { defaultLanguage } = useFlowLanguage();
   const [touched, setTouched] = useState(false);
   const [inputs, setInputs] = useState<{ [key: string]: string }>({});
 
@@ -30,7 +34,7 @@ export function AskAndWaitNode({ data, id }: any) {
 
   const errors: string[] = [];
   if (touched || data.forceValidation) {
-    if (!data.message || !data.message.trim()) errors.push("The question message is required.");
+    if (!defaultValueOf(data.message, defaultLanguage).trim()) errors.push("The question message is required.");
     if (!data.variable_name || !data.variable_name.trim()) errors.push("Variable name is required.");
   }
 
@@ -82,12 +86,13 @@ export function AskAndWaitNode({ data, id }: any) {
       errors={errors}
     >
       <div className="space-y-4">
-        <NodeField label="Question Message" required error={(touched || data.forceValidation) && !data.message?.trim() ? "Message is required." : ""}>
-          <Textarea
+        <NodeField label="Question Message" required error={(touched || data.forceValidation) && !defaultValueOf(data.message, defaultLanguage).trim() ? "Message is required." : ""}>
+          <LocalizedTextarea
             placeholder="e.g. What is your email address?"
-            value={data.message || ""}
+            value={data.message}
             onFocus={() => setTouched(true)}
-            onChange={(e) => updateNodeData("message", e.target.value)}
+            onChange={(value) => updateNodeData("message", value)}
+            maxLength={WHATSAPP_LIMITS.BODY}
             className="min-h-[60px] resize-none text-sm bg-gray-50 border-gray-200 focus:bg-white dark:bg-(--page-body-bg) dark:border-(--card-border-color) dark:focus:bg-(--page-body-bg)"
           />
         </NodeField>
@@ -154,10 +159,11 @@ export function AskAndWaitNode({ data, id }: any) {
               </div>
               <div>
                 <Label className="text-[10px] text-gray-500">Retry Message</Label>
-                <Input
+                <LocalizedInput
                   placeholder="Invalid input, please try again."
-                  value={data.retry_message || ""}
-                  onChange={(e) => updateNodeData("retry_message", e.target.value)}
+                  value={data.retry_message}
+                  onChange={(value) => updateNodeData("retry_message", value)}
+                  maxLength={WHATSAPP_LIMITS.BODY}
                   className="h-7 text-xs"
                 />
               </div>
@@ -180,10 +186,10 @@ export function AskAndWaitNode({ data, id }: any) {
                     <Trash2 size={10} />
                   </Button>
 
-                  <Input
+                  <LocalizedInput
                     placeholder="Expected Answer"
-                    value={ans.value || ""}
-                    onChange={(e) => updateAnswer(index, "value", e.target.value)}
+                    value={ans.value}
+                    onChange={(value) => updateAnswer(index, "value", value)}
                     className="h-7 text-xs bg-white dark:bg-black/20"
                   />
 

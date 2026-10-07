@@ -111,6 +111,9 @@ export const ROUTES = {
   Columns: "/data_fields",
   ImportJobs: "/contact_import_logs",
   AIConfig: "/ai_settings",
+  // The languages customers are written to, not the language the panel is
+  // rendered in — those are different settings with different scopes.
+  ContentLanguages: "/content_languages",
   IntegrationTools: "/integration_tools",
   // One-click connectors (Google Sheets, HubSpot, Zoho CRM…). Distinct from
   // Integration Tools above, which is the developer console (API keys, docs).

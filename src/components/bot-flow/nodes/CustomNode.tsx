@@ -38,6 +38,7 @@ import { SendShopifyNode } from "./SendShopifyNode";
 import { SendGoogleFormNode } from "./SendGoogleFormNode";
 import { AdvancedConditionNode } from "./AdvancedConditionNode";
 import { MoveToPipelineStageNode } from "./MoveToPipelineStageNode";
+import { SetLanguageNode } from "./SetLanguageNode";
 
 export function CustomNode(props: any) {
   switch (props.data.nodeType) {
@@ -117,6 +118,8 @@ export function CustomNode(props: any) {
       return <SendShopifyNode {...props} />;
     case "move_to_pipeline_stage":
       return <MoveToPipelineStageNode {...props} />;
+    case "set_language":
+      return <SetLanguageNode {...props} />;
     default:
       return <GenericNode {...props} />;
   }

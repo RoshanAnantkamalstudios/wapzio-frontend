@@ -4,18 +4,21 @@
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
-import { Textarea } from "@/src/elements/ui/textarea";
 import { Handle, Position, useReactFlow } from "@xyflow/react";
 import { CheckSquare, Plus, X, Upload } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import { BaseNode } from "./BaseNode";
 import { NodeField } from "./NodeField";
+import { LocalizedInput, LocalizedTextarea } from "./LocalizedField";
+import { useFlowLanguage } from "../FlowLanguageContext";
+import { defaultValueOf, WHATSAPP_LIMITS } from "@/src/lib/contentLanguages";
 import { useCreateAttachmentMutation } from "@/src/redux/api/mediaApi";
 import { toast } from "sonner";
 import Image from "next/image";
 
 export function ButtonMessageNode({ data, id }: any) {
   const { setNodes } = useReactFlow();
+  const { defaultLanguage } = useFlowLanguage();
   const [createAttachment] = useCreateAttachmentMutation();
   const [touched, setTouched] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -71,12 +74,16 @@ export function ButtonMessageNode({ data, id }: any) {
     }
   }, [data.buttons?.length]);
 
+  // Validation reads the DEFAULT language. A missing translation falls back at
+  // send time and is a warning on the field; a missing default has no text in
+  // any language for the fallback to reach.
+  const sourceMessage = defaultValueOf(data.message, defaultLanguage);
   const errors: string[] = [];
   if (touched || data.forceValidation) {
-    if (!data.message || !data.message.trim()) errors.push("Message text is required");
+    if (!sourceMessage.trim()) errors.push("Message text is required");
     if (!data.buttons || data.buttons.length === 0) errors.push("At least one button is required");
     data.buttons?.forEach((btn: any, i: number) => {
-      if (!btn.text) errors.push(`Button ${i + 1} text is required`);
+      if (!defaultValueOf(btn.text, defaultLanguage).trim()) errors.push(`Button ${i + 1} text is required`);
     });
   }
 
@@ -99,7 +106,7 @@ export function ButtonMessageNode({ data, id }: any) {
     updateNodeData("buttons", updatedButtons);
   };
 
-  const updateButton = (index: number, field: string, value: string) => {
+  const updateButton = (index: number, field: string, value: any) => {
     if (!touched) setTouched(true);
     if (field === "value") return;
 
@@ -163,9 +170,8 @@ export function ButtonMessageNode({ data, id }: any) {
         </div>
       </NodeField>
 
-      <NodeField label="Message Text" required error={(touched || data.forceValidation) && !data.message?.trim() ? "Message text is required" : ""}>
-        <Textarea placeholder="Enter the main message text..." value={data.message || ""} onFocus={() => setTouched(true)} onChange={(e) => updateNodeData("message", e.target.value)} className="min-h-20 resize-none text-sm bg-gray-50 border-gray-200 focus:bg-white dark:bg-(--page-body-bg) dark:border-(--card-border-color) dark:focus:bg-(--page-body-bg)" />
-        <div className="mt-1 text-right text-[10px] text-gray-400">{data.message?.length || 0}/1024</div>
+      <NodeField label="Message Text" required error={(touched || data.forceValidation) && !sourceMessage.trim() ? "Message text is required" : ""}>
+        <LocalizedTextarea placeholder="Enter the main message text..." value={data.message} onFocus={() => setTouched(true)} onChange={(value) => updateNodeData("message", value)} maxLength={WHATSAPP_LIMITS.BODY} className="min-h-20 resize-none text-sm bg-gray-50 border-gray-200 focus:bg-white dark:bg-(--page-body-bg) dark:border-(--card-border-color) dark:focus:bg-(--page-body-bg)" />
       </NodeField>
 
       <div className="space-y-3">
@@ -185,7 +191,7 @@ export function ButtonMessageNode({ data, id }: any) {
 
             <div className="space-y-2">
               <div>
-                <Input value={btn.text} onFocus={() => setTouched(true)} onChange={(e) => updateButton(index, "text", e.target.value)} placeholder="Button Label (Quick choice)" className="h-8 text-xs bg-white dark:bg-(--page-body-bg)" maxLength={20} />
+                <LocalizedInput value={btn.text} onFocus={() => setTouched(true)} onChange={(value) => updateButton(index, "text", value)} placeholder="Button Label (Quick choice)" maxLength={WHATSAPP_LIMITS.BUTTON_LABEL} className="h-8 text-xs bg-white dark:bg-(--page-body-bg)" />
               </div>
             </div>
           </div>

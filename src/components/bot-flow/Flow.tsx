@@ -24,6 +24,7 @@ import {
   BackgroundVariant,
   Controls,
   MiniMap,
+  Panel,
   Position,
   ReactFlow,
   useEdgesState,
@@ -77,6 +78,9 @@ import { CustomNode } from "./nodes/CustomNode";
 import { AdvancedConditionNode } from "./nodes/AdvancedConditionNode";
 import RunHistoryModal from "./RunHistoryModal";
 import TestFlowModal from "./TestFlowModal";
+import { FlowLanguageProvider, useFlowLanguage } from "./FlowLanguageContext";
+import { FlowLanguageBar } from "./FlowLanguageBar";
+import { defaultValueOf } from "@/src/lib/contentLanguages";
 import { useAiDisclosureGate } from "@/src/components/legal/AiDisclosureGate";
 
 const edgeTypes = {
@@ -102,6 +106,9 @@ const FlowCanvas = () => {
   const [forceValidation, setForceValidation] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const { screenToFlowPosition, setViewport, setCenter, getViewport } = useReactFlow();
+  // Interactive ids, condition values and routing keys are all minted from
+  // this language and must not move when a contact switches theirs.
+  const { defaultLanguage } = useFlowLanguage();
 
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const {
@@ -454,7 +461,9 @@ const FlowCanvas = () => {
           if (params.buttons && Array.isArray(params.buttons)) {
             params.buttons = params.buttons.map((btn: any) => ({
               ...btn,
-              value: btn.value?.includes("___")
+              // Only ever a plain string key; a localised object has no "___"
+              // and is left alone by the guard.
+              value: typeof btn.value === "string" && btn.value.includes("___")
                 ? btn.value.split("___").pop()
                 : btn.value,
             }));
@@ -464,7 +473,10 @@ const FlowCanvas = () => {
               ...sec,
               items: sec.items?.map((item: any) => ({
                 ...item,
-                title: item.title?.includes("___")
+                // A localised title is an object and carries no "___" prefix to
+                // strip. Guarding on the type keeps it intact instead of turning
+                // it into undefined on the way back into the editor.
+                title: typeof item.title === "string" && item.title.includes("___")
                   ? item.title.split("___").pop()
                   : item.title,
               })),
@@ -484,6 +496,9 @@ const FlowCanvas = () => {
                   : n.type === "trigger"
                     ? "trigger"
                     : n.type),
+              // `||` is correct here even for localised values: a wrapper is a
+              // truthy object, so the first one present wins and is handed to the
+              // editor whole rather than being coerced to a string.
               message:
                 params.message ||
                 params.message_template ||
@@ -1030,6 +1045,7 @@ const FlowCanvas = () => {
                         "send_catalog",
                         "send_shopify",
                         "dynamic_list",
+                        "set_language",
                       ].includes(nodeType)
                         ? nodeType
                         : nodeType === "add_segment"
@@ -1065,7 +1081,11 @@ const FlowCanvas = () => {
             sectionTitle: (node.data.sections || [])[0]?.title || "Options",
             items: (node.data.sections || []).flatMap((section: any) =>
               (section.items || []).map((item: any) => {
-                const uniqueId = `${flowPrefix}___${getBackendId(node)}___${item.title}`;
+                // The id is built from the DEFAULT language, never from the
+                // tab that happened to be open. It is what comes back when the
+                // contact taps the row, and every condition and branch in the
+                // flow is written against it — a Marathi id would match nothing.
+                const uniqueId = `${flowPrefix}___${getBackendId(node)}___${defaultValueOf(item.title, defaultLanguage)}`;
                 return {
                   id: uniqueId,
                   title: item.title,
@@ -1085,7 +1105,10 @@ const FlowCanvas = () => {
           parameters.media_url = node.data.mediaUrl || null;
           parameters.button_params = (node.data.buttons || []).map(
             (btn: any) => {
-              const rawVal = btn.value || btn.text;
+              // Same rule as list rows: the id is default-language only.
+              // btn.value is already a stable "btn_n" key, so it is preferred;
+              // the label is the fallback for buttons that predate it.
+              const rawVal = btn.value || defaultValueOf(btn.text, defaultLanguage);
               const uniqueId = `${flowPrefix}___${getBackendId(node)}___${rawVal}`;
               return { id: uniqueId, title: btn.text };
             },
@@ -2222,6 +2245,26 @@ const FlowCanvas = () => {
           fitView
           proOptions={{ hideAttribution: true }}
         >
+          {/*
+            A Panel rather than an absolutely positioned div: it is laid out by
+            the canvas itself, so it cannot drift under the toolbar or over the
+            controls as the header grows at different breakpoints.
+
+            Renders nothing at all for a single-language account.
+          */}
+          <Panel position="top-left">
+            <FlowLanguageBar
+              nodes={nodes}
+              onApplyTranslations={(updates) =>
+                setNodes((nds) =>
+                  nds.map((node) =>
+                    updates[node.id] ? { ...node, data: updates[node.id] } : node,
+                  ),
+                )
+              }
+            />
+          </Panel>
+
           <Controls className="bg-white border-gray-100 shadow-xl dark:bg-dark-gray dark:border-(--card-border-color)" />
           <MiniMap
             pannable
@@ -2304,4 +2347,16 @@ const FlowCanvas = () => {
   );
 };
 
-export default FlowCanvas;
+/**
+ * The canvas, with the tenant's content languages in scope.
+ *
+ * Wrapped here rather than in the page so every entry point into the builder —
+ * new flow, edit flow, import — gets it without each one remembering to.
+ */
+const FlowCanvasWithLanguages = () => (
+  <FlowLanguageProvider>
+    <FlowCanvas />
+  </FlowLanguageProvider>
+);
+
+export default FlowCanvasWithLanguages;
