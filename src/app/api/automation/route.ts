@@ -2,6 +2,7 @@ import { PUBLIC_API_URL } from '@/src/constants/route';
 import { getServerSession } from 'next-auth';
 import { authoption } from '@/src/app/api/auth/[...nextauth]/authOption';
 import { NextRequest, NextResponse } from 'next/server';
+import { passThroughJson, unreachable } from '@/src/app/api/_lib/upstream';
 
 export async function GET(request: NextRequest) {
   try {
@@ -45,15 +46,13 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(body),
     });
 
-    const data = await response.json();
-    
-    return NextResponse.json(data, { status: response.status });
+    // Publishing a flow is the one call a tenant cannot work around when it
+    // fails, so the reason has to survive the hop. response.json() on its own
+    // throws for an nginx 502 or an Express HTML error page, and the catch below
+    // then reported a contentless failure with the actual cause nowhere.
+    return await passThroughJson(response, 'POST /api/automation');
   } catch (error) {
-    console.error('Error creating Automation:', error);
-    return NextResponse.json(
-      { error: 'Failed to create automation' },
-      { status: 500 }
-    );
+    return unreachable('POST /api/automation', error);
   }
 }
 

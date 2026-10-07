@@ -1,6 +1,7 @@
 import { authoption } from "@/src/app/api/auth/[...nextauth]/authOption";
 import { PUBLIC_API_URL } from '@/src/constants/route';
 import { NextRequest, NextResponse } from 'next/server';
+import { passThroughJson, unreachable } from '@/src/app/api/_lib/upstream';
 import { getServerSession } from 'next-auth';
 
 async function getAuthHeaders() {
@@ -63,15 +64,10 @@ export async function PUT(
       body: JSON.stringify(body),
     });
 
-    const data = await response.json();
-
-    return NextResponse.json(data, { status: response.status });
+    // Same reasoning as the create route: a failed publish must say why.
+    return await passThroughJson(response, 'PUT /api/automation/[id]');
   } catch (error) {
-    console.error('Error updating automation:', error);
-    return NextResponse.json(
-      { error: 'Failed to update automation' },
-      { status: 500 }
-    );
+    return unreachable('PUT /api/automation/[id]', error);
   }
 }
 

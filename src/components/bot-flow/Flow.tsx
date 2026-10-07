@@ -279,6 +279,21 @@ const FlowCanvas = () => {
   }, [forceValidation, setNodes]);
 
   const getInvalidNodes = useCallback(() => {
+    /*
+     * Every contact-facing field may now hold either a plain string or a
+     * localised object, so presence is read through the default language rather
+     * than off the raw value.
+     *
+     * Calling .trim() straight on one of these threw a TypeError the moment a
+     * flow had any translation in it — `?.` guards null, not "not a function" —
+     * and handleSave's catch turned that into a bare "Failed to save flow".
+     *
+     * The default language is also the right thing to check: a missing
+     * translation falls back at send time and must not block a publish, while a
+     * missing default leaves no text for the fallback chain to reach.
+     */
+    const filled = (value: any) => defaultValueOf(value, defaultLanguage).trim();
+
     const isNodeValid = (node: any) => {
       if (node.data.nodeType === "trigger") {
         return (
@@ -293,20 +308,24 @@ const FlowCanvas = () => {
         node.data.nodeType === "text_message" ||
         node.data.nodeType === "send-message"
       ) {
-        return node.data.message && node.data.message.trim();
+        return filled(node.data.message);
       }
       if (node.data.nodeType === "button_message") {
         return (
-          node.data.message?.trim() &&
+          filled(node.data.message) &&
           node.data.buttons?.length > 0 &&
-          node.data.buttons.every((b: any) => b.text)
+          node.data.buttons.every((b: any) => filled(b.text))
         );
       }
       if (node.data.nodeType === "list_message") {
         return (
-          node.data.bodyText?.trim() &&
-          node.data.buttonText?.trim() &&
-          node.data.sections?.length > 0
+          filled(node.data.bodyText) &&
+          filled(node.data.buttonText) &&
+          node.data.sections?.length > 0 &&
+          node.data.sections.every((section: any) =>
+            filled(section.title) &&
+            section.items?.length > 0 &&
+            section.items.every((item: any) => filled(item.title)))
         );
       }
       if (node.data.nodeType === "media_message") {
@@ -314,6 +333,13 @@ const FlowCanvas = () => {
       }
       if (node.data.nodeType === "location") {
         return node.data.lat && node.data.lng;
+      }
+      if (node.data.nodeType === "set_language") {
+        // "set" needs something to set; "ask" is valid on its own and falls back
+        // to the account's enabled languages when none are picked on the node.
+        return node.data.mode === "set"
+          ? !!(node.data.language || node.data.language_variable)
+          : true;
       }
       if (node.data.nodeType === "contact_card") {
         return (
@@ -334,8 +360,7 @@ const FlowCanvas = () => {
       if (node.data.nodeType === "form_flow") {
         return (
           node.data.form_id &&
-          node.data.message_body &&
-          node.data.message_body.trim()
+          filled(node.data.message_body)
         );
       }
       if (node.data.nodeType === "add_segment") {
@@ -363,8 +388,8 @@ const FlowCanvas = () => {
       }
       if (node.data.nodeType === "cta_button") {
         return (
-          node.data.text?.trim() &&
-          node.data.button_text?.trim() &&
+          filled(node.data.text) &&
+          filled(node.data.button_text) &&
           node.data.url?.trim()
         );
       }
@@ -416,7 +441,9 @@ const FlowCanvas = () => {
         id: node.id,
         label: node.data?.label || node.data?.nodeType || "Node",
       }));
-  }, [nodes, edges]);
+    // defaultLanguage decides which translation "filled" reads, so a tenant who
+    // changes their default must not keep being validated against the old one.
+  }, [nodes, edges, defaultLanguage]);
 
   // Only greyed out while a save is in flight. An incomplete flow still lets you click,
   // so handleSave can say WHICH node is incomplete - a disabled button explains nothing.
@@ -1389,7 +1416,7 @@ const FlowCanvas = () => {
           triggerNodes.length > 0 ? getBackendId(triggerNodes[0]) : "";
 
         if (button && targetNode) {
-          const rawVal = button.value || button.text;
+          const rawVal = button.value || defaultValueOf(button.text, defaultLanguage);
           const uniqueId = `${flowPrefix}___${getBackendId(sourceNode)}___${rawVal}`;
 
           addBranch(
@@ -1420,7 +1447,10 @@ const FlowCanvas = () => {
           triggerNodes.length > 0 ? getBackendId(triggerNodes[0]) : "";
 
         if (item && targetNode) {
-          const rawVal = item.title;
+          // Must be the same string the list actually sends as the row id,
+          // which is minted from the default language — see the list_params
+          // branch of the save path.
+          const rawVal = defaultValueOf(item.title, defaultLanguage);
           const uniqueId = `${flowPrefix}___${getBackendId(sourceNode)}___${rawVal}`;
 
           addBranch(
@@ -1431,7 +1461,7 @@ const FlowCanvas = () => {
               value: uniqueId,
             },
             targetNode,
-            item.title,
+            defaultValueOf(item.title, defaultLanguage),
             anchorTriggerId,
             "src",
           );
@@ -1524,7 +1554,7 @@ const FlowCanvas = () => {
         if (!reachableNodeIds.has(n.id)) return;
         if (n.data.nodeType === "button_message") {
           (n.data.buttons || []).forEach((b: any) => {
-            const rawVal = b.value || b.text;
+            const rawVal = b.value || defaultValueOf(b.text, defaultLanguage);
             const uniqueId = `${flowPrefix}___${rawVal}`;
             if (uniqueId && !keywords.includes(uniqueId))
               keywords.push(uniqueId);
@@ -1532,7 +1562,7 @@ const FlowCanvas = () => {
         } else if (n.data.nodeType === "list_message") {
           (n.data.sections || []).forEach((section: any) => {
             (section.items || []).forEach((item: any) => {
-              const rawVal = item.title;
+              const rawVal = defaultValueOf(item.title, defaultLanguage);
               const uniqueId = `${flowPrefix}___${rawVal}`;
               if (uniqueId && !keywords.includes(uniqueId))
                 keywords.push(uniqueId);
@@ -1740,7 +1770,16 @@ const FlowCanvas = () => {
 
       router.push(ROUTES.BotFlow);
     } catch (error: any) {
-      toast.error(error?.data?.message || "Failed to save flow");
+      // Three different shapes reach here and all of them used to collapse into
+      // one uninformative string: the backend's { message }, the Next proxy's
+      // { error }, and a plain exception thrown by the code above.
+      const reason =
+        error?.data?.message ||
+        error?.data?.error ||
+        (typeof error?.message === "string" ? error.message : "") ||
+        "";
+      toast.error(reason ? `Could not save: ${reason}` : "Failed to save flow");
+      console.error("Save failed:", error);
     }
   };
 
@@ -2247,12 +2286,18 @@ const FlowCanvas = () => {
         >
           {/*
             A Panel rather than an absolutely positioned div: it is laid out by
-            the canvas itself, so it cannot drift under the toolbar or over the
-            controls as the header grows at different breakpoints.
+            the canvas itself, so it cannot drift over the controls as the header
+            grows at different breakpoints.
+
+            The top margin clears the floating toolbar, which is absolutely
+            positioned at top-3/md:top-4 with z-30 and goes full width below the
+            md breakpoint. Without it the bar renders underneath the toolbar —
+            canvas panels sit at z-5 — and everything from the second language
+            tab rightwards becomes unclickable.
 
             Renders nothing at all for a single-language account.
           */}
-          <Panel position="top-left">
+          <Panel position="top-left" className="mt-20! ml-3!">
             <FlowLanguageBar
               nodes={nodes}
               onApplyTranslations={(updates) =>
