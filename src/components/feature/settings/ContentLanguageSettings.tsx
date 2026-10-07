@@ -42,9 +42,8 @@ export default function ContentLanguageSettings() {
   const [catalog, setCatalog] = useState<CatalogEntry[]>(STATIC_CATALOG);
   const [enabled, setEnabled] = useState<string[]>([DEFAULT_CONTENT_LANGUAGE]);
   const [defaultLanguage, setDefaultLanguage] = useState<string>(DEFAULT_CONTENT_LANGUAGE);
-  const [promptEnabled, setPromptEnabled] = useState(false);
 
-  const [saved, setSaved] = useState<{ enabled: string[]; default: string; prompt: boolean } | null>(null);
+  const [saved, setSaved] = useState<{ enabled: string[]; default: string } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmRemoval, setConfirmRemoval] = useState<string[] | null>(null);
@@ -73,11 +72,9 @@ export default function ContentLanguageSettings() {
         }
         setEnabled(list.length > 0 ? list : [DEFAULT_CONTENT_LANGUAGE]);
         setDefaultLanguage(base);
-        setPromptEnabled(payload.data?.prompt_enabled === true);
         setSaved({
           enabled: list.length > 0 ? list : [DEFAULT_CONTENT_LANGUAGE],
           default: base,
-          prompt: payload.data?.prompt_enabled === true,
         });
       } catch {
         if (!cancelled) toast.error("Could not reach the server.");
@@ -100,11 +97,10 @@ export default function ContentLanguageSettings() {
     if (!saved) return false;
     return (
       saved.default !== defaultLanguage ||
-      saved.prompt !== promptEnabled ||
       saved.enabled.length !== enabled.length ||
       saved.enabled.some((code) => !enabled.includes(code))
     );
-  }, [saved, enabled, defaultLanguage, promptEnabled]);
+  }, [saved, enabled, defaultLanguage]);
 
   const toggle = (code: string) => {
     setEnabled((current) => {
@@ -131,11 +127,7 @@ export default function ContentLanguageSettings() {
       const response = await fetch("/api/content-languages", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          enabled,
-          default: defaultLanguage,
-          prompt_enabled: promptEnabled,
-        }),
+        body: JSON.stringify({ enabled, default: defaultLanguage }),
       });
       const payload = await response.json();
 
@@ -151,7 +143,7 @@ export default function ContentLanguageSettings() {
           : "Content languages saved.",
       );
 
-      setSaved({ enabled: [...enabled], default: defaultLanguage, prompt: promptEnabled });
+      setSaved({ enabled: [...enabled], default: defaultLanguage });
     } catch {
       toast.error("Could not reach the server.");
     } finally {
@@ -270,25 +262,14 @@ export default function ContentLanguageSettings() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-gray-100 p-4 dark:border-(--card-border-color)">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <Label className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-              Ask new contacts to pick a language
-            </Label>
-            <p className="mt-0.5 text-[12px] leading-relaxed text-gray-500 dark:text-gray-400">
-              Off by default. An extra question at the top of every first conversation costs you
-              something, so most accounts are better served dropping an <strong>Ask Language</strong>{" "}
-              node into the one or two flows where it belongs.
-            </p>
-          </div>
-          <Switch
-            checked={promptEnabled}
-            onCheckedChange={setPromptEnabled}
-            disabled={enabled.length < 2}
-          />
+      {enabled.length > 1 && (
+        <div className="rounded-lg border border-sky-100/70 bg-sky-50/40 p-3 text-[12px] leading-relaxed text-sky-800 dark:border-sky-500/20 dark:bg-sky-500/5 dark:text-sky-300">
+          <strong>Asking a customer which language they want.</strong> Add an{" "}
+          <strong>Ask Language</strong> node to a flow, from the Messaging section of the builder.
+          Their answer is saved against the contact, so every later message — other flows,
+          campaigns and the AI chatbot — uses it too.
         </div>
-      </div>
+      )}
 
       <div className="rounded-lg border border-gray-100 bg-gray-50/60 p-3 text-[12px] leading-relaxed text-gray-500 dark:border-(--card-border-color) dark:bg-(--page-body-bg) dark:text-gray-400">
         <strong className="text-gray-700 dark:text-gray-300">About the default.</strong> It is more
