@@ -135,6 +135,11 @@ export const authoption: NextAuthOptions = {
             accessToken: credentials.token,
             isImpersonated: data.isImpersonating,
             isSelfTenant: data.isSelfTenant,
+            // Which journey opened this session, and who opened it. The banner
+            // reads both: a reseller inside a client's account needs different
+            // words and a different way out than Wapzio support does.
+            impersonationKind: data.kind ?? null,
+            impersonationActor: data.actor ?? null,
           };
         } catch (error) {
           console.error("Impersonation authorization error:", error);
@@ -161,6 +166,8 @@ export const authoption: NextAuthOptions = {
         token.accessToken = (user as any).accessToken;
         token.isImpersonated = (user as any).isImpersonated ?? false;
         token.isSelfTenant = (user as any).isSelfTenant ?? false;
+        token.impersonationKind = (user as any).impersonationKind ?? null;
+        token.impersonationActor = (user as any).impersonationActor ?? null;
       }
       return token;
     },
@@ -174,6 +181,8 @@ export const authoption: NextAuthOptions = {
         session.accessToken = token.accessToken;
         (session as any).isImpersonated = token.isImpersonated;
         (session as any).isSelfTenant = token.isSelfTenant;
+        (session as any).impersonationKind = token.impersonationKind;
+        (session as any).impersonationActor = token.impersonationActor;
       }
       return session;
     },

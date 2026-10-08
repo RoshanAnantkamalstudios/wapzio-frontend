@@ -16,6 +16,18 @@ function ImpersonateHandler() {
   const dispatch = useAppDispatch();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
+  /*
+   * A reseller opening a client's account arrives with a ticket, not a token.
+   *
+   * The partner panel is a different origin, so something has to travel in the
+   * URL — and a session token in a query string lands in browser history and in
+   * the referrer of the next request this page makes. A ticket is random, good
+   * for ninety seconds, and spent the first time it is redeemed.
+   *
+   * The `token` form is kept because the admin panel's own two journeys still
+   * use it and work.
+   */
+  const ticket = searchParams.get("ticket");
   const type = searchParams.get("type");
   const [error, setError] = useState<string | null>(null);
 
@@ -23,7 +35,7 @@ function ImpersonateHandler() {
   const modeName = isSelfTenant ? "Self-Tenant Mode" : "Impersonation";
 
   useEffect(() => {
-    if (!token) {
+    if (!token && !ticket) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setError(`No ${modeName.toLowerCase()} token found`);
       toast.error(`Invalid ${modeName.toLowerCase()} request`);
@@ -33,6 +45,26 @@ function ImpersonateHandler() {
 
     const handleImpersonation = async () => {
       try {
+        // 0. Trade the one-time ticket for the session behind it, if that is
+        //    how we arrived. Fails closed: a spent or stale ticket must not
+        //    fall through to "no token" and look like a different problem.
+        let sessionToken = token;
+        if (!sessionToken && ticket) {
+          const res = await fetch("/api/impersonation/redeem", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ticket }),
+          });
+          const payload = await res.json();
+          sessionToken = payload?.token || payload?.data?.token || null;
+          if (!res.ok || !sessionToken) {
+            setError(payload?.message || "This link has already been used or has expired.");
+            toast.error("That link is no longer valid");
+            router.push(ROUTES.Login);
+            return;
+          }
+        }
+
         // 1. Clear Local Storage
         if (typeof window !== "undefined") {
           localStorage.removeItem("selectedChat");
@@ -48,12 +80,10 @@ function ImpersonateHandler() {
         dispatch(resetChatState());
 
         // 3. Clear old session if it exists
-        if (token) {
-          await signOut({ redirect: false });
-        }
+        await signOut({ redirect: false });
 
         const result = await signIn("impersonation", {
-          token,
+          token: sessionToken,
           redirect: false,
         });
 
@@ -76,7 +106,7 @@ function ImpersonateHandler() {
     };
 
     handleImpersonation();
-  }, [token, router, dispatch, isSelfTenant, modeName]);
+  }, [token, ticket, router, dispatch, isSelfTenant, modeName]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
