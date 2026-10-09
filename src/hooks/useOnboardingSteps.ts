@@ -107,19 +107,25 @@ export const useOnboardingSteps = () => {
    *
    * New accounts: everybody, before they can activate anything.
    *
-   * NOT accounts that are already through onboarding. Adding a step to the
-   * front of a flow that people have already finished does not take them back
-   * one step — `dashboardReady` below would go false and a paying tenant would
-   * open the app tomorrow to the welcome screen instead of their inbox. The
-   * signature is a condition of activating a plan, and theirs is already
-   * activated; chasing it belongs in a campaign, not in a gate that reads as an
-   * outage.
+   * NOT accounts that have already activated something. Adding a step in front
+   * of a flow people have finished does not move them back one step —
+   * `dashboardReady` below would go false and a paying tenant would open the app
+   * tomorrow to the welcome screen instead of their inbox. The signature is a
+   * precondition of activating a plan, and theirs is already activated; chasing
+   * it belongs in a campaign, not in a gate that reads as an outage.
+   *
+   * "Already activated" is a trial that has been STARTED or a plan that has been
+   * PAID FOR — nothing else. It is emphatically NOT `onboarding_completed`,
+   * which this originally used and which was wrong: that flag is set back at the
+   * business-profile step, so it is true on an account that has just registered
+   * and has no plan, no trial and no signature. Every new account was therefore
+   * grandfathered out of the step and nobody ever saw it.
    *
    * Anyone who HAS signed keeps seeing the step, ticked. Letting a completed
    * step vanish the moment the plan goes through would be its own small lie.
    */
-  const alreadyOnboarded = !!user?.onboarding_completed || planDone;
-  const esignRequired = esignEnabled && (esignOnFile || !alreadyOnboarded);
+  const alreadyActivated = !!user?.trial_start_at || planDone;
+  const esignRequired = esignEnabled && (esignOnFile || !alreadyActivated);
   const esignDone = !esignRequired || esignOnFile;
 
   const flags = esignRequired

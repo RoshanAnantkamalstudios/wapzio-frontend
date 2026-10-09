@@ -71,12 +71,12 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
 
   const handleAcceptAgreement = async () => {
     if (!agreeChecked) {
-      toast.error("Please agree to all terms and conditions to complete Step 3.");
+      toast.error("Please agree to all terms and conditions to continue.");
       return;
     }
     try {
       await acceptAgreement();
-      toast.success("Step 3 Complete: Agreement accepted! Step 4 is now unlocked.");
+      toast.success("Agreement accepted. The next step is now unlocked.");
     } catch (err) {
       const message = (err as { data?: { message?: string } })?.data?.message;
       toast.error(message || "Could not save your agreement. Please try again.");
@@ -98,7 +98,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
     },
     agreement: {
       title: t("onb_step_agreement", "Platform Terms & Messaging Compliance Agreement"),
-      desc: t("onb_step_agreement_desc", "Review and accept platform messaging terms & compliance guidelines to unlock Step 4."),
+      desc: t("onb_step_agreement_desc", "Review and accept the platform messaging terms & compliance guidelines to unlock the next step."),
       short: t("onb_step_agreement_short", "Agreement"),
       icon: <FileText size={16} />,
     },
@@ -354,7 +354,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                     {!agreeChecked && (
                       <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-lg border border-amber-200 dark:border-amber-900/50">
                         <Lock size={13} className="shrink-0 text-amber-600" />
-                        <span>Check all required agreements above to unlock Step 4 (Plan Activation).</span>
+                        <span>Check all required agreements above to continue.</span>
                       </div>
                     )}
 
@@ -370,7 +370,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                         )}
                       >
                         <CheckCircle2 size={15} />
-                        {isAcceptingAgreement ? "Saving..." : "I Agree & Complete Step 3"}
+                        {isAcceptingAgreement ? "Saving..." : "I Agree & Continue"}
                       </Button>
                     </div>
                   </div>
