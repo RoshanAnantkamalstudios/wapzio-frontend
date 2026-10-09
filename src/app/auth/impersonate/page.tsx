@@ -93,8 +93,25 @@ function ImpersonateHandler() {
           router.push(ROUTES.Login);
         } else {
           toast.success(`${modeName} started successfully`);
-          // Use window.location.href to force a full reload and ensure clean state
-          window.location.href = getUrlWithBasePath(ROUTES.Dashboard);
+          /*
+           * Land where logging in lands, not on the dashboard.
+           *
+           * This used to go straight to /dashboard and it half-worked by luck.
+           * Step 1 above clears `selectedWorkspace`, and RoleGuard skips the
+           * permissions request entirely while no workspace is selected — so
+           * the dashboard was judged against an empty permission set, refused
+           * for want of `view.dashboard`, and getFirstAvailableRoute() handed
+           * back the first menu entry that needs no permission at all. That is
+           * /user_guide. A reseller opening a client's account watched it bounce
+           * to the user guide and sit on the splash; a client with no workspace
+           * yet — every freshly created one — never got past it.
+           *
+           * LoginForm sends people to /workspace for exactly this reason: it is
+           * the one screen that works before a workspace exists, it picks the
+           * only workspace when there is one, and it offers to create the first
+           * when there is none. Impersonation needs all three.
+           */
+          window.location.href = getUrlWithBasePath(ROUTES.Workspace);
         }
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (err: any) {
