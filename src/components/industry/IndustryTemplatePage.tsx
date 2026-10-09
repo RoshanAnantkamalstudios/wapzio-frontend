@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import ProductLayout from "@/src/components/product/ProductLayout";
 import { ROUTES } from "@/src/constants";
 import { Button } from "@/src/elements/ui/button";
@@ -288,26 +289,26 @@ export default function IndustryTemplatePage({ data }: { data: IndustryData }) {
       {/* ══════════════════════════════════════════════════════════════════════════ */}
       {/* HERO SECTION */}
       {/* ══════════════════════════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden pt-6 pb-16 lg:pb-24">
+      <section className="relative overflow-hidden pt-6 lg:pt-8 pb-16 lg:pb-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
             
             {/* Left Column: Copy */}
-            <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
+            <div className={`${data.heroImage ? "lg:col-span-6" : "lg:col-span-7"} space-y-5 text-center lg:text-left`}>
               {/* Refined Industry Badge Matching Header Dropdown */}
               <div className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs sm:text-sm font-bold shadow-xs ${accent.badge}`}>
                 <span className={`w-2 h-2 rounded-full animate-pulse ${accent.badgeDot}`} />
                 <span>{data.badge}</span>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight leading-[1.12]">
+              <h1 className="text-4xl sm:text-5xl lg:text-[2.75rem] xl:text-[3.25rem] font-extrabold text-slate-900 tracking-tight leading-[1.12]">
                 Automate {data.title}{" "}
                 <span className="bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 bg-clip-text text-transparent">
                   10x Faster on WhatsApp.
                 </span>
               </h1>
 
-              <p className="text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto lg:mx-0">
+              <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl mx-auto lg:mx-0">
                 {data.subtitle}
               </p>
 
@@ -345,41 +346,60 @@ export default function IndustryTemplatePage({ data }: { data: IndustryData }) {
               </div>
             </div>
 
-            {/* Right Column: Interactive WhatsApp Smartphone Simulator */}
-            <div className="lg:col-span-5 flex justify-center">
-              <div className="relative w-full max-w-[440px] rounded-[36px] bg-gradient-to-br from-[#059669] via-[#047857] to-[#022c22] p-3.5 sm:p-4 shadow-2xl shadow-emerald-950/50 border border-emerald-400/30">
-                {/* Ambient glow */}
-                <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-300/20 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute bottom-0 left-0 w-64 h-64 bg-teal-400/20 rounded-full blur-3xl pointer-events-none" />
+            {/* Right Column: Hero Graphic or Interactive WhatsApp Smartphone Simulator */}
+            <div className={`${data.heroImage ? "lg:col-span-6 lg:justify-end" : "lg:col-span-5"} flex justify-center`}>
+              {data.heroImage ? (
+                <div className="relative w-full max-w-[560px] lg:max-w-none flex justify-center items-center group">
+                  {/* Ambient Glow */}
+                  <div className="absolute -inset-4 bg-gradient-to-tr from-emerald-400/20 via-teal-300/15 to-blue-400/20 rounded-[40px] blur-3xl pointer-events-none group-hover:scale-105 transition-transform duration-700" />
 
-                <div className="relative z-10 flex items-center justify-between mb-3 px-2">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-white/20 text-white text-xs font-bold shadow-md">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Interactive {data.title} Bot</span>
+                  <div className="relative z-10 w-full flex justify-center">
+                    <Image
+                      src={data.heroImage}
+                      alt={`${data.title} - WhatsApp Business Automation`}
+                      width={900}
+                      height={650}
+                      priority
+                      unoptimized
+                      className="w-full h-auto max-h-[460px] lg:max-h-[520px] object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.18)] select-none hover:scale-[1.02] transition-transform duration-500"
+                    />
                   </div>
-                  <span className="text-[11px] font-semibold text-emerald-200 bg-white/10 px-2.5 py-1 rounded-lg">
-                    Meta Cloud API
-                  </span>
                 </div>
+              ) : (
+                <div className="relative w-full max-w-[440px] rounded-[36px] bg-gradient-to-br from-[#059669] via-[#047857] to-[#022c22] p-3.5 sm:p-4 shadow-2xl shadow-emerald-950/50 border border-emerald-400/30">
+                  {/* Ambient glow */}
+                  <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-300/20 rounded-full blur-3xl pointer-events-none" />
+                  <div className="absolute bottom-0 left-0 w-64 h-64 bg-teal-400/20 rounded-full blur-3xl pointer-events-none" />
 
-                {/* Smartphone Component */}
-                <div className="relative z-10 flex justify-center">
-                  <WhatsAppPhoneSimulator
-                    flow={INDUSTRY_PHONE_FLOWS[data.slug] || INDUSTRY_PHONE_FLOWS["bakers-cake-shops"]}
-                  />
-                </div>
-
-                {/* Polished Bottom Status Bar */}
-                <div className="relative z-10 mt-3.5 pt-3 border-t border-white/10 flex items-center justify-between text-xs px-2">
-                  <div className="flex items-center gap-2 font-medium text-emerald-100 text-xs">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-                    <span className="font-semibold text-white tracking-tight">Interactive List &amp; Bottom Sheet Flow</span>
+                  <div className="relative z-10 flex items-center justify-between mb-3 px-2">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/80 backdrop-blur-md border border-white/20 text-white text-xs font-bold shadow-md">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span>Interactive {data.title} Bot</span>
+                    </div>
+                    <span className="text-[11px] font-semibold text-emerald-200 bg-white/10 px-2.5 py-1 rounded-lg">
+                      Meta Cloud API
+                    </span>
                   </div>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-950/60 text-emerald-200 border border-emerald-400/25 shadow-inner">
-                    No app install required
-                  </span>
+
+                  {/* Smartphone Component */}
+                  <div className="relative z-10 flex justify-center">
+                    <WhatsAppPhoneSimulator
+                      flow={INDUSTRY_PHONE_FLOWS[data.slug] || INDUSTRY_PHONE_FLOWS["bakers-cake-shops"]}
+                    />
+                  </div>
+
+                  {/* Polished Bottom Status Bar */}
+                  <div className="relative z-10 mt-3.5 pt-3 border-t border-white/10 flex items-center justify-between text-xs px-2">
+                    <div className="flex items-center gap-2 font-medium text-emerald-100 text-xs">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+                      <span className="font-semibold text-white tracking-tight">Interactive List &amp; Bottom Sheet Flow</span>
+                    </div>
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-950/60 text-emerald-200 border border-emerald-400/25 shadow-inner">
+                      No app install required
+                    </span>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
           </div>
