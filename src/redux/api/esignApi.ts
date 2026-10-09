@@ -1,12 +1,13 @@
 import { baseApi } from "./baseApi";
 
 /**
- * Aadhaar eSign at sign-up.
+ * Aadhaar eSign.
  *
- * Every endpoint here is called BEFORE an account exists, so none of them carry
- * a token and none of them may be given anything worth stealing. `config`
- * deliberately answers a bare boolean — not the host, not the reason it is off,
- * because the reason is operational detail on a page anyone can load.
+ * The signing step lives in ONBOARDING, not sign-up. `config`, `start` and
+ * `status` are nonetheless public — they were written for a screen with no
+ * account behind it and are left that way, so `config` still answers a bare
+ * boolean and nothing about how the feature is wired. `claim` is the
+ * authenticated one: it is what attaches a finished signature to an account.
  */
 export interface EsignStartResponse {
   success: boolean;
@@ -29,7 +30,15 @@ export interface EsignStatusResponse {
   };
 }
 
-export const esignApi = baseApi.injectEndpoints({
+export interface EsignClaimResponse {
+  success: boolean;
+  message?: string;
+  /** True only while the certifying authority has not produced the signed PDF yet. */
+  pending?: boolean;
+  data?: { signed: boolean; verified_at: string | null };
+}
+
+export const esignApi = baseApi.enhanceEndpoints({ addTagTypes: ["User"] }).injectEndpoints({
   endpoints: (builder) => ({
     getEsignConfig: builder.query<{ success: boolean; data: { enabled: boolean } }, void>({
       query: () => ({ url: "/esign/config" }),
@@ -42,6 +51,23 @@ export const esignApi = baseApi.injectEndpoints({
     getEsignStatus: builder.query<EsignStatusResponse, string>({
       query: (txn) => ({ url: `/esign/status/${txn}` }),
     }),
+
+    /*
+     * Binds a finished signature to the signed-in account.
+     *
+     * The only authenticated call here, and the one the onboarding step uses.
+     * It doubles as the poll: the certifying authority assembles the signed PDF
+     * after the cryptography finishes, so the browser can arrive back before the
+     * document exists, and `pending` says exactly that rather than reporting a
+     * perfectly good signature as a failure.
+     *
+     * Invalidates User so the profile — and with it the onboarding stepper —
+     * re-reads the signature from the server rather than trusting this answer.
+     */
+    claimEsign: builder.mutation<EsignClaimResponse, { txn: string }>({
+      query: (body) => ({ url: "/esign/claim", method: "POST", body }),
+      invalidatesTags: ["User"],
+    }),
   }),
 });
 
@@ -49,4 +75,5 @@ export const {
   useGetEsignConfigQuery,
   useStartEsignMutation,
   useLazyGetEsignStatusQuery,
+  useClaimEsignMutation,
 } = esignApi;

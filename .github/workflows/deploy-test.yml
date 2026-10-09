@@ -60,7 +60,27 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
+            # Without this, a failing npm ci or restart is masked and the job
+            # still reports success — which is exactly how a deploy came to sit
+            # green while the server kept serving the previous build.
+            set -e
             source /etc/profile
             cd /www/wwwroot/app.wapzio.com
             npm ci
-            pm2 restart wapzio_test_app || echo "First deploy: start the app once with pm2 (name: wapzio_test_app)"
+            # Plain restart. NEVER --update-env, pm2 delete, or a fresh pm2 start:
+            # the port lives only in pm2 remembered env and all three lose it,
+            # after which Next falls back to 3000 and nginx proxies a dead port.
+            pm2 restart wapzio_test_app
+            # And prove it actually came back. The old script ended with
+            # `|| echo`, so a restart that did nothing passed silently and the
+            # only symptom was stale code in the browser — new files on disk,
+            # old process serving them.
+            for i in $(seq 1 40); do
+              code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:4502/auth/login || true)
+              case "$code" in
+                2*|3*) echo "app is up (HTTP $code)"; exit 0 ;;
+              esac
+              sleep 3
+            done
+            echo "app did not answer on 127.0.0.1:4502 within 120s of restart"
+            exit 1

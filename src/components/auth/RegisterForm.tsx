@@ -5,8 +5,6 @@ import AuthPanelBackdrop from "@/src/components/auth/common/AuthPanelBackdrop";
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
 import { useGetConsentRequirementsQuery, useRegisterMutation, useVerifySignUpOTPMutation } from "@/src/redux/api/authApi";
-import { ConsentSection, ConsentValues } from "./common/ConsentSection";
-import { useGetEsignConfigQuery, useStartEsignMutation, useLazyGetEsignStatusQuery } from "@/src/redux/api/esignApi";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { setAuthRedirectField } from "@/src/redux/reducers/authSlice";
 import { registerSchema } from "@/src/utils/validationSchema";
@@ -16,7 +14,7 @@ import { Label } from "@radix-ui/react-label";
 import { useFormik } from "formik";
 import { ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, MapPin, Phone, RefreshCw, Sparkles, User } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { COUNTRIES } from "@/src/data/Countries";
@@ -26,6 +24,45 @@ import { Skeleton } from "@/src/elements/ui/skeleton";
 import { AuthControls } from "./common/AuthControls";
 import { useFormAnalytics } from "@/src/hooks/useFormAnalytics";
 import { trackSignUp } from "@/src/lib/analytics";
+
+/*
+ * Opening a legal document is the only evidence that it was ever read.
+ *
+ * Most people who open one never finish signing up, so nothing else in the
+ * system would ever record that it was put in front of them. Fire-and-forget:
+ * telemetry must never be able to stop the link opening.
+ */
+const logDocumentViewed = (documentKey: string) => {
+  try {
+    fetch("/api/auth/document-viewed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ document_key: documentKey, source_screen: "signup" }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    /* never let telemetry affect sign-up */
+  }
+};
+
+const LegalLink = ({ href, documentKey, children }: { href: string; documentKey: string; children: React.ReactNode }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+    onClick={() => logDocumentViewed(documentKey)}
+    className="font-semibold text-primary underline underline-offset-2 hover:text-emerald-700"
+  >
+    {children}
+  </a>
+);
+
+/*
+ * The API hands back /page/<slug>, which only resolves when a CMS Page row
+ * exists for that slug. These documents have dedicated top-level routes, so
+ * link straight to those.
+ */
+const docHref = (slug: string | undefined, fallbackSlug: string) => `/${slug || fallbackSlug}`;
 
 export interface RegisterPageProps {
   /**
@@ -54,22 +91,17 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
   const consentRequirements = consentData?.data;
 
   /*
-   * Aadhaar eSign.
+   * NO SIGNING ON THIS SCREEN — deliberately.
    *
-   * Off unless the platform has been configured for it, and the whole block
-   * below is inert in that case — an operator part-way through setting it up has
-   * not accidentally closed registration.
+   * The Aadhaar eSign used to live here, between the consent ticks and the
+   * Sign Up button, and it was the single biggest thing clients said they did
+   * not trust: a stranger who has typed nothing but an email address is being
+   * asked for an Aadhaar OTP by a product they have not seen the inside of.
+   *
+   * It now sits in onboarding, as the step immediately before payment, where
+   * there is an account, a connected number, and a reason to finish. See
+   * components/dashboard/EsignStep.tsx.
    */
-  const { data: esignConfig } = useGetEsignConfigQuery();
-  const esignEnabled = esignConfig?.data?.enabled === true;
-
-  const [startEsign, { isLoading: startingEsign }] = useStartEsignMutation();
-  const [fetchEsignStatus] = useLazyGetEsignStatusQuery();
-
-  const [esignTxn, setEsignTxn] = useState<string | null>(null);
-  const [esignSigned, setEsignSigned] = useState(false);
-  const [esignChecking, setEsignChecking] = useState(false);
-  const [esignError, setEsignError] = useState<string | null>(null);
 
   // Admins can still customise the privacy line's lead-in text
   const agreementPrefix = setting?.signup_agree_enable && setting?.signup_agree_prefix ? setting.signup_agree_prefix : undefined;
@@ -142,17 +174,28 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
           country: values.country,
           countryCode: values.countryCode,
           password: values.password,
+          /*
+           * Sign-in-wrap: pressing the button IS the acceptance.
+           *
+           * The line immediately above the button names the documents and the
+           * age declaration, so these are what the client has just agreed to by
+           * submitting — not defaults invented here. The server still reads the
+           * document versions itself and writes the ledger row; it is recorded
+           * as method "button" rather than "checkbox", because that is what
+           * actually happened.
+           *
+           * Marketing stays FALSE. It is the one optional consent, and an opt-in
+           * nobody was asked for is not an opt-in. It is offered later, in the
+           * onboarding agreement step and in the Privacy Centre.
+           */
           consent: {
-            privacy_policy: values.consentPrivacyPolicy,
-            terms: values.consentTerms,
-            data_use: values.consentDataUse,
-            age_confirmation: values.consentAgeConfirmation,
-            marketing: values.consentMarketing,
+            privacy_policy: true,
+            terms: true,
+            data_use: true,
+            age_confirmation: true,
+            marketing: false,
           },
           recaptcha_token: await getRecaptchaToken("register"),
-          // Re-verified server-side against the TSP. Sending it is a pointer,
-          // not a claim to be believed.
-          ...(esignTxn ? { esign_txn: esignTxn } : {}),
           // Same rule: the server resolves the token itself and refuses the
           // registration if the link has been withdrawn.
           ...(planToken ? { plan_token: planToken } : {}),
@@ -223,15 +266,20 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
     router.push(ROUTES.Login);
   };
 
+  /*
+   * Phrased as the tail of "Password needs: …", so the line reads as a
+   * sentence rather than as five headings with ticks beside them.
+   */
   const passwordRequirements = [
-    { label: t("req_8_chars"), met: formik.values.password.length >= 8 },
-    { label: t("req_uppercase"), met: /[A-Z]/.test(formik.values.password) },
-    { label: t("req_lowercase"), met: /[a-z]/.test(formik.values.password) },
-    { label: t("req_number"), met: /\d/.test(formik.values.password) },
-    { label: t("req_special"), met: /[!@#$%^&*(),.?":{}|<>]/.test(formik.values.password) },
+    { label: t("req_short_8_chars", "8 characters"), met: formik.values.password.length >= 8 },
+    { label: t("req_short_uppercase", "an uppercase letter"), met: /[A-Z]/.test(formik.values.password) },
+    { label: t("req_short_lowercase", "a lowercase letter"), met: /[a-z]/.test(formik.values.password) },
+    { label: t("req_short_number", "a number"), met: /\d/.test(formik.values.password) },
+    { label: t("req_short_special", "a special character"), met: /[!@#$%^&*(),.?":{}|<>]/.test(formik.values.password) },
   ];
 
-  const allRequirementsMet = passwordRequirements.every((req) => req.met);
+  const missingPasswordRules = passwordRequirements.filter((req) => !req.met).map((req) => req.label);
+  const allRequirementsMet = missingPasswordRules.length === 0;
   const passwordsMatch = formik.values.password === formik.values.confirmPassword && formik.values.confirmPassword !== "";
 
   // Fills the password field only, and reveals it so the user can read it off.
@@ -262,212 +310,30 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
   };
 
   /*
-   * The return leg.
+   * A signature landing on the SIGN-UP page is a misconfiguration, not a flow.
    *
-   * The client has just come back from the TSP portal, and everything that was
-   * in this component's state died with the redirect. The transaction id is read
-   * from the URL — put there by our own server when the transaction opened,
-   * rather than relying on the TSP to append one — and the saved form is fetched
-   * back from the server.
-   *
-   * TWO THINGS THIS GETS RIGHT THAT THE FIRST VERSION DID NOT:
-   *
-   * 1. The form is restored WHETHER OR NOT the signature has landed yet. The
-   *    draft is the client's own typing; withholding it until a signature
-   *    confirms is punishing them for our verification timing, and the first
-   *    version returned them to a completely blank form.
-   *
-   * 2. It polls. The certifying authority finishes the cryptography and then
-   *    assembles the signed PDF, and the browser can arrive back before that
-   *    file exists — a single check then reports "not signed" about a signature
-   *    that genuinely succeeded, which is exactly what happened on the first
-   *    live run.
+   * Signing happens in onboarding now, so the eSign return URL in settings
+   * should point at the dashboard. An install still pointing it here would
+   * otherwise drop a logged-in client onto a registration form with their
+   * signature stranded in the query string, so it is forwarded rather than
+   * lost. One wasted redirect beats a dead end.
    */
   useEffect(() => {
     if (typeof window === "undefined") return;
     const txn = new URLSearchParams(window.location.search).get("esign_txn");
     if (!txn) return;
+    router.replace(ROUTES.Dashboard + "?esign_txn=" + encodeURIComponent(txn));
+  }, [router]);
 
-    let cancelled = false;
-    let attempt = 0;
-    // Roughly half a minute of patience, backing off rather than hammering.
-    const DELAYS_MS = [0, 2000, 3000, 5000, 8000, 12000];
-    let restored = false;
-
-    setEsignTxn(txn);
-    setEsignChecking(true);
-
-    const applyDraft = (draft: Record<string, unknown>, fallbackEmail?: string | null) => {
-      if (restored) return;
-      restored = true;
-      const restore: Record<string, unknown> = {
-        fullName: draft.name,
-        email: draft.email ?? fallbackEmail,
-        phone: draft.phone,
-        country: draft.country,
-        countryCode: draft.country_code,
-        consentPrivacyPolicy: draft.privacy_policy,
-        consentTerms: draft.terms,
-        consentDataUse: draft.data_use,
-        consentAgeConfirmation: draft.age_confirmation,
-        consentMarketing: draft.marketing,
-      };
-      Object.entries(restore).forEach(([field, value]) => {
-        if (value !== undefined && value !== null && value !== "") {
-          formik.setFieldValue(field, value);
-        }
-      });
-    };
-
-    const poll = async () => {
-      while (!cancelled && attempt < DELAYS_MS.length) {
-        if (DELAYS_MS[attempt]) {
-          // eslint-disable-next-line no-await-in-loop
-          await new Promise((r) => setTimeout(r, DELAYS_MS[attempt]));
-        }
-        attempt += 1;
-        if (cancelled) return;
-
-        try {
-          // eslint-disable-next-line no-await-in-loop
-          const res = await fetchEsignStatus(txn).unwrap();
-          const d = res?.data;
-          if (cancelled) return;
-
-          // Their typing comes back on the first answer, signed or not.
-          applyDraft((d?.signup_draft || {}) as Record<string, unknown>, d?.signatory_email);
-
-          if (d?.already_used) {
-            setEsignError("This signature has already been used for another account. Please sign again.");
-            setEsignSigned(false);
-            setEsignTxn(null);
-            setEsignChecking(false);
-            return;
-          }
-
-          if (d?.signed) {
-            setEsignSigned(true);
-            setEsignError(null);
-            setEsignChecking(false);
-            return;
-          }
-        } catch {
-          // A failed check is not a failed signature. Keep trying; the message
-          // below only appears once every attempt has been spent.
-        }
-      }
-
-      if (cancelled) return;
-      setEsignChecking(false);
-      setEsignError(
-        "We could not confirm your signature yet. If you completed the Aadhaar step, wait a moment and reload this page."
-      );
-    };
-
-    poll();
-    return () => {
-      cancelled = true;
-    };
-    // formik is intentionally omitted: it is recreated every render, and
-    // including it would restart the poll on every keystroke.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchEsignStatus]);
-
-  /**
-   * Opens the signing transaction and leaves for the TSP portal.
-   *
-   * The form is sent up first so it can be restored on the way back — a redirect
-   * through a third party is exactly where browser state goes missing. The
-   * password is not among the fields sent.
-   */
-  const handleEsign = useCallback(async () => {
-    setEsignError(null);
-
-    if (!formik.values.fullName?.trim()) {
-      setEsignError("Enter your full name before signing.");
-      return;
-    }
-    if (!formik.values.email?.trim()) {
-      setEsignError("Enter your email address before signing.");
-      return;
-    }
-
-    try {
-      const res = await startEsign({
-        name: formik.values.fullName.trim(),
-        email: formik.values.email.trim(),
-        phone: formik.values.phone,
-        // Both halves. The dropdown is driven by the country NAME; carrying only
-        // the dial code brought the client back to an empty Country field with a
-        // hidden code behind it.
-        country: formik.values.country,
-        country_code: formik.values.countryCode,
-        terms: formik.values.consentTerms,
-        privacy_policy: formik.values.consentPrivacyPolicy,
-        data_use: formik.values.consentDataUse,
-        age_confirmation: formik.values.consentAgeConfirmation,
-        marketing: formik.values.consentMarketing,
-      }).unwrap();
-
-      if (res?.data?.redirect_url) {
-        // A full navigation, not a router push: the destination is the TSP's
-        // portal on another origin.
-        window.location.href = res.data.redirect_url;
-        return;
-      }
-      setEsignError("The signing service did not return a link. Please try again.");
-    } catch (err: unknown) {
-      const detail = (err as { data?: { message?: string } })?.data?.message;
-      setEsignError(detail || "Could not start the signing process. Please try again.");
-    }
-  }, [formik.values, startEsign]);
-
-  const consentValues: ConsentValues = {
-    privacy_policy: formik.values.consentPrivacyPolicy,
-    terms: formik.values.consentTerms,
-    data_use: formik.values.consentDataUse,
-    age_confirmation: formik.values.consentAgeConfirmation,
-    marketing: formik.values.consentMarketing,
-  };
-
-  // Backend rejects sign-up without all four; keep the button in step with that rule.
-  // The age declaration is required by DPDP s.9 and is refused separately there,
-  // with its own message — telling someone under 18 to "go back and tick harder"
-  // would be the wrong answer.
-  const requiredConsentGiven =
-    consentValues.privacy_policy && consentValues.terms && consentValues.data_use && consentValues.age_confirmation;
+  const privacyHref = docHref(consentRequirements?.documents?.privacy_policy?.slug, "privacy-policy");
+  const termsHref = docHref(consentRequirements?.documents?.terms?.slug, "terms-and-conditions");
 
   /*
-   * With eSign on, the ticks alone are not enough to create an account — the
-   * server refuses one without a verified signature, so the button must say the
-   * same thing rather than letting somebody submit into a rejection.
+   * Nothing left to gate on: the consents are given by the submission itself,
+   * and the line under the button is what states them. Kept as a named constant
+   * so the disabled list on that button still reads as one idea.
    */
-  const canSubmit = requiredConsentGiven && (!esignEnabled || esignSigned);
-
-  /*
-   * The password is asked for AFTER signing, not before.
-   *
-   * It is only needed at the final Sign Up — the signing step needs a name and
-   * an email and nothing else. Asking early meant the client typed a password,
-   * left for the certifying authority, and came back to an empty pair of fields,
-   * because a password is the one thing that must not be stored in a
-   * half-finished sign-up in any form we could read back.
-   *
-   * Not asking early removes the problem instead of working around it: nothing
-   * is stored anywhere, and nobody types it twice.
-   */
-  const passwordLocked = esignEnabled && !esignSigned;
-
-  const handleConsentChange = (key: keyof ConsentValues, value: boolean) => {
-    const fieldByKey: Record<keyof ConsentValues, string> = {
-      privacy_policy: "consentPrivacyPolicy",
-      terms: "consentTerms",
-      data_use: "consentDataUse",
-      age_confirmation: "consentAgeConfirmation",
-      marketing: "consentMarketing",
-    };
-    formik.setFieldValue(fieldByKey[key], value);
-  };
+  const canSubmit = true;
 
   /*
    * Public sign-up can be switched off platform-wide. An invitation link is not
@@ -704,7 +570,6 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                       <Button
                         type="button"
                         onClick={handleSuggestPassword}
-                        disabled={passwordLocked}
                         className="h-auto p-0 bg-transparent hover:bg-transparent text-xs font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 flex items-center gap-1 disabled:opacity-40"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
@@ -717,8 +582,7 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                         id="password"
                         name="password"
                         type={showPassword ? "text" : "password"}
-                        disabled={passwordLocked}
-                        placeholder={passwordLocked ? t("password_after_signing", "Set after signing") : t("password_placeholder")}
+                        placeholder={t("password_placeholder")}
                         value={formik.values.password}
                         onChange={(e) => {
                           onFieldInteraction("password");
@@ -744,8 +608,7 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                         id="confirmPassword"
                         name="confirmPassword"
                         type={showConfirmPassword ? "text" : "password"}
-                        disabled={passwordLocked}
-                        placeholder={passwordLocked ? t("password_after_signing", "Set after signing") : t("confirm_password_placeholder")}
+                        placeholder={t("confirm_password_placeholder")}
                         value={formik.values.confirmPassword}
                         onChange={(e) => {
                           onFieldInteraction("confirmPassword");
@@ -764,101 +627,21 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                     {formik.touched.confirmPassword && formik.errors.confirmPassword && <p className="text-red-500 text-xs mt-1">{formik.errors.confirmPassword}</p>}
                   </div>
 
-                  {/* Said once, under both fields, rather than left as two greyed
-                      boxes the reader has to explain to themselves. */}
-                  {passwordLocked && (
-                    <p className="md:col-span-2 text-xs text-slate-500 dark:text-slate-400">
-                      {t(
-                        "password_after_signing_hint",
-                        "You will set your password after signing — so you never have to type it twice."
-                      )}
-                    </p>
-                  )}
                 </div>
-
-                <div className="bg-slate-50 dark:bg-(--page-body-bg) border border-slate-200 dark:border-(--card-border-color) rounded-lg p-5">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white mb-3">{t("password_requirements_header")}</p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {passwordRequirements.map((req, index) => (
-                      <div key={index} className="flex items-center gap-2.5 text-sm">
-                        {req.met ? <CheckCircle2 className="w-4 h-4 text-primary dark:text-primary shrink-0" /> : <div className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-slate-600 shrink-0"></div>}
-                        <span className={req.met ? "text-primary dark:text-primary font-medium" : "text-slate-600 dark:text-slate-400"}>{req.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <ConsentSection requirements={consentRequirements} values={consentValues} onChange={handleConsentChange} privacyPrefix={agreementPrefix} disabled={isLoading || isVerifying} esignMode={esignEnabled} />
-
-                {formik.submitCount > 0 && !requiredConsentGiven && <p className="text-xs text-red-600">{t("consent_required_error", "Please accept the Privacy Policy, Terms and Conditions, and the data-use notice to continue.")}</p>}
 
                 {/*
-                  * The signing step.
+                  * Only what is still missing, and only once they have started.
                   *
-                  * Sits between the ticks and Sign Up because that is its place in
-                  * the sequence: read, agree, sign, then create the account. It is
-                  * rendered only when the platform is configured for eSign, so a
-                  * half-configured install shows the ordinary form rather than a
-                  * button that cannot work.
+                  * The old block listed all five rules permanently, which is a wall of
+                  * text on an empty form and then a wall of ticks on a good password —
+                  * loud in both states and informative in neither. A rule they have
+                  * already satisfied is not news.
                   */}
-                {esignEnabled && (
-                  <div className="mt-4 rounded-xl border border-slate-200 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg) p-4 space-y-3">
-                    {esignSigned ? (
-                      <div className="flex items-start gap-2">
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-white">
-                          ✓
-                        </span>
-                        <div>
-                          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            {t("esign_done_title", "Document signed")}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {t("esign_done_body", "Your Aadhaar signature has been recorded. Enter a password and create your account.")}
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <div>
-                          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            {t("esign_title", "Sign the agreement")}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">
-                            {t(
-                              "esign_body",
-                              "You will be taken to our certifying authority to sign with Aadhaar OTP, then brought back here. Your details are kept — you will only need to enter a password again."
-                            )}
-                          </p>
-                        </div>
-
-                        <Button
-                          type="button"
-                          onClick={handleEsign}
-                          disabled={startingEsign || esignChecking || !requiredConsentGiven}
-                          className="w-full h-12 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold dark:bg-slate-100 dark:text-slate-900"
-                        >
-                          {startingEsign || esignChecking ? (
-                            <span className="flex items-center gap-2">
-                              <span className="w-4 h-4 border border-white/30 border-t-white rounded-full animate-spin dark:border-slate-400/40 dark:border-t-slate-900" />
-                              {esignChecking
-                                ? t("esign_checking", "Checking your signature…")
-                                : t("esign_starting", "Opening the signing page…")}
-                            </span>
-                          ) : (
-                            t("esign_button", "eSign with Aadhaar")
-                          )}
-                        </Button>
-
-                        {!requiredConsentGiven && (
-                          <p className="text-xs text-slate-400">
-                            {t("esign_tick_first", "Tick the boxes above to enable signing.")}
-                          </p>
-                        )}
-                      </>
-                    )}
-
-                    {esignError && <p className="text-xs text-red-600">{esignError}</p>}
-                  </div>
+                {formik.values.password && missingPasswordRules.length > 0 && (
+                  <p className="-mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    {t("password_needs", "Password needs")}:{" "}
+                    <span className="text-amber-600 dark:text-amber-400">{missingPasswordRules.join(", ")}</span>
+                  </p>
                 )}
 
                 <Button type="submit" className="w-full h-13 mt-4 bg-primary text-white rounded-lg shadow-lg shadow-emerald-500/30 hover:shadow-xl hover:shadow-emerald-500/40 transition-all text-base font-semibold group" disabled={isLoading || isVerifying || formik.isSubmitting || !allRequirementsMet || !passwordsMatch || isAuthSetupLoading || !canSubmit}>
@@ -876,6 +659,29 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                     </div>
                   )}
                 </Button>
+
+                {/*
+                  * The consent, in one line, where the act of consenting happens.
+                  *
+                  * This replaces a five-tick panel. The documents are named and
+                  * linked, the DPDP s.9 age declaration is stated rather than
+                  * buried, and pressing the button above is the acceptance — which
+                  * is what the server records. Opening either document is logged,
+                  * because most people who read one never finish signing up and so
+                  * leave no other trace that it was ever put in front of them.
+                  */}
+                <p className="text-xs text-center text-slate-500 dark:text-slate-400 leading-relaxed">
+                  {agreementPrefix || t("signup_legal_lead", "By creating an account you agree to our")}{" "}
+                  <LegalLink href={privacyHref} documentKey="PRIVACY">
+                    {consentRequirements?.documents?.privacy_policy?.title || t("privacy_policy", "Privacy Policy")}
+                  </LegalLink>{" "}
+                  {t("signup_legal_and", "and")}{" "}
+                  <LegalLink href={termsHref} documentKey="TOS">
+                    {consentRequirements?.documents?.terms?.title || t("terms_conditions", "Terms of Service")}
+                  </LegalLink>
+                  {", "}
+                  {t("signup_legal_age", "and confirm you are 18 or older.")}
+                </p>
 
                 {false && (
                   <>

@@ -8,12 +8,23 @@ import { useOnboardingSteps, type OnboardingStepKey } from "@/src/hooks/useOnboa
 import { cn } from "@/src/lib/utils";
 import { useCompleteOnboardingMutation } from "@/src/redux/api/authApi";
 import { useAppSelector } from "@/src/redux/hooks";
-import { BadgeCheck, CheckCircle2, Clock, CreditCard, Facebook, FileText, Lock, MessageSquare, PartyPopper, Rocket, Sparkles, ChevronDown } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock, CreditCard, Facebook, FileSignature, FileText, Lock, MessageSquare, PartyPopper, Rocket, Sparkles, ChevronDown } from "lucide-react";
 import BusinessVerificationGuide from "./BusinessVerificationGuide";
+import EsignStep from "./EsignStep";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+
+/*
+ * A document link inside the agreement card. Opens in a new tab so pressing it
+ * never costs the client the setup page they are part-way through.
+ */
+const AgreementDoc = ({ href, children }: { href: string; children: React.ReactNode }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline underline-offset-2 hover:text-primary/80">
+    {children}
+  </a>
+);
 
 interface SetupStepperProps {
   /** "full" = dashboard card with all 4 steps; "compact" = one-line progress banner. */
@@ -26,10 +37,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
   const router = useRouter();
   const [applyOpen, setApplyOpen] = useState(false);
   const [setupModalOpen, setSetupModalOpen] = useState(false);
-  const [termsChecked, setTermsChecked] = useState(false);
-  const [privacyChecked, setPrivacyChecked] = useState(false);
-  const [metaChecked, setMetaChecked] = useState(false);
-  const agreeChecked = termsChecked && privacyChecked && metaChecked;
+
   const [expandedOverride, setExpandedOverride] = useState<Record<string, boolean>>({});
 
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
@@ -48,6 +56,8 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
     isTrialExpired,
     hasPaid,
     formattedTimeLeft,
+    esignDone,
+    markEsignSigned,
   } = useOnboardingSteps();
 
   const canStartTrial = !trialActivated && !isTrialExpired;
@@ -67,13 +77,9 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
   };
 
   const handleAcceptAgreement = async () => {
-    if (!agreeChecked) {
-      toast.error("Please agree to all terms and conditions to complete Step 3.");
-      return;
-    }
     try {
       await acceptAgreement();
-      toast.success("Step 3 Complete: Agreement accepted! Step 4 is now unlocked.");
+      toast.success("Agreement accepted. The next step is now unlocked.");
     } catch (err) {
       const message = (err as { data?: { message?: string } })?.data?.message;
       toast.error(message || "Could not save your agreement. Please try again.");
@@ -95,9 +101,15 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
     },
     agreement: {
       title: t("onb_step_agreement", "Platform Terms & Messaging Compliance Agreement"),
-      desc: t("onb_step_agreement_desc", "Review and accept platform messaging terms & compliance guidelines to unlock Step 4."),
+      desc: t("onb_step_agreement_desc", "Review and accept the platform messaging terms & compliance guidelines to unlock the next step."),
       short: t("onb_step_agreement_short", "Agreement"),
       icon: <FileText size={16} />,
+    },
+    esign: {
+      title: t("onb_step_esign", "Sign the agreement with Aadhaar"),
+      desc: t("onb_step_esign_desc", "Put an Aadhaar eSign on the agreement you just accepted. One OTP, on the certifying authority's page — required before a plan can be activated."),
+      short: t("onb_step_esign_short", "eSign"),
+      icon: <FileSignature size={16} />,
     },
     plan: {
       title: t("onb_step_trial", "Activate 7-Day Free Trial or Upgrade Plan"),
@@ -145,7 +157,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
             <MessageSquare size={18} className="text-primary" />
             <h3 className="text-lg font-bold text-slate-800 dark:text-white">{t("onb_setup_title", "Setup your WhatsApp Business Account")}</h3>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{t("onb_setup_subtitle_4", "4 steps to go live")}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{t("onb_setup_subtitle_n", "{{total}} steps to go live", { total: totalSteps })}</p>
         </div>
         <div className="text-right rtl:text-left">
           <p className="text-sm font-black text-primary">{progress}%</p>
@@ -245,125 +257,31 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                   <div className="mt-1 animate-in fade-in slide-in-from-top-2 duration-200">
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{meta[step.key].desc}</p>
 
-                {/* STEP 3: AGREEMENT CARD BODY */}
+                {/* STEP 3: AGREEMENT CARD BODY.
+                    No tick boxes. The three documents are named and linked, and
+                    pressing the button is the acceptance — the same sign-in-wrap the
+                    sign-up form now uses, so the two screens tell the client the same
+                    story. The ledger still writes its own row, stamped with the
+                    SHA-256 of the published text; only the screen got simpler. */}
                 {step.key === "agreement" && (
-                  <div className="mt-3.5 p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-6 shadow-xs">
-                    
-                    {/* Block 1: Terms of Service */}
-                    <div className="space-y-3">
-                      <h5 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm">
-                        1. Terms of Service
-                        {termsChecked && <CheckCircle2 size={16} className="text-emerald-500" />}
-                        <span className="text-xs font-semibold text-slate-400 ml-auto">(Required)</span>
-                      </h5>
-                      <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-700/50">
-                        <a
-                          href="/docs/Terms of Service.pdf"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 text-[13px] font-bold text-primary hover:underline mb-4"
-                        >
-                          <FileText size={16} />
-                          View Document
-                        </a>
-                        <label className="flex items-start gap-3 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={termsChecked}
-                            onChange={(e) => setTermsChecked(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
-                          />
-                          <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            I have read and agree to the Wapzio Terms of Service.
-                          </span>
-                        </label>
-                      </div>
-                    </div>
+                  <div className="mt-3.5 p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4 shadow-xs">
+                    <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {t("onb_agreement_lead", "By continuing you accept the")}{" "}
+                      <AgreementDoc href={"/docs/Terms of Service.pdf"}>{t("onb_doc_tos", "Terms of Service")}</AgreementDoc>
+                      {", "}
+                      <AgreementDoc href={"/docs/Privacy & Data Processing .pdf"}>{t("onb_doc_privacy", "Privacy & Data Processing Terms")}</AgreementDoc>{" "}
+                      {t("onb_agreement_and", "and the")}{" "}
+                      <AgreementDoc href={"/docs/Meta & WhatsApp Compliance .pdf"}>{t("onb_doc_meta", "Meta & WhatsApp Platform policies")}</AgreementDoc>.
+                    </p>
 
-                    {/* Block 2: Privacy & Data Processing */}
-                    <div className="space-y-3">
-                      <h5 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm">
-                        2. Privacy & Data Processing
-                        {privacyChecked && <CheckCircle2 size={16} className="text-emerald-500" />}
-                        <span className="text-xs font-semibold text-slate-400 ml-auto">(Required)</span>
-                      </h5>
-                      <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-700/50">
-                        <a
-                          href="/docs/Privacy & Data Processing .pdf"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 text-[13px] font-bold text-primary hover:underline mb-4"
-                        >
-                          <FileText size={16} />
-                          View Document
-                        </a>
-                        <label className="flex items-start gap-3 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={privacyChecked}
-                            onChange={(e) => setPrivacyChecked(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
-                          />
-                          <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            I understand and agree to Wapzio's Privacy & Data Processing Terms.
-                          </span>
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* Block 3: Meta & WhatsApp Compliance */}
-                    <div className="space-y-3">
-                      <h5 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm">
-                        3. Meta & WhatsApp Compliance
-                        {metaChecked && <CheckCircle2 size={16} className="text-emerald-500" />}
-                        <span className="text-xs font-semibold text-slate-400 ml-auto">(Required)</span>
-                      </h5>
-                      <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-100 dark:border-slate-700/50">
-                        <a
-                          href="/docs/Meta & WhatsApp Compliance .pdf"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 text-[13px] font-bold text-primary hover:underline mb-4"
-                        >
-                          <FileText size={16} />
-                          View Document
-                        </a>
-                        <label className="flex items-start gap-3 cursor-pointer select-none">
-                          <input
-                            type="checkbox"
-                            checked={metaChecked}
-                            onChange={(e) => setMetaChecked(e.target.checked)}
-                            className="mt-0.5 w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer accent-primary"
-                          />
-                          <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            I agree to comply with Meta and WhatsApp Business Platform policies.
-                          </span>
-                        </label>
-                      </div>
-                    </div>
-
-                    {!agreeChecked && (
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 p-2.5 rounded-lg border border-amber-200 dark:border-amber-900/50">
-                        <Lock size={13} className="shrink-0 text-amber-600" />
-                        <span>Check all required agreements above to unlock Step 4 (Plan Activation).</span>
-                      </div>
-                    )}
-
-                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                      <Button
-                        onClick={handleAcceptAgreement}
-                        disabled={!agreeChecked || isAcceptingAgreement}
-                        className={cn(
-                          "h-10 px-5 text-white font-bold text-xs rounded-lg active:scale-95 transition-all shadow-md flex items-center gap-1.5",
-                          agreeChecked && !isAcceptingAgreement
-                            ? "bg-primary hover:bg-primary/90 opacity-100 cursor-pointer"
-                            : "bg-slate-300 dark:bg-slate-700 text-slate-500 cursor-not-allowed opacity-60"
-                        )}
-                      >
-                        <CheckCircle2 size={15} />
-                        {isAcceptingAgreement ? "Saving..." : "I Agree & Complete Step 3"}
-                      </Button>
-                    </div>
+                    <Button
+                      onClick={handleAcceptAgreement}
+                      disabled={isAcceptingAgreement}
+                      className="h-10 px-5 text-white font-bold text-xs rounded-lg bg-primary hover:bg-primary/90 active:scale-95 transition-all shadow-md flex items-center gap-1.5 disabled:opacity-60"
+                    >
+                      <CheckCircle2 size={15} />
+                      {isAcceptingAgreement ? t("saving", "Saving...") : t("onb_agreement_accept", "I Agree & Continue")}
+                    </Button>
                   </div>
                 )}
 
@@ -381,6 +299,14 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                 )}
 
                 {step.key === "verify" && <BusinessVerificationGuide />}
+
+                {/* STEP 4: AADHAAR eSIGN.
+                    Shown while locked — reading ahead is useful — but the button is
+                    disabled until apply and agreement are done. It is not a harmless
+                    press: every start is a transaction the TSP bills us for, capped
+                    at five an hour per email, and signing an agreement that has not
+                    been accepted yet inverts the order this step exists to enforce. */}
+                {step.key === "esign" && <EsignStep signed={esignDone} locked={step.state === "locked"} onSigned={markEsignSigned} />}
 
                 {/* STEP 4: PLAN ACTIONS — hidden while locked (steps 1-3 incomplete),
                     since expanding a locked card must not expose working buttons. */}
