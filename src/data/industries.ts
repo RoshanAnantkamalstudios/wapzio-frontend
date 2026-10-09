@@ -54,7 +54,7 @@ export const INDUSTRIES_DATA: Record<string, IndustryData> = {
     "tag": "",
     "botName": "Sweet Crumbs Patisserie",
     "botAvatar": "🎂",
-    "heroImage": "/assets/images/Sweet Crumbs WhatsApp Cake Ordering.png",
+    "heroImage": "/assets/images2/bakers-cake-shops-hero.png",
     "stats": [
       {
         "value": "3.8x",
@@ -226,7 +226,7 @@ export const INDUSTRIES_DATA: Record<string, IndustryData> = {
     "tag": "HIGH DEMAND",
     "botName": "Apex Auto Care",
     "botAvatar": "🚗",
-    "heroImage": "/assets/images2/WhatsApp AutoCare Booking Flow.png",
+    "heroImage": "/assets/images2/car-garages-mechanics-hero.png",
     "stats": [
       {
         "value": "4.2x",
@@ -398,7 +398,7 @@ export const INDUSTRIES_DATA: Record<string, IndustryData> = {
     "tag": "TRUSTED",
     "botName": "CarePoint Health Clinic",
     "botAvatar": "🩺",
-    "heroImage": "/assets/images2/WhatsApp Clinic Care Features.png",
+    "heroImage": "/assets/images2/doctors-health-clinics-hero.png",
     "stats": [
       {
         "value": "0%",
@@ -570,7 +570,7 @@ export const INDUSTRIES_DATA: Record<string, IndustryData> = {
     "tag": "HIGH CONVERSION",
     "botName": "IronPulse Fitness",
     "botAvatar": "💪",
-    "heroImage": "/assets/images2/FitZone Gym WhatsApp Fitness Promo.png",
+    "heroImage": "/assets/images2/gym-fitness-centres-hero.png",
     "stats": [
       {
         "value": "4.5x",
@@ -742,7 +742,7 @@ export const INDUSTRIES_DATA: Record<string, IndustryData> = {
     "tag": "HIGH EFFICIENCY",
     "botName": "FixQuick Home Repairs",
     "botAvatar": "🛠️",
-    "heroImage": "/assets/images2/Handyman WhatsApp Booking Automation (1).png",
+    "heroImage": "/assets/images2/handyman-services-hero.png",
     "stats": [
       {
         "value": "3.5x",
@@ -910,7 +910,7 @@ export const INDUSTRIES_DATA: Record<string, IndustryData> = {
     "tag": "HIGH RETENTION",
     "botName": "ShieldPest Solutions",
     "botAvatar": "🛡️",
-    "heroImage": "/assets/images2/WhatsApp Pest Control Service Banner.png",
+    "heroImage": "/assets/images2/pest-control-businesses-hero.png",
     "stats": [
       {
         "value": "3.2x",
@@ -1078,7 +1078,7 @@ export const INDUSTRIES_DATA: Record<string, IndustryData> = {
     "tag": "PROVEN ROI",
     "botName": "The Olive Garden Bistro",
     "botAvatar": "🍽️",
-    "heroImage": "/assets/images2/WhatsApp Restaurant Ordering Infographic.png",
+    "heroImage": "/assets/images2/restaurant-bars-hero.png",
     "stats": [
       {
         "value": "0%",
@@ -1246,7 +1246,7 @@ export const INDUSTRIES_DATA: Record<string, IndustryData> = {
     "tag": "TOP RATED",
     "botName": "GlamStudio Unisex Salon",
     "botAvatar": "✂️",
-    "heroImage": "/assets/images2/Glow & Grace WhatsApp Booking Collage.png",
+    "heroImage": "/assets/images2/salon-owners-hero.png",
     "stats": [
       {
         "value": "3.6x",
@@ -1414,7 +1414,7 @@ export const INDUSTRIES_DATA: Record<string, IndustryData> = {
     "tag": "HIGH VALUE",
     "botName": "Wanderlust Holidays",
     "botAvatar": "✈️",
-    "heroImage": "/assets/images2/WanderNest WhatsApp Travel Automation.png",
+    "heroImage": "/assets/images2/tours-and-travels-hero.png",
     "stats": [
       {
         "value": "4.2x",
@@ -1582,7 +1582,7 @@ export const INDUSTRIES_DATA: Record<string, IndustryData> = {
     "tag": "COMMUNITY CHOICE",
     "botName": "Prana Yoga & Wellness Sanctuary",
     "botAvatar": "🧘‍♀️",
-    "heroImage": "/assets/images2/WhatsApp Yoga Studio Wellness Mockup.png",
+    "heroImage": "/assets/images2/yoga-wellness-hero.png",
     "stats": [
       {
         "value": "3.9x",
