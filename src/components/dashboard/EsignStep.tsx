@@ -11,6 +11,16 @@ import { toast } from "sonner";
 interface EsignStepProps {
   /** True once the server says a signature is on file for this account. */
   signed: boolean;
+  /**
+   * The earlier steps are not finished yet.
+   *
+   * Signing is gated on apply + agreement, and the button has to say the same
+   * thing the gate does. Every press opens a transaction the TSP BILLS US for,
+   * capped at five an hour per email, and signing an agreement nobody has
+   * accepted yet is the wrong order of events — which is the entire reason the
+   * step sits where it does.
+   */
+  locked: boolean;
   /** Flips the stepper's Plan step open without waiting for the profile refetch. */
   onSigned: () => void;
 }
@@ -36,7 +46,7 @@ const RETRY_DELAYS_MS = [0, 2000, 3000, 5000, 8000, 12000];
  * transaction id is handed to the server, which fetches the signed document
  * from the TSP before it agrees that anything was signed.
  */
-const EsignStep = ({ signed, onSigned }: EsignStepProps) => {
+const EsignStep = ({ signed, locked, onSigned }: EsignStepProps) => {
   const { t } = useTranslation();
   const { user } = useAppSelector((state) => state.auth);
 
@@ -149,6 +159,7 @@ const EsignStep = ({ signed, onSigned }: EsignStepProps) => {
    * made under any other address.
    */
   const handleSign = useCallback(async () => {
+    if (locked) return;
     setError(null);
     try {
       const res = await startEsign({
@@ -169,7 +180,7 @@ const EsignStep = ({ signed, onSigned }: EsignStepProps) => {
       const detail = (err as { data?: { message?: string } })?.data?.message;
       setError(detail || t("esign_start_failed", "Could not start the signing process. Please try again."));
     }
-  }, [startEsign, t, user]);
+  }, [locked, startEsign, t, user]);
 
   if (signed) {
     return (
@@ -217,7 +228,7 @@ const EsignStep = ({ signed, onSigned }: EsignStepProps) => {
 
       <Button
         onClick={handleSign}
-        disabled={starting || confirming}
+        disabled={locked || starting || confirming}
         className="h-10 px-5 text-white font-bold text-xs rounded-lg bg-primary hover:bg-primary/90 active:scale-95 shadow-md flex items-center gap-1.5 disabled:opacity-60"
       >
         {starting || confirming ? (
@@ -234,6 +245,12 @@ const EsignStep = ({ signed, onSigned }: EsignStepProps) => {
           </>
         )}
       </Button>
+
+      {locked && (
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          {t("esign_locked", "Finish the steps above first — signing opens once your WhatsApp Business API is connected and the agreement is accepted.")}
+        </p>
+      )}
 
       {error && <p className="text-xs text-red-600 leading-relaxed">{error}</p>}
     </div>

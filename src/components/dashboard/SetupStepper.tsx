@@ -392,12 +392,12 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                 {step.key === "verify" && <BusinessVerificationGuide />}
 
                 {/* STEP 4: AADHAAR eSIGN.
-                    Rendered while locked too, unlike the plan card below — the card
-                    is a description and a disabled-by-nothing button, and a client
-                    who reads it early simply knows what is coming. There is nothing
-                    here that does damage if pressed out of order: the server refuses
-                    a signature that does not match this account either way. */}
-                {step.key === "esign" && <EsignStep signed={esignDone} onSigned={markEsignSigned} />}
+                    Shown while locked — reading ahead is useful — but the button is
+                    disabled until apply and agreement are done. It is not a harmless
+                    press: every start is a transaction the TSP bills us for, capped
+                    at five an hour per email, and signing an agreement that has not
+                    been accepted yet inverts the order this step exists to enforce. */}
+                {step.key === "esign" && <EsignStep signed={esignDone} locked={step.state === "locked"} onSigned={markEsignSigned} />}
 
                 {/* STEP 4: PLAN ACTIONS — hidden while locked (steps 1-3 incomplete),
                     since expanding a locked card must not expose working buttons. */}
