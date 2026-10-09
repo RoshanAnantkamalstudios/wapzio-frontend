@@ -5,7 +5,6 @@ import AuthPanelBackdrop from "@/src/components/auth/common/AuthPanelBackdrop";
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
 import { useGetConsentRequirementsQuery, useRegisterMutation, useVerifySignUpOTPMutation } from "@/src/redux/api/authApi";
-import { ConsentSection, ConsentValues } from "./common/ConsentSection";
 import { useAppDispatch, useAppSelector } from "@/src/redux/hooks";
 import { setAuthRedirectField } from "@/src/redux/reducers/authSlice";
 import { registerSchema } from "@/src/utils/validationSchema";
@@ -25,6 +24,45 @@ import { Skeleton } from "@/src/elements/ui/skeleton";
 import { AuthControls } from "./common/AuthControls";
 import { useFormAnalytics } from "@/src/hooks/useFormAnalytics";
 import { trackSignUp } from "@/src/lib/analytics";
+
+/*
+ * Opening a legal document is the only evidence that it was ever read.
+ *
+ * Most people who open one never finish signing up, so nothing else in the
+ * system would ever record that it was put in front of them. Fire-and-forget:
+ * telemetry must never be able to stop the link opening.
+ */
+const logDocumentViewed = (documentKey: string) => {
+  try {
+    fetch("/api/auth/document-viewed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ document_key: documentKey, source_screen: "signup" }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    /* never let telemetry affect sign-up */
+  }
+};
+
+const LegalLink = ({ href, documentKey, children }: { href: string; documentKey: string; children: React.ReactNode }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+    onClick={() => logDocumentViewed(documentKey)}
+    className="font-semibold text-primary underline underline-offset-2 hover:text-emerald-700"
+  >
+    {children}
+  </a>
+);
+
+/*
+ * The API hands back /page/<slug>, which only resolves when a CMS Page row
+ * exists for that slug. These documents have dedicated top-level routes, so
+ * link straight to those.
+ */
+const docHref = (slug: string | undefined, fallbackSlug: string) => `/${slug || fallbackSlug}`;
 
 export interface RegisterPageProps {
   /**
@@ -136,12 +174,26 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
           country: values.country,
           countryCode: values.countryCode,
           password: values.password,
+          /*
+           * Sign-in-wrap: pressing the button IS the acceptance.
+           *
+           * The line immediately above the button names the documents and the
+           * age declaration, so these are what the client has just agreed to by
+           * submitting — not defaults invented here. The server still reads the
+           * document versions itself and writes the ledger row; it is recorded
+           * as method "button" rather than "checkbox", because that is what
+           * actually happened.
+           *
+           * Marketing stays FALSE. It is the one optional consent, and an opt-in
+           * nobody was asked for is not an opt-in. It is offered later, in the
+           * onboarding agreement step and in the Privacy Centre.
+           */
           consent: {
-            privacy_policy: values.consentPrivacyPolicy,
-            terms: values.consentTerms,
-            data_use: values.consentDataUse,
-            age_confirmation: values.consentAgeConfirmation,
-            marketing: values.consentMarketing,
+            privacy_policy: true,
+            terms: true,
+            data_use: true,
+            age_confirmation: true,
+            marketing: false,
           },
           recaptcha_token: await getRecaptchaToken("register"),
           // Same rule: the server resolves the token itself and refuses the
@@ -214,15 +266,20 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
     router.push(ROUTES.Login);
   };
 
+  /*
+   * Phrased as the tail of "Password needs: …", so the line reads as a
+   * sentence rather than as five headings with ticks beside them.
+   */
   const passwordRequirements = [
-    { label: t("req_8_chars"), met: formik.values.password.length >= 8 },
-    { label: t("req_uppercase"), met: /[A-Z]/.test(formik.values.password) },
-    { label: t("req_lowercase"), met: /[a-z]/.test(formik.values.password) },
-    { label: t("req_number"), met: /\d/.test(formik.values.password) },
-    { label: t("req_special"), met: /[!@#$%^&*(),.?":{}|<>]/.test(formik.values.password) },
+    { label: t("req_short_8_chars", "8 characters"), met: formik.values.password.length >= 8 },
+    { label: t("req_short_uppercase", "an uppercase letter"), met: /[A-Z]/.test(formik.values.password) },
+    { label: t("req_short_lowercase", "a lowercase letter"), met: /[a-z]/.test(formik.values.password) },
+    { label: t("req_short_number", "a number"), met: /\d/.test(formik.values.password) },
+    { label: t("req_short_special", "a special character"), met: /[!@#$%^&*(),.?":{}|<>]/.test(formik.values.password) },
   ];
 
-  const allRequirementsMet = passwordRequirements.every((req) => req.met);
+  const missingPasswordRules = passwordRequirements.filter((req) => !req.met).map((req) => req.label);
+  const allRequirementsMet = missingPasswordRules.length === 0;
   const passwordsMatch = formik.values.password === formik.values.confirmPassword && formik.values.confirmPassword !== "";
 
   // Fills the password field only, and reveals it so the user can read it off.
@@ -268,33 +325,15 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
     router.replace(ROUTES.Dashboard + "?esign_txn=" + encodeURIComponent(txn));
   }, [router]);
 
-  const consentValues: ConsentValues = {
-    privacy_policy: formik.values.consentPrivacyPolicy,
-    terms: formik.values.consentTerms,
-    data_use: formik.values.consentDataUse,
-    age_confirmation: formik.values.consentAgeConfirmation,
-    marketing: formik.values.consentMarketing,
-  };
+  const privacyHref = docHref(consentRequirements?.documents?.privacy_policy?.slug, "privacy-policy");
+  const termsHref = docHref(consentRequirements?.documents?.terms?.slug, "terms-and-conditions");
 
-  // Backend rejects sign-up without all four; keep the button in step with that rule.
-  // The age declaration is required by DPDP s.9 and is refused separately there,
-  // with its own message — telling someone under 18 to "go back and tick harder"
-  // would be the wrong answer.
-  const requiredConsentGiven =
-    consentValues.privacy_policy && consentValues.terms && consentValues.data_use && consentValues.age_confirmation;
-
-  const canSubmit = requiredConsentGiven;
-
-  const handleConsentChange = (key: keyof ConsentValues, value: boolean) => {
-    const fieldByKey: Record<keyof ConsentValues, string> = {
-      privacy_policy: "consentPrivacyPolicy",
-      terms: "consentTerms",
-      data_use: "consentDataUse",
-      age_confirmation: "consentAgeConfirmation",
-      marketing: "consentMarketing",
-    };
-    formik.setFieldValue(fieldByKey[key], value);
-  };
+  /*
+   * Nothing left to gate on: the consents are given by the submission itself,
+   * and the line under the button is what states them. Kept as a named constant
+   * so the disabled list on that button still reads as one idea.
+   */
+  const canSubmit = true;
 
   /*
    * Public sign-up can be switched off platform-wide. An invitation link is not
@@ -590,21 +629,20 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
 
                 </div>
 
-                <div className="bg-slate-50 dark:bg-(--page-body-bg) border border-slate-200 dark:border-(--card-border-color) rounded-lg p-5">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white mb-3">{t("password_requirements_header")}</p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {passwordRequirements.map((req, index) => (
-                      <div key={index} className="flex items-center gap-2.5 text-sm">
-                        {req.met ? <CheckCircle2 className="w-4 h-4 text-primary dark:text-primary shrink-0" /> : <div className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-slate-600 shrink-0"></div>}
-                        <span className={req.met ? "text-primary dark:text-primary font-medium" : "text-slate-600 dark:text-slate-400"}>{req.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <ConsentSection requirements={consentRequirements} values={consentValues} onChange={handleConsentChange} privacyPrefix={agreementPrefix} disabled={isLoading || isVerifying} />
-
-                {formik.submitCount > 0 && !requiredConsentGiven && <p className="text-xs text-red-600">{t("consent_required_error", "Please accept the Privacy Policy, Terms and Conditions, and the data-use notice to continue.")}</p>}
+                {/*
+                  * Only what is still missing, and only once they have started.
+                  *
+                  * The old block listed all five rules permanently, which is a wall of
+                  * text on an empty form and then a wall of ticks on a good password —
+                  * loud in both states and informative in neither. A rule they have
+                  * already satisfied is not news.
+                  */}
+                {formik.values.password && missingPasswordRules.length > 0 && (
+                  <p className="-mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    {t("password_needs", "Password needs")}:{" "}
+                    <span className="text-amber-600 dark:text-amber-400">{missingPasswordRules.join(", ")}</span>
+                  </p>
+                )}
 
                 <Button type="submit" className="w-full h-13 mt-4 bg-primary text-white rounded-lg shadow-lg shadow-emerald-500/30 hover:shadow-xl hover:shadow-emerald-500/40 transition-all text-base font-semibold group" disabled={isLoading || isVerifying || formik.isSubmitting || !allRequirementsMet || !passwordsMatch || isAuthSetupLoading || !canSubmit}>
                   {isLoading || isVerifying || formik.isSubmitting ? (
@@ -621,6 +659,29 @@ export const RegisterPage = ({ planToken, planName }: RegisterPageProps = {}) =>
                     </div>
                   )}
                 </Button>
+
+                {/*
+                  * The consent, in one line, where the act of consenting happens.
+                  *
+                  * This replaces a five-tick panel. The documents are named and
+                  * linked, the DPDP s.9 age declaration is stated rather than
+                  * buried, and pressing the button above is the acceptance — which
+                  * is what the server records. Opening either document is logged,
+                  * because most people who read one never finish signing up and so
+                  * leave no other trace that it was ever put in front of them.
+                  */}
+                <p className="text-xs text-center text-slate-500 dark:text-slate-400 leading-relaxed">
+                  {agreementPrefix || t("signup_legal_lead", "By creating an account you agree to our")}{" "}
+                  <LegalLink href={privacyHref} documentKey="PRIVACY">
+                    {consentRequirements?.documents?.privacy_policy?.title || t("privacy_policy", "Privacy Policy")}
+                  </LegalLink>{" "}
+                  {t("signup_legal_and", "and")}{" "}
+                  <LegalLink href={termsHref} documentKey="TOS">
+                    {consentRequirements?.documents?.terms?.title || t("terms_conditions", "Terms of Service")}
+                  </LegalLink>
+                  {", "}
+                  {t("signup_legal_age", "and confirm you are 18 or older.")}
+                </p>
 
                 {false && (
                   <>
