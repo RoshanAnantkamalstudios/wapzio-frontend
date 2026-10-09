@@ -8,8 +8,9 @@ import { useOnboardingSteps, type OnboardingStepKey } from "@/src/hooks/useOnboa
 import { cn } from "@/src/lib/utils";
 import { useCompleteOnboardingMutation } from "@/src/redux/api/authApi";
 import { useAppSelector } from "@/src/redux/hooks";
-import { BadgeCheck, CheckCircle2, Clock, CreditCard, Facebook, FileText, Lock, MessageSquare, PartyPopper, Rocket, Sparkles, ChevronDown } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock, CreditCard, Facebook, FileSignature, FileText, Lock, MessageSquare, PartyPopper, Rocket, Sparkles, ChevronDown } from "lucide-react";
 import BusinessVerificationGuide from "./BusinessVerificationGuide";
+import EsignStep from "./EsignStep";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -48,6 +49,8 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
     isTrialExpired,
     hasPaid,
     formattedTimeLeft,
+    esignDone,
+    markEsignSigned,
   } = useOnboardingSteps();
 
   const canStartTrial = !trialActivated && !isTrialExpired;
@@ -99,6 +102,12 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
       short: t("onb_step_agreement_short", "Agreement"),
       icon: <FileText size={16} />,
     },
+    esign: {
+      title: t("onb_step_esign", "Sign the agreement with Aadhaar"),
+      desc: t("onb_step_esign_desc", "Put an Aadhaar eSign on the agreement you just accepted. One OTP, on the certifying authority's page — required before a plan can be activated."),
+      short: t("onb_step_esign_short", "eSign"),
+      icon: <FileSignature size={16} />,
+    },
     plan: {
       title: t("onb_step_trial", "Activate 7-Day Free Trial or Upgrade Plan"),
       desc: t("onb_step_trial_desc", "Start your 7-day full feature trial or choose a subscription plan to unlock all modules."),
@@ -145,7 +154,7 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
             <MessageSquare size={18} className="text-primary" />
             <h3 className="text-lg font-bold text-slate-800 dark:text-white">{t("onb_setup_title", "Setup your WhatsApp Business Account")}</h3>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">{t("onb_setup_subtitle_4", "4 steps to go live")}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{t("onb_setup_subtitle_n", "{{total}} steps to go live", { total: totalSteps })}</p>
         </div>
         <div className="text-right rtl:text-left">
           <p className="text-sm font-black text-primary">{progress}%</p>
@@ -381,6 +390,14 @@ const SetupStepper = ({ variant = "full", className }: SetupStepperProps) => {
                 )}
 
                 {step.key === "verify" && <BusinessVerificationGuide />}
+
+                {/* STEP 4: AADHAAR eSIGN.
+                    Rendered while locked too, unlike the plan card below — the card
+                    is a description and a disabled-by-nothing button, and a client
+                    who reads it early simply knows what is coming. There is nothing
+                    here that does damage if pressed out of order: the server refuses
+                    a signature that does not match this account either way. */}
+                {step.key === "esign" && <EsignStep signed={esignDone} onSigned={markEsignSigned} />}
 
                 {/* STEP 4: PLAN ACTIONS — hidden while locked (steps 1-3 incomplete),
                     since expanding a locked card must not expose working buttons. */}
