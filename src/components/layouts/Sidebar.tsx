@@ -132,7 +132,10 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
     if (item.section === "telegram_sidebar_title" && !enabledChannels.telegram) {
       isPlanDisabled = true;
     }
-    if (item.section === "facebook_sidebar_title") {
+    // Meta Ads is a second section fed by the same Facebook connection, so it
+    // carries the Facebook channel gate too — split off without this, both
+    // screens would show on a plan that has no Facebook at all.
+    if (item.section === "facebook_sidebar_title" || item.section === "meta_ads_sidebar_title") {
       if (!enabledChannels.facebook) {
         isPlanDisabled = true;
       } else if (item.path === ROUTES.FacebookLead && !isFeatureEnabled("facebook_lead")) {
@@ -195,7 +198,7 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
   // "shopify_sidebar_title" out costs nothing but a dead style branch. Same
   // reasoning is why "marketing_sidebar_title" is gone too — Event
   // Notifications (its only item) now lives under Tools.
-  const sections = ["overview_sidebar_title", "communication_sidebar_title", "instagram_sidebar_title", "facebook_sidebar_title", "telegram_sidebar_title", "twitter_sidebar_title", "social_media_sidebar_title", "contacts_audience_sidebar_title", "automation_sidebar_title", "operations_sidebar_title", "catalogue_sidebar_title", "ecommerce_sidebar_title", "tools_sidebar_title", "team_management_sidebar_title", "setup_integration_sidebar_title", "billing_settings_sidebar_title"];
+  const sections = ["overview_sidebar_title", "communication_sidebar_title", "instagram_sidebar_title", "facebook_sidebar_title", "meta_ads_sidebar_title", "telegram_sidebar_title", "twitter_sidebar_title", "social_media_sidebar_title", "contacts_audience_sidebar_title", "automation_sidebar_title", "operations_sidebar_title", "catalogue_sidebar_title", "ecommerce_sidebar_title", "tools_sidebar_title", "team_management_sidebar_title", "setup_integration_sidebar_title", "billing_settings_sidebar_title"];
   const filteredSections = sections;
   const [clickedItemId, setClickedItemId] = useState<string | null>(null);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -407,6 +410,8 @@ const Sidebar = ({ onMenuClick }: SidebarProps) => {
                             ? "bg-gradient-to-r from-[#833AB4] via-[#E1306C] to-[#F56040] bg-clip-text text-transparent"
                             : section === "facebook_sidebar_title"
                             ? "bg-gradient-to-r from-[#1877F2] to-[#00c6ff] bg-clip-text text-transparent"
+                            : section === "meta_ads_sidebar_title"
+                            ? "bg-gradient-to-r from-[#0081FB] via-[#A033FF] to-[#FF5C16] bg-clip-text text-transparent"
                             : section === "telegram_sidebar_title"
                             ? "bg-gradient-to-r from-[#229ED9] to-[#0088cc] bg-clip-text text-transparent"
                             : section === "ecommerce_sidebar_title"

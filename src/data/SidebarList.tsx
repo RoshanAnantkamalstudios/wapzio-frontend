@@ -527,14 +527,20 @@ export const MENUITEMS: MenuItem[] = [
     order: 7,
   },
 
-  // 9. MARKETING (facebook_sidebar_title / instagram_sidebar_title items only —
+  // 9. MARKETING (meta_ads_sidebar_title / instagram_sidebar_title items only —
   // event_notifications moved to TOOLS below, so this section is never rendered)
+  //
+  // Both advertising screens sit in their own META ADS group rather than under
+  // FACEBOOK: they are one journey (run an ad, collect the lead) and the
+  // Facebook group is about the page itself. The channel entitlement is
+  // unchanged — Sidebar.tsx, useFeatureAccess.ts and ModuleRegistry.ts all
+  // treat this section exactly as they treat facebook_sidebar_title.
   {
     icon: <ChartSpline size={20} />,
     label: "facebook_account",
     path: ROUTES.FacebookAccount,
-    section: "facebook_sidebar_title",
-    order: 2,
+    section: "meta_ads_sidebar_title",
+    order: 1,
     permission: "manage.facebook",
     featureKey: "facebookAds_campaign",
   },
@@ -542,8 +548,8 @@ export const MENUITEMS: MenuItem[] = [
     icon: <Target size={20} />,
     label: "facebook_lead",
     path: ROUTES.FacebookLead,
-    section: "facebook_sidebar_title",
-    order: 3,
+    section: "meta_ads_sidebar_title",
+    order: 2,
     permission: "view.facebook_leads",
     featureKey: "facebook_lead",
   },

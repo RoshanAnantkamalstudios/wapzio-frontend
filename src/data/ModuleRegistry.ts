@@ -124,7 +124,10 @@ export const MODULE_DEFINITIONS: ModuleDefinition[] = [
 
   // Channels own a whole sidebar section; their per-screen paths are not listed
   // because the section already names every one of them.
-  { key: "facebook", paths: [], sections: ["facebook_sidebar_title"] },
+  // Meta Ads is a second section of the same channel, so it is listed here
+  // rather than given its own module — one Facebook entitlement still covers
+  // Click To WhatsApp Ads and Lead Generation Forms.
+  { key: "facebook", paths: [], sections: ["facebook_sidebar_title", "meta_ads_sidebar_title"] },
   { key: "instagram", paths: [], sections: ["instagram_sidebar_title"] },
   { key: "telegram", paths: [], sections: ["telegram_sidebar_title"] },
   // Matched by section AND by path: the section covers the sidebar group, the

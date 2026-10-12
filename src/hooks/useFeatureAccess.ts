@@ -118,6 +118,9 @@ export const useFeatureAccess = () => {
   const getPlatformFromSection = useCallback((section?: string) => {
     if (section === "telegram_sidebar_title") return "telegram";
     if (section === "facebook_sidebar_title") return "facebook";
+    // Meta Ads is its own sidebar group but the same connection and the same
+    // channel entitlement as Facebook.
+    if (section === "meta_ads_sidebar_title") return "facebook";
     if (section === "instagram_sidebar_title") return "instagram";
     if (section === "twitter_sidebar_title") return "twitter";
     return null;
@@ -171,7 +174,7 @@ export const useFeatureAccess = () => {
       if (item.section === "telegram_sidebar_title") {
         if (!enabled.telegram) return false;
       }
-      if (item.section === "facebook_sidebar_title") {
+      if (item.section === "facebook_sidebar_title" || item.section === "meta_ads_sidebar_title") {
         if (!enabled.facebook) return false;
         if (item.path === ROUTES.FacebookLead && !isFeatureEnabled("facebook_lead")) return false;
       }
