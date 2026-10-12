@@ -13,7 +13,7 @@ import { useChatTheme } from "@/src/hooks/useChatTheme";
 import { cn } from "@/src/lib/utils";
 import { useAppSelector } from "@/src/redux/hooks";
 import { ProfileAssignChatbotProps } from "@/src/types/components/chat";
-import { Bot, Loader2, PauseCircle, RotateCcw, X } from "lucide-react";
+import { Bot, Info, Loader2, PauseCircle, RotateCcw, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 const ProfileAssignChatbot = ({
@@ -131,6 +131,18 @@ const ProfileAssignChatbot = ({
         </Select>
       </div>
 
+      {!selectedChatbotId && !chatbotPaused && (
+        <div className="flex items-start gap-2.5 px-1">
+          <Info size={13} className="mt-0.5 shrink-0 text-slate-400" />
+          <span className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+            {t("chatbot_fallback_note", {
+              defaultValue:
+                "Nothing attached here does not mean the AI is off. If this number has an AI chatbot set as its fallback reply, this contact already gets it whenever no keyword trigger matches. Attach one here only to have the AI answer everything from this contact and skip your keyword triggers and flows.",
+            })}
+          </span>
+        </div>
+      )}
+
       {chatbotPaused && (
         <div className="flex items-start gap-3 p-3 rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30">
           <PauseCircle size={16} className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
@@ -182,6 +194,12 @@ const ProfileAssignChatbot = ({
                 </span>
                 <span className="text-sm font-bold text-slate-700 dark:text-gray-200 break-all whitespace-normal line-clamp-1">
                   {currentChatbot.name}
+                </span>
+                <span className="text-[10px] leading-relaxed text-amber-700 dark:text-amber-400/90 mt-0.5">
+                  {t("assigned_chatbot_bypass", {
+                    defaultValue:
+                      "Answers every message from this contact. Keyword triggers and flows are skipped.",
+                  })}
                 </span>
               </div>
             </div>
