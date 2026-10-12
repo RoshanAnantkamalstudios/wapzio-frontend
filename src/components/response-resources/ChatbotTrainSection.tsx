@@ -6,10 +6,10 @@ import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
 import { Textarea } from "@/src/elements/ui/textarea";
-import { useExtractDocumentMutation, useScrapeUrlMutation, useTrainChatbotMutation } from "@/src/redux/api/chatbotApi";
+import { useExtractDocumentMutation, useScrapeUrlMutation, useSuggestDescriptionMutation, useTrainChatbotMutation } from "@/src/redux/api/chatbotApi";
 import { ChatbotTrainingItem, ChatbotTrainPayload, TrainingDataType } from "@/src/types/chatbot";
 import { ChatbotTrainSectionProps } from "@/src/types/replyMaterial";
-import { ArrowLeft, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Loader2, Plus, Save, Sparkles, Trash2 } from "lucide-react";
 import React, { useState } from "react";
 import { toast } from "sonner";
 
@@ -23,6 +23,7 @@ const ChatbotTrainSection: React.FC<ChatbotTrainSectionProps> = ({ chatbot, onBa
   const [isSaving, setIsSaving] = useState(false);
   const [scrapeUrl, { isLoading: isScraping }] = useScrapeUrlMutation();
   const [extractDocument, { isLoading: isExtracting }] = useExtractDocumentMutation();
+  const [suggestDescription, { isLoading: isSuggesting }] = useSuggestDescriptionMutation();
   const [websiteUrl, setWebsiteUrl] = useState("");
 
   const [trainChatbot] = useTrainChatbotMutation();
@@ -68,6 +69,31 @@ const ChatbotTrainSection: React.FC<ChatbotTrainSectionProps> = ({ chatbot, onBa
       setActiveType("text");
     } catch (error: any) {
       toast.error(error?.data?.message || "Failed to extract document");
+    }
+  };
+
+  /**
+   * Drafts the Business Description from the knowledge already in the form.
+   *
+   * Sends the *unsaved* values: the moment this is useful is right after a PDF
+   * or a page has been pulled in, which is before Save has been pressed. The
+   * draft lands in the box for the operator to read and edit — it is never
+   * written to the chatbot here.
+   */
+  const handleSuggestDescription = async () => {
+    try {
+      const result = await suggestDescription({
+        id: chatbot._id,
+        data: {
+          business_name: businessName,
+          raw_training_text: rawText,
+          training_data: trainingData.filter((qa) => qa.question.trim() || qa.answer.trim()),
+        },
+      }).unwrap();
+      setBusinessDescription(result.data.description);
+      toast.success("Description drafted — read it before saving");
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Failed to generate a description");
     }
   };
 
@@ -121,11 +147,26 @@ const ChatbotTrainSection: React.FC<ChatbotTrainSectionProps> = ({ chatbot, onBa
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2 flex flex-col">
-              <Label className="text-sm font-medium text-slate-500">Business Name</Label>
+              <div className="flex items-center min-h-6">
+                <Label className="text-sm font-medium text-slate-500">Business Name</Label>
+              </div>
               <Input value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="How should the AI refer to your business?" className="h-11 rounded-lg border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--card-color) focus:ring-primary" />
             </div>
             <div className="space-y-2 flex flex-col">
-              <Label className="text-sm font-medium text-slate-500">Business Description</Label>
+              <div className="flex items-center justify-between gap-2 min-h-6">
+                <Label className="text-sm font-medium text-slate-500">Business Description</Label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={handleSuggestDescription}
+                  disabled={isSuggesting || !rawText.trim()}
+                  title={!rawText.trim() ? "Add some knowledge below first" : "Draft this from the knowledge base below"}
+                  className="h-7 px-2 gap-1.5 text-xs font-medium text-primary hover:bg-primary/10 disabled:opacity-40"
+                >
+                  {isSuggesting ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
+                  {isSuggesting ? "Drafting..." : "Generate from knowledge"}
+                </Button>
+              </div>
               <Textarea value={businessDescription} onChange={(e) => setBusinessDescription(e.target.value)} placeholder="What does your business do? What are your main goals?" className="min-h-11 rounded-lg border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--card-color) resize-none" />
             </div>
           </div>

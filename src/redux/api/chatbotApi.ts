@@ -60,6 +60,16 @@ export const chatbotApi = baseApi.enhanceEndpoints({ addTagTypes: ["Chatbot"] })
         body,
       }),
     }),
+    suggestDescription: builder.mutation<
+      { success: boolean; data: { description: string } },
+      { id: string; data: Pick<ChatbotTrainPayload, "business_name" | "raw_training_text" | "training_data"> }
+    >({
+      query: ({ id, data }) => ({
+        url: `/chatbot/${id}/suggest-description`,
+        method: "POST",
+        body: data,
+      }),
+    }),
   }),
 });
 
@@ -72,4 +82,5 @@ export const {
   useTrainChatbotMutation,
   useScrapeUrlMutation,
   useExtractDocumentMutation,
+  useSuggestDescriptionMutation,
 } = chatbotApi;
