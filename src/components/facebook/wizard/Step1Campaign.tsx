@@ -262,7 +262,7 @@ const Step1Campaign: React.FC = () => {
               id={budgetField}
               name={budgetField}
               type="number"
-              placeholder={isLifetime ? "5000" : "100"}
+              placeholder={isLifetime ? "e.g. 5000" : "e.g. 100"}
               value={values?.[budgetField] || ""}
               onChange={(e) => setFieldValue(budgetField, e.target.value)}
               onBlur={handleBlur}
@@ -439,7 +439,7 @@ const Step1Campaign: React.FC = () => {
               <div className="relative">
                 <Input
                   type="number"
-                  placeholder="50"
+                  placeholder="e.g. 50"
                   value={values?.bid_amount || ""}
                   onChange={(e) => setFieldValue("bid_amount", e.target.value)}
                   className="h-10 sm:h-11 bg-slate-50/50 dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color) pl-10"

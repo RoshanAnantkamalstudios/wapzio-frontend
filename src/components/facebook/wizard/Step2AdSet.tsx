@@ -152,7 +152,7 @@ export const Step2AdSet: React.FC = () => {
                 </Label>
                 <Input
                   type="number"
-                  placeholder="100"
+                  placeholder="e.g. 100"
                   className="h-10 sm:h-11 bg-white dark:bg-(--page-body-bg) border-slate-200 text-sm sm:text-base"
                   value={values.ad_sets[0].daily_budget || ""}
                   onChange={(e) => {
@@ -168,7 +168,7 @@ export const Step2AdSet: React.FC = () => {
                 </Label>
                 <Input
                   type="number"
-                  placeholder="5000"
+                  placeholder="e.g. 5000"
                   className="h-10 sm:h-11 bg-white dark:bg-(--page-body-bg) border-slate-200 text-sm sm:text-base"
                   value={values.ad_sets[0].lifetime_budget || ""}
                   onChange={(e) => {
