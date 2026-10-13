@@ -14,6 +14,7 @@ import {
 import { useFeatureAccess } from "@/src/hooks/useFeatureAccess";
 import { cn } from "@/src/lib/utils";
 import { useGetFacebookPagesQuery } from "@/src/redux/api/facebookApi";
+import { Switch } from "@/src/elements/ui/switch";
 import { useFormikContext } from "formik";
 import { Info } from "lucide-react";
 import React, { useEffect, useMemo } from "react";
@@ -24,6 +25,13 @@ const Step1Campaign: React.FC = () => {
   const { isFeatureEnabled } = useFeatureAccess();
   const { values, errors, touched, setFieldValue, handleBlur } =
     useFormikContext<any>();
+
+  // An older campaign opened for editing carries a lifetime budget but no
+  // budget_type, so the amount already stored decides which tab is shown.
+  const budgetType: "daily" | "lifetime" =
+    values?.budget_type || (values?.lifetime_budget ? "lifetime" : "daily");
+  const isLifetime = budgetType === "lifetime";
+  const budgetField = isLifetime ? "lifetime_budget" : "daily_budget";
 
   const filteredObjectives = useMemo(() => {
     return OBJECTIVES.filter((obj) => {
@@ -188,25 +196,67 @@ const Step1Campaign: React.FC = () => {
         </div>
 
         <div className="space-y-2.5">
+          <Label className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
+            {t("budget_type", "Budget type")}
+          </Label>
+          <div className="flex gap-2">
+            {(["daily", "lifetime"] as const).map((type) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => {
+                  // Meta takes one or the other, so choosing a type clears
+                  // whatever was typed into the one being left behind.
+                  setFieldValue("budget_type", type);
+                  setFieldValue(
+                    type === "daily" ? "lifetime_budget" : "daily_budget",
+                    "",
+                  );
+                }}
+                className={cn(
+                  "flex-1 h-10 sm:h-11 rounded-lg border text-xs sm:text-sm font-bold transition-all",
+                  budgetType === type
+                    ? "border-primary bg-primary/5 text-primary"
+                    : "border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--page-body-bg) text-slate-500 hover:border-slate-300",
+                )}
+              >
+                {type === "daily"
+                  ? t("daily_budget", "Daily budget")
+                  : t("lifetime_budget", "Lifetime budget")}
+              </button>
+            ))}
+          </div>
+          <p className="text-[10px] sm:text-xs text-slate-400">
+            {isLifetime
+              ? t(
+                  "lifetime_budget_hint",
+                  "The total Meta may spend. Needs an end date on the ad set.",
+                )
+              : t("daily_budget_hint", "The most Meta may spend each day.")}
+          </p>
+        </div>
+
+        <div className="space-y-2.5">
           <Label
-            htmlFor="daily_budget"
+            htmlFor={budgetField}
             className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300"
           >
-            {t("daily_budget")} ({t("amount_in_currency")}){" "}
+            {isLifetime ? t("lifetime_budget", "Lifetime budget") : t("daily_budget")}{" "}
+            ({t("amount_in_currency")}){" "}
             <span className="text-red-500">*</span>
           </Label>
           <div className="relative">
             <Input
-              id="daily_budget"
-              name="daily_budget"
+              id={budgetField}
+              name={budgetField}
               type="number"
-              placeholder="100"
-              value={values?.daily_budget || ""}
-              onChange={(e) => setFieldValue("daily_budget", e.target.value)}
+              placeholder={isLifetime ? "5000" : "100"}
+              value={values?.[budgetField] || ""}
+              onChange={(e) => setFieldValue(budgetField, e.target.value)}
               onBlur={handleBlur}
               className={cn(
                 "h-10 sm:h-11 bg-slate-50/50 dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color) focus:ring-2 focus:ring-primary/20 transition-all pl-10 text-sm sm:text-base",
-                touched.daily_budget && errors.daily_budget
+                (touched as any)[budgetField] && (errors as any)[budgetField]
                   ? "border-red-500 bg-red-50/10"
                   : "",
               )}
@@ -215,12 +265,47 @@ const Step1Campaign: React.FC = () => {
               ₹
             </span>
           </div>
-          {touched.daily_budget && errors.daily_budget && (
+          {(touched as any)[budgetField] && (errors as any)[budgetField] && (
             <p className="text-[10px] sm:text-xs text-red-500 mt-1 font-medium">
-              {errors.daily_budget as string}
+              {(errors as any)[budgetField] as string}
             </p>
           )}
         </div>
+      </div>
+
+      {/* Campaign Budget Optimisation. On by default, which is what this
+          wizard has always done; turning it off moves the budget onto each
+          ad set, where Meta then expects to find it. */}
+      <div className="flex items-start justify-between gap-4 p-4 rounded-lg border border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/30 dark:bg-(--card-color)">
+        <div className="min-w-0">
+          <Label className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
+            {t("share_budget_across_ad_sets", "Share this budget across all ad sets")}
+          </Label>
+          <p className="text-[10px] sm:text-xs text-slate-400 mt-1">
+            {values?.is_cbo === false
+              ? t(
+                  "cbo_off_hint",
+                  "Off — each ad set carries its own budget, set on the next step.",
+                )
+              : t(
+                  "cbo_on_hint",
+                  "On — Meta moves the budget to whichever ad set is performing best.",
+                )}
+          </p>
+        </div>
+        <Switch
+          checked={values?.is_cbo !== false}
+          onCheckedChange={(checked) => {
+            setFieldValue("is_cbo", checked);
+            // Turning sharing off moves the budget to the ad set. Leaving the
+            // campaign amount behind would store a number Meta is not given
+            // and the campaign list would then report a budget it has not got.
+            if (!checked) {
+              setFieldValue("daily_budget", "");
+              setFieldValue("lifetime_budget", "");
+            }
+          }}
+        />
       </div>
     </div>
   );

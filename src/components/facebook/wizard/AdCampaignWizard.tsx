@@ -47,9 +47,19 @@ const validationSchema = [
     // API and comes back "fb_page_id is required" at the very last step.
     fb_page_id: Yup.string().required("Facebook Page is required"),
     objective: Yup.string().required("Objective is required"),
-    daily_budget: Yup.number()
-      .required("Budget is required")
-      .min(100, "Minimum budget is 100"),
+    // Required here only while the campaign is sharing one budget. With CBO
+    // off the budget belongs to the ad set, and the review step catches an ad
+    // set that has none — there is no cross-level rule to write here.
+    daily_budget: Yup.number().when(["is_cbo", "budget_type"], {
+      is: (isCbo: boolean, type: string) => isCbo !== false && type !== "lifetime",
+      then: (schema) => schema.required("Budget is required").min(100, "Minimum budget is 100"),
+      otherwise: (schema) => schema.nullable().notRequired(),
+    }),
+    lifetime_budget: Yup.number().when(["is_cbo", "budget_type"], {
+      is: (isCbo: boolean, type: string) => isCbo !== false && type === "lifetime",
+      then: (schema) => schema.required("Budget is required").min(100, "Minimum budget is 100"),
+      otherwise: (schema) => schema.nullable().notRequired(),
+    }),
   }),
   Yup.object().shape({
     ad_sets: Yup.array().of(
@@ -352,6 +362,9 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
         billing_event: as.billing_event,
         optimization_goal: as.optimization_goal,
         daily_budget: as.daily_budget,
+        lifetime_budget: as.lifetime_budget || "",
+        start_time: as.start_time || null,
+        end_time: as.end_time || null,
         targeting: as.targeting || {},
         ads: (as.ads || []).map((adDoc: any) => ({
           _id: adDoc._id,
@@ -435,8 +448,13 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
             name: "",
             billing_event: "IMPRESSIONS",
             optimization_goal: "REACH",
+            daily_budget: "",
+            lifetime_budget: "",
+            start_time: null,
+            end_time: null,
             targeting: {
               geo_locations: { countries: [], regions: [], cities: [] },
+              device_platforms: ["mobile", "desktop"],
               // Each entry carries Meta's own interest id; see InterestSelector.
               interests: [],
               genders: [1, 2],
@@ -514,6 +532,10 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
         name: d.name,
         objective: d.objective,
         daily_budget: d.daily_budget,
+        lifetime_budget: d.lifetime_budget || "",
+        // An older campaign has no budget_type stored; the amount it carries
+        // decides which tab Step 1 opens on.
+        budget_type: d.lifetime_budget ? "lifetime" : "daily",
         is_cbo: d.is_cbo,
         ad_sets: adSets,
       };
@@ -529,6 +551,8 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
       name: "",
       objective: "OUTCOME_TRAFFIC",
       daily_budget: 100,
+      lifetime_budget: "",
+      budget_type: "daily",
       is_cbo: true,
       ad_sets: [
         {
@@ -604,6 +628,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
                 name: values.name,
                 objective: values.objective,
                 daily_budget: values.daily_budget,
+                lifetime_budget: values.lifetime_budget,
                 is_cbo: values.is_cbo,
               },
             }).unwrap();
@@ -621,6 +646,9 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
               body: {
                 name: adSet.name,
                 daily_budget: adSet.daily_budget,
+                lifetime_budget: adSet.lifetime_budget,
+                start_time: adSet.start_time,
+                end_time: adSet.end_time,
                 targeting: adSet.targeting,
               },
             }).unwrap();
@@ -708,7 +736,8 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
             formData.append("fb_page_id", values.fb_page_id);
             formData.append("name", values.name);
             formData.append("objective", values.objective);
-            formData.append("daily_budget", values.daily_budget);
+            formData.append("daily_budget", values.daily_budget || "");
+            formData.append("lifetime_budget", values.lifetime_budget || "");
             formData.append("is_cbo", String(values.is_cbo));
             formData.append("client_request_id", requestIdRef.current);
 

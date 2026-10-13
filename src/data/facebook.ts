@@ -14,6 +14,13 @@ export const PLATFORMS = [
   { value: "audience_network", label: "Audience Network" },
 ];
 
+// Meta's own device_platforms values. Leaving both on is Meta's default and
+// almost always right for a Click-to-WhatsApp ad.
+export const DEVICE_PLATFORMS = [
+  { value: "mobile", label: "device_mobile" },
+  { value: "desktop", label: "device_desktop" },
+];
+
 export const CREATIVE_TYPES = [
   { value: "IMAGE", label: "creative_type_image" },
   { value: "VIDEO", label: "creative_type_video" },

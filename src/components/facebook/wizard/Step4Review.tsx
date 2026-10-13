@@ -68,6 +68,18 @@ const money = (amount: number | null | undefined, currency: string | null) => {
   return currency ? `${nf.format(amount)} ${currency}` : nf.format(amount);
 };
 
+/** The viewer's own locale and timezone — Meta schedules in the ad account's. */
+const dateLabel = (iso: string) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(undefined, {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
 /** "Ad set 2" / "Ad 1 in ad set 2", so a finding can be placed without hunting. */
 const whereLabel = (f: ReviewFinding) => {
   if (f.level === "ad" && f.ad_set_index !== null && f.ad_set_index !== undefined) {
@@ -317,9 +329,11 @@ export const Step4Review: React.FC<Step4ReviewProps> = ({ result, isChecking, ch
             <Row
               label={t("budget", "Budget")}
               value={
-                plan.budget_owner === "campaign"
-                  ? `${money(plan.daily_budget, currency)} / ${t("day", "day")} · ${t("shared_across_ad_sets", "shared across ad sets")}`
-                  : t("set_per_ad_set", "Set on each ad set")
+                plan.budget_owner !== "campaign"
+                  ? t("set_per_ad_set", "Set on each ad set")
+                  : plan.lifetime_budget
+                    ? `${money(plan.lifetime_budget, currency)} ${t("in_total", "in total")} · ${t("shared_across_ad_sets", "shared across ad sets")}`
+                    : `${money(plan.daily_budget, currency)} / ${t("day", "day")} · ${t("shared_across_ad_sets", "shared across ad sets")}`
               }
             />
             <Row label={t("status_on_create", "Created as")} value={t("paused_you_start_it", "Paused — you start it when ready")} />
@@ -332,9 +346,21 @@ export const Step4Review: React.FC<Step4ReviewProps> = ({ result, isChecking, ch
                 {aset.name || `${t("ad_set", "Ad set")} ${aset.index + 1}`}
               </p>
               <div className="divide-y divide-slate-200/60 dark:divide-(--card-border-color)">
-                {aset.budget_owner === "ad_set" && (
+                {aset.budget_owner === "ad_set" && aset.lifetime_budget ? (
+                  <Row label={t("lifetime_budget", "Lifetime budget")} value={`${money(aset.lifetime_budget, currency)} ${t("in_total", "in total")}`} />
+                ) : null}
+                {aset.budget_owner === "ad_set" && !aset.lifetime_budget && (
                   <Row label={t("daily_budget", "Daily budget")} value={`${money(aset.daily_budget, currency)} / ${t("day", "day")}`} />
                 )}
+                <Row
+                  label={t("schedule", "Schedule")}
+                  value={
+                    aset.start_time || aset.end_time
+                      ? `${aset.start_time ? dateLabel(aset.start_time) : t("starts_immediately", "Starts immediately")} → ${aset.end_time ? dateLabel(aset.end_time) : t("runs_until_stopped", "Runs until you stop it")}`
+                      : t("runs_until_stopped", "Runs until you stop it")
+                  }
+                />
+                <Row label={t("devices", "Devices")} value={(aset.device_platforms || []).join(", ") || "—"} />
                 <Row label={t("destination", "Destination")} value={aset.destination_type || t("none", "None")} />
                 <Row label={t("optimisation", "Optimised for")} value={aset.optimization_goal} />
                 <Row label={t("age", "Age")} value={`${aset.age_min} – ${aset.age_max}`} />

@@ -1,13 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { PLATFORMS } from "@/src/data/facebook";
+import { DEVICE_PLATFORMS, PLATFORMS } from "@/src/data/facebook";
 import { Checkbox } from "@/src/elements/ui/checkbox";
+import { DatePicker } from "@/src/elements/ui/date-picker";
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
 import { cn } from "@/src/lib/utils";
 import { useFormikContext } from "formik";
-import { Settings } from "lucide-react";
+import { CalendarClock, Settings, Wallet } from "lucide-react";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import GeoLocationSelector from "./GeoLocationSelector";
@@ -28,6 +29,17 @@ export const Step2AdSet: React.FC = () => {
       nextPlatforms = currentPlatforms.filter((p: string) => p !== platform);
     }
     setFieldValue("ad_sets[0].targeting.publisher_platforms", nextPlatforms);
+  };
+
+  // Absent means Meta's default, which is every device. The wizard has always
+  // sent mobile and desktop, so that is what an untouched ad set shows.
+  const devices = values.ad_sets[0].targeting.device_platforms || ["mobile", "desktop"];
+
+  const handleDeviceToggle = (device: string, checked: boolean) => {
+    const next = checked
+      ? [...devices, device]
+      : devices.filter((d: string) => d !== device);
+    setFieldValue("ad_sets[0].targeting.device_platforms", next);
   };
 
   return (
@@ -105,6 +117,110 @@ export const Step2AdSet: React.FC = () => {
               setFieldValue("ad_sets[0].targeting.interests", interests)
             }
           />
+        </div>
+
+        {/* Budget — only lives here when the campaign is not sharing one */}
+        {values?.is_cbo === false && (
+          <div className="pb-6 sm:pb-8 border-b border-slate-200/60 dark:border-(--card-border-color) space-y-3">
+            <Label className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+              <Wallet size={14} className="text-primary" />
+              {t("ad_set_budget", "Ad Set Budget")}
+            </Label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] sm:text-[12px] font-medium text-slate-400">
+                  {t("daily_budget")}
+                </Label>
+                <Input
+                  type="number"
+                  placeholder="100"
+                  className="h-10 sm:h-11 bg-white dark:bg-(--page-body-bg) border-slate-200 text-sm sm:text-base"
+                  value={values.ad_sets[0].daily_budget || ""}
+                  onChange={(e) => {
+                    setFieldValue("ad_sets[0].daily_budget", e.target.value);
+                    // Meta takes one or the other.
+                    if (e.target.value) setFieldValue("ad_sets[0].lifetime_budget", "");
+                  }}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] sm:text-[12px] font-medium text-slate-400">
+                  {t("lifetime_budget", "Lifetime budget")}
+                </Label>
+                <Input
+                  type="number"
+                  placeholder="5000"
+                  className="h-10 sm:h-11 bg-white dark:bg-(--page-body-bg) border-slate-200 text-sm sm:text-base"
+                  value={values.ad_sets[0].lifetime_budget || ""}
+                  onChange={(e) => {
+                    setFieldValue("ad_sets[0].lifetime_budget", e.target.value);
+                    if (e.target.value) setFieldValue("ad_sets[0].daily_budget", "");
+                  }}
+                />
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              {t(
+                "ad_set_budget_hint",
+                "Fill one. A lifetime budget also needs an end date below.",
+              )}
+            </p>
+          </div>
+        )}
+
+        {/* Schedule. Meta has always accepted one; the wizard never sent it,
+            so a campaign ran from the moment it was switched on until someone
+            stopped it by hand. */}
+        <div className="pb-6 sm:pb-8 border-b border-slate-200/60 dark:border-(--card-border-color) space-y-3">
+          <Label className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
+            <CalendarClock size={14} className="text-primary" />
+            {t("schedule", "Schedule")}
+            <span className="normal-case font-medium text-[10px] text-slate-400 tracking-normal">
+              {t("optional", "optional")}
+            </span>
+          </Label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className="space-y-2">
+              <Label className="text-[10px] sm:text-[12px] font-medium text-slate-400">
+                {t("start_date", "Start")}
+              </Label>
+              <DatePicker
+                showTime
+                date={
+                  values.ad_sets[0].start_time
+                    ? new Date(values.ad_sets[0].start_time)
+                    : undefined
+                }
+                onChange={(d) =>
+                  setFieldValue(
+                    "ad_sets[0].start_time",
+                    d ? d.toISOString() : null,
+                  )
+                }
+                placeholder={t("starts_immediately", "Starts immediately")}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] sm:text-[12px] font-medium text-slate-400">
+                {t("end_date", "End")}
+              </Label>
+              <DatePicker
+                showTime
+                date={
+                  values.ad_sets[0].end_time
+                    ? new Date(values.ad_sets[0].end_time)
+                    : undefined
+                }
+                onChange={(d) =>
+                  setFieldValue(
+                    "ad_sets[0].end_time",
+                    d ? d.toISOString() : null,
+                  )
+                }
+                placeholder={t("runs_until_stopped", "Runs until you stop it")}
+              />
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-10 border-b border-slate-200/60 dark:border-(--card-border-color) pb-6 sm:pb-10">
@@ -236,6 +352,41 @@ export const Step2AdSet: React.FC = () => {
                 </div>
               ))}
             </div>
+          </div>
+
+          <div className="space-y-3">
+            <Label className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">
+              {t("devices", "Devices")}
+            </Label>
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-4 sm:gap-6 pt-1 sm:pt-2">
+              {DEVICE_PLATFORMS.map((device) => (
+                <div
+                  key={device.value}
+                  className="flex items-center gap-3 group cursor-pointer"
+                >
+                  <Checkbox
+                    id={`device-${device.value}`}
+                    checked={devices.includes(device.value)}
+                    onCheckedChange={(checked) =>
+                      handleDeviceToggle(device.value, !!checked)
+                    }
+                    className="w-4 h-4 sm:w-5 sm:h-5 border-slate-300 dark:border-(--card-border-color) data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                  />
+                  <Label
+                    htmlFor={`device-${device.value}`}
+                    className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-200 transition-colors cursor-pointer"
+                  >
+                    {t(device.label, device.value === "mobile" ? "Mobile" : "Desktop")}
+                  </Label>
+                </div>
+              ))}
+            </div>
+            <p className="text-[11px] text-slate-400">
+              {t(
+                "devices_hint",
+                "Almost every WhatsApp click comes from a phone, so leaving both on is usually right.",
+              )}
+            </p>
           </div>
         </div>
       </div>
