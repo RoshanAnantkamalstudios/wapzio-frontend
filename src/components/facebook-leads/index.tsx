@@ -8,19 +8,20 @@ import { Badge } from "@/src/elements/ui/badge";
 import { Button } from "@/src/elements/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/elements/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/src/elements/ui/tooltip";
-import { useConnectLeadFormMutation, useDisconnectFacebookLeadFormMutation, useGetConnectedFacebookLeadFormsQuery, useGetFacebookLeadFormsQuery, useGetFacebookPagesQuery } from "@/src/redux/api/facebookApi";
+import { useConnectLeadFormMutation, useCreateInstantFormMutation, useDisconnectFacebookLeadFormMutation, useGetConnectedFacebookLeadFormsQuery, useGetFacebookLeadFormsQuery, useGetFacebookPagesQuery } from "@/src/redux/api/facebookApi";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
 import { DataTable } from "@/src/shared/DataTable";
 import { ConnectedFacebookLeadForm, FacebookLeadForm, FacebookPage } from "@/src/types/facebookLead";
 import { Column } from "@/src/types/shared";
 import { formatDateTime } from "@/src/utils";
-import { CheckCircle2, Eye, Layout, Link, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, Eye, Layout, Link, Plus, Trash2, XCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import ConnectFormModal from "./ConnectFormModal";
+import CreateInstantFormModal from "./CreateInstantFormModal";
 import LeadFormsEmptyState from "./LeadFormsEmptyState";
 
 const FacebookLeads = () => {
@@ -302,6 +303,44 @@ const FacebookLeads = () => {
     setIsConfirmModalOpen(true);
   };
 
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [createInstantForm, { isLoading: isCreatingForm }] = useCreateInstantFormMutation();
+
+  /**
+   * Creating a form on Meta.
+   *
+   * The backend also subscribes the page to lead webhooks and reads the
+   * questions back, so a new form lands in Connected Forms ready to map
+   * rather than needing a separate sync. Both tabs are refreshed because the
+   * one form appears in each.
+   */
+  const handleCreateForm = async (payload: any) => {
+    if (!selectedPageId) {
+      toast.error(t("select_facebook_page", "Choose a Facebook page first"));
+      return;
+    }
+    try {
+      const res = await createInstantForm({ ...payload, page_id: selectedPageId }).unwrap();
+      if (res?.success) {
+        toast.success(res.message || t("form_created", "Form created on Meta"));
+        setIsCreateOpen(false);
+        refetchForms();
+        refetchConnected();
+      } else {
+        toast.error((res as any)?.error || res?.message || t("form_create_failed", "Could not create the form"));
+      }
+    } catch (err: any) {
+      // Meta's own wording is the most useful thing here — it names the field
+      // it refused, which our own sentence could only guess at.
+      toast.error(
+        err?.data?.details ||
+          err?.data?.error ||
+          err?.data?.message ||
+          t("form_create_failed", "Could not create the form"),
+      );
+    }
+  };
+
   const onConfirmDelete = async () => {
     if (!formIdToDelete) return;
 
@@ -376,6 +415,19 @@ const FacebookLeads = () => {
             </SelectContent>
           </Select>
         </div>
+      )}
+
+      {/* Creating a form was backend-only until now, so every form a client
+          used had to be built in Meta and merely listed here. */}
+      {activeTab === "instant" && (
+        <Button
+          onClick={() => setIsCreateOpen(true)}
+          disabled={!selectedPageId}
+          className="h-12 px-5 rounded-lg gap-2 bg-primary text-white hover:bg-primary font-bold shadow-sm disabled:opacity-60"
+        >
+          <Plus size={16} />
+          {t("create_form", "Create form")}
+        </Button>
       )}
     </div>
   );
@@ -463,6 +515,14 @@ const FacebookLeads = () => {
       </div>
 
       <ConnectFormModal isOpen={isConnectModalOpen} onClose={() => setIsConnectModalOpen(false)} onConnect={handleConnectForm} form={selectedFormForConnect} isLoading={isConnectingForm} />
+
+      <CreateInstantFormModal
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onCreate={handleCreateForm}
+        isLoading={isCreatingForm}
+        pageName={selectedPage?.page_name}
+      />
 
       <ConfirmModal
         isOpen={isConfirmModalOpen}
