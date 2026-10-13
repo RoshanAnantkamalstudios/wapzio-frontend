@@ -330,14 +330,17 @@ const FacebookLeads = () => {
         toast.error((res as any)?.error || res?.message || t("form_create_failed", "Could not create the form"));
       }
     } catch (err: any) {
-      // Meta's own wording is the most useful thing here — it names the field
-      // it refused, which our own sentence could only guess at.
-      toast.error(
-        err?.data?.details ||
-          err?.data?.error ||
-          err?.data?.message ||
-          t("form_create_failed", "Could not create the form"),
-      );
+      // The backend translates what it recognises and leaves Meta's own
+      // wording in `details` for what it does not. Preferring `error` means a
+      // client reads "Meta has not approved Wapzio for this yet" rather than
+      // "(#3) Application does not have the capability to make this API call",
+      // which sends them hunting through their own permissions for a gate
+      // that is on our app.
+      const data = err?.data || {};
+      toast.error(data.error || data.message || t("form_create_failed", "Could not create the form"), {
+        description: data.hint || (data.error && data.details !== data.error ? data.details : undefined),
+        duration: 10000,
+      });
     }
   };
 
