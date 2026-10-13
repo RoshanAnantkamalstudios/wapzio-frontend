@@ -2820,5 +2820,14 @@
   "device_mobile": "Mobile",
   "device_desktop": "Desktop",
   "devices_hint": "Almost every WhatsApp click comes from a phone, so leaving both on is usually right.",
-  "in_total": "in total"
+  "in_total": "in total",
+  "category_country": "Country the ad runs in",
+  "category_country_hint": "Two-letter country code, e.g. IN for India.",
+  "category_restricts_hint": "Meta restricts these ads: no age or gender targeting, a wider minimum radius around a city, and most detailed targeting switched off. The next step locks those fields.",
+  "category_locks_targeting": "A special ad category is declared on step 1, so Meta does not allow age or gender targeting here. Both are set to everyone.",
+  "bidding": "Bidding",
+  "bid_strategy": "Bid strategy",
+  "spend_cap": "Total spend cap",
+  "no_cap": "No cap",
+  "spend_cap_hint": "The most Meta may ever spend on this campaign, whatever the daily budget."
 }

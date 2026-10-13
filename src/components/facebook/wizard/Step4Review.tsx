@@ -336,8 +336,26 @@ export const Step4Review: React.FC<Step4ReviewProps> = ({ result, isChecking, ch
                     : `${money(plan.daily_budget, currency)} / ${t("day", "day")} · ${t("shared_across_ad_sets", "shared across ad sets")}`
               }
             />
+            <Row
+              label={t("bid_strategy", "Bid strategy")}
+              value={
+                plan.bid_amount
+                  ? `${plan.bid_strategy_label} · ${money(plan.bid_amount, currency)}`
+                  : plan.bid_strategy_label
+              }
+            />
+            {plan.spend_cap ? (
+              <Row label={t("spend_cap", "Total spend cap")} value={money(plan.spend_cap, currency)} />
+            ) : null}
             <Row label={t("status_on_create", "Created as")} value={t("paused_you_start_it", "Paused — you start it when ready")} />
-            <Row label={t("special_ad_category", "Special ad category")} value={t("none_declared", "None declared")} />
+            <Row
+              label={t("special_ad_category", "Special ad category")}
+              value={
+                plan.special_ad_category_labels?.length
+                  ? `${plan.special_ad_category_labels.join(", ")}${plan.special_ad_category_country ? ` · ${plan.special_ad_category_country}` : ""}`
+                  : t("none_declared", "None declared")
+              }
+            />
           </div>
 
           {(plan.ad_sets || []).map((aset: any) => (

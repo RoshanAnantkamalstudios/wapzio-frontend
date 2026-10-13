@@ -161,6 +161,11 @@ const toReviewPayload = (values: any, fallbackAdAccountId?: string) => ({
   daily_budget: values.daily_budget,
   lifetime_budget: values.lifetime_budget,
   is_cbo: values.is_cbo,
+  special_ad_categories: values.special_ad_categories,
+  special_ad_category_country: values.special_ad_category_country,
+  bid_strategy: values.bid_strategy,
+  bid_amount: values.bid_amount,
+  spend_cap: values.spend_cap,
   ad_sets: (values.ad_sets || []).map((aset: any) => ({
     ...aset,
     ads: (aset.ads || []).map((ad: any) => {
@@ -537,6 +542,11 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
         // decides which tab Step 1 opens on.
         budget_type: d.lifetime_budget ? "lifetime" : "daily",
         is_cbo: d.is_cbo,
+        special_ad_categories: d.special_ad_categories || [],
+        special_ad_category_country: d.special_ad_category_country || "",
+        bid_strategy: d.bid_strategy || "LOWEST_COST_WITHOUT_CAP",
+        bid_amount: d.bid_amount || "",
+        spend_cap: d.spend_cap || "",
         ad_sets: adSets,
       };
     }
@@ -554,6 +564,13 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
       lifetime_budget: "",
       budget_type: "daily",
       is_cbo: true,
+      // Empty is a real answer: the ad is not about housing, employment,
+      // credit, politics, gambling or financial products.
+      special_ad_categories: [],
+      special_ad_category_country: "",
+      bid_strategy: "LOWEST_COST_WITHOUT_CAP",
+      bid_amount: "",
+      spend_cap: "",
       ad_sets: [
         {
           campaign_id: effectiveCampaignId || "",
@@ -739,6 +756,17 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
             formData.append("daily_budget", values.daily_budget || "");
             formData.append("lifetime_budget", values.lifetime_budget || "");
             formData.append("is_cbo", String(values.is_cbo));
+            formData.append(
+              "special_ad_categories",
+              JSON.stringify(values.special_ad_categories || []),
+            );
+            formData.append(
+              "special_ad_category_country",
+              values.special_ad_category_country || "",
+            );
+            formData.append("bid_strategy", values.bid_strategy || "");
+            formData.append("bid_amount", values.bid_amount || "");
+            formData.append("spend_cap", values.spend_cap || "");
             formData.append("client_request_id", requestIdRef.current);
 
             const fileField =

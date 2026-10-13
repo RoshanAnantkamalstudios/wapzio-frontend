@@ -8,7 +8,7 @@ import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
 import { cn } from "@/src/lib/utils";
 import { useFormikContext } from "formik";
-import { CalendarClock, Settings, Wallet } from "lucide-react";
+import { CalendarClock, Lock, Settings, Wallet } from "lucide-react";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import GeoLocationSelector from "./GeoLocationSelector";
@@ -41,6 +41,25 @@ export const Step2AdSet: React.FC = () => {
       : devices.filter((d: string) => d !== device);
     setFieldValue("ad_sets[0].targeting.device_platforms", next);
   };
+
+  // Meta takes age and gender away once a Special Ad Category is declared, and
+  // it rejects the ad set rather than quietly widening it. Locking the fields
+  // and resetting them is kinder than letting someone narrow an audience that
+  // will be refused at publish.
+  const restricted = (values?.special_ad_categories || []).length > 0;
+
+  React.useEffect(() => {
+    if (!restricted) return;
+    const targeting = values.ad_sets?.[0]?.targeting || {};
+    const [lo, hi] = targeting.age_range || [];
+    if (Number(lo) !== 18 || Number(hi) !== 65) {
+      setFieldValue("ad_sets[0].targeting.age_range", [18, 65]);
+    }
+    if ((targeting.genders || []).length !== 2) {
+      setFieldValue("ad_sets[0].targeting.genders", [1, 2]);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restricted]);
 
   return (
     <div className="space-y-6 sm:space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
@@ -223,7 +242,24 @@ export const Step2AdSet: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-10 border-b border-slate-200/60 dark:border-(--card-border-color) pb-6 sm:pb-10">
+        {restricted && (
+          <div className="flex gap-2.5 p-3 rounded-lg bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50">
+            <Lock size={14} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+            <p className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-300">
+              {t(
+                "category_locks_targeting",
+                "A special ad category is declared on step 1, so Meta does not allow age or gender targeting here. Both are set to everyone.",
+              )}
+            </p>
+          </div>
+        )}
+
+        <div
+          className={cn(
+            "grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-10 border-b border-slate-200/60 dark:border-(--card-border-color) pb-6 sm:pb-10",
+            restricted && "opacity-50 pointer-events-none select-none",
+          )}
+        >
           <div className="space-y-4">
             <Label className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">
               {t("age_targeting")}
