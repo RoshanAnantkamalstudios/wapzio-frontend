@@ -106,11 +106,57 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
       }),
       invalidatesTags: ["FacebookAdCampaign"],
     }),
+    syncFbAdCampaignStatus: builder.mutation<ApiResponse, string>({
+      query: (id) => ({
+        url: `/facebook-ads/campaigns/${id}/sync`,
+        method: "POST",
+      }),
+      invalidatesTags: ["FacebookAdCampaign", "FacebookAdSet", "FacebookAd"],
+    }),
+    getFbAdHierarchy: builder.query<ApiResponse, { ad_account_id?: string } | void>({
+      query: (params) => ({
+        url: "/facebook-ads/hierarchy",
+        params: params || {},
+      }),
+      providesTags: ["FacebookAdCampaign"],
+    }),
+    updateFbAdBudget: builder.mutation<ApiResponse, { level: string; id: string; body: any }>({
+      query: ({ level, id, body }) => ({
+        url: `/facebook-ads/budget/${level}/${id}`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["FacebookAdCampaign", "FacebookAdSet"],
+    }),
+
+    // Review step. Neither of these creates anything on Meta: `validate`
+    // sends the payload with Meta's validate_only option and `estimate`
+    // only reads an audience size.
+    validateFbAdCampaign: builder.mutation<ApiResponse, any>({
+      query: (body) => ({
+        url: "/facebook-ads/validate",
+        method: "POST",
+        body,
+      }),
+    }),
+    getFbAdDeliveryEstimate: builder.mutation<ApiResponse, any>({
+      query: (body) => ({
+        url: "/facebook-ads/delivery-estimate",
+        method: "POST",
+        body,
+      }),
+    }),
 
     // Ad Sets
+    //
+    // One spelling, "ad-sets", matching the backend route exactly. There used
+    // to be two proxy folders — /adsets and /ad-sets — where /adsets/[id] read
+    // as "the ad sets of campaign [id]" on GET and "ad set [id]" on PATCH and
+    // DELETE. Listing an ad set's siblings now lives under the campaign that
+    // owns them, which is where the backend puts it too.
     getAdSetsByCampaign: builder.query<ApiResponse, { campaignId: string; params: any }>({
       query: ({ campaignId, params }) => ({
-        url: `/facebook-ads/adsets/${campaignId}`,
+        url: `/facebook-ads/campaigns/${campaignId}/ad-sets`,
         params,
       }),
       providesTags: ["FacebookAdSet"],
@@ -121,7 +167,7 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
     }),
     createFbAdSet: builder.mutation<ApiResponse, any>({
       query: (body) => ({
-        url: "/facebook-ads/adsets",
+        url: "/facebook-ads/ad-sets",
         method: "POST",
         body,
       }),
@@ -129,7 +175,7 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
     }),
     updateFbAdSet: builder.mutation<ApiResponse, { id: string; body: any }>({
       query: ({ id, body }) => ({
-        url: `/facebook-ads/adsets/${id}`,
+        url: `/facebook-ads/ad-sets/${id}`,
         method: "PATCH",
         body,
       }),
@@ -137,7 +183,7 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
     }),
     deleteFbAdSet: builder.mutation<ApiResponse, string>({
       query: (id) => ({
-        url: `/facebook-ads/adsets/${id}`,
+        url: `/facebook-ads/ad-sets/${id}`,
         method: "DELETE",
       }),
       invalidatesTags: ["FacebookAdSet"],
@@ -246,6 +292,21 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
       }),
       invalidatesTags: ["FacebookLeadForm"],
     }),
+    createInstantForm: builder.mutation<ApiResponse, any>({
+      query: (body) => ({
+        url: "facebook-leads/forms/create",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["FacebookLeadForm"],
+    }),
+    subscribePageToLeadgen: builder.mutation<ApiResponse, string>({
+      query: (pageId) => ({
+        url: `facebook-leads/pages/${pageId}/subscribe`,
+        method: "POST",
+      }),
+      invalidatesTags: ["FacebookLeadForm"],
+    }),
   }),
 });
 
@@ -268,6 +329,13 @@ export const {
   useDeleteFbAdCampaignMutation,
   useSyncFbAdCampaignsMutation,
   useUpdateFbAdCampaignStatusMutation,
+  useSyncFbAdCampaignStatusMutation,
+  useGetFbAdHierarchyQuery,
+  useUpdateFbAdBudgetMutation,
+
+  // Review
+  useValidateFbAdCampaignMutation,
+  useGetFbAdDeliveryEstimateMutation,
 
   // Ad Sets
   useGetAdSetsByCampaignQuery,
@@ -294,4 +362,6 @@ export const {
   useSyncFacebookLeadFormFieldsMutation,
   useUpdateFacebookLeadFormMappingMutation,
   useDisconnectFacebookLeadFormMutation,
+  useCreateInstantFormMutation,
+  useSubscribePageToLeadgenMutation,
 } = facebookApi;

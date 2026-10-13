@@ -9,6 +9,7 @@ import * as Yup from "yup";
 import Step1Campaign from "./Step1Campaign";
 import Step2AdSet from "./Step2AdSet";
 import Step3Ad from "./Step3Ad";
+import Step4Review, { ReviewResult } from "./Step4Review";
 import { toast } from "sonner";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
@@ -21,6 +22,7 @@ import {
   useUpdateFbAdMutation,
   useGetFbAdByIdQuery,
   useGetFbAdSetByIdQuery,
+  useValidateFbAdCampaignMutation,
 } from "@/src/redux/api/facebookApi";
 import { cn } from "@/src/lib/utils";
 import { Skeleton } from "@/src/elements/ui/skeleton";
@@ -33,6 +35,7 @@ import {
   RotateCw,
   ArrowLeft,
   ChevronLeft,
+  ClipboardCheck,
 } from "lucide-react";
 import { ROUTES } from "@/src/constants";
 import { AdCampaignWizardProps } from "@/src/types/facebook";
@@ -114,7 +117,60 @@ const validationSchema = [
       }),
     ),
   }),
+  // Step 4, Review. Nothing is entered here, so there is nothing for Yup to
+  // check — the gate on this step is Meta's own answer, not a form rule.
+  Yup.object().shape({}),
 ];
+
+/**
+ * One id per publish attempt, sent with the create call.
+ *
+ * A publish that timed out and a second click on the button both reach the
+ * backend with the same id, and the backend returns the campaign the first
+ * attempt built rather than creating a second one on Meta.
+ */
+const newRequestId = () => {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+};
+
+/**
+ * The review payload.
+ *
+ * A File cannot be sent as JSON, and the checks do not need its bytes — only
+ * whether one is waiting to be uploaded. Everything else goes across exactly
+ * as the publish will send it, so the review describes the real campaign.
+ */
+const toReviewPayload = (values: any, fallbackAdAccountId?: string) => ({
+  name: values.name,
+  objective: values.objective,
+  fb_page_id: values.fb_page_id,
+  ad_account_id: values.ad_account_id || fallbackAdAccountId,
+  daily_budget: values.daily_budget,
+  lifetime_budget: values.lifetime_budget,
+  is_cbo: values.is_cbo,
+  ad_sets: (values.ad_sets || []).map((aset: any) => ({
+    ...aset,
+    ads: (aset.ads || []).map((ad: any) => {
+      const creative = ad.ad_creative || {};
+      return {
+        ...ad,
+        local_file: ad.local_file ? true : undefined,
+        ad_creative: {
+          ...creative,
+          carousel_cards: creative.carousel_cards
+            ? creative.carousel_cards.map((card: any) => ({
+                ...card,
+                local_file: card.local_file ? true : undefined,
+              }))
+            : undefined,
+        },
+      };
+    }),
+  })),
+});
 
 const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
   adAccountId,
@@ -205,6 +261,12 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
     useUpdateFbAdSetMutation();
   const [updateAd, { isLoading: isUpdatingAd }] = useUpdateFbAdMutation();
 
+  const [validateCampaign] = useValidateFbAdCampaignMutation();
+  const [reviewResult, setReviewResult] = useState<ReviewResult | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
+  const [checkFailed, setCheckFailed] = useState<string | null>(null);
+  const requestIdRef = React.useRef<string>(newRequestId());
+
   const isLoading =
     isCampaignLoading ||
     isAdSetLoading ||
@@ -213,8 +275,70 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
     isUpdatingCampaign ||
     isUpdatingAdSet ||
     isUpdatingAd;
-  const isLastStep = isCampaignMode ? step === 2 : true;
+
+  // Only the full campaign wizard has a review step. Editing one object, or
+  // adding an ad set or an ad to a campaign that already exists, still saves
+  // from the step it opens on.
+  const REVIEW_STEP = 3;
+  const isLastStep = isCampaignMode ? step === REVIEW_STEP : true;
   const isFirstStepOfMode = isEditMode || (isCampaignMode ? step === 0 : true);
+  const isOnReview = isCampaignMode && !isEditMode && step === REVIEW_STEP;
+
+  /**
+   * Ask the backend to check the campaign with Meta. Creates nothing.
+   *
+   * A check that cannot run at all — the backend is unreachable, the session
+   * expired — is reported separately from a check that ran and found
+   * problems. Problems block the publish; a check that could not run does
+   * not, because that would take away a publish that works today.
+   */
+  const runReview = React.useCallback(
+    async (values: any) => {
+      setIsChecking(true);
+      setCheckFailed(null);
+      try {
+        const res = await validateCampaign(
+          toReviewPayload(values, adAccountId as string),
+        ).unwrap();
+        if (res?.success && res.data) {
+          setReviewResult(res.data as ReviewResult);
+        } else {
+          setReviewResult(null);
+          setCheckFailed(
+            (res as any)?.error ||
+              res?.message ||
+              t("could_not_check", "The pre-publish check could not run"),
+          );
+        }
+      } catch (err: any) {
+        setReviewResult(null);
+        setCheckFailed(
+          err?.data?.error ||
+            err?.error ||
+            t("could_not_reach_server", "Wapzio could not reach the server to run the check."),
+        );
+      } finally {
+        setIsChecking(false);
+      }
+    },
+    [validateCampaign, adAccountId, t],
+  );
+
+  // The review is only meaningful for the values as they stand, so leaving the
+  // step throws the result away rather than letting a stale "ready to publish"
+  // sit above edited settings.
+  const goToStep = React.useCallback(
+    (target: number, values?: any) => {
+      if (target !== REVIEW_STEP) {
+        setReviewResult(null);
+        setCheckFailed(null);
+      }
+      setStep(target);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (target === REVIEW_STEP && values) runReview(values);
+    },
+    [runReview],
+  );
 
   const initialValues = React.useMemo(() => {
     if (propInitialData) return propInitialData;
@@ -466,9 +590,8 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
 
   const handleNext = async (values: any, actions: any) => {
     if (!isEditMode && isCampaignMode && !isLastStep) {
-      setStep(step + 1);
+      goToStep(step + 1, values);
       actions.setTouched({});
-      window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       try {
         if (isEditMode) {
@@ -585,6 +708,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
             formData.append("objective", values.objective);
             formData.append("daily_budget", values.daily_budget);
             formData.append("is_cbo", String(values.is_cbo));
+            formData.append("client_request_id", requestIdRef.current);
 
             const fileField =
               firstAd.creative_type === "VIDEO" ? "video" : "image";
@@ -593,7 +717,10 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
 
             await createCampaign(formData).unwrap();
           } else {
-            await createCampaign(values).unwrap();
+            await createCampaign({
+              ...values,
+              client_request_id: requestIdRef.current,
+            }).unwrap();
           }
           toast.success(t("campaign_created_successfully"));
           router.push(`${ROUTES.FacebookAccount}/campaigns/${adAccountId}`);
@@ -683,20 +810,19 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
     targetStep: number,
     validateForm: any,
     setTouched: any,
+    values: any,
   ) => {
     if (!isCampaignMode || isEditMode) return;
     if (targetStep === step) return;
 
     if (targetStep < step) {
-      setStep(targetStep);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      goToStep(targetStep);
       return;
     }
 
     const errors: any = await validateForm();
     if (Object.keys(errors).length === 0) {
-      setStep(targetStep);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      goToStep(targetStep, values);
     } else {
       setTouched(errors);
       const adSetErrors = errors.ad_sets?.[0];
@@ -714,14 +840,32 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
     validateForm: any,
     submitForm: any,
     setTouched: any,
+    values: any,
   ) => {
+    // The review step is the gate. A campaign Meta has already refused does
+    // not get sent, so the client fixes it here instead of reading a Graph
+    // API error after a half-built campaign exists on Meta.
+    if (isOnReview) {
+      if (isChecking) {
+        toast.message(t("still_checking", "Still checking this campaign with Meta."));
+        return;
+      }
+      if (reviewResult && !reviewResult.ok) {
+        toast.error(
+          t("fix_problems_first", "Fix the problems listed above, then check again."),
+        );
+        return;
+      }
+      submitForm();
+      return;
+    }
+
     const errors: any = await validateForm();
     if (Object.keys(errors).length === 0) {
       if (isLastStep || isEditMode) {
         submitForm();
       } else {
-        setStep(step + 1);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        goToStep(step + 1, values);
       }
     } else {
       setTouched(errors);
@@ -753,6 +897,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
     { title: t("broadcast_campaigns"), icon: Megaphone, id: "campaign" },
     { title: t("ad_set"), icon: LayoutGrid, id: "ad_set" },
     { title: t("ad"), icon: MousePointer2, id: "ad" },
+    { title: t("review", "Review"), icon: ClipboardCheck, id: "review" },
   ];
 
   const getPageTitle = () => {
@@ -793,7 +938,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
 
         <div className="bg-white dark:bg-(--card-color) border border-slate-200 dark:border-(--card-border-color) rounded-lg p-6">
           <div className="flex items-center justify-between max-w-2xl mx-auto mb-10">
-            {Array.from({ length: 3 }).map((_, i) => (
+            {Array.from({ length: 4 }).map((_, i) => (
               <React.Fragment key={i}>
                 <div className="flex items-center gap-3">
                   <Skeleton className="w-10 h-10 rounded-full" />
@@ -802,7 +947,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
                     <Skeleton className="h-4 w-20" />
                   </div>
                 </div>
-                {i < 2 && <Skeleton className="flex-1 h-0.5 mx-4" />}
+                {i < 3 && <Skeleton className="flex-1 h-0.5 mx-4" />}
               </React.Fragment>
             ))}
           </div>
@@ -867,7 +1012,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
         onSubmit={handleNext}
         enableReinitialize
       >
-        {({ submitForm, validateForm, setTouched }) => (
+        {({ submitForm, validateForm, setTouched, values }) => (
           <div className="flex-1 overflow-hidden flex flex-col min-h-125">
             {isCampaignMode && !isEditMode && (
               <div className="mb-6 sm:mb-10">
@@ -886,7 +1031,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
                               isEditMode && "cursor-default opacity-50",
                             )}
                             onClick={() =>
-                              handleStepClick(i, validateForm, setTouched)
+                              handleStepClick(i, validateForm, setTouched, values)
                             }
                           >
                             <div
@@ -967,6 +1112,14 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
                 {step === 0 && <Step1Campaign />}
                 {step === 1 && <Step2AdSet />}
                 {step === 2 && <Step3Ad />}
+                {step === REVIEW_STEP && (
+                  <Step4Review
+                    result={reviewResult}
+                    isChecking={isChecking}
+                    checkFailed={checkFailed}
+                    onRecheck={() => runReview(values)}
+                  />
+                )}
               </Form>
 
               <div className="sm:p-6 p-4 flex-wrap gap-3 border-t border-slate-200 dark:border-(--card-border-color) flex items-center justify-between">
@@ -974,7 +1127,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
                   type="button"
                   variant="ghost"
                   onClick={() =>
-                    !isFirstStepOfMode ? setStep(step - 1) : router.back()
+                    !isFirstStepOfMode ? goToStep(step - 1) : router.back()
                   }
                   className="rounded-lg gap-2 h-11 hover:bg-white dark:hover:bg-(--table-hover) shadow-sm border border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--page-body-bg) text-slate-600 dark:text-slate-400 font-bold px-6"
                 >
@@ -986,12 +1139,24 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
                   <Button
                     type="button"
                     onClick={() =>
-                      handleFooterNext(validateForm, submitForm, setTouched)
+                      handleFooterNext(
+                        validateForm,
+                        submitForm,
+                        setTouched,
+                        values,
+                      )
                     }
-                    disabled={isLoading}
-                    className="rounded-lg px-10 h-11 gap-2 bg-primary text-white hover:bg-primary shadow-lg shadow-primary/20 transition-all active:scale-95 font-bold"
+                    // Publishing stays closed while the check is running and
+                    // while it is reporting problems. A check that could not
+                    // run at all leaves the button open — see runReview.
+                    disabled={
+                      isLoading ||
+                      (isOnReview &&
+                        (isChecking || !!(reviewResult && !reviewResult.ok)))
+                    }
+                    className="rounded-lg px-10 h-11 gap-2 bg-primary text-white hover:bg-primary shadow-lg shadow-primary/20 transition-all active:scale-95 font-bold disabled:opacity-60"
                   >
-                    {isLoading ? (
+                    {isLoading || (isOnReview && isChecking) ? (
                       <RotateCw className="w-4 h-4 animate-spin" />
                     ) : isLastStep || isEditMode ? (
                       isEditMode ? (
