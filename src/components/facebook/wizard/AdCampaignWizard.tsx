@@ -894,7 +894,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
   };
 
   const steps = [
-    { title: t("broadcast_campaigns"), icon: Megaphone, id: "campaign" },
+    { title: t("wizard_step_campaign", "Campaign"), icon: Megaphone, id: "campaign" },
     { title: t("ad_set"), icon: LayoutGrid, id: "ad_set" },
     { title: t("ad"), icon: MousePointer2, id: "ad" },
     { title: t("review", "Review"), icon: ClipboardCheck, id: "review" },

@@ -339,7 +339,7 @@ export const Step4Review: React.FC<Step4ReviewProps> = ({ result, isChecking, ch
                 <Row label={t("optimisation", "Optimised for")} value={aset.optimization_goal} />
                 <Row label={t("age", "Age")} value={`${aset.age_min} – ${aset.age_max}`} />
                 <Row
-                  label={t("locations", "Locations")}
+                  label={t("review_locations", "Locations")}
                   value={
                     [
                       ...(aset.countries || []),
@@ -362,7 +362,7 @@ export const Step4Review: React.FC<Step4ReviewProps> = ({ result, isChecking, ch
                   <div className="divide-y divide-slate-200/60 dark:divide-(--card-border-color)">
                     <Row label={t("headline", "Headline")} value={ad.headline || "—"} />
                     <Row label={t("primary_text", "Message")} value={ad.primary_text || "—"} />
-                    <Row label={t("media", "Media")} value={ad.media_count ? `${ad.media_count}` : t("none", "None")} />
+                    <Row label={t("review_media", "Media")} value={ad.media_count ? `${ad.media_count}` : t("none", "None")} />
                     {ad.lead_gen_form_id && <Row label={t("lead_form", "Lead form")} value={ad.lead_gen_form_id} />}
                     {ad.automation !== "none" && <Row label={t("automation", "Automation")} value={ad.automation} />}
                   </div>

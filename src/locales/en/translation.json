@@ -2749,7 +2749,8 @@
   "last_updated": "Last updated",
   "guide_center": "Guide Center",
   "whatsapp_crm_guides": "WhatsApp CRM Guides",
-  "browse_guides_desc": "Browse through our comprehensive guides to learn how to set up and optimize your WhatsApp CRM experience.",
+  "browse_guides_desc": "Browse through our comprehensive guides to learn how to set up and optimize your WhatsApp CRM experience."
+,
 
   "review": "Review",
   "review_and_publish": "Review & publish",
@@ -2790,5 +2791,8 @@
   "lead_form": "Lead form",
   "automation": "Automation",
   "still_checking": "Still checking this campaign with Meta.",
-  "fix_problems_first": "Fix the problems listed above, then check again."
+  "fix_problems_first": "Fix the problems listed above, then check again.",
+  "review_locations": "Locations",
+  "review_media": "Media",
+  "wizard_step_campaign": "Campaign"
 }
