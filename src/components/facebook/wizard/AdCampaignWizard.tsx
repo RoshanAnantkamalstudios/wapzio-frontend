@@ -437,6 +437,8 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
             optimization_goal: "REACH",
             targeting: {
               geo_locations: { countries: [], regions: [], cities: [] },
+              // Each entry carries Meta's own interest id; see InterestSelector.
+              interests: [],
               genders: [1, 2],
               publisher_platforms: ["facebook", "instagram"],
               facebook_positions: ["feed"],

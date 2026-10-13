@@ -350,7 +350,7 @@ export const Step4Review: React.FC<Step4ReviewProps> = ({ result, isChecking, ch
                 />
                 <Row label={t("platforms", "Platforms")} value={(aset.publisher_platforms || []).join(", ") || "—"} />
                 {aset.interests?.length ? (
-                  <Row label={t("interests", "Interests")} value={`${aset.interests.join(", ")} (${t("not_sent_yet", "not sent yet")})`} />
+                  <Row label={t("interests", "Interests")} value={aset.interests.join(", ")} />
                 ) : null}
               </div>
 

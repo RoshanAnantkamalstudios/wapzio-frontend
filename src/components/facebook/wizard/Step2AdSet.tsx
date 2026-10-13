@@ -11,6 +11,7 @@ import { Settings } from "lucide-react";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import GeoLocationSelector from "./GeoLocationSelector";
+import InterestSelector from "./InterestSelector";
 
 export const Step2AdSet: React.FC = () => {
   const { t } = useTranslation();
@@ -94,6 +95,16 @@ export const Step2AdSet: React.FC = () => {
               {(errors.ad_sets as any)?.[0]?.targeting?.geo_locations}
             </p>
           )}
+        </div>
+
+        {/* Interest Targeting — narrows the audience the locations above set */}
+        <div className="pb-6 sm:pb-8 border-b border-slate-200/60 dark:border-(--card-border-color)">
+          <InterestSelector
+            value={values.ad_sets[0].targeting.interests || []}
+            onChange={(interests) =>
+              setFieldValue("ad_sets[0].targeting.interests", interests)
+            }
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-10 border-b border-slate-200/60 dark:border-(--card-border-color) pb-6 sm:pb-10">

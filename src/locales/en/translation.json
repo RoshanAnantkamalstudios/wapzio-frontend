@@ -2794,5 +2794,12 @@
   "fix_problems_first": "Fix the problems listed above, then check again.",
   "review_locations": "Locations",
   "review_media": "Media",
-  "wizard_step_campaign": "Campaign"
+  "wizard_step_campaign": "Campaign",
+  "interest_targeting": "Interest Targeting",
+  "optional": "optional",
+  "search_interests": "Search interests, e.g. yoga, real estate, online shopping",
+  "no_interests_found": "No interests found. Meta only offers interests it tracks — try a broader word.",
+  "no_interest_selected_hint": "No interests chosen — the ad reaches everyone who matches the location, age and gender above.",
+  "interest_targeting_hint": "Meta shows the ad to people matching ANY of these, inside the location and age you set above.",
+  "interest_limit_reached": "You can target up to 25 interests."
 }
