@@ -234,6 +234,23 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
       }),
       invalidatesTags: ["FacebookAd"],
     }),
+    // The same for the ad sets of a campaign (and the campaign itself), and
+    // for the campaigns of an ad account.
+    refreshFbAdSetStatuses: builder.mutation<ApiResponse, string>({
+      query: (campaignId) => ({
+        url: `/facebook-ads/campaigns/${campaignId}/ad-sets/refresh`,
+        method: "POST",
+      }),
+      invalidatesTags: ["FacebookAdSet", "FacebookAdCampaign"],
+    }),
+    refreshFbCampaignStatuses: builder.mutation<ApiResponse, { ad_account_id: string }>({
+      query: (body) => ({
+        url: "/facebook-ads/campaigns/refresh",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["FacebookAdCampaign"],
+    }),
 
     getFbAdInsights: builder.query<ApiResponse, { level: string; id: string; days?: number }>({
       query: ({ level, id, days }) =>
@@ -361,6 +378,8 @@ export const {
   useUpdateFbAdMutation,
   useDeleteFbAdMutation,
   useRefreshFbAdStatusesMutation,
+  useRefreshFbAdSetStatusesMutation,
+  useRefreshFbCampaignStatusesMutation,
 
   // Insights
   useGetFbAdInsightsQuery,

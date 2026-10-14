@@ -2884,6 +2884,8 @@
   "all_placements": "all placements",
   "meta_status": "Meta status",
   "meta_status_title": "What Meta says about this ad",
+  "meta_status_title_adset": "What Meta says about this ad set",
+  "meta_status_title_campaign": "What Meta says about this campaign",
   "meta_status_refreshed": "Ad status refreshed from Meta.",
   "meta_status_refresh_failed": "Could not get the ad status from Meta.",
   "rejection_reasons": "Why Meta rejected it",

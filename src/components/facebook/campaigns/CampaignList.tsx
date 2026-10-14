@@ -4,17 +4,19 @@
 import {
   useDeleteFbAdCampaignMutation,
   useGetFbAdCampaignsQuery,
+  useRefreshFbCampaignStatusesMutation,
   useUpdateFbAdCampaignStatusMutation,
 } from "@/src/redux/api/facebookApi";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
 import { DataTable } from "@/src/shared/DataTable";
 import useDebounce from "@/src/utils/hooks/useDebounce";
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { getCampaignColumns } from "../columns";
 import CampaignStatusModal from "./CampaignStatusModal";
+import { AdMetaStatusModal } from "../ads/AdMetaStatus";
 
 import { CampaignListProps } from "@/src/types/facebook";
 import { useRouter } from "next/navigation";
@@ -41,6 +43,7 @@ const CampaignList: React.FC<CampaignListProps> = ({
   const [updateStatus, { isLoading: isUpdatingStatus }] =
     useUpdateFbAdCampaignStatusMutation();
   const [selectedCampaign, setSelectedCampaign] = useState<any>(null);
+  const [statusItem, setStatusItem] = useState<any>(null);
 
   const { data, isLoading, isFetching, refetch } = useGetFbAdCampaignsQuery({
     ad_account_id: accountId,
@@ -50,6 +53,32 @@ const CampaignList: React.FC<CampaignListProps> = ({
     sortBy,
     sortOrder,
   });
+
+  // Reads Meta's real status for every campaign of the ad account and
+  // stores it; the list refetches through the tag. Quiet on open, loud on
+  // the button.
+  const [refreshStatuses, { isLoading: isRefreshingMeta }] = useRefreshFbCampaignStatusesMutation();
+  const refreshFromMeta = useCallback(
+    async (quiet: boolean) => {
+      if (!accountId) return;
+      try {
+        await refreshStatuses({ ad_account_id: accountId }).unwrap();
+        if (!quiet) toast.success(t("meta_status_refreshed", "Ad status refreshed from Meta."));
+      } catch (err: any) {
+        toast.error(err?.data?.error || t("meta_status_refresh_failed", "Could not get the ad status from Meta."));
+        if (!quiet) refetch();
+      }
+    },
+    [accountId, refreshStatuses, refetch, t],
+  );
+
+  const autoRefreshed = useRef(false);
+  useEffect(() => {
+    const campaigns = data?.data?.campaigns;
+    if (autoRefreshed.current || !Array.isArray(campaigns) || campaigns.length === 0) return;
+    autoRefreshed.current = true;
+    refreshFromMeta(true);
+  }, [data, refreshFromMeta]);
 
   const handleDelete = async () => {
     if (!deleteId) return;
@@ -89,6 +118,7 @@ const CampaignList: React.FC<CampaignListProps> = ({
         router,
         (id) => setDeleteId(id),
         (item) => setSelectedCampaign(item),
+        (item) => setStatusItem(item),
       ),
     [t, router],
   );
@@ -127,12 +157,9 @@ const CampaignList: React.FC<CampaignListProps> = ({
         }}
         searchTerm={searchTerm}
         searchPlaceholder={t("campaign_search_placeholder")}
-        onRefresh={() => {
-          refetch();
-          toast.success(t("refresh_success"));
-        }}
+        onRefresh={() => refreshFromMeta(false)}
         rightContent={rightContent}
-        isLoading={isLoading || isFetching}
+        isLoading={isLoading || isFetching || isRefreshingMeta}
         columns={visibleColumnsState}
         onColumnToggle={handleColumnToggle}
       />
@@ -181,6 +208,8 @@ const CampaignList: React.FC<CampaignListProps> = ({
         isLoading={isUpdatingStatus}
         currentStatus={selectedCampaign?.status}
       />
+
+      <AdMetaStatusModal item={statusItem} level="campaign" onClose={() => setStatusItem(null)} />
     </div>
   );
 };

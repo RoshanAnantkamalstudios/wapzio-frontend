@@ -56,6 +56,18 @@ const NOT_CHECKED: AdReviewSummary = {
   synced_at: null,
 };
 
+/**
+ * The three levels share the badge, the dialog and the backend's reading;
+ * only the Meta id field and the Ads Manager screen differ.
+ */
+export type MetaStatusLevel = "ad" | "adset" | "campaign";
+
+const LEVELS: Record<MetaStatusLevel, { idField: string; screen: string; param: string; titleKey: string; title: string }> = {
+  ad: { idField: "fb_ad_id", screen: "ads", param: "selected_ad_ids", titleKey: "meta_status_title", title: "What Meta says about this ad" },
+  adset: { idField: "fb_adset_id", screen: "adsets", param: "selected_adset_ids", titleKey: "meta_status_title_adset", title: "What Meta says about this ad set" },
+  campaign: { idField: "fb_campaign_id", screen: "campaigns", param: "selected_campaign_ids", titleKey: "meta_status_title_campaign", title: "What Meta says about this campaign" },
+};
+
 export const AdMetaStatusBadge: React.FC<{ summary?: AdReviewSummary | null; onClick?: () => void }> = ({ summary, onClick }) => {
   const { t } = useTranslation();
   const s = summary || NOT_CHECKED;
@@ -68,7 +80,7 @@ export const AdMetaStatusBadge: React.FC<{ summary?: AdReviewSummary | null; onC
         onClick?.();
       }}
       className="group inline-flex items-center gap-1.5 text-left"
-      title={t("meta_status_title", "What Meta says about this ad")}
+      title={t("meta_status", "Meta status")}
     >
       <Badge className={cn("font-bold px-2.5 py-0.5 gap-1.5 cursor-pointer group-hover:opacity-80 transition-opacity", tone.badge)}>
         <span className={cn("w-1.5 h-1.5 rounded-full", tone.dot)} />
@@ -79,26 +91,28 @@ export const AdMetaStatusBadge: React.FC<{ summary?: AdReviewSummary | null; onC
   );
 };
 
-export const AdMetaStatusModal: React.FC<{ ad: any | null; onClose: () => void }> = ({ ad, onClose }) => {
+export const AdMetaStatusModal: React.FC<{ item: any | null; level?: MetaStatusLevel; onClose: () => void }> = ({ item, level = "ad", onClose }) => {
   const { t } = useTranslation();
-  const summary: AdReviewSummary = ad?.review_summary || NOT_CHECKED;
+  const def = LEVELS[level] || LEVELS.ad;
+  const summary: AdReviewSummary = item?.review_summary || NOT_CHECKED;
   const tone = TONE[summary.tone] || TONE.off;
   const Icon = tone.Icon;
 
   // Deep link into Meta's own screen for the appeal or the fix Meta wants
   // done there (billing, for one).
-  const actId = String(ad?.ad_account_id || "").replace(/^act_/, "");
+  const actId = String(item?.ad_account_id || "").replace(/^act_/, "");
+  const metaId = item?.[def.idField];
   const adsManagerUrl =
-    actId && ad?.fb_ad_id ? `https://adsmanager.facebook.com/adsmanager/manage/ads?act=${actId}&selected_ad_ids=${ad.fb_ad_id}` : null;
+    actId && metaId ? `https://adsmanager.facebook.com/adsmanager/manage/${def.screen}?act=${actId}&${def.param}=${metaId}` : null;
 
   return (
-    <Dialog open={!!ad} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={!!item} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg! max-w-[calc(100%-2rem)]! gap-0! dark:bg-(--card-color) p-0! overflow-hidden border-none shadow rounded-lg flex flex-col max-h-[90vh]">
         <DialogHeader className="p-6 pb-4 bg-slate-50/50 dark:bg-(--card-color) gap-1">
           <DialogTitle className="text-xl font-bold text-slate-800 dark:text-white">
-            {t("meta_status_title", "What Meta says about this ad")}
+            {t(def.titleKey, def.title)}
           </DialogTitle>
-          <DialogDescription className="text-slate-500 font-medium truncate">{ad?.name}</DialogDescription>
+          <DialogDescription className="text-slate-500 font-medium truncate">{item?.name}</DialogDescription>
         </DialogHeader>
 
         <div className="sm:p-6 p-4 pt-2! space-y-5 overflow-y-auto max-h-[60vh] table-custom-scrollbar">

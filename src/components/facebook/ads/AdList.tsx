@@ -19,10 +19,6 @@ import { AdMetaStatusModal } from "./AdMetaStatus";
 import { AdListProps } from "@/src/types/facebook";
 import { useRouter } from "next/navigation";
 
-// Meta's verdict on an ad changes on Meta's clock — a review finishing, a
-// rejection — so a list older than this asks Meta again when it opens.
-const STATUS_STALE_MS = 10 * 60 * 1000;
-
 const AdList: React.FC<AdListProps> = ({ adsetId, rightContent, backBtn }) => {
   const { t } = useTranslation();
   const router = useRouter();
@@ -65,15 +61,12 @@ const AdList: React.FC<AdListProps> = ({ adsetId, rightContent, backBtn }) => {
     [adsetId, refreshStatuses, refetch, t],
   );
 
+  // Meta's verdict changes on Meta's clock — a review finishing, a toggle in
+  // Ads Manager — so the list asks Meta once each time it opens.
   const autoRefreshed = useRef(false);
   useEffect(() => {
     const ads = data?.data?.ads;
     if (autoRefreshed.current || !Array.isArray(ads) || ads.length === 0) return;
-    const stale = ads.some((ad: any) => {
-      const at = ad?.review?.synced_at ? new Date(ad.review.synced_at).getTime() : 0;
-      return !at || Date.now() - at > STATUS_STALE_MS;
-    });
-    if (!stale) return;
     autoRefreshed.current = true;
     refreshFromMeta(true);
   }, [data, refreshFromMeta]);
@@ -174,7 +167,7 @@ const AdList: React.FC<AdListProps> = ({ adsetId, rightContent, backBtn }) => {
         isLoading={isDeleting}
       />
 
-      <AdMetaStatusModal ad={statusAd} onClose={() => setStatusAd(null)} />
+      <AdMetaStatusModal item={statusAd} level="ad" onClose={() => setStatusAd(null)} />
     </div>
   );
 };

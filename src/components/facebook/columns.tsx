@@ -221,7 +221,7 @@ export const getAdAccountColumns = (t: any, router: AppRouterInstance): Column<a
   },
 ];
 
-export const getCampaignColumns = (t: any, router: AppRouterInstance, onDelete: (id: string) => void, onUpdateStatus: (item: any) => void): Column<any>[] => [
+export const getCampaignColumns = (t: any, router: AppRouterInstance, onDelete: (id: string) => void, onUpdateStatus: (item: any) => void, onShowStatus?: (item: any) => void): Column<any>[] => [
   {
     header: t("campaign_name"),
     className: "min-w-[250px] [@media(max-width:1530px)]:min-w-[440px]",
@@ -266,6 +266,13 @@ export const getCampaignColumns = (t: any, router: AppRouterInstance, onDelete: 
     },
   },
   {
+    // What Meta is doing with it. Click for the detail.
+    header: t("meta_status", "Meta status"),
+    className: "min-w-[190px] [@media(max-width:1530px)]:min-w-[200px]",
+    accessorKey: "review_summary",
+    cell: (item) => <AdMetaStatusBadge summary={item.review_summary} onClick={() => onShowStatus?.(item)} />,
+  },
+  {
     header: t("budget"),
     className: "min-w-[130px] [@media(max-width:1530px)]:min-w-[140px]",
     accessorKey: "daily_budget",
@@ -307,7 +314,7 @@ export const getCampaignColumns = (t: any, router: AppRouterInstance, onDelete: 
   },
 ];
 
-export const getAdSetColumns = (t: any, router: AppRouterInstance, onDelete: (id: string) => void): Column<any>[] => [
+export const getAdSetColumns = (t: any, router: AppRouterInstance, onDelete: (id: string) => void, onShowStatus?: (item: any) => void): Column<any>[] => [
   {
     header: t("ad_set_name"),
     className: "min-w-[250px] [@media(max-width:1199px)]:min-w-[269px]",
@@ -332,15 +339,27 @@ export const getAdSetColumns = (t: any, router: AppRouterInstance, onDelete: (id
     cell: (item) => <code className="text-[13px] bg-slate-100 dark:bg-(--dark-body) px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400">{item.fb_adset_id || item.adset_id || item.id || item._id || "-"}</code>,
   },
   {
+    // What the tenant set. The row stores it lower-case, so the old
+    // upper-case comparison never lit the dot for an active ad set.
     header: t("status"),
     className: "min-w-[120px] [@media(max-width:1199px)]:min-w-[125px]",
     accessorKey: "status",
-    cell: (item) => (
-      <Badge variant="outline" className={cn("capitalize font-bold border-none px-0", item.status === "ACTIVE" ? "text-primary" : "text-slate-400")}>
-        <div className={cn("w-1.5 h-1.5 rounded-full mr-2", item.status === "ACTIVE" ? "bg-primary" : "bg-slate-300")} />
-        {item.status?.toLowerCase()}
-      </Badge>
-    ),
+    cell: (item) => {
+      const active = String(item.status || "").toLowerCase() === "active";
+      return (
+        <Badge variant="outline" className={cn("capitalize font-bold border-none px-0", active ? "text-primary" : "text-slate-400")}>
+          <div className={cn("w-1.5 h-1.5 rounded-full mr-2", active ? "bg-primary" : "bg-slate-300")} />
+          {item.status?.toLowerCase()}
+        </Badge>
+      );
+    },
+  },
+  {
+    // What Meta is doing with it. Click for the detail.
+    header: t("meta_status", "Meta status"),
+    className: "min-w-[190px] [@media(max-width:1199px)]:min-w-[200px]",
+    accessorKey: "review_summary",
+    cell: (item) => <AdMetaStatusBadge summary={item.review_summary} onClick={() => onShowStatus?.(item)} />,
   },
   {
     header: t("actions"),

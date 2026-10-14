@@ -4,15 +4,17 @@
 import {
   useDeleteFbAdSetMutation,
   useGetAdSetsByCampaignQuery,
+  useRefreshFbAdSetStatusesMutation,
 } from "@/src/redux/api/facebookApi";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
 import { DataTable } from "@/src/shared/DataTable";
 import useDebounce from "@/src/utils/hooks/useDebounce";
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { getAdSetColumns } from "../columns";
+import { AdMetaStatusModal } from "../ads/AdMetaStatus";
 
 import { AdSetListProps } from "@/src/types/facebook";
 import { useRouter } from "next/navigation";
@@ -34,6 +36,7 @@ const AdSetList: React.FC<AdSetListProps> = ({
 
   const [deleteAdSet, { isLoading: isDeleting }] = useDeleteFbAdSetMutation();
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [statusItem, setStatusItem] = useState<any>(null);
 
   const { data, isLoading, isFetching, refetch } = useGetAdSetsByCampaignQuery({
     campaignId,
@@ -45,6 +48,31 @@ const AdSetList: React.FC<AdSetListProps> = ({
       sortOrder,
     },
   });
+
+  // Reads Meta's real status for every ad set of the campaign (and the
+  // campaign itself) and stores it; the list refetches through the tag.
+  // Quiet on open, loud on the button.
+  const [refreshStatuses, { isLoading: isRefreshingMeta }] = useRefreshFbAdSetStatusesMutation();
+  const refreshFromMeta = useCallback(
+    async (quiet: boolean) => {
+      try {
+        await refreshStatuses(campaignId).unwrap();
+        if (!quiet) toast.success(t("meta_status_refreshed", "Ad status refreshed from Meta."));
+      } catch (err: any) {
+        toast.error(err?.data?.error || t("meta_status_refresh_failed", "Could not get the ad status from Meta."));
+        if (!quiet) refetch();
+      }
+    },
+    [campaignId, refreshStatuses, refetch, t],
+  );
+
+  const autoRefreshed = useRef(false);
+  useEffect(() => {
+    const adsets = data?.data?.adsets;
+    if (autoRefreshed.current || !Array.isArray(adsets) || adsets.length === 0) return;
+    autoRefreshed.current = true;
+    refreshFromMeta(true);
+  }, [data, refreshFromMeta]);
 
   const handleDelete = async () => {
     if (!deleteId) return;
@@ -62,7 +90,7 @@ const AdSetList: React.FC<AdSetListProps> = ({
   >({});
 
   const sourceColumns = useMemo(
-    () => getAdSetColumns(t, router, (id) => setDeleteId(id)),
+    () => getAdSetColumns(t, router, (id) => setDeleteId(id), (item) => setStatusItem(item)),
     [t, router],
   );
 
@@ -100,12 +128,9 @@ const AdSetList: React.FC<AdSetListProps> = ({
         }}
         searchTerm={searchTerm}
         searchPlaceholder={t("adset_search_placeholder")}
-        onRefresh={() => {
-          refetch();
-          toast.success(t("refresh_success"));
-        }}
+        onRefresh={() => refreshFromMeta(false)}
         rightContent={rightContent}
-        isLoading={isLoading || isFetching}
+        isLoading={isLoading || isFetching || isRefreshingMeta}
         columns={visibleColumnsState}
         onColumnToggle={handleColumnToggle}
       />
@@ -146,6 +171,8 @@ const AdSetList: React.FC<AdSetListProps> = ({
         subtitle={t("delete_ad_set_confirm")}
         isLoading={isDeleting}
       />
+
+      <AdMetaStatusModal item={statusItem} level="adset" onClose={() => setStatusItem(null)} />
     </div>
   );
 };
