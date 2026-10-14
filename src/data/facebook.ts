@@ -84,6 +84,73 @@ export const BID_STRATEGY_OPTIONS = [
   },
 ];
 
+/**
+ * Placements inside a platform. Mirrors PLACEMENTS in
+ * backend/config/meta-ads-rules.js — the backend refuses a position it does
+ * not list, so the two must agree.
+ *
+ * Nothing chosen for a platform means all of its placements, which is Meta's
+ * default and what every existing ad set does.
+ */
+export const PLACEMENT_OPTIONS: Record<string, { field: string; label: string; options: { value: string; label: string }[] }> = {
+  facebook: {
+    field: "facebook_positions",
+    label: "Facebook",
+    options: [
+      { value: "feed", label: "Feed" },
+      { value: "story", label: "Stories" },
+      { value: "facebook_reels", label: "Reels" },
+      { value: "video_feeds", label: "Video feeds" },
+      { value: "marketplace", label: "Marketplace" },
+      { value: "right_hand_column", label: "Right column (desktop)" },
+      { value: "search", label: "Search results" },
+    ],
+  },
+  instagram: {
+    field: "instagram_positions",
+    label: "Instagram",
+    options: [
+      { value: "stream", label: "Feed" },
+      { value: "story", label: "Stories" },
+      { value: "reels", label: "Reels" },
+      { value: "explore", label: "Explore" },
+      { value: "explore_home", label: "Explore home" },
+      { value: "profile_feed", label: "Profile feed" },
+      { value: "ig_search", label: "Search results" },
+    ],
+  },
+  messenger: {
+    field: "messenger_positions",
+    label: "Messenger",
+    options: [
+      { value: "messenger_home", label: "Inbox" },
+      { value: "story", label: "Stories" },
+    ],
+  },
+};
+
+/** Human labels for the flexible_spec keys Meta returns as `type`. */
+export const DETAILED_TARGETING_TYPE_LABELS: Record<string, string> = {
+  behaviors: "Behaviour",
+  life_events: "Life event",
+  industries: "Industry",
+  income: "Income",
+  family_statuses: "Family status",
+  education_statuses: "Education",
+  relationship_statuses: "Relationship",
+  work_employers: "Employer",
+  work_positions: "Job title",
+  education_schools: "School",
+  education_majors: "Field of study",
+  user_device: "Device",
+  user_os: "Operating system",
+  home_type: "Home type",
+  home_ownership: "Home ownership",
+  household_composition: "Household",
+  generation: "Generation",
+  politics: "Politics",
+};
+
 // Meta's own device_platforms values. Leaving both on is Meta's default and
 // almost always right for a Click-to-WhatsApp ad.
 export const DEVICE_PLATFORMS = [

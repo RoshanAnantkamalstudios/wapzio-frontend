@@ -462,10 +462,19 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
               device_platforms: ["mobile", "desktop"],
               // Each entry carries Meta's own interest id; see InterestSelector.
               interests: [],
+              detailed_targeting: [],
+              languages: [],
+              excluded_locations: { countries: [], regions: [], cities: [] },
               genders: [1, 2],
               publisher_platforms: ["facebook", "instagram"],
-              facebook_positions: ["feed"],
-              instagram_positions: ["stream"],
+              // Empty means every placement on the platform — Meta's default
+              // and what every ad set did before placements were sent at all.
+              // These used to default to ["feed"] and ["stream"] while being
+              // ignored; left like that, every new campaign would now have
+              // quietly narrowed itself to Feed only.
+              facebook_positions: [],
+              instagram_positions: [],
+              messenger_positions: [],
               age_range: [18, 65],
             },
             ads: [

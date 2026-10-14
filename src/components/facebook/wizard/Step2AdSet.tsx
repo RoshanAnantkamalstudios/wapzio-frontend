@@ -13,6 +13,10 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import GeoLocationSelector from "./GeoLocationSelector";
 import InterestSelector from "./InterestSelector";
+import DetailedTargetingSelector from "./DetailedTargetingSelector";
+import LanguageSelector from "./LanguageSelector";
+import ExcludeLocationSelector from "./ExcludeLocationSelector";
+import PlacementSelector from "./PlacementSelector";
 
 export const Step2AdSet: React.FC = () => {
   const { t } = useTranslation();
@@ -135,6 +139,32 @@ export const Step2AdSet: React.FC = () => {
             onChange={(interests) =>
               setFieldValue("ad_sets[0].targeting.interests", interests)
             }
+          />
+        </div>
+
+        {/* Behaviours & demographics — Meta's detailed targeting. Locked by a
+            Special Ad Category, which Meta refuses it on. */}
+        <div className="pb-6 sm:pb-8 border-b border-slate-200/60 dark:border-(--card-border-color)">
+          <DetailedTargetingSelector
+            value={values.ad_sets[0].targeting.detailed_targeting || []}
+            onChange={(next) => setFieldValue("ad_sets[0].targeting.detailed_targeting", next)}
+            disabled={restricted}
+          />
+        </div>
+
+        {/* Languages */}
+        <div className="pb-6 sm:pb-8 border-b border-slate-200/60 dark:border-(--card-border-color)">
+          <LanguageSelector
+            value={values.ad_sets[0].targeting.languages || []}
+            onChange={(next) => setFieldValue("ad_sets[0].targeting.languages", next)}
+          />
+        </div>
+
+        {/* Exclusions — "all of Maharashtra except Mumbai" */}
+        <div className="pb-6 sm:pb-8 border-b border-slate-200/60 dark:border-(--card-border-color)">
+          <ExcludeLocationSelector
+            value={values.ad_sets[0].targeting.excluded_locations || { countries: [], regions: [], cities: [] }}
+            onChange={(next) => setFieldValue("ad_sets[0].targeting.excluded_locations", next)}
           />
         </div>
 
@@ -424,6 +454,19 @@ export const Step2AdSet: React.FC = () => {
               )}
             </p>
           </div>
+
+          {/* Placements inside each selected platform. Nothing ticked means all
+              of that platform's placements, which is what every ad set did
+              before this existed. */}
+          <PlacementSelector
+            platforms={values?.ad_sets[0]?.targeting?.publisher_platforms || []}
+            value={{
+              facebook_positions: values?.ad_sets[0]?.targeting?.facebook_positions,
+              instagram_positions: values?.ad_sets[0]?.targeting?.instagram_positions,
+              messenger_positions: values?.ad_sets[0]?.targeting?.messenger_positions,
+            }}
+            onChange={(field, next) => setFieldValue(`ad_sets[0].targeting.${field}`, next)}
+          />
         </div>
       </div>
     </div>

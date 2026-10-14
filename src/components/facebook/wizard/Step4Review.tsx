@@ -396,6 +396,35 @@ export const Step4Review: React.FC<Step4ReviewProps> = ({ result, isChecking, ch
                 {aset.interests?.length ? (
                   <Row label={t("interests", "Interests")} value={aset.interests.join(", ")} />
                 ) : null}
+                {aset.detailed_targeting?.length ? (
+                  <Row
+                    label={t("detailed_targeting", "Behaviours & Demographics")}
+                    value={aset.detailed_targeting.map((d: any) => d.name).join(", ")}
+                  />
+                ) : null}
+                {aset.languages?.length ? (
+                  <Row label={t("language_targeting", "Languages")} value={aset.languages.join(", ")} />
+                ) : null}
+                {(aset.excluded?.countries?.length || aset.excluded?.regions?.length || aset.excluded?.cities?.length) ? (
+                  <Row
+                    label={t("exclude_locations", "Excluded")}
+                    value={[
+                      ...(aset.excluded.countries || []),
+                      ...(aset.excluded.regions || []).map((r: any) => r.name),
+                      ...(aset.excluded.cities || []).map((c: any) => `${c.name} +${c.radius}km`),
+                    ].join(", ")}
+                  />
+                ) : null}
+                {aset.placements &&
+                  Object.entries(aset.placements as Record<string, string[]>)
+                    .filter(([, list]) => list?.length)
+                    .map(([platform, list]) => (
+                      <Row
+                        key={platform}
+                        label={`${platform[0].toUpperCase()}${platform.slice(1)} ${t("placements", "placements").toLowerCase()}`}
+                        value={list.join(", ")}
+                      />
+                    ))}
               </div>
 
               {(aset.ads || []).map((ad: any) => (
