@@ -145,6 +145,34 @@ export const META_PREVIEW_FORMATS = [
   { value: "MESSENGER_MOBILE_INBOX_MEDIA", label: "Messenger inbox", platform: "messenger" },
 ];
 
+/**
+ * Meta's custom-audience subtypes, in words. Mirrors nothing on the backend:
+ * the backend passes Meta's value through and the label is a display matter.
+ */
+export const AUDIENCE_SUBTYPE_LABELS: Record<string, string> = {
+  CUSTOM: "Customer list",
+  WEBSITE: "Website visitors",
+  APP: "App users",
+  OFFLINE_CONVERSION: "Offline activity",
+  ENGAGEMENT: "Engagement",
+  VIDEO: "Video viewers",
+  LOOKALIKE: "Lookalike",
+  CLAIM: "Claim",
+  PARTNER: "Partner",
+  MANAGED: "Managed",
+  DATA_SET: "Data set",
+  BAG_OF_ACCOUNTS: "Accounts",
+};
+
+/** Lookalike sizes offered: share of a country's population. Mirrors AUDIENCES on the backend (0.01–0.2). */
+export const LOOKALIKE_RATIO_OPTIONS = [
+  { value: 0.01, label: "1% — closest match" },
+  { value: 0.02, label: "2%" },
+  { value: 0.03, label: "3%" },
+  { value: 0.05, label: "5%" },
+  { value: 0.1, label: "10% — widest reach" },
+];
+
 /** Human labels for the flexible_spec keys Meta returns as `type`. */
 export const DETAILED_TARGETING_TYPE_LABELS: Record<string, string> = {
   behaviors: "Behaviour",

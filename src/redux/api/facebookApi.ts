@@ -2,7 +2,7 @@
 import { ApiResponse } from "@/src/types/shared";
 import { baseApi } from "./baseApi";
 
-export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPage", "FacebookAdAccount", "FacebookAdCampaign", "FacebookAdSet", "FacebookAd", "FacebookLeadForm"] }).injectEndpoints({
+export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPage", "FacebookAdAccount", "FacebookAdCampaign", "FacebookAdSet", "FacebookAd", "FacebookLeadForm", "FacebookAudience"] }).injectEndpoints({
   endpoints: (builder) => ({
     getFacebookPages: builder.query<ApiResponse, { page?: number; limit?: number; search?: string; sortBy?: string; sortOrder?: string; workspaceId?: string; all?: boolean } | void>({
       query: (params) => ({
@@ -265,6 +265,23 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
         body,
       }),
     }),
+    // Custom, lookalike and saved audiences of an ad account, read from Meta
+    // each time; a lookalike is the one write and refreshes the list.
+    getFbAudiences: builder.query<ApiResponse, { ad_account_id: string; q?: string }>({
+      query: (params) => ({
+        url: "/facebook-ads/audiences",
+        params,
+      }),
+      providesTags: ["FacebookAudience"],
+    }),
+    createFbLookalike: builder.mutation<ApiResponse, { ad_account_id: string; origin_audience_id: string; country: string; ratio: number; name?: string }>({
+      query: (body) => ({
+        url: "/facebook-ads/audiences/lookalike",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["FacebookAudience"],
+    }),
 
     getFbAdInsights: builder.query<ApiResponse, { level: string; id: string; days?: number }>({
       query: ({ level, id, days }) =>
@@ -396,6 +413,8 @@ export const {
   useRefreshFbCampaignStatusesMutation,
   useLazyGetFbAdMetaPreviewQuery,
   useGenerateFbAdMetaPreviewMutation,
+  useGetFbAudiencesQuery,
+  useCreateFbLookalikeMutation,
 
   // Insights
   useGetFbAdInsightsQuery,

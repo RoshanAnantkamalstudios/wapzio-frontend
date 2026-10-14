@@ -11,6 +11,8 @@ import { useFormikContext } from "formik";
 import { CalendarClock, Lock, Settings, Wallet } from "lucide-react";
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import AudienceSelector from "./AudienceSelector";
 import GeoLocationSelector from "./GeoLocationSelector";
 import InterestSelector from "./InterestSelector";
 import DetailedTargetingSelector from "./DetailedTargetingSelector";
@@ -165,6 +167,27 @@ export const Step2AdSet: React.FC = () => {
           <ExcludeLocationSelector
             value={values.ad_sets[0].targeting.excluded_locations || { countries: [], regions: [], cities: [] }}
             onChange={(next) => setFieldValue("ad_sets[0].targeting.excluded_locations", next)}
+          />
+        </div>
+
+        {/* Audiences Meta already holds — customer lists, website visitors,
+            lookalikes. A saved audience replaces the fields above wholesale. */}
+        <div className="pb-6 sm:pb-8 border-b border-slate-200/60 dark:border-(--card-border-color)">
+          <AudienceSelector
+            adAccountId={values.ad_account_id}
+            included={values.ad_sets[0].targeting.custom_audiences || []}
+            excluded={values.ad_sets[0].targeting.excluded_custom_audiences || []}
+            onChange={(inc, exc) => {
+              setFieldValue("ad_sets[0].targeting.custom_audiences", inc);
+              setFieldValue("ad_sets[0].targeting.excluded_custom_audiences", exc);
+            }}
+            restricted={restricted}
+            defaultCountry={values.ad_sets[0].targeting.geo_locations?.countries?.[0]}
+            onApplySaved={(form, name) => {
+              const current = values.ad_sets[0].targeting || {};
+              setFieldValue("ad_sets[0].targeting", { ...current, ...form });
+              toast.success(t("saved_audience_applied", { name, defaultValue: `Audience "${name}" applied to this ad set. Check the fields above.` }));
+            }}
           />
         </div>
 

@@ -405,6 +405,12 @@ export const Step4Review: React.FC<Step4ReviewProps> = ({ result, isChecking, ch
                 {aset.languages?.length ? (
                   <Row label={t("language_targeting", "Languages")} value={aset.languages.join(", ")} />
                 ) : null}
+                {aset.custom_audiences?.length ? (
+                  <Row label={t("custom_audiences_review", "Audiences")} value={aset.custom_audiences.map((a: any) => a.name).join(", ")} />
+                ) : null}
+                {aset.excluded_custom_audiences?.length ? (
+                  <Row label={t("excluded_audiences_review", "Excluded audiences")} value={aset.excluded_custom_audiences.map((a: any) => a.name).join(", ")} />
+                ) : null}
                 {(aset.excluded?.countries?.length || aset.excluded?.regions?.length || aset.excluded?.cities?.length) ? (
                   <Row
                     label={t("exclude_locations", "Excluded")}
