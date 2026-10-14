@@ -300,7 +300,7 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
     // One screen per ad account: cards, what needs attention, campaigns with
     // spend and leads. The backend asks Meta on every read, so a refetch is a
     // real refresh.
-    getFbAdsOverview: builder.query<ApiResponse, { ad_account_id: string; days: number }>({
+    getFbAdsOverview: builder.query<ApiResponse, { ad_account_id?: string; days: number }>({
       query: (params) => ({
         url: "/facebook-ads/overview",
         params,
