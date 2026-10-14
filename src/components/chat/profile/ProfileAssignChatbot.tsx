@@ -137,7 +137,7 @@ const ProfileAssignChatbot = ({
           <span className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
             {t("chatbot_fallback_note", {
               defaultValue:
-                "Nothing attached here does not mean the AI is off. If this number has an AI chatbot set as its fallback reply, this contact already gets it whenever no keyword trigger matches. Attach one here only to have the AI answer everything from this contact and skip your keyword triggers and flows.",
+                "Nothing attached here does not mean the AI is off. If this number has an AI chatbot set as its fallback reply, this contact already gets it whenever no flow or keyword trigger takes the message. Attach one here only to have the AI answer everything from this contact that a flow has not claimed, skipping your keyword triggers.",
             })}
           </span>
         </div>
@@ -198,7 +198,7 @@ const ProfileAssignChatbot = ({
                 <span className="text-[10px] leading-relaxed text-amber-700 dark:text-amber-400/90 mt-0.5">
                   {t("assigned_chatbot_bypass", {
                     defaultValue:
-                      "Answers every message from this contact. Keyword triggers and flows are skipped.",
+                      "Answers every message from this contact that a running flow has not claimed. Keyword triggers are skipped.",
                   })}
                 </span>
               </div>
