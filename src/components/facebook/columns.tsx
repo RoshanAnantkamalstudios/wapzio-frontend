@@ -7,7 +7,7 @@ import { cn } from "@/src/lib/utils";
 import { Column } from "@/src/types/shared";
 import { formatDateTime } from "@/src/utils";
 import { TFunction } from "i18next";
-import { BarChart3, CheckCircle2, Edit2, Facebook, Layers, LayoutGrid, Megaphone, MousePointer2, RotateCw, Settings2, Target, Trash2, Link2Off, Loader2 } from "lucide-react";
+import { BarChart3, CheckCircle2, Edit2, Eye, Facebook, Layers, LayoutGrid, Megaphone, MousePointer2, RotateCw, Settings2, Target, Trash2, Link2Off, Loader2 } from "lucide-react";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import Image from "next/image";
 import Can from "../shared/Can";
@@ -389,7 +389,7 @@ export const getAdSetColumns = (t: any, router: AppRouterInstance, onDelete: (id
   },
 ];
 
-export const getAdColumns = (t: any, router: AppRouterInstance, onDelete: (id: string) => void, onShowStatus?: (item: any) => void): Column<any>[] => [
+export const getAdColumns = (t: any, router: AppRouterInstance, onDelete: (id: string) => void, onShowStatus?: (item: any) => void, onPreview?: (item: any) => void): Column<any>[] => [
   {
     header: t("ad_name"),
     className: "min-w-[250px]",
@@ -427,10 +427,15 @@ export const getAdColumns = (t: any, router: AppRouterInstance, onDelete: (id: s
   },
   {
     header: t("actions"),
-    className: "w-[160px]",
+    className: "w-[200px]",
     accessorKey: "actions",
     cell: (item) => (
       <div className="flex items-center gap-2">
+        {onPreview && (
+          <Button type="button" variant="ghost" size="sm" onClick={() => onPreview(item)} title={t("meta_preview_title", "Preview from Meta")} className="w-10 h-10 border-none text-sky-600 hover:text-sky-600 hover:bg-sky-600/10 rounded-lg transition-all dark:hover:bg-sky-600/20 shadow-xs">
+            <Eye size={16} />
+          </Button>
+        )}
         <Button type="button" variant="ghost" size="sm" onClick={() => router.push(`${ROUTES.FacebookAccount}/insights?id=${item._id}&level=ad`)} className="w-10 h-10 border-none text-yellow-600 hover:text-yellow-600 hover:bg-yellow-600/10 rounded-lg transition-all dark:hover:bg-yellow-600/20 shadow-xs">
           <BarChart3 size={16} />
         </Button>

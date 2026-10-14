@@ -251,6 +251,20 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
       }),
       invalidatesTags: ["FacebookAdCampaign"],
     }),
+    // Meta's own rendering of an ad. A published ad by id; a draft as
+    // multipart, the way the publish sends it. Meta's iframe links expire, so
+    // the published one is kept only briefly.
+    getFbAdMetaPreview: builder.query<ApiResponse, { adId: string; format: string }>({
+      query: ({ adId, format }) => `/facebook-ads/ads/${adId}/preview?format=${encodeURIComponent(format)}`,
+      keepUnusedDataFor: 120,
+    }),
+    generateFbAdMetaPreview: builder.mutation<ApiResponse, FormData>({
+      query: (body) => ({
+        url: "/facebook-ads/preview",
+        method: "POST",
+        body,
+      }),
+    }),
 
     getFbAdInsights: builder.query<ApiResponse, { level: string; id: string; days?: number }>({
       query: ({ level, id, days }) =>
@@ -380,6 +394,8 @@ export const {
   useRefreshFbAdStatusesMutation,
   useRefreshFbAdSetStatusesMutation,
   useRefreshFbCampaignStatusesMutation,
+  useLazyGetFbAdMetaPreviewQuery,
+  useGenerateFbAdMetaPreviewMutation,
 
   // Insights
   useGetFbAdInsightsQuery,

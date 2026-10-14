@@ -1180,7 +1180,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
               >
                 {step === 0 && <Step1Campaign />}
                 {step === 1 && <Step2AdSet />}
-                {step === 2 && <Step3Ad />}
+                {step === 2 && <Step3Ad adAccountId={effectiveAdAccountId as string} />}
                 {step === REVIEW_STEP && (
                   <Step4Review
                     result={reviewResult}

@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { getAdColumns } from "../columns";
 import { AdMetaStatusModal } from "./AdMetaStatus";
+import { MetaPreviewModal } from "../preview/MetaPreviewModal";
 
 import { AdListProps } from "@/src/types/facebook";
 import { useRouter } from "next/navigation";
@@ -33,6 +34,7 @@ const AdList: React.FC<AdListProps> = ({ adsetId, rightContent, backBtn }) => {
   const [deleteAd, { isLoading: isDeleting }] = useDeleteFbAdMutation();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [statusAd, setStatusAd] = useState<any>(null);
+  const [previewAd, setPreviewAd] = useState<any>(null);
 
   const { data, isLoading, isFetching, refetch } = useGetAdsByAdSetQuery({
     adsetId,
@@ -87,7 +89,7 @@ const AdList: React.FC<AdListProps> = ({ adsetId, rightContent, backBtn }) => {
   >({});
 
   const sourceColumns = useMemo(
-    () => getAdColumns(t, router, (id) => setDeleteId(id), (ad) => setStatusAd(ad)),
+    () => getAdColumns(t, router, (id) => setDeleteId(id), (ad) => setStatusAd(ad), (ad) => setPreviewAd(ad)),
     [t, router],
   );
 
@@ -168,6 +170,8 @@ const AdList: React.FC<AdListProps> = ({ adsetId, rightContent, backBtn }) => {
       />
 
       <AdMetaStatusModal item={statusAd} level="ad" onClose={() => setStatusAd(null)} />
+
+      <MetaPreviewModal open={!!previewAd} onClose={() => setPreviewAd(null)} adId={previewAd?._id} title={previewAd?.name} />
     </div>
   );
 };

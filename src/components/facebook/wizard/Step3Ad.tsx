@@ -20,6 +20,7 @@ import { useGetConnectedFacebookLeadFormsQuery, useGetFacebookPagesQuery } from 
 import PlanFeature from "@/src/shared/PlanFeature";
 import { FieldArray, useFormikContext } from "formik";
 import {
+  Eye,
   Image as ImageIcon,
   Loader2,
   PlayCircle,
@@ -29,11 +30,18 @@ import {
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { AdPreview } from "../preview/AdPreview";
+import { MetaPreviewModal } from "../preview/MetaPreviewModal";
 
-const Step3Ad: React.FC = () => {
+/**
+ * `adAccountId` is the account the wizard was opened for. The draft preview
+ * asks Meta through that account — the image goes into its library, as the
+ * publish would put it there.
+ */
+const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
   const { t } = useTranslation();
   const { values, errors, touched, setFieldValue, handleBlur } =
     useFormikContext<any>();
+  const [metaPreviewOpen, setMetaPreviewOpen] = React.useState(false);
 
   const [isMediaModalOpen, setIsMediaModalOpen] = React.useState(false);
   const [activeCardIndex, setActiveCardIndex] = React.useState<number | null>(
@@ -58,6 +66,49 @@ const Step3Ad: React.FC = () => {
 
   const ad = values?.ad_sets?.[0]?.ads?.[0];
   const adPath = "ad_sets[0].ads[0]";
+
+  // What stops Meta rendering the draft right now, in the client's words.
+  const accountForPreview = adAccountId || values?.ad_account_id;
+  const metaPreviewBlocked = !ad
+    ? null
+    : !values?.fb_page_id || !accountForPreview
+      ? t("meta_preview_choose_page", "Choose a Facebook Page on step 1 first.")
+      : ad.creative_type === "VIDEO"
+        ? t("meta_preview_video_after_publish", "Meta renders a video ad only after it is published — use Preview on the Ads list then.")
+        : ad.creative_type !== "CAROUSEL" && !ad.local_file && !ad.ad_creative?.image_url
+          ? t("meta_preview_add_image", "Add an image first.")
+          : null;
+
+  // The draft, packed the way the publish packs it: files alongside the
+  // JSON, carousel cards marked for which file is theirs. A plain function:
+  // the dialog reads it through a ref, so it need not be stable.
+  const buildMetaPreviewDraft = (): FormData | null => {
+    if (!ad || metaPreviewBlocked) return null;
+    const body = new FormData();
+    body.append("ad_account_id", String(accountForPreview));
+    body.append("fb_page_id", String(values.fb_page_id));
+    body.append("name", ad.name || "Preview");
+    body.append("creative_type", ad.creative_type || "IMAGE");
+    if (values.objective) body.append("objective", values.objective);
+
+    if (ad.local_file && ad.creative_type !== "CAROUSEL") {
+      body.append("image", ad.local_file);
+    }
+    const creative = { ...(ad.ad_creative || {}) };
+    if (ad.creative_type === "CAROUSEL") {
+      (creative.carousel_cards || []).forEach((card: any) => {
+        if (card.local_file) body.append("carousel_images", card.local_file);
+      });
+      creative.carousel_cards = (creative.carousel_cards || []).map((card: any) => {
+        const { local_file, ...rest } = card;
+        return { ...rest, _has_local_file: !!local_file };
+      });
+    }
+    body.append("ad_creative", JSON.stringify(creative));
+    body.append("welcome_experience", JSON.stringify(ad.welcome_experience || {}));
+    if (ad.lead_gen_form_id) body.append("lead_gen_form_id", ad.lead_gen_form_id);
+    return body;
+  };
 
   if (!ad) return null;
 
@@ -716,12 +767,38 @@ const Step3Ad: React.FC = () => {
             {t("live_preview", "Live Preview")}
           </h3>
         </div>
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <span className="text-[11px] text-slate-400">
+            {t("local_preview_hint", "Wapzio's drawing — instant, approximate.")}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!!metaPreviewBlocked}
+            title={metaPreviewBlocked || undefined}
+            onClick={() => setMetaPreviewOpen(true)}
+            className="h-9 gap-2 rounded-lg font-bold text-xs border-slate-200 dark:border-(--card-border-color) shrink-0"
+          >
+            <Eye size={14} />
+            {t("meta_preview_button", "Preview from Meta")}
+          </Button>
+        </div>
+        {metaPreviewBlocked && (
+          <p className="text-[11px] text-amber-600 dark:text-amber-400 mb-3 text-right">{metaPreviewBlocked}</p>
+        )}
         <AdPreview
           ad={ad}
           platform={["facebook", "instagram"]}
           pageName={selectedPage?.page_name}
           pagePicture={selectedPage?.picture_url}
           igUsername={selectedPage?.instagram_username}
+        />
+        <MetaPreviewModal
+          open={metaPreviewOpen}
+          onClose={() => setMetaPreviewOpen(false)}
+          buildDraft={buildMetaPreviewDraft}
+          title={ad.name}
         />
       </div>
     </div>

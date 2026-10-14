@@ -129,6 +129,22 @@ export const PLACEMENT_OPTIONS: Record<string, { field: string; label: string; o
   },
 };
 
+/**
+ * Meta's `ad_format` values offered for a Meta-rendered preview. Mirrors
+ * PREVIEW_FORMATS in backend/utils/meta-ad-preview.js — the backend refuses
+ * a format it does not list.
+ */
+export const META_PREVIEW_FORMATS = [
+  { value: "MOBILE_FEED_STANDARD", label: "Facebook feed (mobile)", platform: "facebook" },
+  { value: "DESKTOP_FEED_STANDARD", label: "Facebook feed (desktop)", platform: "facebook" },
+  { value: "FACEBOOK_STORY_MOBILE", label: "Facebook Stories", platform: "facebook" },
+  { value: "FACEBOOK_REELS_MOBILE", label: "Facebook Reels", platform: "facebook" },
+  { value: "INSTAGRAM_STANDARD", label: "Instagram feed", platform: "instagram" },
+  { value: "INSTAGRAM_STORY", label: "Instagram Stories", platform: "instagram" },
+  { value: "INSTAGRAM_REELS", label: "Instagram Reels", platform: "instagram" },
+  { value: "MESSENGER_MOBILE_INBOX_MEDIA", label: "Messenger inbox", platform: "messenger" },
+];
+
 /** Human labels for the flexible_spec keys Meta returns as `type`. */
 export const DETAILED_TARGETING_TYPE_LABELS: Record<string, string> = {
   behaviors: "Behaviour",
