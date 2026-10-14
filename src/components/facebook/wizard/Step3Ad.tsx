@@ -16,7 +16,7 @@ import {
 import { Textarea } from "@/src/elements/ui/textarea";
 import { cn } from "@/src/lib/utils";
 import { useGetAutomationFlowsQuery } from "@/src/redux/api/automationApi";
-import { useGetConnectedFacebookLeadFormsQuery } from "@/src/redux/api/facebookApi";
+import { useGetConnectedFacebookLeadFormsQuery, useGetFacebookPagesQuery } from "@/src/redux/api/facebookApi";
 import PlanFeature from "@/src/shared/PlanFeature";
 import { FieldArray, useFormikContext } from "formik";
 import {
@@ -47,6 +47,14 @@ const Step3Ad: React.FC = () => {
     useGetAutomationFlowsQuery({ limit: 100 });
   const { data: leadFormsData, isLoading: isLoadingLeadForms } =
     useGetConnectedFacebookLeadFormsQuery();
+
+  // The page chosen on step 1, so the preview is headed by the real page
+  // and not a placeholder. Same query as step 1, so it is already cached.
+  const { data: pagesResult } = useGetFacebookPagesQuery({ page: 1, limit: 100 });
+  const selectedPage = React.useMemo(() => {
+    const pages = Array.isArray(pagesResult?.data) ? pagesResult.data : [];
+    return pages.find((p: any) => p._id === values?.fb_page_id) || null;
+  }, [pagesResult, values?.fb_page_id]);
 
   const ad = values?.ad_sets?.[0]?.ads?.[0];
   const adPath = "ad_sets[0].ads[0]";
@@ -708,7 +716,13 @@ const Step3Ad: React.FC = () => {
             {t("live_preview", "Live Preview")}
           </h3>
         </div>
-        <AdPreview ad={ad} platform={["facebook", "instagram"]} />
+        <AdPreview
+          ad={ad}
+          platform={["facebook", "instagram"]}
+          pageName={selectedPage?.page_name}
+          pagePicture={selectedPage?.picture_url}
+          igUsername={selectedPage?.instagram_username}
+        />
       </div>
     </div>
   );

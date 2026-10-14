@@ -96,32 +96,44 @@ export interface InsightsTrendChartProps {
   currency?: string;
 }
 
-export interface FacebookFeedPreviewProps {
+/**
+ * Whose ad the preview is. The page chosen on step 1 — its name and picture
+ * on Facebook, its Instagram username where one is linked. Without these the
+ * layouts fall back to a placeholder; they used to show a made-up "Creator
+ * page · Not connected" whatever the client had picked.
+ */
+export interface PreviewIdentity {
+  pageName?: string;
+  pagePicture?: string;
+  igUsername?: string;
+}
+
+export interface FacebookFeedPreviewProps extends PreviewIdentity {
   ad: any;
   videoUrl: string;
   imageUrl: string;
   isVideo: boolean;
 }
 
-export interface FacebookNotificationPreviewProps {
+export interface FacebookNotificationPreviewProps extends PreviewIdentity {
   ad: any;
 }
 
-export interface InstagramFeedPreviewProps {
-  ad: any;
-  videoUrl: string;
-  imageUrl: string;
-  isVideo: boolean;
-}
-
-export interface InstagramStoryPreviewProps {
+export interface InstagramFeedPreviewProps extends PreviewIdentity {
   ad: any;
   videoUrl: string;
   imageUrl: string;
   isVideo: boolean;
 }
 
-export interface AdPreviewProps {
+export interface InstagramStoryPreviewProps extends PreviewIdentity {
+  ad: any;
+  videoUrl: string;
+  imageUrl: string;
+  isVideo: boolean;
+}
+
+export interface AdPreviewProps extends PreviewIdentity {
   ad: any;
   platform?: string[];
 }

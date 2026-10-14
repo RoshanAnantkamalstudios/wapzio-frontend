@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { FacebookNotificationPreviewProps } from "@/src/types/facebook";
@@ -7,7 +6,7 @@ import React from "react";
 
 export const FacebookNotificationPreview: React.FC<
   FacebookNotificationPreviewProps
-> = ({ ad }) => {
+> = ({ ad, pageName }) => {
   return (
     <div className="w-full max-w-[340px] sm:max-w-sm h-[500px] sm:h-125 border border-slate-200 dark:border-(--card-border-color) rounded-lg bg-white dark:bg-(--card-color) shadow-sm relative overflow-hidden lg:scale-95 origin-top">
       <div className="absolute top-0 left-0 right-0 h-10 bg-slate-50 dark:bg-(--card-color) border-b border-slate-100 dark:border-(--card-border-color) flex items-center px-4 gap-4">
@@ -36,7 +35,7 @@ export const FacebookNotificationPreview: React.FC<
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs text-slate-800 dark:text-white leading-normal">
-                <span className="font-black">Creator page</span> has something
+                <span className="font-black">{pageName || "Your Page"}</span> has something
                 you might like:{" "}
                 <span className="italic">{`"${ad.ad_creative?.title || "new ad"}"`}</span>
               </p>

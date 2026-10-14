@@ -25,7 +25,11 @@ const resolveAdMedia = (url: unknown): string =>
 export const AdPreview: React.FC<AdPreviewProps> = ({
   ad,
   platform = ["facebook", "instagram"],
+  pageName,
+  pagePicture,
+  igUsername,
 }) => {
+  const identity = { pageName, pagePicture, igUsername };
   const { t } = useTranslation();
   const [activePlatform, setActivePlatform] = useState<string>(
     platform[0] || "facebook",
@@ -139,9 +143,10 @@ export const AdPreview: React.FC<AdPreviewProps> = ({
                 videoUrl={videoUrl}
                 imageUrl={imageUrl}
                 isVideo={isVideo}
+                {...identity}
               />
             ) : (
-              <FacebookNotificationPreview ad={previewAd} />
+              <FacebookNotificationPreview ad={previewAd} {...identity} />
             )
           ) : previewType === 0 ? (
             <InstagramFeedPreview
@@ -149,6 +154,7 @@ export const AdPreview: React.FC<AdPreviewProps> = ({
               videoUrl={videoUrl}
               imageUrl={imageUrl}
               isVideo={isVideo}
+              {...identity}
             />
           ) : (
             <InstagramStoryPreview
@@ -156,6 +162,7 @@ export const AdPreview: React.FC<AdPreviewProps> = ({
               videoUrl={videoUrl}
               imageUrl={imageUrl}
               isVideo={isVideo}
+              {...identity}
             />
           )}
         </div>

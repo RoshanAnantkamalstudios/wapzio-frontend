@@ -20,6 +20,9 @@ export const InstagramFeedPreview: React.FC<InstagramFeedPreviewProps> = ({
   videoUrl,
   imageUrl,
   isVideo,
+  pageName,
+  pagePicture,
+  igUsername,
 }) => {
   const isCarousel = ad?.creative_type === "CAROUSEL";
   const cards = ad?.ad_creative?.carousel_cards || [];
@@ -28,10 +31,14 @@ export const InstagramFeedPreview: React.FC<InstagramFeedPreviewProps> = ({
     <div className="w-full bg-white dark:bg-(--card-color) border border-slate-200 dark:border-(--card-border-color) rounded-xl overflow-hidden shadow-sm scale-95 origin-top">
       <div className="p-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-(--dark-body) ring-2 ring-pink-500 ring-offset-2 dark:ring-offset-slate-900" />
+          <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-(--dark-body) ring-2 ring-pink-500 ring-offset-2 dark:ring-offset-slate-900 overflow-hidden shrink-0">
+            {pagePicture && (
+              <Image src={pagePicture} alt="" className="w-full h-full object-cover" width={32} height={32} unoptimized />
+            )}
+          </div>
           <div className="flex flex-col">
             <span className="text-xs font-black text-slate-900 dark:text-white leading-none">
-              Your Brand
+              {igUsername || pageName || "Your Brand"}
             </span>
             <span className="text-[10px] text-slate-400 font-bold mt-1 leading-none">
               Sponsored

@@ -224,7 +224,17 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
       }),
       invalidatesTags: ["FacebookAd"],
     }),
-    
+    // Asks Meta for the real state of every ad in the ad set — in review,
+    // rejected and why, running — and stores it. Reads only; changes nothing
+    // on Meta.
+    refreshFbAdStatuses: builder.mutation<ApiResponse, string>({
+      query: (adsetId) => ({
+        url: `/facebook-ads/ad-sets/${adsetId}/ads/refresh`,
+        method: "POST",
+      }),
+      invalidatesTags: ["FacebookAd"],
+    }),
+
     getFbAdInsights: builder.query<ApiResponse, { level: string; id: string; days?: number }>({
       query: ({ level, id, days }) =>
         `/facebook-ads/insights/${level}/${id}${days ? `?days=${days}` : ""}`,
@@ -350,6 +360,7 @@ export const {
   useCreateFbAdMutation,
   useUpdateFbAdMutation,
   useDeleteFbAdMutation,
+  useRefreshFbAdStatusesMutation,
 
   // Insights
   useGetFbAdInsightsQuery,

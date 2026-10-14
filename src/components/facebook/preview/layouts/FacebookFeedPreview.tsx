@@ -21,23 +21,37 @@ export const FacebookFeedPreview: React.FC<FacebookFeedPreviewProps> = ({
   videoUrl,
   imageUrl,
   isVideo,
+  pageName,
+  pagePicture,
 }) => {
   const isCarousel = ad?.creative_type === "CAROUSEL";
   const cards = ad?.ad_creative?.carousel_cards || [];
+  const name = pageName || "Your Page";
 
   return (
     <div className="w-full max-w-[340px] sm:max-w-none bg-white dark:bg-(--card-color) border border-slate-200 dark:border-(--card-border-color) rounded-lg overflow-hidden shadow-sm lg:scale-95 origin-top">
       <div className="p-2 sm:p-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-slate-400 text-base sm:text-lg">
-            C
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-slate-400 text-base sm:text-lg overflow-hidden shrink-0">
+            {pagePicture ? (
+              <Image
+                src={pagePicture}
+                alt={name}
+                className="w-full h-full object-cover"
+                width={40}
+                height={40}
+                unoptimized
+              />
+            ) : (
+              name.trim().charAt(0).toUpperCase()
+            )}
           </div>
           <div className="flex flex-col">
             <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-tight">
-              Creator page
+              {name}
             </span>
             <span className="text-[10px] sm:text-[11px] text-slate-400 font-bold flex items-center gap-1 leading-none mt-1">
-              Ad · Not connected · <Smartphone size={10} />
+              Sponsored · <Smartphone size={10} />
             </span>
           </div>
         </div>

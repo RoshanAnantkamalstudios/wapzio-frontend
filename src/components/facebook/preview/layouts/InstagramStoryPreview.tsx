@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { Button } from "@/src/elements/ui/button";
@@ -20,6 +19,9 @@ export const InstagramStoryPreview: React.FC<InstagramStoryPreviewProps> = ({
   videoUrl,
   imageUrl,
   isVideo,
+  pageName,
+  pagePicture,
+  igUsername,
 }) => {
   return (
     <div className="w-full max-w-[280px] sm:max-w-[320px] h-[480px] sm:h-[580px] bg-black rounded-3xl overflow-hidden relative shadow-2xl lg:scale-90 origin-top border-4 border-slate-900 dark:border-(--card-border-color)">
@@ -54,10 +56,14 @@ export const InstagramStoryPreview: React.FC<InstagramStoryPreviewProps> = ({
 
       <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-10">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-slate-300 ring-2 ring-pink-500 dark:bg-(--dark-body)" />
+          <div className="w-8 h-8 rounded-full bg-slate-300 ring-2 ring-pink-500 dark:bg-(--dark-body) overflow-hidden shrink-0">
+            {pagePicture && (
+              <Image src={pagePicture} alt="" className="w-full h-full object-cover" width={32} height={32} unoptimized />
+            )}
+          </div>
           <div className="flex flex-col">
             <span className="text-xs font-black text-white leading-none">
-              Your Brand
+              {igUsername || pageName || "Your Brand"}
             </span>
             <span className="text-[9px] text-white/70 font-bold mt-0.5">
               Sponsored

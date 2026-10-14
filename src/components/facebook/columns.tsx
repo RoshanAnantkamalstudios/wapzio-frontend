@@ -11,6 +11,7 @@ import { BarChart3, CheckCircle2, Edit2, Facebook, Layers, LayoutGrid, Megaphone
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import Image from "next/image";
 import Can from "../shared/Can";
+import { AdMetaStatusBadge } from "./ads/AdMetaStatus";
 
 export const getPageColumns = (
   t: TFunction,
@@ -369,7 +370,7 @@ export const getAdSetColumns = (t: any, router: AppRouterInstance, onDelete: (id
   },
 ];
 
-export const getAdColumns = (t: any, router: AppRouterInstance, onDelete: (id: string) => void): Column<any>[] => [
+export const getAdColumns = (t: any, router: AppRouterInstance, onDelete: (id: string) => void, onShowStatus?: (item: any) => void): Column<any>[] => [
   {
     header: t("ad_name"),
     className: "min-w-[250px]",
@@ -382,15 +383,28 @@ export const getAdColumns = (t: any, router: AppRouterInstance, onDelete: (id: s
     cell: (item) => <code className="text-xs bg-slate-100 dark:bg-(--dark-body) px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400">{item.fb_ad_id || item.ad_id || item.id || item._id || "-"}</code>,
   },
   {
+    // What the tenant set. The row stores it lower-case, so the old
+    // upper-case comparison never lit the dot for an active ad.
     header: t("status"),
     className: "min-w-[120px]",
     accessorKey: "status",
-    cell: (item) => (
-      <Badge variant="outline" className={cn("capitalize font-bold border-none px-0", item.status === "ACTIVE" ? "text-primary" : "text-slate-400")}>
-        <div className={cn("w-1.5 h-1.5 rounded-full mr-2", item.status === "ACTIVE" ? "bg-primary" : "bg-slate-300")} />
-        {item.status?.toLowerCase()}
-      </Badge>
-    ),
+    cell: (item) => {
+      const active = String(item.status || "").toLowerCase() === "active";
+      return (
+        <Badge variant="outline" className={cn("capitalize font-bold border-none px-0", active ? "text-primary" : "text-slate-400")}>
+          <div className={cn("w-1.5 h-1.5 rounded-full mr-2", active ? "bg-primary" : "bg-slate-300")} />
+          {item.status?.toLowerCase()}
+        </Badge>
+      );
+    },
+  },
+  {
+    // What Meta is doing with it — in review, rejected, running, or stopped
+    // by a paused parent. Click for the reasons.
+    header: t("meta_status", "Meta status"),
+    className: "min-w-[190px]",
+    accessorKey: "review_summary",
+    cell: (item) => <AdMetaStatusBadge summary={item.review_summary} onClick={() => onShowStatus?.(item)} />,
   },
   {
     header: t("actions"),

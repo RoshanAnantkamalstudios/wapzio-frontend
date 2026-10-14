@@ -4,18 +4,24 @@
 import {
   useDeleteFbAdMutation,
   useGetAdsByAdSetQuery,
+  useRefreshFbAdStatusesMutation,
 } from "@/src/redux/api/facebookApi";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
 import { DataTable } from "@/src/shared/DataTable";
 import useDebounce from "@/src/utils/hooks/useDebounce";
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { getAdColumns } from "../columns";
+import { AdMetaStatusModal } from "./AdMetaStatus";
 
 import { AdListProps } from "@/src/types/facebook";
 import { useRouter } from "next/navigation";
+
+// Meta's verdict on an ad changes on Meta's clock — a review finishing, a
+// rejection — so a list older than this asks Meta again when it opens.
+const STATUS_STALE_MS = 10 * 60 * 1000;
 
 const AdList: React.FC<AdListProps> = ({ adsetId, rightContent, backBtn }) => {
   const { t } = useTranslation();
@@ -30,6 +36,7 @@ const AdList: React.FC<AdListProps> = ({ adsetId, rightContent, backBtn }) => {
 
   const [deleteAd, { isLoading: isDeleting }] = useDeleteFbAdMutation();
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [statusAd, setStatusAd] = useState<any>(null);
 
   const { data, isLoading, isFetching, refetch } = useGetAdsByAdSetQuery({
     adsetId,
@@ -41,6 +48,35 @@ const AdList: React.FC<AdListProps> = ({ adsetId, rightContent, backBtn }) => {
       sortOrder,
     },
   });
+
+  // Reads Meta's real status for every ad in the set and stores it; the list
+  // refetches itself through the tag. Quiet on open, loud on the button.
+  const [refreshStatuses, { isLoading: isRefreshingMeta }] = useRefreshFbAdStatusesMutation();
+  const refreshFromMeta = useCallback(
+    async (quiet: boolean) => {
+      try {
+        await refreshStatuses(adsetId).unwrap();
+        if (!quiet) toast.success(t("meta_status_refreshed", "Ad status refreshed from Meta."));
+      } catch (err: any) {
+        toast.error(err?.data?.error || t("meta_status_refresh_failed", "Could not get the ad status from Meta."));
+        if (!quiet) refetch();
+      }
+    },
+    [adsetId, refreshStatuses, refetch, t],
+  );
+
+  const autoRefreshed = useRef(false);
+  useEffect(() => {
+    const ads = data?.data?.ads;
+    if (autoRefreshed.current || !Array.isArray(ads) || ads.length === 0) return;
+    const stale = ads.some((ad: any) => {
+      const at = ad?.review?.synced_at ? new Date(ad.review.synced_at).getTime() : 0;
+      return !at || Date.now() - at > STATUS_STALE_MS;
+    });
+    if (!stale) return;
+    autoRefreshed.current = true;
+    refreshFromMeta(true);
+  }, [data, refreshFromMeta]);
 
   const handleDelete = async () => {
     if (!deleteId) return;
@@ -58,7 +94,7 @@ const AdList: React.FC<AdListProps> = ({ adsetId, rightContent, backBtn }) => {
   >({});
 
   const sourceColumns = useMemo(
-    () => getAdColumns(t, router, (id) => setDeleteId(id)),
+    () => getAdColumns(t, router, (id) => setDeleteId(id), (ad) => setStatusAd(ad)),
     [t, router],
   );
 
@@ -96,12 +132,9 @@ const AdList: React.FC<AdListProps> = ({ adsetId, rightContent, backBtn }) => {
         }}
         searchTerm={searchTerm}
         searchPlaceholder={t("ad_search_placeholder")}
-        onRefresh={() => {
-          refetch();
-          toast.success(t("refresh_success"));
-        }}
+        onRefresh={() => refreshFromMeta(false)}
         rightContent={rightContent}
-        isLoading={isLoading || isFetching}
+        isLoading={isLoading || isFetching || isRefreshingMeta}
         columns={visibleColumnsState}
         onColumnToggle={handleColumnToggle}
       />
@@ -140,6 +173,8 @@ const AdList: React.FC<AdListProps> = ({ adsetId, rightContent, backBtn }) => {
         subtitle={t("delete_ad_confirm")}
         isLoading={isDeleting}
       />
+
+      <AdMetaStatusModal ad={statusAd} onClose={() => setStatusAd(null)} />
     </div>
   );
 };
