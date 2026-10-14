@@ -219,11 +219,16 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
       refetchOnMountOrArgChange: true,
     },
   );
+  // The ad set is read when editing one, and also when adding an ad to one:
+  // that mode skips step 1, so the page and the account have to come from
+  // the ad set's campaign rather than the form.
+  const adSetContextId = editType === "ADSET" ? editId : !editId ? adsetId : null;
   const { data: adsetDetailData, isFetching: isFetchingAdSet } =
-    useGetFbAdSetByIdQuery(editId || "", {
-      skip: !editId || editType !== "ADSET" || !!campaignId,
+    useGetFbAdSetByIdQuery(adSetContextId || "", {
+      skip: !adSetContextId || !!campaignId,
       refetchOnMountOrArgChange: true,
     });
+  const isResolvingAdSet = !editId && !!adsetId && isFetchingAdSet;
 
   const effectiveCampaignId =
     campaignId ||
@@ -250,7 +255,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
       },
     );
 
-  const isFetching = isFetchingCampaign || isResolvingContext;
+  const isFetching = isFetchingCampaign || isResolvingContext || isResolvingAdSet;
 
   // Mode detection
   const isAdMode = !!adsetId || editType === "AD";
@@ -567,7 +572,9 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
     return {
       ad_account_id: effectiveAdAccountId,
       // Filled by Step 1 — auto-selected when the tenant has only one page.
-      fb_page_id: "",
+      // When adding an ad to an existing ad set there is no step 1: the page
+      // is the one its campaign runs from.
+      fb_page_id: adsetDetailData?.data?.fb_page_id || "",
       name: "",
       objective: "OUTCOME_TRAFFIC",
       daily_budget: 100,
@@ -630,6 +637,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
   }, [
     propInitialData,
     campaignData,
+    adsetDetailData,
     adAccountId,
     campaignId,
     adsetId,

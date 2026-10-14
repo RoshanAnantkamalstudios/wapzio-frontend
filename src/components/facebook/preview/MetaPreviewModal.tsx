@@ -114,6 +114,14 @@ export const MetaPreviewModal: React.FC<MetaPreviewModalProps> = ({ open, onClos
   const error = errors[format];
   const isLoading = loading === format;
 
+  // Meta's iframe tag understates its own size for some formats — Reels came
+  // back as a thumbnail-sized frame with scrollbars round a full-size page.
+  // The page inside lays itself out for a phone or a desktop feed, so the
+  // frame is never smaller than that; larger than needed just leaves margin.
+  const floor = format.includes("DESKTOP") ? [540, 720] : format.includes("STORY") || format.includes("REELS") ? [360, 680] : [360, 700];
+  const frameWidth = Math.max(frame?.width || 0, floor[0]);
+  const frameHeight = Math.max(frame?.height || 0, floor[1]);
+
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-4xl! max-w-[calc(100%-2rem)]! gap-0! dark:bg-(--card-color) p-0! overflow-hidden border-none shadow rounded-lg flex flex-col max-h-[92vh]">
@@ -171,11 +179,11 @@ export const MetaPreviewModal: React.FC<MetaPreviewModalProps> = ({ open, onClos
                 key={frame.src}
                 src={frame.src}
                 title={format}
-                width={frame.width || 400}
-                height={frame.height || 700}
+                width={frameWidth}
+                height={frameHeight}
                 scrolling="yes"
-                className="bg-white rounded-lg shadow-sm max-w-full"
-                style={{ border: "none" }}
+                className="bg-white rounded-lg shadow-sm max-w-full shrink-0"
+                style={{ border: "none", width: frameWidth, height: frameHeight }}
               />
             )}
           </section>
