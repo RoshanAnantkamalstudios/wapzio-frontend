@@ -25,12 +25,15 @@ import {
   Loader2,
   PlayCircle,
   Plus,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { AdPreview } from "../preview/AdPreview";
 import { MetaPreviewModal } from "../preview/MetaPreviewModal";
+import { AiCopyDialog } from "./AiCopyDialog";
+import { AiImageDialog } from "./AiImageDialog";
 
 /**
  * `adAccountId` is the account the wizard was opened for. The draft preview
@@ -42,6 +45,8 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
   const { values, errors, touched, setFieldValue, handleBlur } =
     useFormikContext<any>();
   const [metaPreviewOpen, setMetaPreviewOpen] = React.useState(false);
+  const [aiCopyOpen, setAiCopyOpen] = React.useState(false);
+  const [aiImageOpen, setAiImageOpen] = React.useState(false);
 
   const [isMediaModalOpen, setIsMediaModalOpen] = React.useState(false);
   const [activeCardIndex, setActiveCardIndex] = React.useState<number | null>(
@@ -273,11 +278,23 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
         )}
 
         <div className="sm:p-6 p-4 rounded-lg border border-slate-200/60 dark:border-(--card-border-color) bg-blue-50/5 dark:bg-(--card-color) space-y-6 sm:space-y-8">
-          <div className="flex items-center gap-3">
-            <div className="w-1 h-5 sm:w-1.5 sm:h-6 bg-blue-600 rounded-full"></div>
-            <h3 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 ">
-              {t("ad_creative")}
-            </h3>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-1 h-5 sm:w-1.5 sm:h-6 bg-blue-600 rounded-full"></div>
+              <h3 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 ">
+                {t("ad_creative")}
+              </h3>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setAiCopyOpen(true)}
+              className="h-8 gap-1.5 rounded-lg font-bold text-[11px] sm:text-xs border-primary/30 text-primary hover:bg-primary/5 shrink-0"
+            >
+              <Sparkles size={13} />
+              {t("write_with_ai", "Write with AI")}
+            </Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
@@ -402,25 +419,40 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
                         <Label className="text-xs sm:text-sm font-medium text-slate-500 truncate">
                           {t("media_url")}
                         </Label>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 sm:h-8 text-[10px] sm:text-xs font-bold gap-1 sm:gap-2 text-primary hover:text-primary-dark hover:bg-light-primary shrink-0"
-                          onClick={() => {
-                            setActiveCardIndex(null);
-                            setMediaTarget("image_url");
-                            setIsMediaModalOpen(true);
-                          }}
-                        >
-                          <ImageIcon size={14} />{" "}
-                          <span className="hidden sm:inline">
-                            {t("open_media_library", "Media Library")}
-                          </span>
-                          <span className="sm:hidden">
-                            {t("library", "Library")}
-                          </span>
-                        </Button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 sm:h-8 text-[10px] sm:text-xs font-bold gap-1 sm:gap-2 text-primary hover:text-primary-dark hover:bg-light-primary shrink-0"
+                            onClick={() => setAiImageOpen(true)}
+                          >
+                            <Sparkles size={14} />{" "}
+                            <span className="hidden sm:inline">
+                              {t("generate_image_with_ai", "Generate image")}
+                            </span>
+                            <span className="sm:hidden">AI</span>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 sm:h-8 text-[10px] sm:text-xs font-bold gap-1 sm:gap-2 text-primary hover:text-primary-dark hover:bg-light-primary shrink-0"
+                            onClick={() => {
+                              setActiveCardIndex(null);
+                              setMediaTarget("image_url");
+                              setIsMediaModalOpen(true);
+                            }}
+                          >
+                            <ImageIcon size={14} />{" "}
+                            <span className="hidden sm:inline">
+                              {t("open_media_library", "Media Library")}
+                            </span>
+                            <span className="sm:hidden">
+                              {t("library", "Library")}
+                            </span>
+                          </Button>
+                        </div>
                       </div>
                       <Input
                         value={ad.ad_creative?.image_url || ""}
@@ -800,6 +832,29 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
           buildDraft={buildMetaPreviewDraft}
           title={ad.name}
         />
+        {aiCopyOpen && (
+          <AiCopyDialog
+            open
+            onClose={() => setAiCopyOpen(false)}
+            defaults={{ product: ad.name, page_name: selectedPage?.page_name, objective: values?.objective }}
+            onApply={(v) => {
+              setFieldValue(`${adPath}.ad_creative.title`, v.headline);
+              setFieldValue(`${adPath}.ad_creative.body`, v.primary_text);
+              setFieldValue(`${adPath}.ad_creative.description`, v.description);
+            }}
+          />
+        )}
+        {aiImageOpen && (
+          <AiImageDialog
+            open
+            onClose={() => setAiImageOpen(false)}
+            defaults={{ product: ad.ad_creative?.title || ad.name }}
+            onApply={(url) => {
+              setFieldValue(`${adPath}.ad_creative.image_url`, url);
+              setFieldValue(`${adPath}.local_file`, null);
+            }}
+          />
+        )}
       </div>
     </div>
   );

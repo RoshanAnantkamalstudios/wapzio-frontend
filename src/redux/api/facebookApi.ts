@@ -282,6 +282,21 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
       }),
       invalidatesTags: ["FacebookAudience"],
     }),
+    // AI help for the ad's words and picture, with the tenant's own model.
+    generateFbAdCopy: builder.mutation<ApiResponse, any>({
+      query: (body) => ({
+        url: "/facebook-ads/ai/copy",
+        method: "POST",
+        body,
+      }),
+    }),
+    generateFbAdImage: builder.mutation<ApiResponse, any>({
+      query: (body) => ({
+        url: "/facebook-ads/ai/image",
+        method: "POST",
+        body,
+      }),
+    }),
 
     getFbAdInsights: builder.query<ApiResponse, { level: string; id: string; days?: number }>({
       query: ({ level, id, days }) =>
@@ -415,6 +430,8 @@ export const {
   useGenerateFbAdMetaPreviewMutation,
   useGetFbAudiencesQuery,
   useCreateFbLookalikeMutation,
+  useGenerateFbAdCopyMutation,
+  useGenerateFbAdImageMutation,
 
   // Insights
   useGetFbAdInsightsQuery,

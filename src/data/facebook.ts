@@ -173,6 +173,29 @@ export const LOOKALIKE_RATIO_OPTIONS = [
   { value: 0.1, label: "10% — widest reach" },
 ];
 
+/** AI ad copy and image choices. Mirror COPY_TONES, IMAGE_STYLES and IMAGE_ASPECTS in backend/utils/meta-ad-ai.js. */
+export const AI_COPY_TONES = [
+  { value: "friendly", label: "tone_friendly" },
+  { value: "professional", label: "tone_professional" },
+  { value: "urgent", label: "tone_urgent" },
+  { value: "playful", label: "tone_playful" },
+  { value: "premium", label: "tone_premium" },
+];
+
+export const AI_IMAGE_STYLES = [
+  { value: "photo", label: "style_photo" },
+  { value: "illustration", label: "style_illustration" },
+  { value: "minimal", label: "style_minimal" },
+  { value: "bold", label: "style_bold" },
+];
+
+export const AI_IMAGE_ASPECTS = [
+  { value: "square", label: "aspect_square" },
+  { value: "portrait", label: "aspect_portrait" },
+  { value: "story", label: "aspect_story" },
+  { value: "landscape", label: "aspect_landscape" },
+];
+
 /** Human labels for the flexible_spec keys Meta returns as `type`. */
 export const DETAILED_TARGETING_TYPE_LABELS: Record<string, string> = {
   behaviors: "Behaviour",
