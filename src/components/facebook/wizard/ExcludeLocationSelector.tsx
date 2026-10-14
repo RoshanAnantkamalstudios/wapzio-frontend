@@ -4,6 +4,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { CITY_RADIUS_KM } from "@/src/data/facebook";
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
 import { Badge } from "@/src/elements/ui/badge";
@@ -117,7 +118,7 @@ export const ExcludeLocationSelector: React.FC<ExcludeLocationSelectorProps> = (
       }
       if (item.type === "country") onChange({ ...current, countries: [...current.countries, item.key] });
       else if (item.type === "region") onChange({ ...current, regions: [...current.regions, { key: item.key, name: item.name }] });
-      else if (item.type === "city") onChange({ ...current, cities: [...current.cities, { key: item.key, name: item.name, radius: 10, distance_unit: "kilometer" }] });
+      else if (item.type === "city") onChange({ ...current, cities: [...current.cities, { key: item.key, name: item.name, radius: CITY_RADIUS_KM.default, distance_unit: "kilometer" }] });
       setQuery("");
       setResults([]);
       setOpen(false);

@@ -150,7 +150,7 @@ export interface MetaGeoCity {
   name: string;
   country_code?: string | null;
   region?: string | null;
-  /** Meta accepts 1-80 km (or 1-50 miles) around a city centre. */
+  /** Meta accepts 17-80 km (or 10-50 miles) around a city centre. */
   radius?: number;
   distance_unit?: "kilometer" | "mile";
 }

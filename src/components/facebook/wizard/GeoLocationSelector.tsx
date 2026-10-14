@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { CITY_RADIUS_KM } from "@/src/data/facebook";
 import { Badge } from "@/src/elements/ui/badge";
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
@@ -40,9 +41,9 @@ import { toast } from "sonner";
  * can be added, and a place Google knows but Meta does not cannot be targeted.
  */
 
-const MIN_RADIUS_KM = 1;
-const MAX_RADIUS_KM = 80;
-const DEFAULT_RADIUS_KM = 15;
+const MIN_RADIUS_KM = CITY_RADIUS_KM.min;
+const MAX_RADIUS_KM = CITY_RADIUS_KM.max;
+const DEFAULT_RADIUS_KM = CITY_RADIUS_KM.default;
 
 type MarkerPoint = {
   id: string;

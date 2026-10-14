@@ -151,6 +151,16 @@ export const DETAILED_TARGETING_TYPE_LABELS: Record<string, string> = {
   politics: "Politics",
 };
 
+/**
+ * Meta's bounds for the radius around a city, for included and excluded
+ * cities alike: 17–80 km (10–50 miles). Mirrors TARGETING_LIMITS on the
+ * backend. Under the floor Meta refuses the ad set with "The geographical
+ * radius you selected isn't within the specified bounds" — which is what
+ * every excluded city used to get, at 10 km. The default is the floor, the
+ * closest Meta gets to "the city itself".
+ */
+export const CITY_RADIUS_KM = { min: 17, max: 80, default: 17 };
+
 // Meta's own device_platforms values. Leaving both on is Meta's default and
 // almost always right for a Click-to-WhatsApp ad.
 export const DEVICE_PLATFORMS = [

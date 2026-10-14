@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { ROUTES } from "@/src/constants";
 import { AdCampaignWizardProps } from "@/src/types/facebook";
+import { CITY_RADIUS_KM } from "@/src/data/facebook";
 
 const validationSchema = [
   Yup.object().shape({
@@ -80,12 +81,12 @@ const validationSchema = [
             )
             .test(
               "city-radius",
-              `City radius must be between 1 and 80 km`,
+              `City radius must be between ${CITY_RADIUS_KM.min} and ${CITY_RADIUS_KM.max} km`,
               (val: any) =>
                 (val?.cities || []).every(
                   (c: any) =>
                     c.radius === undefined ||
-                    (Number(c.radius) >= 1 && Number(c.radius) <= 80),
+                    (Number(c.radius) >= CITY_RADIUS_KM.min && Number(c.radius) <= CITY_RADIUS_KM.max),
                 ),
             ),
           genders: Yup.array().min(1, "Please select at least one gender"),
