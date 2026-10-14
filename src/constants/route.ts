@@ -137,6 +137,7 @@ export const ROUTES = {
   AppointmentBooking: "/whatsapp_appointment",
   QuickReplies: "/quick_replies",
   FacebookAccount: "/click_whatsapp_ads",
+  MetaAdsOverview: "/meta_ads_overview",
   InstagramAccount: "/instagram_account",
   PipelineBoard: "/pipeline_board",
   Guide: "/user_guide",

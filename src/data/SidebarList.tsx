@@ -536,6 +536,17 @@ export const MENUITEMS: MenuItem[] = [
   // unchanged — Sidebar.tsx, useFeatureAccess.ts and ModuleRegistry.ts all
   // treat this section exactly as they treat facebook_sidebar_title.
   {
+    // One screen per ad account: cards, what needs attention, campaigns
+    // with spend and leads. Same gate as the ads screen it summarises.
+    icon: <LayoutDashboard size={20} />,
+    label: "meta_ads_overview",
+    path: ROUTES.MetaAdsOverview,
+    section: "meta_ads_sidebar_title",
+    order: 0,
+    permission: "manage.facebook",
+    featureKey: "facebookAds_campaign",
+  },
+  {
     icon: <ChartSpline size={20} />,
     label: "facebook_account",
     path: ROUTES.FacebookAccount,
