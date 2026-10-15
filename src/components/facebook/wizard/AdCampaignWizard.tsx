@@ -157,6 +157,7 @@ const newRequestId = () => {
 const toReviewPayload = (values: any, fallbackAdAccountId?: string) => ({
   name: values.name,
   objective: values.objective,
+  buying_type: values.buying_type || "AUCTION",
   fb_page_id: values.fb_page_id,
   ad_account_id: values.ad_account_id || fallbackAdAccountId,
   daily_budget: values.daily_budget,
@@ -371,7 +372,12 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
         campaign_id: d._id,
         name: as.name,
         billing_event: as.billing_event,
-        optimization_goal: as.optimization_goal,
+        // Where the ad set sends people and what it optimises for, as stored
+        // when it was created. Null on older rows; the ad-set step then
+        // shows the objective's default, which is what they were sent with.
+        optimization_goal: as.optimization_goal || "",
+        destination_type: as.destination_type || null,
+        conversion_location: as.conversion_location || null,
         daily_budget: as.daily_budget,
         lifetime_budget: as.lifetime_budget || "",
         start_time: as.start_time || null,
@@ -458,7 +464,9 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
             campaign_id: campaignId,
             name: "",
             billing_event: "IMPRESSIONS",
-            optimization_goal: "REACH",
+            optimization_goal: "",
+            conversion_location: null,
+            destination_type: null,
             daily_budget: "",
             lifetime_budget: "",
             start_time: null,
@@ -551,6 +559,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
         fb_page_id: d.fb_page_id?._id || d.fb_page_id || "",
         name: d.name,
         objective: d.objective,
+        buying_type: d.buying_type || "AUCTION",
         daily_budget: d.daily_budget,
         lifetime_budget: d.lifetime_budget || "",
         // An older campaign has no budget_type stored; the amount it carries
@@ -577,6 +586,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
       fb_page_id: adsetDetailData?.data?.fb_page_id || "",
       name: "",
       objective: "OUTCOME_TRAFFIC",
+      buying_type: "AUCTION",
       daily_budget: 100,
       lifetime_budget: "",
       budget_type: "daily",
@@ -593,7 +603,9 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
           campaign_id: effectiveCampaignId || "",
           name: "",
           billing_event: "IMPRESSIONS",
-          optimization_goal: "REACH",
+          optimization_goal: "",
+          conversion_location: null,
+          destination_type: null,
           targeting: {
             geo_locations: { countries: [], regions: [], cities: [] },
             genders: [1, 2],
@@ -771,6 +783,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
             formData.append("fb_page_id", values.fb_page_id);
             formData.append("name", values.name);
             formData.append("objective", values.objective);
+            formData.append("buying_type", values.buying_type || "AUCTION");
             formData.append("daily_budget", values.daily_budget || "");
             formData.append("lifetime_budget", values.lifetime_budget || "");
             formData.append("is_cbo", String(values.is_cbo));
@@ -1186,8 +1199,12 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
                 }}
                 className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 p-4 sm:p-6 overflow-hidden flex flex-col"
               >
-                {step === 0 && <Step1Campaign />}
-                {step === 1 && <Step2AdSet />}
+                {step === 0 && (
+                  <Step1Campaign objectiveLocked={isEditMode && editType === "CAMPAIGN"} />
+                )}
+                {step === 1 && (
+                  <Step2AdSet deliveryLocked={isEditMode && editType === "ADSET"} />
+                )}
                 {step === 2 && <Step3Ad adAccountId={effectiveAdAccountId as string} />}
                 {step === REVIEW_STEP && (
                   <Step4Review

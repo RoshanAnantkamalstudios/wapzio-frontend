@@ -1,14 +1,37 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { DEVICE_PLATFORMS, PLATFORMS } from "@/src/data/facebook";
+import {
+  CONVERSION_LOCATIONS,
+  DEVICE_PLATFORMS,
+  OPTIMIZATION_GOALS,
+  PLATFORMS,
+  resolveDeliveryForForm,
+} from "@/src/data/facebook";
 import { Checkbox } from "@/src/elements/ui/checkbox";
 import { DatePicker } from "@/src/elements/ui/date-picker";
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/src/elements/ui/select";
 import { cn } from "@/src/lib/utils";
 import { useFormikContext } from "formik";
-import { CalendarClock, Lock, Settings, Wallet } from "lucide-react";
+import {
+  CalendarClock,
+  Check,
+  ClipboardList,
+  EyeOff,
+  Lock,
+  MessageCircle,
+  Settings,
+  Target,
+  Wallet,
+} from "lucide-react";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -20,10 +43,48 @@ import LanguageSelector from "./LanguageSelector";
 import ExcludeLocationSelector from "./ExcludeLocationSelector";
 import PlacementSelector from "./PlacementSelector";
 
-export const Step2AdSet: React.FC = () => {
+const LOCATION_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
+  NONE: EyeOff,
+  WHATSAPP: MessageCircle,
+  ON_AD: ClipboardList,
+};
+
+interface Step2AdSetProps {
+  /** Editing an ad set that exists on Meta: destination and goal are fixed. */
+  deliveryLocked?: boolean;
+}
+
+export const Step2AdSet: React.FC<Step2AdSetProps> = ({ deliveryLocked = false }) => {
   const { t } = useTranslation();
   const { values, errors, touched, setFieldValue, handleBlur } =
     useFormikContext<any>();
+
+  // Where the ad sends people and what Meta optimises for, as the publish
+  // will send them: the objective chosen on step 1 decides what is on offer,
+  // and a value left over from an earlier objective falls back to the
+  // default. Shown resolved, so the step never displays a choice Meta will
+  // not receive.
+  const delivery = resolveDeliveryForForm(values?.objective, values.ad_sets[0]);
+  const objectiveLabel = delivery.objective?.label || values?.objective || "";
+
+  const chooseLocation = (key: string) => {
+    const location = delivery.locations.find((l) => l.value === key);
+    if (!location) return;
+    setFieldValue("ad_sets[0].conversion_location", location.value);
+    setFieldValue("ad_sets[0].destination_type", CONVERSION_LOCATIONS[location.value].destination_type);
+    // A goal belongs to a location; moving location resets it to that
+    // location's default rather than carrying across one it may not allow.
+    setFieldValue("ad_sets[0].optimization_goal", location.default_goal);
+  };
+
+  const chooseGoal = (goal: string) => {
+    // Pin the location at the same time, so the pair saved is the pair shown.
+    if (delivery.location) {
+      setFieldValue("ad_sets[0].conversion_location", delivery.location.value);
+      setFieldValue("ad_sets[0].destination_type", CONVERSION_LOCATIONS[delivery.location.value].destination_type);
+    }
+    setFieldValue("ad_sets[0].optimization_goal", goal);
+  };
 
   const handlePlatformToggle = (platform: string, checked: boolean) => {
     const currentPlatforms =
@@ -103,6 +164,120 @@ export const Step2AdSet: React.FC = () => {
               {(errors.ad_sets as any)?.[0]?.name}
             </p>
           )}
+      </div>
+
+      {/* Conversion — Ads Manager's first ad-set question. Where the ad sends
+          people and what Meta optimises for, limited to what the objective
+          from step 1 allows. The backend applies the same rule, so what is
+          shown here is what is sent. */}
+      <div className="p-4 sm:p-6 rounded-lg border border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/30 dark:bg-(--card-color) space-y-5">
+        <div className="flex items-start gap-3">
+          <Target size={16} className="mt-0.5 text-primary shrink-0" />
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
+              {t("conversion", "Conversion")}
+            </h3>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">
+              {t("conversion_desc_objective", "Where this {{objective}} ad sends people and what Meta optimises for.", { objective: objectiveLabel })}
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          <Label className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
+            {t("conversion_location", "Conversion location")}
+          </Label>
+          {delivery.locations.length === 0 ? (
+            <p className="text-[11px] sm:text-xs text-amber-600 dark:text-amber-500 font-medium">
+              {t("objective_has_no_location", "This objective cannot be built in Wapzio. Go back and choose another.")}
+            </p>
+          ) : (
+            <div role="radiogroup" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {delivery.locations.map((loc) => {
+                const meta = CONVERSION_LOCATIONS[loc.value];
+                const Icon = LOCATION_ICONS[loc.value] || Target;
+                const isSelected = delivery.conversion_location === loc.value;
+                const single = delivery.locations.length === 1;
+                return (
+                  <button
+                    key={loc.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={deliveryLocked || single}
+                    onClick={() => chooseLocation(loc.value)}
+                    className={cn(
+                      "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all",
+                      "bg-white dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color)",
+                      isSelected
+                        ? "border-primary ring-2 ring-primary/20 bg-primary/5 dark:bg-primary/10"
+                        : "hover:border-primary/50",
+                      (deliveryLocked || single) && "cursor-default",
+                      deliveryLocked && !isSelected && "opacity-40",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+                        isSelected ? "bg-primary text-white" : "bg-slate-100 dark:bg-(--card-color) text-slate-600 dark:text-slate-300",
+                      )}
+                    >
+                      <Icon size={18} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold text-slate-800 dark:text-slate-100">{meta.label}</span>
+                      <span className="block text-[11px] text-slate-500 dark:text-slate-400">{meta.note}</span>
+                    </span>
+                    {isSelected && (
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-white">
+                        <Check size={12} strokeWidth={3} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {delivery.needs_lead_form && (
+            <p className="text-[10px] sm:text-xs text-slate-400">
+              {t("lead_form_next_step_hint", "You choose the instant form on the next step, under the ad.")}
+            </p>
+          )}
+        </div>
+
+        {delivery.location && (
+          <div className="space-y-2.5">
+            <Label className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
+              {t("performance_goal", "Performance goal")}
+            </Label>
+            <Select
+              value={delivery.optimization_goal}
+              onValueChange={chooseGoal}
+              disabled={deliveryLocked || delivery.location.goals.length <= 1}
+            >
+              <SelectTrigger className="h-10 sm:h-11 w-full bg-slate-50/50 dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color)">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color)">
+                {delivery.location.goals.map((goal) => (
+                  <SelectItem key={goal} value={goal} className="dark:hover:bg-(--table-hover) text-sm">
+                    {OPTIMIZATION_GOALS[goal]?.label || goal}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-[10px] sm:text-xs text-slate-400">
+              {OPTIMIZATION_GOALS[delivery.optimization_goal]?.note}
+            </p>
+          </div>
+        )}
+
+        {deliveryLocked && (
+          <p className="flex items-start gap-1.5 text-[10px] sm:text-xs text-slate-400">
+            <Lock size={12} className="mt-0.5 shrink-0" />
+            {t("delivery_locked_hint", "Meta does not allow an ad set's destination or goal to change after it is created. Create a new ad set for a different one.")}
+          </p>
+        )}
       </div>
 
       <div className="p-4 sm:p-6 rounded-lg border border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/30 dark:bg-(--card-color) space-y-6 sm:space-y-10">

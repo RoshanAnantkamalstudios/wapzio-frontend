@@ -2,7 +2,7 @@
 "use client";
 
 import MediaSelectionModal from "@/src/components/chat/MediaSelectionModal";
-import { CREATIVE_TYPES, WELCOME_TYPES } from "@/src/data/facebook";
+import { CREATIVE_TYPES, WELCOME_TYPES, resolveDeliveryForForm } from "@/src/data/facebook";
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
@@ -72,6 +72,12 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
   const ad = values?.ad_sets?.[0]?.ads?.[0];
   const adPath = "ad_sets[0].ads[0]";
 
+  // Whether this ad goes to an instant form is the ad set's conversion
+  // location, not the objective alone: a Leads campaign can send people to
+  // WhatsApp. Resolved the way the backend resolves it, so the form picker
+  // appears exactly when the publish will need a form.
+  const delivery = resolveDeliveryForForm(values?.objective, values?.ad_sets?.[0] || {});
+
   // What stops Meta rendering the draft right now, in the client's words.
   const accountForPreview = adAccountId || values?.ad_account_id;
   const metaPreviewBlocked = !ad
@@ -95,6 +101,8 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
     body.append("name", ad.name || "Preview");
     body.append("creative_type", ad.creative_type || "IMAGE");
     if (values.objective) body.append("objective", values.objective);
+    if (delivery.conversion_location) body.append("conversion_location", delivery.conversion_location);
+    if (delivery.destination_type) body.append("destination_type", delivery.destination_type);
 
     if (ad.local_file && ad.creative_type !== "CAROUSEL") {
       body.append("image", ad.local_file);
@@ -228,7 +236,7 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
           </div>
         </div>
 
-        {values.objective === "OUTCOME_LEADS" && (
+        {delivery.needs_lead_form && (
           <div className="space-y-2.5 animate-in fade-in slide-in-from-top-2 duration-300">
             <Label className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
               {t("lead_gen_form", "Lead Generation Form")}{" "}

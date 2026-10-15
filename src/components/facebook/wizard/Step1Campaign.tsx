@@ -3,7 +3,7 @@
 
 import {
   BID_STRATEGY_OPTIONS,
-  OBJECTIVES,
+  BUYING_TYPES,
   SPECIAL_AD_CATEGORY_OPTIONS,
 } from "@/src/data/facebook";
 import { Input } from "@/src/elements/ui/input";
@@ -20,11 +20,17 @@ import { cn } from "@/src/lib/utils";
 import { useGetFacebookPagesQuery } from "@/src/redux/api/facebookApi";
 import { Switch } from "@/src/elements/ui/switch";
 import { useFormikContext } from "formik";
-import { Gauge, Info, ShieldAlert } from "lucide-react";
+import { Gauge, Info, ShieldAlert, Target } from "lucide-react";
 import React, { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import ObjectivePicker from "./ObjectivePicker";
 
-const Step1Campaign: React.FC = () => {
+interface Step1CampaignProps {
+  /** Editing a campaign that already exists on Meta: the objective is fixed. */
+  objectiveLocked?: boolean;
+}
+
+const Step1Campaign: React.FC<Step1CampaignProps> = ({ objectiveLocked = false }) => {
   const { t } = useTranslation();
   const { isFeatureEnabled } = useFeatureAccess();
   const { values, errors, touched, setFieldValue, handleBlur } =
@@ -45,14 +51,21 @@ const Step1Campaign: React.FC = () => {
   const bidStrategy: string = values?.bid_strategy || "LOWEST_COST_WITHOUT_CAP";
   const activeBid = BID_STRATEGY_OPTIONS.find((o) => o.value === bidStrategy);
 
-  const filteredObjectives = useMemo(() => {
-    return OBJECTIVES.filter((obj) => {
-      if (obj.value === "OUTCOME_LEADS") {
-        return isFeatureEnabled("facebook_lead");
-      }
-      return true;
-    });
-  }, [isFeatureEnabled]);
+  // Leads needs the lead-form module. The card stays visible so the list
+  // matches Ads Manager, and says why it cannot be chosen.
+  const blockedObjectives = useMemo(() => {
+    const out: Record<string, string> = {};
+    if (!isFeatureEnabled("facebook_lead")) {
+      out.OUTCOME_LEADS = t(
+        "objective_leads_not_in_plan",
+        "Lead forms are not part of your plan. Upgrade to run Leads campaigns, or choose Engagement to send people to WhatsApp.",
+      );
+    }
+    return out;
+  }, [isFeatureEnabled, t]);
+
+  const buyingType: string = values?.buying_type || "AUCTION";
+  const activeBuying = BUYING_TYPES.find((o) => o.value === buyingType);
 
   const { data: pagesResult, isLoading: isPagesLoading } =
     useGetFacebookPagesQuery({ page: 1, limit: 100 });
@@ -167,46 +180,84 @@ const Step1Campaign: React.FC = () => {
           )}
         </div>
 
+        {/* Buying type, in the same place Ads Manager asks for it. Only
+            Auction can be built; Reservation is listed so the choice reads
+            the same as Meta's, and says where to go for one. */}
         <div className="space-y-2.5">
           <Label
-            htmlFor="objective"
+            htmlFor="buying_type"
             className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300"
           >
-            {t("campaign_objective")} <span className="text-red-500">*</span>
+            {t("buying_type", "Buying type")}
           </Label>
           <Select
-            value={values?.objective || ""}
-            onValueChange={(val) => setFieldValue("objective", val)}
+            value={buyingType}
+            onValueChange={(val) => setFieldValue("buying_type", val)}
+            disabled={objectiveLocked}
           >
             <SelectTrigger
-              className={cn(
-                "h-10 sm:h-11 py-5 sm:py-5.5 mb-0! bg-slate-50/50 dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color) focus:ring-2 focus:ring-primary/20 transition-all text-sm sm:text-base",
-                touched.objective && errors.objective
-                  ? "border-red-500 bg-red-50/10"
-                  : "",
-              )}
+              id="buying_type"
+              className="h-10 sm:h-11 py-5 sm:py-5.5 mb-0! bg-slate-50/50 dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color) focus:ring-2 focus:ring-primary/20 transition-all text-sm sm:text-base"
             >
-              <SelectValue placeholder={t("select_objective")} />
+              <SelectValue />
             </SelectTrigger>
             <SelectContent className="dark:bg-(--page-body-bg) border-slate-200 dark:border-(--card-border-color)">
-              {filteredObjectives.map((obj) => (
+              {BUYING_TYPES.map((opt) => (
                 <SelectItem
                   className="dark:hover:bg-(--table-hover) text-sm"
-                  key={obj.value}
-                  value={obj.value}
+                  key={opt.value}
+                  value={opt.value}
+                  disabled={!opt.supported}
                 >
-                  {obj.label}
+                  {opt.label}
+                  {!opt.supported && (
+                    <span className="ml-2 text-[10px] text-slate-400">
+                      {t("ads_manager_only", "Ads Manager only")}
+                    </span>
+                  )}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-          {touched.objective && errors.objective && (
-            <p className="text-[10px] sm:text-xs text-red-500 mt-1 font-medium">
-              {errors.objective as string}
-            </p>
-          )}
+          <p className="text-[10px] sm:text-xs text-slate-400">{activeBuying?.note}</p>
         </div>
+      </div>
 
+      {/* The objective, laid out as Ads Manager lays it out: every objective
+          Meta lists, what each is good for, and a lock on the ones Wapzio
+          cannot build. What the ad set may optimise for and where the ad
+          sends people follow from this choice on the next step. */}
+      <div className="p-4 sm:p-6 rounded-lg border border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/30 dark:bg-(--card-color) space-y-4">
+        <div className="flex items-start gap-3">
+          <Target size={16} className="mt-0.5 text-primary shrink-0" />
+          <div>
+            <h3 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">
+              {t("choose_campaign_objective", "Choose a campaign objective")}{" "}
+              <span className="text-red-500">*</span>
+            </h3>
+            <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">
+              {t(
+                "choose_campaign_objective_desc",
+                "Tell Meta what result you want the campaign to optimise for. The options on the next steps follow from this.",
+              )}
+            </p>
+          </div>
+        </div>
+        <ObjectivePicker
+          value={values?.objective}
+          onChange={(val) => setFieldValue("objective", val)}
+          blocked={blockedObjectives}
+          locked={objectiveLocked}
+          hasError={!!(touched.objective && errors.objective)}
+        />
+        {touched.objective && errors.objective && (
+          <p className="text-[10px] sm:text-xs text-red-500 mt-1 font-medium">
+            {errors.objective as string}
+          </p>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
         <div className="space-y-2.5">
           <Label className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
             {t("budget_type", "Budget type")}

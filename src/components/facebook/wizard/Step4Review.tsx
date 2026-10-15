@@ -325,6 +325,7 @@ export const Step4Review: React.FC<Step4ReviewProps> = ({ result, isChecking, ch
           <div className="divide-y divide-slate-200/60 dark:divide-(--card-border-color)">
             <Row label={t("ad_account", "Ad account")} value={plan.ad_account_name || "—"} />
             <Row label={t("facebook_page", "Facebook Page")} value={plan.page_name || "—"} />
+            <Row label={t("buying_type", "Buying type")} value={plan.buying_type_label || "Auction"} />
             <Row label={t("campaign_objective", "Objective")} value={plan.objective_label} />
             <Row
               label={t("budget", "Budget")}
@@ -379,8 +380,8 @@ export const Step4Review: React.FC<Step4ReviewProps> = ({ result, isChecking, ch
                   }
                 />
                 <Row label={t("devices", "Devices")} value={(aset.device_platforms || []).join(", ") || "—"} />
-                <Row label={t("destination", "Destination")} value={aset.destination_type || t("none", "None")} />
-                <Row label={t("optimisation", "Optimised for")} value={aset.optimization_goal} />
+                <Row label={t("conversion_location", "Conversion location")} value={aset.conversion_location_label || aset.destination_type || t("none", "None")} />
+                <Row label={t("performance_goal", "Performance goal")} value={aset.optimization_goal_label || aset.optimization_goal} />
                 <Row label={t("age", "Age")} value={`${aset.age_min} – ${aset.age_max}`} />
                 <Row
                   label={t("review_locations", "Locations")}

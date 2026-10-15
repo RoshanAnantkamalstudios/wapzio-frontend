@@ -1,11 +1,199 @@
-export const OBJECTIVES = [
-  { value: "OUTCOME_AWARENESS", label: "Awareness" },
-  { value: "OUTCOME_TRAFFIC", label: "Traffic" },
-  { value: "MESSAGING", label: "Messaging" },
-  { value: "OUTCOME_ENGAGEMENT", label: "Engagement" },
-  { value: "OUTCOME_LEADS", label: "Leads" },
-  { value: "OUTCOME_SALES", label: "Sales" },
+/**
+ * Meta's campaign objectives, in the order and words Ads Manager uses.
+ *
+ * Mirrors OBJECTIVE_RULES in backend/config/meta-ads-rules.js. The backend is
+ * the authority on what gets sent; this copy only drives the picker and the
+ * ad-set step, so a choice the objective does not offer is never shown.
+ *
+ * `locations` are the "conversion locations" Wapzio can build under the
+ * objective — WhatsApp for anything that has a destination, the instant form
+ * for Leads, nothing for Awareness. `unsupported` marks an objective Meta
+ * lists that Wapzio cannot build; it is shown so the list matches Ads
+ * Manager, and refused with the reason.
+ */
+export type ConversionLocationKey = "NONE" | "WHATSAPP" | "ON_AD";
+
+export interface ObjectiveLocation {
+  value: ConversionLocationKey;
+  goals: string[];
+  default_goal: string;
+}
+
+export interface MetaObjective {
+  value: string;
+  label: string;
+  tagline: string;
+  description: string;
+  good_for: string[];
+  locations: ObjectiveLocation[];
+  unsupported?: string;
+}
+
+export const META_OBJECTIVES: MetaObjective[] = [
+  {
+    value: "OUTCOME_AWARENESS",
+    label: "Awareness",
+    tagline: "Reach people and build recall",
+    description: "Show your ads to people who are most likely to remember them.",
+    good_for: ["Reach", "Brand awareness", "Video views"],
+    locations: [{ value: "NONE", goals: ["REACH", "IMPRESSIONS", "AD_RECALL_LIFT"], default_goal: "REACH" }],
+  },
+  {
+    value: "OUTCOME_TRAFFIC",
+    label: "Traffic",
+    tagline: "Send people to a destination",
+    description: "Send people to a destination, like your website, app, Instagram profile or Facebook event.",
+    good_for: ["Link clicks", "Landing page views", "Instagram profile visits", "Messenger, Instagram and WhatsApp", "Calls"],
+    locations: [{ value: "WHATSAPP", goals: ["LINK_CLICKS", "CONVERSATIONS"], default_goal: "LINK_CLICKS" }],
+  },
+  {
+    value: "OUTCOME_ENGAGEMENT",
+    label: "Engagement",
+    tagline: "Messages, video views, interactions",
+    description: "Get more messages, video views, post engagement, Page likes or event responses.",
+    good_for: ["Messenger, Instagram and WhatsApp", "Video views", "Post engagement", "Conversions", "Calls"],
+    locations: [{ value: "WHATSAPP", goals: ["CONVERSATIONS", "LINK_CLICKS"], default_goal: "CONVERSATIONS" }],
+  },
+  {
+    value: "OUTCOME_LEADS",
+    label: "Leads",
+    tagline: "Instant forms, calls or messaging",
+    description: "Collect leads for your business or brand.",
+    good_for: ["Website and instant forms", "Instant forms", "Messenger, Instagram and WhatsApp", "Conversions", "Calls"],
+    locations: [
+      { value: "ON_AD", goals: ["LEAD_GENERATION"], default_goal: "LEAD_GENERATION" },
+      { value: "WHATSAPP", goals: ["CONVERSATIONS"], default_goal: "CONVERSATIONS" },
+    ],
+  },
+  {
+    value: "OUTCOME_APP_PROMOTION",
+    label: "App promotion",
+    tagline: "Drive app installs and activity",
+    description: "Find new people to install your app and continue using it.",
+    good_for: ["App installs", "App events"],
+    unsupported: "Needs a mobile app registered with Meta and its store listing, which Wapzio does not collect. Create this one in Meta Ads Manager.",
+    locations: [],
+  },
+  {
+    value: "OUTCOME_SALES",
+    label: "Sales",
+    tagline: "Conversions and purchases",
+    description: "Find people likely to purchase your product or service.",
+    good_for: ["Conversions", "Catalogue sales", "Messenger, Instagram and WhatsApp", "Calls"],
+    locations: [{ value: "WHATSAPP", goals: ["CONVERSATIONS"], default_goal: "CONVERSATIONS" }],
+  },
 ];
+
+/**
+ * Wapzio's older objective names, mapped the way the backend maps them
+ * (OBJECTIVE_ALIASES). A campaign saved with one of these opens on the card it
+ * really means.
+ */
+export const OBJECTIVE_ALIASES: Record<string, string> = {
+  MESSAGING: "OUTCOME_ENGAGEMENT",
+  OUTREACH: "OUTCOME_AWARENESS",
+};
+
+export const toMetaObjective = (objective?: string | null) =>
+  (objective && OBJECTIVE_ALIASES[objective]) || objective || "OUTCOME_ENGAGEMENT";
+
+export const findObjective = (objective?: string | null) =>
+  META_OBJECTIVES.find((o) => o.value === toMetaObjective(objective));
+
+/** value/label pairs, old names included, for lists and tables. */
+export const OBJECTIVES = [
+  ...META_OBJECTIVES.map(({ value, label }) => ({ value, label })),
+  ...Object.entries(OBJECTIVE_ALIASES).map(([value, target]) => ({
+    value,
+    label: META_OBJECTIVES.find((o) => o.value === target)?.label || value,
+  })),
+];
+
+/** How the campaign is bought. Only Auction can be built here. */
+export const BUYING_TYPES = [
+  {
+    value: "AUCTION",
+    label: "Auction",
+    supported: true,
+    note: "Meta runs the ad wherever it can get the best result for the budget. This is what nearly every campaign uses.",
+  },
+  {
+    value: "RESERVED",
+    label: "Reservation",
+    supported: false,
+    note: "Fixed reach and frequency at a fixed price, booked in advance. Needs a prediction and an account Meta has enabled for it — create these in Ads Manager.",
+  },
+];
+
+/** Ads Manager's "conversion location", as Wapzio can build it. */
+export const CONVERSION_LOCATIONS: Record<
+  ConversionLocationKey,
+  { label: string; note: string; destination_type: string | null; needs_lead_form?: boolean }
+> = {
+  NONE: {
+    label: "No destination",
+    note: "The ad is shown; it does not send people anywhere.",
+    destination_type: null,
+  },
+  WHATSAPP: {
+    label: "WhatsApp",
+    note: "Tapping the ad opens a WhatsApp chat with your number.",
+    destination_type: "WHATSAPP",
+  },
+  ON_AD: {
+    label: "Instant form",
+    note: "Tapping the ad opens a Meta instant form, without leaving Facebook or Instagram.",
+    destination_type: "ON_AD",
+    needs_lead_form: true,
+  },
+};
+
+/** Ads Manager's "performance goal" wording for each Meta optimisation goal. */
+export const OPTIMIZATION_GOALS: Record<string, { label: string; note: string }> = {
+  REACH: { label: "Maximise reach", note: "Show the ad to as many different people as possible." },
+  IMPRESSIONS: { label: "Maximise impressions", note: "Show the ad as many times as possible, to the same people if need be." },
+  AD_RECALL_LIFT: { label: "Maximise ad recall lift", note: "Show the ad to people likely to remember seeing it." },
+  CONVERSATIONS: { label: "Maximise number of conversations", note: "Show the ad to people most likely to start a WhatsApp chat." },
+  LINK_CLICKS: { label: "Maximise link clicks", note: "Show the ad to people most likely to tap it." },
+  LEAD_GENERATION: { label: "Maximise number of leads", note: "Show the ad to people most likely to fill in the form." },
+  REPLIES: { label: "Maximise replies", note: "Older name for conversations." },
+};
+
+/**
+ * What the backend will send for an ad set under an objective — the same
+ * rule as resolveAdSetDelivery there: a location the objective offers is
+ * kept, a goal that location allows is kept, anything else falls back to the
+ * objective's default. The ad-set step shows this rather than the raw form
+ * value, so what the client sees is what Meta gets.
+ */
+export const resolveDeliveryForForm = (
+  objective: string | null | undefined,
+  adset: { conversion_location?: string | null; destination_type?: string | null; optimization_goal?: string | null } = {},
+) => {
+  const def = findObjective(objective);
+  const locations = def?.locations || [];
+  const location =
+    locations.find((l) => adset.conversion_location && l.value === adset.conversion_location) ||
+    locations.find(
+      (l) => adset.destination_type && CONVERSION_LOCATIONS[l.value].destination_type === adset.destination_type,
+    ) ||
+    locations[0] ||
+    null;
+  const goal = location
+    ? location.goals.includes(adset.optimization_goal || "")
+      ? (adset.optimization_goal as string)
+      : location.default_goal
+    : adset.optimization_goal || "";
+  return {
+    objective: def || null,
+    locations,
+    location,
+    conversion_location: location?.value || null,
+    destination_type: location ? CONVERSION_LOCATIONS[location.value].destination_type : null,
+    optimization_goal: goal,
+    needs_lead_form: !!(location && CONVERSION_LOCATIONS[location.value].needs_lead_form),
+  };
+};
 
 export const PLATFORMS = [
   { value: "facebook", label: "Facebook" },
