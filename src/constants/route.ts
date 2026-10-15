@@ -138,6 +138,7 @@ export const ROUTES = {
   QuickReplies: "/quick_replies",
   FacebookAccount: "/click_whatsapp_ads",
   MetaAdsOverview: "/meta_ads_overview",
+  MetaAdsLeads: "/meta_ads_leads",
   InstagramAccount: "/instagram_account",
   PipelineBoard: "/pipeline_board",
   Guide: "/user_guide",

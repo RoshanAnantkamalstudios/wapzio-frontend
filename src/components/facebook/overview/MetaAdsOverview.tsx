@@ -304,6 +304,18 @@ export const MetaAdsOverview: React.FC = () => {
                     <td className="px-3 py-3.5 text-right">
                       <span className="font-bold text-slate-800 dark:text-slate-100">{count(c.leads)}</span>
                       {c.leads > 0 && <span className="block text-[10px] text-slate-400">{c.form_leads} {t("form_leads_short", "form")} · {c.chat_leads} WhatsApp</span>}
+                      {c.leads > 0 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            router.push(`${ROUTES.MetaAdsLeads}?campaign_id=${c._id}&ad_account_id=${activeAccountId}`);
+                          }}
+                          className="block ml-auto mt-0.5 text-[10px] font-bold text-blue-600 hover:underline whitespace-nowrap"
+                        >
+                          {t("view_leads", "View leads")}
+                        </button>
+                      )}
                     </td>
                     <td className="px-3 py-3.5 text-right">{c.cost_per_lead != null ? `${symbol}${Number(c.cost_per_lead).toFixed(2)}` : "—"}</td>
                     <td className="px-3 py-3.5 text-right">{count(c.clicks)}</td>

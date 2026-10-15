@@ -547,6 +547,17 @@ export const MENUITEMS: MenuItem[] = [
     featureKey: "facebookAds_campaign",
   },
   {
+    // Every lead the campaigns produced, by campaign: form submissions and
+    // WhatsApp chats in one list, with CSV export.
+    icon: <Users size={20} />,
+    label: "meta_ads_leads",
+    path: ROUTES.MetaAdsLeads,
+    section: "meta_ads_sidebar_title",
+    order: 0.5,
+    permission: "manage.facebook",
+    featureKey: "facebookAds_campaign",
+  },
+  {
     icon: <ChartSpline size={20} />,
     label: "facebook_account",
     path: ROUTES.FacebookAccount,

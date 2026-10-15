@@ -308,6 +308,19 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
       providesTags: ["FacebookAdCampaign"],
       keepUnusedDataFor: 60,
     }),
+    // Leads by campaign: form submissions and WhatsApp chats in one paged
+    // list. Same tag as the overview, so a campaign change refreshes both.
+    getFbCampaignLeads: builder.query<
+      ApiResponse,
+      { ad_account_id?: string; campaign_id?: string; days: string; source: string; page: number; limit: number }
+    >({
+      query: (params) => ({
+        url: "/facebook-ads/leads",
+        params,
+      }),
+      providesTags: ["FacebookAdCampaign"],
+      keepUnusedDataFor: 60,
+    }),
 
     getFbAdInsights: builder.query<ApiResponse, { level: string; id: string; days?: number }>({
       query: ({ level, id, days }) =>
@@ -444,6 +457,7 @@ export const {
   useGenerateFbAdCopyMutation,
   useGenerateFbAdImageMutation,
   useGetFbAdsOverviewQuery,
+  useGetFbCampaignLeadsQuery,
 
   // Insights
   useGetFbAdInsightsQuery,
