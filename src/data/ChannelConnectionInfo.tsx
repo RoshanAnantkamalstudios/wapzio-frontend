@@ -132,7 +132,7 @@ export const CHANNEL_CONNECTION_DATA: Record<
       {
         title: "Synchronize Inbox",
         description:
-          "Once linked, go to 'Click To WhatsApp Ads' or 'Lead Generation Forms' to begin managing campaigns.",
+          "Once linked, go to 'Campaigns' or 'Lead Generation Forms' to begin managing campaigns.",
         icon: <CheckCircle className="w-5 h-5" />,
       },
     ],

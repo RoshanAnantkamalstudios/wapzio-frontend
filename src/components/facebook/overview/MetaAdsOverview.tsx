@@ -176,7 +176,7 @@ export const MetaAdsOverview: React.FC = () => {
       {noAccounts ? (
         <Card className="p-8 text-center border-slate-100 dark:bg-(--card-color) dark:border-(--card-border-color) shadow-sm">
           <p className="text-sm text-slate-500">
-            {t("overview_no_accounts", "No ad account connected yet. Connect Facebook and press Sync Ads under Click To WhatsApp Ads first.")}
+            {t("overview_no_accounts", "No ad account connected yet. Connect Facebook and press Sync Ads under Campaigns first.")}
           </p>
         </Card>
       ) : isError ? (

@@ -12,6 +12,7 @@ import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.share
 import Image from "next/image";
 import Can from "../shared/Can";
 import { AdMetaStatusBadge } from "./ads/AdMetaStatus";
+import { CampaignAutomationCell } from "./campaigns/CampaignAutomationCell";
 
 export const getPageColumns = (
   t: TFunction,
@@ -271,6 +272,14 @@ export const getCampaignColumns = (t: any, router: AppRouterInstance, onDelete: 
     className: "min-w-[190px] [@media(max-width:1530px)]:min-w-[200px]",
     accessorKey: "review_summary",
     cell: (item) => <AdMetaStatusBadge summary={item.review_summary} onClick={() => onShowStatus?.(item)} />,
+  },
+  {
+    // Which flow answers this campaign's ads, and one click to change it —
+    // the ad's step 3, without the campaign → ad sets → ads walk.
+    header: t("automation", "Automation"),
+    className: "min-w-[210px] [@media(max-width:1530px)]:min-w-[220px]",
+    accessorKey: "ads_summary",
+    cell: (item) => <CampaignAutomationCell item={item} />,
   },
   {
     header: t("budget"),
