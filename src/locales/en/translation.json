@@ -2852,7 +2852,7 @@
   "form_headline_placeholder": "Headline, e.g. Get a free quote",
   "form_overview_placeholder": "A sentence or two about what they get.",
   "form_thankyou_url": "Thank-you page link",
-  "form_thankyou_hint": "Where the button after submitting sends them.",
+  "form_thankyou_hint": "Where the button after submitting sends them. Meta requires a link here — left empty, your privacy policy link is used.",
   "form_needs_name": "Give the form a name.",
   "form_needs_privacy": "Meta requires a privacy policy link on every lead form.",
   "form_privacy_not_url": "The privacy policy link has to be a full address starting with https://",
@@ -3128,5 +3128,7 @@
   "change_automation": "Change automation",
   "change_automation_hint": "Opens this ad's settings, where the automation is chosen.",
   "ads_count_automated": "{{count}} ads · {{automated}} automated",
-  "pick_ad_to_edit": "Which ad to change"
+  "pick_ad_to_edit": "Which ad to change",
+  "lead_forms_none_connected_hint": "No connected forms yet. Open Lead Generation Forms, find the form under Instant Forms and press its link button — then come back and pick it here.",
+  "open_lead_generation_forms": "Open Lead Generation Forms"
 }

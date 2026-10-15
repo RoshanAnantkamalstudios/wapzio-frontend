@@ -346,7 +346,7 @@ const CreateInstantFormModal = ({
                 className="h-11 bg-slate-50/50 dark:bg-(--page-body-bg)"
               />
               <p className="text-[11px] text-slate-400">
-                {t("form_thankyou_hint", "Where the button after submitting sends them.")}
+                {t("form_thankyou_hint", "Where the button after submitting sends them. Meta requires a link here — left empty, your privacy policy link is used.")}
               </p>
             </div>
           </div>

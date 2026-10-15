@@ -2,6 +2,7 @@
 "use client";
 
 import MediaSelectionModal from "@/src/components/chat/MediaSelectionModal";
+import { ROUTES } from "@/src/constants";
 import { CREATIVE_TYPES, WELCOME_TYPES, resolveDeliveryForForm } from "@/src/data/facebook";
 import { SaveToLibraryDialog, UseFromLibraryDialog } from "./CreativeLibraryDialogs";
 import { Button } from "@/src/elements/ui/button";
@@ -281,12 +282,29 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
                 )}
               </SelectContent>
             </Select>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-1">
-              {t(
-                "lead_form_help",
-                "Select a form to collect lead information from this ad.",
-              )}
-            </p>
+            {!isLoadingLeadForms && !(leadFormsData?.data?.length) ? (
+              <p className="text-[11px] sm:text-xs text-amber-600 dark:text-amber-400 mt-1">
+                {t(
+                  "lead_forms_none_connected_hint",
+                  "No connected forms yet. Open Lead Generation Forms, find the form under Instant Forms and press its link button — then come back and pick it here.",
+                )}{" "}
+                <a
+                  href={ROUTES.FacebookLead}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-bold underline"
+                >
+                  {t("open_lead_generation_forms", "Open Lead Generation Forms")}
+                </a>
+              </p>
+            ) : (
+              <p className="text-[10px] sm:text-xs text-slate-400 mt-1">
+                {t(
+                  "lead_form_help",
+                  "Select a form to collect lead information from this ad.",
+                )}
+              </p>
+            )}
           </div>
         )}
 
