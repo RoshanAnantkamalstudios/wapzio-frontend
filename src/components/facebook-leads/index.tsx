@@ -324,8 +324,13 @@ const FacebookLeads = () => {
       if (res?.success) {
         toast.success(res.message || t("form_created", "Form created on Meta"));
         setIsCreateOpen(false);
-        refetchForms();
-        refetchConnected();
+        // No explicit refetch: the mutation invalidates the FacebookLeadForm
+        // tag, which refreshes whichever tab is on screen and the other when
+        // it opens. Calling refetch() on the tab that is not open threw
+        // ("cannot refetch a query that has not been started"), and that
+        // throw landed in the catch below — a red "Could not create the
+        // form" right after the green "created" toast, for a form that was
+        // created.
       } else {
         toast.error((res as any)?.error || res?.message || t("form_create_failed", "Could not create the form"));
       }
