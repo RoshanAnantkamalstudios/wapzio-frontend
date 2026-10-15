@@ -3,6 +3,7 @@
 
 import MediaSelectionModal from "@/src/components/chat/MediaSelectionModal";
 import { CREATIVE_TYPES, WELCOME_TYPES, resolveDeliveryForForm } from "@/src/data/facebook";
+import { SaveToLibraryDialog, UseFromLibraryDialog } from "./CreativeLibraryDialogs";
 import { Button } from "@/src/elements/ui/button";
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
@@ -20,11 +21,13 @@ import { useGetConnectedFacebookLeadFormsQuery, useGetFacebookPagesQuery } from 
 import PlanFeature from "@/src/shared/PlanFeature";
 import { FieldArray, useFormikContext } from "formik";
 import {
+  BookImage,
   Eye,
   Image as ImageIcon,
   Loader2,
   PlayCircle,
   Plus,
+  Save,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -47,6 +50,8 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
   const [metaPreviewOpen, setMetaPreviewOpen] = React.useState(false);
   const [aiCopyOpen, setAiCopyOpen] = React.useState(false);
   const [aiImageOpen, setAiImageOpen] = React.useState(false);
+  // The Creative Library's two doors: save this ad's creative, or take one.
+  const [libraryOpen, setLibraryOpen] = React.useState<null | "save" | "pick">(null);
 
   const [isMediaModalOpen, setIsMediaModalOpen] = React.useState(false);
   const [activeCardIndex, setActiveCardIndex] = React.useState<number | null>(
@@ -293,16 +298,40 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
                 {t("ad_creative")}
               </h3>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setAiCopyOpen(true)}
-              className="h-8 gap-1.5 rounded-lg font-bold text-[11px] sm:text-xs border-primary/30 text-primary hover:bg-primary/5 shrink-0"
-            >
-              <Sparkles size={13} />
-              {t("write_with_ai", "Write with AI")}
-            </Button>
+            <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setLibraryOpen("pick")}
+                title={t("use_from_library_hint", "Replaces this ad's headline, text, description and picture. Its name and welcome message stay.")}
+                className="h-8 gap-1.5 rounded-lg font-bold text-[11px] sm:text-xs border-slate-200 dark:border-(--card-border-color) text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-(--table-hover)"
+              >
+                <BookImage size={13} />
+                {t("use_from_library", "Use from library")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setLibraryOpen("save")}
+                title={t("save_to_library_hint", "The headline, text, description and picture of this ad are kept in the Creative Library, ready for the next campaign.")}
+                className="h-8 gap-1.5 rounded-lg font-bold text-[11px] sm:text-xs border-slate-200 dark:border-(--card-border-color) text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-(--table-hover)"
+              >
+                <Save size={13} />
+                {t("save_to_library", "Save to library")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setAiCopyOpen(true)}
+                className="h-8 gap-1.5 rounded-lg font-bold text-[11px] sm:text-xs border-primary/30 text-primary hover:bg-primary/5"
+              >
+                <Sparkles size={13} />
+                {t("write_with_ai", "Write with AI")}
+              </Button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
@@ -860,6 +889,21 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
             onApply={(url) => {
               setFieldValue(`${adPath}.ad_creative.image_url`, url);
               setFieldValue(`${adPath}.local_file`, null);
+            }}
+          />
+        )}
+        {libraryOpen === "save" && (
+          <SaveToLibraryDialog open ad={ad} onClose={() => setLibraryOpen(null)} />
+        )}
+        {libraryOpen === "pick" && (
+          <UseFromLibraryDialog
+            open
+            onClose={() => setLibraryOpen(null)}
+            onPick={(fields) => {
+              setFieldValue(`${adPath}.creative_type`, fields.creative_type);
+              setFieldValue(`${adPath}.ad_creative`, fields.ad_creative);
+              setFieldValue(`${adPath}.local_file`, null);
+              setFieldValue(`${adPath}.library_creative_id`, fields.library_creative_id);
             }}
           />
         )}

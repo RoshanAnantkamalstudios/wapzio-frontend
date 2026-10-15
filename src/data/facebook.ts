@@ -433,3 +433,38 @@ export const WELCOME_TYPES = [
   { value: "prefilled", label: "welcome_type_prefilled" },
   { value: "faq", label: "welcome_type_faq" },
 ];
+
+/**
+ * The fields the wizard's ad takes from a saved Creative Library item.
+ * Mirrors creativeToAdFields in backend/utils/meta-ads-creatives.js. The
+ * ad's own name and welcome message are not touched: a creative is the
+ * ad's face, not its settings.
+ */
+export const creativeToAdFields = (creative: {
+  _id?: string;
+  creative_type?: string;
+  ad_creative?: {
+    title?: string | null;
+    body?: string | null;
+    description?: string | null;
+    image_url?: string | null;
+    video_url?: string | null;
+    carousel_cards?: Record<string, unknown>[] | null;
+  } | null;
+}) => {
+  const c = creative.ad_creative || {};
+  const type = ["IMAGE", "VIDEO", "CAROUSEL"].includes(creative.creative_type || "") ? (creative.creative_type as "IMAGE" | "VIDEO" | "CAROUSEL") : "IMAGE";
+  return {
+    creative_type: type,
+    ad_creative: {
+      title: c.title || "",
+      body: c.body || "",
+      description: c.description || "",
+      image_url: c.image_url || "",
+      video_url: c.video_url || "",
+      carousel_cards: Array.isArray(c.carousel_cards) ? c.carousel_cards.map((card) => ({ ...card })) : [],
+    },
+    local_file: null as File | null,
+    library_creative_id: creative._id ? String(creative._id) : null,
+  };
+};

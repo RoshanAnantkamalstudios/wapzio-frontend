@@ -576,6 +576,17 @@ export const MENUITEMS: MenuItem[] = [
     featureKey: "facebook_lead",
   },
   {
+    // Saved ad creatives — headline, text, picture — reused from step 3 of
+    // the wizard or started from here.
+    icon: <BookImage size={20} />,
+    label: "meta_ads_creatives",
+    path: ROUTES.MetaAdsCreatives,
+    section: "meta_ads_sidebar_title",
+    order: 2.5,
+    permission: "manage.facebook",
+    featureKey: "facebookAds_campaign",
+  },
+  {
     icon: <UserStar size={20} />,
     label: "instagram_account",
     path: ROUTES.InstagramAccount,

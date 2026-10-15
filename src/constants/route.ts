@@ -139,6 +139,7 @@ export const ROUTES = {
   FacebookAccount: "/click_whatsapp_ads",
   MetaAdsOverview: "/meta_ads_overview",
   MetaAdsLeads: "/meta_ads_leads",
+  MetaAdsCreatives: "/meta_ads_creatives",
   InstagramAccount: "/instagram_account",
   PipelineBoard: "/pipeline_board",
   Guide: "/user_guide",

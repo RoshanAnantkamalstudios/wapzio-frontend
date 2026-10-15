@@ -23,6 +23,7 @@ import {
   useGetFbAdByIdQuery,
   useGetFbAdSetByIdQuery,
   useValidateFbAdCampaignMutation,
+  useGetFbCreativeQuery,
 } from "@/src/redux/api/facebookApi";
 import { cn } from "@/src/lib/utils";
 import { Skeleton } from "@/src/elements/ui/skeleton";
@@ -39,7 +40,7 @@ import {
 } from "lucide-react";
 import { ROUTES } from "@/src/constants";
 import { AdCampaignWizardProps } from "@/src/types/facebook";
-import { CITY_RADIUS_KM } from "@/src/data/facebook";
+import { CITY_RADIUS_KM, creativeToAdFields } from "@/src/data/facebook";
 
 const validationSchema = [
   Yup.object().shape({
@@ -210,6 +211,13 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
     (queryType === "ADSET" ? queryId : searchParams.get("adsetId"));
   const editId = queryId;
   const editType = queryType;
+
+  // Started from the Creative Library: the saved creative fills the first ad
+  // the wizard opens with. Read once the creative arrives; the form is keyed
+  // on it below so it remounts with the fields in place.
+  const creativeParam = searchParams.get("creative");
+  const { data: creativeData } = useGetFbCreativeQuery(creativeParam as string, { skip: !creativeParam });
+  const creativePrefill = creativeData?.data ? creativeToAdFields(creativeData.data) : null;
   const isEditMode = !!editId && !!editType;
 
   // Context Fetching for shortened URLs
@@ -454,6 +462,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
               },
               automation_trigger: { type_name: "none", id: null },
               lead_gen_form_id: null,
+              ...(creativePrefill || {}),
             });
             const idx = adSets.indexOf(targetAs);
             adSets.splice(idx, 1);
@@ -516,6 +525,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
                 },
                 automation_trigger: { type_name: "none", id: null },
                 lead_gen_form_id: null,
+                ...(creativePrefill || {}),
               },
             ],
           });
@@ -640,6 +650,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
                 id: null,
               },
               lead_gen_form_id: null,
+              ...(creativePrefill || {}),
             },
           ],
         },
@@ -648,6 +659,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     propInitialData,
+    creativeData,
     campaignData,
     adsetDetailData,
     adAccountId,
@@ -1096,7 +1108,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
       </div>
 
       <Formik
-        key={`${editId}-${editType}-${effectiveCampaignId}`}
+        key={`${editId}-${editType}-${effectiveCampaignId}-${creativeData?.data?._id || ""}`}
         initialValues={initialValues}
         validationSchema={validationSchema[step]}
         onSubmit={handleNext}

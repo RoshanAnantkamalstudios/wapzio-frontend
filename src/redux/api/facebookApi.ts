@@ -2,7 +2,7 @@
 import { ApiResponse } from "@/src/types/shared";
 import { baseApi } from "./baseApi";
 
-export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPage", "FacebookAdAccount", "FacebookAdCampaign", "FacebookAdSet", "FacebookAd", "FacebookLeadForm", "FacebookAudience"] }).injectEndpoints({
+export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPage", "FacebookAdAccount", "FacebookAdCampaign", "FacebookAdSet", "FacebookAd", "FacebookLeadForm", "FacebookAudience", "FacebookCreative"] }).injectEndpoints({
   endpoints: (builder) => ({
     getFacebookPages: builder.query<ApiResponse, { page?: number; limit?: number; search?: string; sortBy?: string; sortOrder?: string; workspaceId?: string; all?: boolean } | void>({
       query: (params) => ({
@@ -322,6 +322,53 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
       keepUnusedDataFor: 60,
     }),
 
+    // Creative Library — saved creatives, apart from any campaign.
+    getFbCreatives: builder.query<
+      ApiResponse,
+      { page?: number; limit?: number; search?: string; creative_type?: string; status?: string; source?: string }
+    >({
+      query: (params) => ({
+        url: "/facebook-ads/creatives",
+        params,
+      }),
+      providesTags: ["FacebookCreative"],
+    }),
+    getFbCreative: builder.query<ApiResponse, string>({
+      query: (id) => `/facebook-ads/creatives/${id}`,
+      providesTags: (result, error, id) => [{ type: "FacebookCreative", id }],
+    }),
+    // Multipart: the wizard may be saving a file it has not uploaded yet.
+    createFbCreative: builder.mutation<ApiResponse, FormData>({
+      query: (body) => ({
+        url: "/facebook-ads/creatives",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["FacebookCreative"],
+    }),
+    updateFbCreative: builder.mutation<ApiResponse, { id: string; body: any }>({
+      query: ({ id, body }) => ({
+        url: `/facebook-ads/creatives/${id}`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["FacebookCreative"],
+    }),
+    deleteFbCreative: builder.mutation<ApiResponse, string>({
+      query: (id) => ({
+        url: `/facebook-ads/creatives/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["FacebookCreative"],
+    }),
+    markFbCreativeUsed: builder.mutation<ApiResponse, string>({
+      query: (id) => ({
+        url: `/facebook-ads/creatives/${id}/use`,
+        method: "POST",
+      }),
+      invalidatesTags: ["FacebookCreative"],
+    }),
+
     getFbAdInsights: builder.query<ApiResponse, { level: string; id: string; days?: number }>({
       query: ({ level, id, days }) =>
         `/facebook-ads/insights/${level}/${id}${days ? `?days=${days}` : ""}`,
@@ -458,6 +505,12 @@ export const {
   useGenerateFbAdImageMutation,
   useGetFbAdsOverviewQuery,
   useGetFbCampaignLeadsQuery,
+  useGetFbCreativesQuery,
+  useGetFbCreativeQuery,
+  useCreateFbCreativeMutation,
+  useUpdateFbCreativeMutation,
+  useDeleteFbCreativeMutation,
+  useMarkFbCreativeUsedMutation,
 
   // Insights
   useGetFbAdInsightsQuery,
