@@ -8,7 +8,7 @@ import ConfirmModal from "@/src/shared/ConfirmModal";
 import { DataTable } from "@/src/shared/DataTable";
 import useDebounce from "@/src/utils/hooks/useDebounce";
 import { useFacebookLogin } from "@/src/utils/hooks/useFacebookLogin";
-import { CheckCircle2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -52,10 +52,30 @@ const FacebookAccountList: React.FC = () => {
   };
 
   const { data: pagesData, isLoading: isLoadingPages, isFetching: isFetchingPages, refetch: refetchPages } = useGetFacebookPagesQuery(activeTab === "pages" ? { ...queryParams, all: showAllPages } : undefined, { skip: activeTab !== "pages" });
-  const { data: adsData, isLoading: isLoadingAds, isFetching: isFetchingAds, refetch: refetchAds } = useGetFacebookAdAccountsQuery(activeTab === "ads" ? { ...queryParams, all: showAllAccounts } : undefined, { skip: activeTab !== "ads" });
+  const { data: adsData, isLoading: isLoadingAds, isFetching: isFetchingAds, isError: isAdsError, error: adsError, refetch: refetchAds } = useGetFacebookAdAccountsQuery(activeTab === "ads" ? { ...queryParams, all: showAllAccounts } : undefined, { skip: activeTab !== "ads" });
 
-  type BusinessScope = { business_filter_applied?: boolean; business_name?: string | null; facebook_profile_name?: string | null; total_available?: number; can_show_all?: boolean };
+  // Connect / reconnect from the Ads tab itself. The same login the Facebook
+  // Connect page uses (rerequest, every scope), so a tenant whose grant lacks
+  // ads_read can fix it here instead of hunting for the other page.
+  const { startLogin: startFacebookLogin, isConnecting: isConnectingFacebook } = useFacebookLogin(() => {
+    refetchAds();
+  });
+
+  type AdAccountPermissions = { known?: boolean; ok?: boolean; missing?: string[]; recommended_missing?: string[] };
+  type BusinessScope = { business_filter_applied?: boolean; business_name?: string | null; facebook_profile_name?: string | null; total_available?: number; can_show_all?: boolean; permissions?: AdAccountPermissions };
   const adAccountScope = adsData as (typeof adsData & BusinessScope) | undefined;
+
+  // Three states the table used to flatten into "No Facebook ad accounts found":
+  // no Facebook connection at all (the 404), a request that failed, and a
+  // connection whose grant lacks ads_read. Each gets its own sentence and the
+  // one action that fixes it.
+  const adsErrorStatus = isAdsError ? (adsError as any)?.status : undefined;
+  const adsNotConnected = adsErrorStatus === 404;
+  const adsLoadError: string | null = isAdsError && !adsNotConnected
+    ? ((adsError as any)?.data?.error || (adsError as any)?.data?.message || t("ads_accounts_load_failed", "Could not load ad accounts."))
+    : null;
+  const adsPermissions = adAccountScope?.permissions;
+  const missingAdsScopes: string[] = adsPermissions?.known && adsPermissions.ok === false ? (adsPermissions.missing || []) : [];
 
   const pageScope = pagesData as (typeof pagesData & BusinessScope) | undefined;
   const isPagesBusinessFiltered = !!pageScope?.business_filter_applied;
@@ -153,7 +173,12 @@ const FacebookAccountList: React.FC = () => {
       const res = await mutation().unwrap();
       toast.success(res.message || t("sync_success"));
     } catch (err: any) {
-      toast.error(err?.data?.error || t("sync_failed"));
+      const data = err?.data;
+      const fallback = activeTab === "pages" ? t("sync_failed") : t("sync_ads_failed", "Failed to synchronize ad accounts.");
+      const message = data?.error || fallback;
+      // The server now says WHY (expired login, unticked permission, Meta
+      // limiting requests) and what to do; show both or the toast is useless.
+      toast.error(data?.hint ? `${message} ${data.hint}` : message, { duration: data?.hint ? 10000 : undefined });
     }
   };
 
@@ -313,6 +338,35 @@ const FacebookAccountList: React.FC = () => {
           />
         )}
 
+        {activeTab === "ads" && adsNotConnected && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 border-b border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)">
+            <span className="text-sm text-slate-600 dark:text-slate-300">{t("ads_facebook_not_connected", "Facebook is not connected for this workspace. Connect it to load your ad accounts.")}</span>
+            <Button onClick={startFacebookLogin} disabled={isConnectingFacebook} className="h-9! px-4! text-xs! font-bold rounded-md!">
+              {isConnectingFacebook ? t("common_loading") : t("connect_facebook", "Connect Facebook")}
+            </Button>
+          </div>
+        )}
+
+        {activeTab === "ads" && adsLoadError && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 border-b border-red-200/60 dark:border-red-900/40 bg-red-50/60 dark:bg-red-950/20">
+            <span className="flex items-center gap-2 text-sm text-red-700 dark:text-red-300"><AlertTriangle size={16} /> {adsLoadError}</span>
+            <Button onClick={() => refetchAds()} variant="outline" className="h-9! px-4! text-xs! font-medium rounded-md! border-red-200 dark:border-red-900/40 gap-2">
+              <RefreshCw size={14} className={isFetchingAds ? "animate-spin" : ""} /> {t("try_again", "Try Again")}
+            </Button>
+          </div>
+        )}
+
+        {activeTab === "ads" && !adsNotConnected && missingAdsScopes.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-amber-200/60 dark:border-amber-900/40 bg-amber-50/60 dark:bg-amber-950/20">
+            <span className="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-200">
+              <AlertTriangle size={14} /> {t("ads_permission_missing", "The Facebook login was granted without {{scopes}}. Reconnect Facebook and leave every permission ticked to read your ad accounts.", { scopes: missingAdsScopes.join(", ") })}
+            </span>
+            <Button onClick={startFacebookLogin} disabled={isConnectingFacebook} variant="outline" className="h-8! px-3! text-xs! font-medium rounded-md! border-amber-300 dark:border-amber-900/40">
+              {isConnectingFacebook ? t("common_loading") : t("reconnect_facebook", "Reconnect Facebook")}
+            </Button>
+          </div>
+        )}
+
         {activeTab === "ads" && adsScopeNotice && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)">
             <span className="text-xs text-slate-500 dark:text-slate-400">{adsScopeNotice}</span>
@@ -335,7 +389,7 @@ const FacebookAccountList: React.FC = () => {
           </div>
         )}
 
-        {activeTab === "ads" && (
+        {activeTab === "ads" && !adsNotConnected && !adsLoadError && (
           <DataTable
             data={adsData?.data || []}
             columns={activeColumns}

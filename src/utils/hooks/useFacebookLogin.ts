@@ -25,6 +25,13 @@ export const useFacebookLogin = (onFinish?: (data: any) => void) => {
             try {
               const response = await connectFacebook({ access_token: accessToken }).unwrap();
               toast.success(response.message || "Facebook connected successfully!");
+              // The link itself succeeded but something behind it did not — the
+              // ad accounts could not be read, or ads_read was unticked. Said
+              // here, once, instead of leaving an Ads tab that is empty for a
+              // reason the client cannot see.
+              if ((response as any)?.warning) {
+                toast.warning((response as any).warning, { duration: 10000 });
+              }
               if (onFinish) {
                 try {
                   onFinish(response);
