@@ -170,6 +170,15 @@ export const MENUITEMS: MenuItem[] = [
     featureKey: "fb_comment_dm",
   },
   {
+    icon: <Layers size={20} />,
+    label: "facebook_publish_center",
+    path: ROUTES.FacebookPublishCenter,
+    section: "facebook_sidebar_title",
+    order: 8,
+    permission: "view.automations",
+    featureKey: "fb_comment_dm",
+  },
+  {
     icon: <Phone size={20} />,
     label: "waba_phone_numbers",
     path: ROUTES.WABAPhoneNumbers,

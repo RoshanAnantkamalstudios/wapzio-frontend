@@ -40,6 +40,9 @@ interface InstagramComposerPreviewProps {
   isPaidPartnership?: boolean;
   /** Present only while the composer is also posting to a connected Facebook Page. */
   facebook?: { pageName: string; pageAvatarUrl?: string | null };
+  /** False on the Facebook composer, where Instagram is not a target and its own
+      surfaces would be previewing a post that is never made. */
+  showInstagram?: boolean;
 }
 
 const Avatar: React.FC<{ url?: string | null; username: string; size: number }> = ({ url, username, size }) => {
@@ -183,25 +186,39 @@ const InstagramComposerPreview: React.FC<InstagramComposerPreviewProps> = ({
   collaborators = [],
   isPaidPartnership,
   facebook,
+  showInstagram = true,
 }) => {
   const { t } = useTranslation();
+
+  // Hiding Instagram leaves nothing to show until the Page is known, so the
+  // Instagram surfaces stand in until `facebook` arrives rather than rendering a
+  // preview pane with no options at all.
+  const withInstagram = showInstagram || !facebook;
 
   const surfaces: { value: Surface; label: string }[] =
     mode === "story"
       ? [
           ...(facebook ? [{ value: "facebook-story" as const, label: t("Facebook Story preview") }] : []),
-          { value: "story" as const, label: t("Instagram Story preview") },
+          ...(withInstagram ? [{ value: "story" as const, label: t("Instagram Story preview") }] : []),
         ]
       : mode === "reel"
         ? [
             ...(facebook ? [{ value: "facebook-reel" as const, label: t("Facebook Reel preview") }] : []),
-            { value: "reel" as const, label: t("Instagram Reel preview") },
-            { value: "grid" as const, label: t("Profile grid preview") },
+            ...(withInstagram
+              ? [
+                  { value: "reel" as const, label: t("Instagram Reel preview") },
+                  { value: "grid" as const, label: t("Profile grid preview") },
+                ]
+              : []),
           ]
         : [
             ...(facebook ? [{ value: "facebook-feed" as const, label: t("Facebook Feed preview") }] : []),
-            { value: "feed" as const, label: t("Instagram Feed preview") },
-            { value: "grid" as const, label: t("Profile grid preview") },
+            ...(withInstagram
+              ? [
+                  { value: "feed" as const, label: t("Instagram Feed preview") },
+                  { value: "grid" as const, label: t("Profile grid preview") },
+                ]
+              : []),
           ];
 
   const [chosenSurface, setChosenSurface] = useState<Surface | null>(null);

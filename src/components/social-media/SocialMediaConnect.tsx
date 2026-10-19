@@ -16,6 +16,7 @@ import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import PlatformCard from "./PlatformCard";
+import MetaChannelCards from "./MetaChannelCards";
 import GoogleVerificationNotice from "./GoogleVerificationNotice";
 
 const SocialMediaConnect = () => {
@@ -174,9 +175,22 @@ const SocialMediaConnect = () => {
     <div className="space-y-8 animate-in fade-in duration-500">
       <CommonHeader
         title="Social Media Connections"
-        description="Connect and authenticate your YouTube, LinkedIn, Twitter, and Threads workspace publishing accounts to post updates directly."
+        description="Connect and authenticate your Facebook, Instagram, YouTube, LinkedIn, Twitter, and Threads publishing accounts to post updates directly."
         rightContent={rightContent}
       />
+
+      {/* Meta's channels are connected through their own login and have their own
+          screens, so they are listed first and link out rather than being folded
+          into the OAuth grid below. */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">Meta channels</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Facebook Pages and Instagram professional accounts, connected through Meta.
+          </p>
+        </div>
+        <MetaChannelCards />
+      </section>
 
       {/*
         Shown only while YouTube is on offer AND no channel is connected yet --
@@ -186,7 +200,15 @@ const SocialMediaConnect = () => {
       */}
       {enabledPlatforms.includes("youtube") && !youtubeConnected && <GoogleVerificationNotice />}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">Publishing platforms</h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Accounts this workspace publishes to from Social Media &gt; Publish Post.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {["youtube", "linkedin", "twitter", "threads"]
           .filter((platform) => enabledPlatforms.includes(platform))
           .map((platform) => (
@@ -200,7 +222,8 @@ const SocialMediaConnect = () => {
               onDisconnect={setDisconnectConnection}
             />
           ))}
-      </div>
+        </div>
+      </section>
 
       <ConfirmModal
         isOpen={!!disconnectConnection}

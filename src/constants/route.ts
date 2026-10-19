@@ -38,6 +38,7 @@ export const ROUTES = {
   InstagramStoriesAutomation: "/instagram_stories_automation",
   InstagramReelsAutomation: "/instagram_reels_automation",
   InstagramPublishCenter: "/instagram_publish_center",
+  FacebookPublishCenter: "/facebook_publish_center",
   WABAPhoneNumbers: "/waba_phone_numbers",
   MessageTemplates: "/message_templates",
   TemplatesLibrary: "/templates_library",

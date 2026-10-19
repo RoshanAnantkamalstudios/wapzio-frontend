@@ -1,13 +1,13 @@
 "use client";
 
-import InstagramPublishCenter from "@/src/components/social-automation/InstagramPublishCenter";
+import PublishCenter from "@/src/components/social-automation/PublishCenter";
 import ChannelRestriction from "@/src/shared/ChannelRestriction";
 
 
 export default function InstagramPublishCenterPage() {
   return (
     <ChannelRestriction platform="instagram">
-      <InstagramPublishCenter />
+      <PublishCenter platform="instagram" />
     </ChannelRestriction>
   );
 }

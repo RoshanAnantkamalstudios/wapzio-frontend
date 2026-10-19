@@ -64,6 +64,9 @@ export type InstagramPublishMode = ComposerMode;
 // Instagram rejects anything else, so files are screened before an upload and a
 // container round trip rather than after.
 const IMAGE_TYPES = ["image/jpeg", "image/jpg"];
+// A Page accepts PNG as well, so the Facebook composer screens against a wider
+// list than Instagram's — narrowing it there would reject files Meta would take.
+const FACEBOOK_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png"];
 const VIDEO_TYPES = ["video/mp4", "video/quicktime"];
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_CAPTION = 2200;
@@ -87,6 +90,10 @@ interface CreateInstagramMediaModalProps {
   onPublished?: () => void;
   /** Offers a Facebook Page checkbox alongside Instagram. Posts only for now. */
   allowFacebook?: boolean;
+  /** Which network owns this composer. "facebook" makes the Page the only target
+      and drops every Instagram-only field — collaborators, tagged people, alt
+      text, location, labels and covers have nowhere to go on the Pages API. */
+  platform?: "instagram" | "facebook";
   /** Renders the composer as an always-visible pane instead of a modal dialog.
       `onOpenChange(false)` then means "composer finished" — the parent remounts
       it for a clean slate rather than closing anything. */
@@ -117,6 +124,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   workspaceId,
   onPublished,
   allowFacebook = false,
+  platform = "instagram",
   inline = false,
 }) => {
   const { t } = useTranslation();
@@ -131,6 +139,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
 
   const isReel = mode === "reel";
   const isStory = mode === "story";
+  const isFacebookOnly = platform === "facebook";
   const maxItems = MAX_ITEMS_BY_MODE[mode];
 
   const [media, setMedia] = useState<Media[]>([]);
@@ -154,10 +163,13 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   // Cross-posting is offered from the combined Publish Center for every mode.
   // Both accounts default to checked, matching how Business Suite's own "Post to"
   // posts everywhere by default.
-  const canOfferFacebook = allowFacebook;
-  const [postToInstagram, setPostToInstagram] = useState(true);
-  const [postToFacebook, setPostToFacebook] = useState(false);
+  const canOfferFacebook = allowFacebook || isFacebookOnly;
+  const [postToInstagram, setPostToInstagram] = useState(!isFacebookOnly);
+  const [postToFacebook, setPostToFacebook] = useState(isFacebookOnly);
   const [fbEligibility, setFbEligibility] = useState<any>(null);
+  // Which Page of the connection to publish to. Empty means "the one eligibility
+  // resolved", which is the only Page for all but a handful of tenants.
+  const [chosenPageId, setChosenPageId] = useState("");
 
   const [fetchEligibility, { isFetching: isCheckingEligibility }] = useLazyGetInstagramPublishEligibilityQuery();
   const [uploadAttachment] = useCreateAttachmentMutation();
@@ -190,7 +202,9 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
 
   // The parent mounts this only while open, so state starts clean on every open.
   useEffect(() => {
-    if (!workspaceId) return;
+    // Nothing on the Facebook composer is gated by an Instagram account, and the
+    // tenant may not have one at all — asking would surface a failure for free.
+    if (!workspaceId || isFacebookOnly) return;
 
     fetchEligibility({ workspace_id: workspaceId })
       .unwrap()
@@ -204,7 +218,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
           error: reason ? `${reason}${status}` : `${t("Could not reach the publishing service.")}${status}`,
         });
       });
-  }, [workspaceId, fetchEligibility, t]);
+  }, [workspaceId, isFacebookOnly, fetchEligibility, t]);
 
   useEffect(() => {
     if (!workspaceId || !canOfferFacebook) return;
@@ -220,7 +234,19 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
       .catch(() => setFbEligibility({ can_publish: false }));
   }, [workspaceId, canOfferFacebook, fetchFbEligibility]);
 
-  const acceptAttr = isReel ? VIDEO_TYPES.join(",") : [...IMAGE_TYPES, ...VIDEO_TYPES].join(",");
+  const facebookPages: { page_id: string; page_name?: string }[] = fbEligibility?.pages || [];
+  const facebookPageId = chosenPageId || fbEligibility?.page_id;
+  const facebookPageName =
+    facebookPages.find((page) => page.page_id === facebookPageId)?.page_name ||
+    fbEligibility?.page_name ||
+    t("Facebook Page");
+  // Eligibility only ever fetched the avatar of the Page it resolved; another Page
+  // from the picker falls back to no avatar rather than showing the wrong face.
+  const facebookPageAvatar =
+    facebookPageId && facebookPageId === fbEligibility?.page_id ? fbEligibility?.page_picture_url : null;
+
+  const imageTypes = isFacebookOnly ? FACEBOOK_IMAGE_TYPES : IMAGE_TYPES;
+  const acceptAttr = isReel ? VIDEO_TYPES.join(",") : [...imageTypes, ...VIDEO_TYPES].join(",");
 
   const addFiles = (picked: FileList | null) => {
     if (!picked?.length) return;
@@ -232,7 +258,9 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
           ? isReel
             ? t("A reel is a single video.")
             : t("A story is a single photo or video.")
-          : t("Instagram posts cannot exceed 10 items.")
+          : isFacebookOnly
+            ? t("Facebook posts cannot exceed 10 items.")
+            : t("Instagram posts cannot exceed 10 items.")
       );
       return;
     }
@@ -242,7 +270,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
 
     for (const file of Array.from(picked).slice(0, room)) {
       const isVideo = VIDEO_TYPES.includes(file.type);
-      const isImage = IMAGE_TYPES.includes(file.type);
+      const isImage = imageTypes.includes(file.type);
 
       if (isReel && !isVideo) {
         toast.error(t("Reels accept MP4 or MOV video only."));
@@ -251,7 +279,11 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
       }
 
       if (!isVideo && !isImage) {
-        toast.error(t("Instagram accepts JPEG photos and MP4 or MOV video."));
+        toast.error(
+          isFacebookOnly
+            ? t("Facebook accepts JPEG or PNG photos and MP4 or MOV video.")
+            : t("Instagram accepts JPEG photos and MP4 or MOV video.")
+        );
         rejected = true;
         continue;
       }
@@ -576,7 +608,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
       setStage(t("Scheduling to Facebook…"));
       await scheduleFacebookPostMutation({
         workspace_id: workspaceId,
-        page_id: fbEligibility?.page_id,
+        page_id: facebookPageId,
         mode,
         items,
         caption: trimmedCaption,
@@ -589,7 +621,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
       setStage(t("Sending to Facebook…"));
       const started: any = await startFacebookReelMutation({
         workspace_id: workspaceId,
-        page_id: fbEligibility?.page_id,
+        page_id: facebookPageId,
         video_url: items[0]?.url,
       }).unwrap();
 
@@ -599,7 +631,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
       setStage(t("Publishing to Facebook…"));
       await finishFacebookReelMutation({
         workspace_id: workspaceId,
-        page_id: fbEligibility?.page_id,
+        page_id: facebookPageId,
         video_id: started.video_id,
         caption: trimmedCaption,
       }).unwrap();
@@ -611,7 +643,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
       setStage(t("Sending to Facebook…"));
       const started: any = await startFacebookStoryMutation({
         workspace_id: workspaceId,
-        page_id: fbEligibility?.page_id,
+        page_id: facebookPageId,
         ...(single?.type === "video" ? { video_url: single.url } : { image_url: single?.url }),
       }).unwrap();
 
@@ -621,7 +653,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
       setStage(t("Publishing to Facebook…"));
       await finishFacebookStoryMutation({
         workspace_id: workspaceId,
-        page_id: fbEligibility?.page_id,
+        page_id: facebookPageId,
         container_id: started.container_id,
         media_type: started.media_type,
       }).unwrap();
@@ -631,7 +663,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
     setStage(t("Publishing to Facebook…"));
     await publishFacebookPostMutation({
       workspace_id: workspaceId,
-      page_id: fbEligibility?.page_id,
+      page_id: facebookPageId,
       items,
       caption: trimmedCaption,
     }).unwrap();
@@ -647,7 +679,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   };
 
   const handleSubmit = async () => {
-    if (!media.length || !workspaceId) return;
+    if (!hasContent || !workspaceId) return;
 
     if (!hasTarget) {
       toast.error(t("Choose at least one place to post to."));
@@ -703,7 +735,17 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
       const succeeded = results.filter((r) => r.ok).map((r) => r.platform);
       const failed = results.filter((r) => !r.ok);
 
-      if (succeeded.length === 1 && succeeded[0] === "Instagram" && !wantFacebook) {
+      if (succeeded.length === 1 && succeeded[0] === "Facebook" && !wantInstagram) {
+        toast.success(
+          scheduleOn
+            ? `${t("Scheduled for")} ${new Date(scheduleAt).toLocaleString()}`
+            : isStory
+              ? t("Story published to Facebook.")
+              : isReel
+                ? t("Reel published to Facebook.")
+                : t("Posted to Facebook.")
+        );
+      } else if (succeeded.length === 1 && succeeded[0] === "Instagram" && !wantFacebook) {
         // Every existing single-platform page only ever reaches this branch, so the
         // wording stays exactly what it always was.
         toast.success(
@@ -737,9 +779,18 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   };
 
   const igBlocked = eligibility && eligibility.can_publish === false;
+  const fbBlocked = canOfferFacebook && fbEligibility && fbEligibility.can_publish === false;
   // Instagram's own gating only matters while Instagram is actually a target —
-  // unchecking it (Facebook-only) must not keep the composer disabled.
-  const blocked = (!canOfferFacebook || postToInstagram) && igBlocked;
+  // unchecking it (Facebook-only) must not keep the composer disabled. On the
+  // Facebook composer the Page is the only target, so its own gating is the gate.
+  const blocked = isFacebookOnly ? !!fbBlocked : (!canOfferFacebook || postToInstagram) && igBlocked;
+  // Eligibility answers 200 with a reason rather than an error, so the composer
+  // says what to do about it instead of repeating "not connected".
+  const blockedReason = isFacebookOnly
+    ? fbEligibility?.reason === "NO_ACTIVE_PAGE"
+      ? t("This Facebook connection has no active Page. Reconnect Facebook and choose a Page to publish to.")
+      : fbEligibility?.error || t("Connect a Facebook Page before publishing.")
+    : eligibility?.error;
   const quota = eligibility?.quota;
   const username = eligibility?.username || t("Instagram Business account");
   const avatarUrl = eligibility?.profile_picture_url || null;
@@ -751,8 +802,12 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
   // Facebook rejects a multi-item post that mixes in video — photos only past one item.
   const fbRejectsSelection = postToFacebook && media.length > 1 && hasVideo;
   const hasTarget = !canOfferFacebook || postToInstagram || postToFacebook;
+  // A Page post can be words alone — Instagram has no such thing, and a reel or a
+  // story is media by definition on both.
+  const allowsTextOnly = isFacebookOnly && mode === "post";
+  const hasContent = media.length > 0 || (allowsTextOnly && caption.trim().length > 0);
   const canSubmit =
-    media.length > 0 && !!workspaceId && hasTarget && !blocked && !fbRejectsSelection && !isPublishing;
+    hasContent && !!workspaceId && hasTarget && !blocked && !fbRejectsSelection && !isPublishing;
 
   const title = isReel ? t("Create reel") : isStory ? t("Create story") : t("Create post");
   const cardClass =
@@ -772,11 +827,17 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
           <DialogHeader className="shrink-0 px-6 py-4 border-b border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--card-color)">
             <DialogTitle className="text-xl font-bold text-slate-800 dark:text-gray-100">{title}</DialogTitle>
             <DialogDescription className="sr-only">
-              {isReel
-                ? t("Publish a reel to the connected Instagram Business account.")
-                : isStory
-                  ? t("Publish a story to the connected Instagram Business account.")
-                  : t("Publish a photo, video or carousel to the connected Instagram Business account.")}
+              {isFacebookOnly
+                ? isReel
+                  ? t("Publish a reel to the connected Facebook Page.")
+                  : isStory
+                    ? t("Publish a story to the connected Facebook Page.")
+                    : t("Publish a photo, video or album to the connected Facebook Page.")
+                : isReel
+                  ? t("Publish a reel to the connected Instagram Business account.")
+                  : isStory
+                    ? t("Publish a story to the connected Instagram Business account.")
+                    : t("Publish a photo, video or carousel to the connected Instagram Business account.")}
             </DialogDescription>
           </DialogHeader>
         )}
@@ -784,7 +845,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
         <div className={`flex-1 min-h-0 grid grid-cols-1 overflow-y-auto lg:overflow-hidden ${inline ? "lg:grid-cols-[minmax(420px,480px)_minmax(0,1fr)]" : "lg:grid-cols-[420px_minmax(0,1fr)]"}`}>
           {/* Left: the composer, as a stack of cards like Business Suite */}
           <div className="lg:h-full lg:overflow-y-auto custom-scrollbar p-4 space-y-3 bg-slate-50 dark:bg-(--page-body-bg) lg:border-e border-slate-200 dark:border-(--card-border-color)">
-            {isCheckingEligibility && !eligibility && (
+            {(isFacebookOnly ? isCheckingFbEligibility && !fbEligibility : isCheckingEligibility && !eligibility) && (
               <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-gray-400 px-1">
                 <Loader2 className="w-4 h-4 animate-spin" />
                 {t("Checking account…")}
@@ -794,7 +855,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
             {blocked && (
               <div className="flex gap-2 rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-900 p-3">
                 <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <p className="text-sm text-amber-800 dark:text-amber-200">{eligibility.error}</p>
+                <p className="text-sm text-amber-800 dark:text-amber-200">{blockedReason}</p>
               </div>
             )}
 
@@ -805,8 +866,11 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
                   <p className="text-sm font-medium text-slate-800 dark:text-gray-100">
                     {t("Want to promote this post?")}
                   </p>
-                  <Link href="/instagram_campaigns" className="text-xs font-medium text-primary hover:underline">
-                    {t("Create an Instagram campaign")}
+                  <Link
+                    href={isFacebookOnly ? "/facebook_campaigns" : "/instagram_campaigns"}
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    {isFacebookOnly ? t("Create a Facebook campaign") : t("Create an Instagram campaign")}
                   </Link>
                 </div>
                 <button
@@ -822,56 +886,66 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
 
             <div className={cardClass}>
               <h3 className={`${headingClass} mb-2.5`}>{t("Post to")}</h3>
-              <div className="flex items-center gap-3 h-11 px-3 rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--page-body-bg)">
-                {canOfferFacebook && (
-                  <input
-                    type="checkbox"
-                    checked={postToInstagram}
-                    onChange={(e) => setPostToInstagram(e.target.checked)}
-                    disabled={isPublishing}
-                    aria-label={t("Post to Instagram")}
-                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer shrink-0"
-                  />
-                )}
-                <span className="w-7 h-7 rounded-full p-[2px] bg-linear-to-tr from-amber-500 via-pink-600 to-purple-600 shrink-0">
-                  {avatarUrl ? (
-                    <Image
-                      src={avatarUrl}
-                      alt={username}
-                      width={56}
-                      height={56}
-                      unoptimized
-                      className="w-full h-full rounded-full object-cover border border-white dark:border-(--card-color)"
+              {!isFacebookOnly && (
+                <div className="flex items-center gap-3 h-11 px-3 rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--page-body-bg)">
+                  {canOfferFacebook && (
+                    <input
+                      type="checkbox"
+                      checked={postToInstagram}
+                      onChange={(e) => setPostToInstagram(e.target.checked)}
+                      disabled={isPublishing}
+                      aria-label={t("Post to Instagram")}
+                      className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer shrink-0"
                     />
-                  ) : (
-                    <span className="w-full h-full rounded-full bg-white dark:bg-(--card-color) flex items-center justify-center text-[11px] font-bold text-slate-700 dark:text-gray-200">
-                      {username.charAt(0).toUpperCase()}
+                  )}
+                  <span className="w-7 h-7 rounded-full p-[2px] bg-linear-to-tr from-amber-500 via-pink-600 to-purple-600 shrink-0">
+                    {avatarUrl ? (
+                      <Image
+                        src={avatarUrl}
+                        alt={username}
+                        width={56}
+                        height={56}
+                        unoptimized
+                        className="w-full h-full rounded-full object-cover border border-white dark:border-(--card-color)"
+                      />
+                    ) : (
+                      <span className="w-full h-full rounded-full bg-white dark:bg-(--card-color) flex items-center justify-center text-[11px] font-bold text-slate-700 dark:text-gray-200">
+                        {username.charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-sm font-medium text-slate-800 dark:text-gray-100 truncate">{username}</span>
+                  {canOfferFacebook && (
+                    <span className="ms-auto text-[10px] font-semibold uppercase tracking-wide text-slate-400 shrink-0">
+                      {t("Instagram")}
                     </span>
                   )}
-                </span>
-                <span className="text-sm font-medium text-slate-800 dark:text-gray-100 truncate">{username}</span>
-                {canOfferFacebook && (
-                  <span className="ms-auto text-[10px] font-semibold uppercase tracking-wide text-slate-400 shrink-0">
-                    {t("Instagram")}
-                  </span>
-                )}
-              </div>
+                </div>
+              )}
 
               {canOfferFacebook && fbEligibility?.can_publish && (
-                <div className="flex items-center gap-3 h-11 px-3 mt-2 rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--page-body-bg)">
-                  <input
-                    type="checkbox"
-                    checked={postToFacebook}
-                    onChange={(e) => setPostToFacebook(e.target.checked)}
-                    disabled={isPublishing}
-                    aria-label={t("Post to Facebook")}
-                    className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer shrink-0"
-                  />
+                <div
+                  className={`flex items-center gap-3 h-11 px-3 rounded-lg border border-slate-200 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--page-body-bg) ${
+                    isFacebookOnly ? "" : "mt-2"
+                  }`}
+                >
+                  {/* On the Facebook composer the Page is the only target, so there
+                      is nothing to tick — the row states where this is going. */}
+                  {!isFacebookOnly && (
+                    <input
+                      type="checkbox"
+                      checked={postToFacebook}
+                      onChange={(e) => setPostToFacebook(e.target.checked)}
+                      disabled={isPublishing}
+                      aria-label={t("Post to Facebook")}
+                      className="w-4 h-4 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer shrink-0"
+                    />
+                  )}
                   <span className="w-7 h-7 rounded-full bg-[#1877F2] flex items-center justify-center shrink-0 overflow-hidden">
-                    {fbEligibility.page_picture_url ? (
+                    {facebookPageAvatar ? (
                       <Image
-                        src={fbEligibility.page_picture_url}
-                        alt={fbEligibility.page_name || t("Facebook Page")}
+                        src={facebookPageAvatar}
+                        alt={facebookPageName}
                         width={56}
                         height={56}
                         unoptimized
@@ -879,17 +953,35 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
                       />
                     ) : (
                       <span className="text-white text-[11px] font-bold">
-                        {(fbEligibility.page_name || "F").charAt(0).toUpperCase()}
+                        {facebookPageName.charAt(0).toUpperCase()}
                       </span>
                     )}
                   </span>
                   <span className="text-sm font-medium text-slate-800 dark:text-gray-100 truncate">
-                    {fbEligibility.page_name || t("Facebook Page")}
+                    {facebookPageName}
                   </span>
                   <span className="ms-auto text-[10px] font-semibold uppercase tracking-wide text-slate-400 shrink-0">
                     {t("Facebook")}
                   </span>
                 </div>
+              )}
+
+              {/* One Page needs no choosing; several do, and the Pages API takes the
+                  id on every call, so the pick travels with the publish itself. */}
+              {canOfferFacebook && fbEligibility?.can_publish && facebookPages.length > 1 && (
+                <select
+                  value={facebookPageId || ""}
+                  onChange={(event) => setChosenPageId(event.target.value)}
+                  disabled={isPublishing}
+                  aria-label={t("Facebook Page")}
+                  className="w-full h-10 mt-2 px-3 rounded-lg text-sm border border-slate-200 dark:border-(--card-border-color) bg-white dark:bg-(--page-body-bg) text-slate-800 dark:text-gray-100 cursor-pointer"
+                >
+                  {facebookPages.map((page) => (
+                    <option key={page.page_id} value={page.page_id}>
+                      {page.page_name || page.page_id}
+                    </option>
+                  ))}
+                </select>
               )}
 
               {canOfferFacebook && isCheckingFbEligibility && !fbEligibility && (
@@ -902,7 +994,9 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
               {postToFacebook && media.length > 1 && hasVideo && (
                 <p className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400 mt-2">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
-                  {t("Facebook posts with more than one item can only contain photos — uncheck Facebook or remove the video to continue.")}
+                  {isFacebookOnly
+                    ? t("A Facebook post with more than one item can only contain photos — remove the video to continue.")
+                    : t("Facebook posts with more than one item can only contain photos — uncheck Facebook or remove the video to continue.")}
                 </p>
               )}
             </div>
@@ -914,7 +1008,9 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
                   ? t("Share a video. MP4 or MOV.")
                   : isStory
                     ? t("Share a photo or video. It disappears after 24 hours.")
-                    : t("Share photos and videos. Instagram posts can't exceed 10 items.")}
+                    : isFacebookOnly
+                      ? t("Share photos and videos. Facebook posts can't exceed 10 items.")
+                      : t("Share photos and videos. Instagram posts can't exceed 10 items.")}
               </p>
 
               {media.length > 0 && (
@@ -983,16 +1079,20 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
                           <span />
                         )}
 
-                        <button
-                          type="button"
-                          onClick={() => setActiveItemId(item.id === activeItemId ? null : item.id)}
-                          disabled={isPublishing}
-                          aria-label={t("Edit details")}
-                          title={t("Alt text and tagged people")}
-                          className="text-white disabled:opacity-30 cursor-pointer"
-                        >
-                          <Pencil className="w-3 h-3" />
-                        </button>
+                        {isFacebookOnly ? (
+                          <span />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setActiveItemId(item.id === activeItemId ? null : item.id)}
+                            disabled={isPublishing}
+                            aria-label={t("Edit details")}
+                            title={t("Alt text and tagged people")}
+                            className="text-white disabled:opacity-30 cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                        )}
 
                         {media.length > 1 ? (
                           <button
@@ -1041,18 +1141,20 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
               {media.length > 1 && (
                 <p className={`flex items-start gap-1.5 ${hintClass} mt-2.5`}>
                   <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
-                  {t("Published as a carousel. Drag to change the order they are swiped through.")}
+                  {isFacebookOnly
+                    ? t("Published as one post with several photos. Drag to change the order they appear in.")
+                    : t("Published as a carousel. Drag to change the order they are swiped through.")}
                 </p>
               )}
 
-              {singleVideoInPost && (
+              {singleVideoInPost && !isFacebookOnly && (
                 <p className={`flex items-start gap-1.5 ${hintClass} mt-2.5`}>
                   <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
                   {t("A single video is published as a reel and shared to your feed — that is how Instagram handles feed video.")}
                 </p>
               )}
 
-              {activeItem && (
+              {activeItem && !isFacebookOnly && (
                 <InstagramMediaItemEditor
                   url={activeItem.url}
                   isVideo={activeItem.isVideo}
@@ -1152,8 +1254,9 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
             )}
 
             {/* Collaborators appear as co-authors on the post; Instagram rejects them
-                on a story, so the card is hidden there. */}
-            {!isStory && (
+                on a story, so the card is hidden there, and the Pages API has no
+                equivalent at all. */}
+            {!isStory && !isFacebookOnly && (
               <div className={cardClass}>
                 <h3 className={headingClass}>{t("Invite collaborators")}</h3>
                 <p className={`${hintClass} mt-1 mb-3`}>
@@ -1214,7 +1317,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
 
             {/* Tagging a place needs Pages Search, which an Instagram Login token
                 cannot reach — eligibility says so and the card stays hidden. */}
-            {canTagLocation && !isStory && (
+            {canTagLocation && !isStory && !isFacebookOnly && (
               <div className={cardClass}>
                 <h3 className={`${headingClass} mb-2.5`}>{t("Add location")}</h3>
                 <InstagramLocationPicker
@@ -1226,7 +1329,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
               </div>
             )}
 
-            {(isReel || (mode === "post" && hasVideo)) && (
+            {(isReel || (mode === "post" && hasVideo)) && !isFacebookOnly && (
               <div className={cardClass}>
                 <h3 className={headingClass}>{t("Cover")}</h3>
                 <p className={`${hintClass} mt-1 mb-3`}>{t("The still shown before the video plays. JPEG.")}</p>
@@ -1310,7 +1413,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
               </div>
             )}
 
-            {isReel && (
+            {isReel && !isFacebookOnly && (
               <div className={`${cardClass} flex items-center gap-3`}>
                 <div className="min-w-0 flex-1">
                   <p className={headingClass}>{t("Share to feed")}</p>
@@ -1325,7 +1428,7 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
               </div>
             )}
 
-            {!isStory && (
+            {!isStory && !isFacebookOnly && (
               <div className={`${cardClass} space-y-3`}>
                 <h3 className={headingClass}>{t("Labels")}</h3>
 
@@ -1393,7 +1496,9 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
                   />
                   <p className={`flex items-start gap-1.5 ${hintClass} mt-2`}>
                     <Info className="w-3.5 h-3.5 shrink-0 mt-px" />
-                    {t("Uses your device's time zone. Wapzio publishes it — Instagram's API cannot schedule.")}
+                    {isFacebookOnly
+                      ? t("Uses your device's time zone. Wapzio publishes it at that moment.")
+                      : t("Uses your device's time zone. Wapzio publishes it — Instagram's API cannot schedule.")}
                   </p>
                 </>
               )}
@@ -1411,9 +1516,10 @@ const CreateInstagramMediaModal: React.FC<CreateInstagramMediaModalProps> = ({
               locationName={location?.name}
               collaborators={collaborators}
               isPaidPartnership={isPaidPartnership}
+              showInstagram={!isFacebookOnly}
               facebook={
-                postToFacebook && fbEligibility?.can_publish
-                  ? { pageName: fbEligibility.page_name || t("Facebook Page"), pageAvatarUrl: fbEligibility.page_picture_url }
+                isFacebookOnly || (postToFacebook && fbEligibility?.can_publish)
+                  ? { pageName: facebookPageName, pageAvatarUrl: facebookPageAvatar }
                   : undefined
               }
             />

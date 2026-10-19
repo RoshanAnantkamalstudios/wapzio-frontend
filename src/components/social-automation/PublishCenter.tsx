@@ -16,14 +16,23 @@ const MODES: { mode: InstagramPublishMode; labelKey: string; Icon: React.Element
   { mode: "story", labelKey: "Publish Story", Icon: Sparkles },
 ];
 
+interface PublishCenterProps {
+  /** Which network this screen publishes to. Instagram also offers the connected
+      Page as a second target; Facebook publishes to the Page alone, because the
+      Instagram composer already covers posting to both at once. */
+  platform: "instagram" | "facebook";
+}
+
 /** Business-Suite-style publish screen: the mode switcher on one side and the
     composer itself on the other, always open. The published queue is not shown
     here — posts and reels already live on the Posts/Reels Automation pages;
     this page only gets content out. */
-const InstagramPublishCenter: React.FC = () => {
+const PublishCenter: React.FC<PublishCenterProps> = ({ platform }) => {
   const { t } = useTranslation();
   const { selectedWorkspace } = useAppSelector((state: any) => state.workspace);
   const workspaceId = selectedWorkspace?._id;
+
+  const isFacebook = platform === "facebook";
 
   const [mode, setMode] = useState<InstagramPublishMode>("post");
   const [isScheduledOpen, setIsScheduledOpen] = useState(false);
@@ -34,8 +43,8 @@ const InstagramPublishCenter: React.FC = () => {
   return (
     <div className="p-4 sm:p-8 space-y-6 pt-0! bg-(--page-body-bg) dark:bg-(--dark-body)">
       <CommonHeader
-        title={t("instagram_publish_center_title")}
-        description={t("instagram_publish_center_desc")}
+        title={t(isFacebook ? "facebook_publish_center_title" : "instagram_publish_center_title")}
+        description={t(isFacebook ? "facebook_publish_center_desc" : "instagram_publish_center_desc")}
         rightContent={
           /* Scheduled posts live on our side rather than Meta's, so this list is
              the only place a tenant can see or stop one. */
@@ -85,7 +94,8 @@ const InstagramPublishCenter: React.FC = () => {
               if (!next) setComposerKey((k) => k + 1);
             }}
             workspaceId={workspaceId}
-            allowFacebook
+            platform={platform}
+            allowFacebook={!isFacebook}
           />
         </div>
       </div>
@@ -99,4 +109,4 @@ const InstagramPublishCenter: React.FC = () => {
   );
 };
 
-export default InstagramPublishCenter;
+export default PublishCenter;
