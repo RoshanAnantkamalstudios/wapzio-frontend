@@ -31,7 +31,7 @@ const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 // Analytics container IDs. Overridable per-environment so a staging deploy can
 // point at a different container (or none) without a code change.
-const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-5DXWQJM5";
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || "GTM-5HK2PQ4P";
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "G-GPL1VK30QW";
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID || "yj5s4t9xhu";
 
