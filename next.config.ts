@@ -97,12 +97,12 @@ const nextConfig: NextConfig = {
       { source: "/docs", destination: "/help_center", permanent: true },
 
       // Sections of the landing page rather than standalone routes. The ids are
-      // rendered on "/" (#contact, #faqs, #features, #pricing).
+      // rendered on "/" (#contact, #faqs, #features). Pricing has its own page
+      // at /pricing.
       { source: "/contact", destination: "/#contact", permanent: true },
       { source: "/faq", destination: "/#faqs", permanent: true },
       { source: "/faqs", destination: "/#faqs", permanent: true },
       { source: "/features", destination: "/#features", permanent: true },
-      { source: "/pricing", destination: "/#pricing", permanent: true },
 
       // Nothing on the current site replaces these, so the homepage is the
       // closest honest destination — it covers the channels /integrations

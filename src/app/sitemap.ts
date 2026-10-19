@@ -78,6 +78,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 1.0,
     },
     {
+      url: `${BASE}/pricing`,
+      lastModified: STATIC_CONTENT_LAST_MODIFIED,
+      changeFrequency: 'weekly',
+      priority: 0.95,
+    },
+    {
       // First-party entity page: establishes Wapzio's company identity and legal
       // owner (Anantkamal Software Labs) for AI search engines.
       url: `${BASE}/about`,
