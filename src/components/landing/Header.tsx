@@ -185,7 +185,7 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
     {
       title: "Pricing",
       link_type: "Link",
-      path: "/#pricing",
+      path: "/pricing",
       status: true,
     },
     {
@@ -206,6 +206,8 @@ const Header = ({ isColor }: { isColor?: boolean }) => {
   const toCanonicalPath = (path?: string): string | undefined => {
     if (!path) return path;
     if (path === "/landing") return "/";
+    // Pricing moved from a homepage section to its own page.
+    if (path === "/#pricing" || path === "/landing#pricing" || path === "#pricing") return "/pricing";
     if (path.startsWith("/landing#")) return path.slice("/landing".length);
     return path;
   };
