@@ -3177,5 +3177,11 @@
   "no_leads_title": "No leads in this period yet.",
   "no_leads_explainer": "A lead lands here two ways: someone submits an instant form on your ad, or someone starts a WhatsApp chat from a Click-to-WhatsApp ad. Widen the period, or check that a campaign is running.",
   "show_all_time": "Show all time",
-  "open_overview": "Open Overview"
+  "open_overview": "Open Overview",
+  "turn_on_campaign": "Turn on",
+  "pause_campaign": "Pause",
+  "nothing_running_hint": "Nothing is running — Meta has every campaign stopped. Use Turn on to start one.",
+  "turn_campaign_on_title": "Turn this campaign on?",
+  "turn_campaign_on_body": "Meta starts showing this campaign and charging your ad account. Its {{adSets}} ad sets and {{ads}} ads are switched on with it; ads Meta has not reviewed yet go to review first.",
+  "budget_on_ad_sets": "set on the ad sets"
 }

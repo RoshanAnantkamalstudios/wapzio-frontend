@@ -20,10 +20,16 @@ import { ROUTES } from "@/src/constants";
 import { formatDateTime } from "@/src/utils";
 import { adCurrencySymbol } from "@/src/utils/currencyValue";
 import { OBJECTIVES } from "@/src/data/facebook";
-import { useGetFacebookAdAccountsQuery, useGetFbAdsOverviewQuery } from "@/src/redux/api/facebookApi";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/src/elements/ui/dialog";
+import {
+  useGetFacebookAdAccountsQuery,
+  useGetFbAdsOverviewQuery,
+  useUpdateFbAdCampaignStatusMutation,
+} from "@/src/redux/api/facebookApi";
 import Can from "@/src/components/shared/Can";
 import { AdMetaStatusBadge, AdMetaStatusModal, MetaStatusLevel } from "@/src/components/facebook/ads/AdMetaStatus";
-import { AlertTriangle, ArrowRight, CheckCircle2, Megaphone, Plus, RefreshCcw, Target, Users, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Megaphone, Pause, Play, Plus, RefreshCcw, Target, Users, Wallet } from "lucide-react";
 
 /**
  * Meta Ads overview — one screen per ad account.
@@ -59,6 +65,11 @@ export const MetaAdsOverview: React.FC = () => {
   const [days, setDays] = useState<Period>("30");
   const [stateFilter, setStateFilter] = useState<StateKey | "all">("all");
   const [statusItem, setStatusItem] = useState<{ item: any; level: MetaStatusLevel } | null>(null);
+  // A campaign about to be switched on. Turning one on starts Meta charging
+  // the ad account, so it is never one unconfirmed click.
+  const [switchOn, setSwitchOn] = useState<any | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [updateStatus] = useUpdateFbAdCampaignStatusMutation();
 
   const { data: accountsResult, isLoading: isLoadingAccounts } = useGetFacebookAdAccountsQuery({ page: 1, limit: 100 });
   const accounts: any[] = useMemo(() => (Array.isArray(accountsResult?.data) ? accountsResult.data : []), [accountsResult]);
@@ -108,6 +119,23 @@ export const MetaAdsOverview: React.FC = () => {
     else router.push(`${ROUTES.FacebookAccount}/ads/${item.ad_set_id}`);
   };
   const createCampaign = () => router.push(`${ROUTES.FacebookAccount}/wizard${activeAccountId ? `?accountId=${activeAccountId}` : ""}`);
+
+  // Switching a campaign sends the change to Meta for the campaign, its ad
+  // sets and its ads — Meta keeps the three apart, and a campaign switched on
+  // over paused ad sets delivers nothing.
+  const setCampaignStatus = async (campaign: any, status: "ACTIVE" | "PAUSED") => {
+    setBusyId(String(campaign._id));
+    try {
+      const response: any = await updateStatus({ id: String(campaign._id), status }).unwrap();
+      toast.success(response?.message || t("status_updated_success", "Campaign status updated successfully"));
+      setSwitchOn(null);
+      refetch();
+    } catch (err: any) {
+      toast.error(err?.data?.error || err?.data?.message || t("status_update_failed", "Failed to update status"));
+    } finally {
+      setBusyId(null);
+    }
+  };
   const changeDays = (value: Period) => {
     setDays(value);
     setStateFilter("all");
@@ -382,6 +410,11 @@ export const MetaAdsOverview: React.FC = () => {
                 {chip.label} <span className={cn("ml-1", stateFilter === chip.key ? "text-white/80" : "text-slate-400")}>{count(chip.n)}</span>
               </button>
             ))}
+            {Number(byState.running || 0) === 0 && (
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 ml-1">
+                {t("nothing_running_hint", "Nothing is running — Meta has every campaign stopped. Use Turn on to start one.")}
+              </span>
+            )}
           </div>
         )}
 
@@ -487,7 +520,28 @@ export const MetaAdsOverview: React.FC = () => {
                       <span className="block text-[10px] text-slate-400 whitespace-nowrap">{count(c.reach)} {t("reach", "reach")}</span>
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 whitespace-nowrap">{t("view_ad_sets", "View Ad Sets")} <ArrowRight size={12} /></span>
+                      <div className="flex flex-col items-end gap-1.5">
+                        <Can permission="update.facebook_ads">
+                          <button
+                            type="button"
+                            disabled={busyId === String(c._id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (c.state === "running") setCampaignStatus(c, "PAUSED");
+                              else setSwitchOn(c);
+                            }}
+                            className={cn(
+                              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors whitespace-nowrap disabled:opacity-50",
+                              c.state === "running"
+                                ? "border-slate-200 dark:border-(--card-border-color) text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-(--table-hover)"
+                                : "border-primary/30 text-primary hover:bg-primary/10"
+                            )}
+                          >
+                            {c.state === "running" ? <><Pause size={12} /> {t("pause_campaign", "Pause")}</> : <><Play size={12} /> {t("turn_on_campaign", "Turn on")}</>}
+                          </button>
+                        </Can>
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 whitespace-nowrap">{t("view_ad_sets", "View Ad Sets")} <ArrowRight size={12} /></span>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -496,6 +550,51 @@ export const MetaAdsOverview: React.FC = () => {
           </div>
         )}
       </Card>
+
+      {/* Turning a campaign on spends money, so it is confirmed with the
+          budget in front of the client, in their own currency. */}
+      <Dialog open={!!switchOn} onOpenChange={(open) => !open && setSwitchOn(null)}>
+        <DialogContent className="sm:max-w-md!">
+          <DialogHeader>
+            <DialogTitle>{t("turn_campaign_on_title", "Turn this campaign on?")}</DialogTitle>
+          </DialogHeader>
+          {switchOn && (
+            <div className="space-y-4">
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{switchOn.name}</p>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                {t(
+                  "turn_campaign_on_body",
+                  "Meta starts showing this campaign and charging your ad account. Its {{adSets}} ad sets and {{ads}} ads are switched on with it; ads Meta has not reviewed yet go to review first.",
+                  { adSets: switchOn.ad_sets || 0, ads: switchOn.ads || 0 }
+                )}
+              </p>
+              <div className="rounded-lg border border-slate-200 dark:border-(--card-border-color) px-3 py-2 text-sm">
+                <span className="text-slate-500">{t("budget", "Budget")}: </span>
+                <span className="font-bold text-slate-800 dark:text-slate-100">
+                  {switchOn.daily_budget > 0
+                    ? `${money(switchOn.daily_budget)} / ${t("day", "day")}`
+                    : switchOn.lifetime_budget
+                      ? `${money(switchOn.lifetime_budget)} ${t("total", "total")}`
+                      : t("budget_on_ad_sets", "set on the ad sets")}
+                </span>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" className="h-10 px-5 rounded-lg font-bold" onClick={() => setSwitchOn(null)}>
+                  {t("cancel", "Cancel")}
+                </Button>
+                <Button
+                  type="button"
+                  disabled={busyId === String(switchOn._id)}
+                  onClick={() => setCampaignStatus(switchOn, "ACTIVE")}
+                  className="bg-primary text-white h-10 px-5 rounded-lg font-bold gap-2"
+                >
+                  <Play size={14} /> {t("turn_on_campaign", "Turn on")}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <AdMetaStatusModal item={statusItem?.item || null} level={statusItem?.level || "campaign"} onClose={() => setStatusItem(null)} />
     </div>
