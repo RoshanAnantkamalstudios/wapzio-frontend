@@ -28,26 +28,36 @@ import { AlertTriangle, ArrowRight, CheckCircle2, Megaphone, Plus, RefreshCcw, T
 /**
  * Meta Ads overview — one screen per ad account.
  *
- * Four cards, what needs attention, and the campaigns with spend and leads.
- * Spend and clicks are Meta's numbers; leads are what Wapzio received (form
- * leads and WhatsApp chats started from an ad), which is what a tenant can
- * check against their inbox. The backend asks Meta on every read, so the
- * Refresh button is a real refresh. With no account chosen the backend picks
- * the one with campaigns, so the screen opens on something to look at.
+ * Four cards, the delivery numbers behind them, what needs attention, and
+ * the campaigns with spend, Meta's own results and the leads Wapzio received.
+ * Spend, impressions, reach, clicks and results are Meta's numbers; leads are
+ * what Wapzio received (form leads and WhatsApp chats started from an ad),
+ * which is what a tenant can check against their inbox. The backend asks Meta
+ * on every read, so the Refresh button is a real refresh. With no account
+ * chosen the backend picks the one with campaigns, so the screen opens on
+ * something to look at.
+ *
+ * Nothing on this screen is a constant: every number, every note under a
+ * card and every filter count comes from the response.
  *
  * Cards follow the Insights dashboard's look, so the two screens read as one.
  */
+
+type Period = "7" | "30" | "90" | "all";
+type StateKey = "running" | "waiting" | "blocked" | "off";
 
 const objectiveLabel = (value?: string) =>
   OBJECTIVES.find((o) => o.value === value)?.label ||
   (value ? value.replace(/^OUTCOME_/, "").toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : "—");
 const count = (value: number | null | undefined) => new Intl.NumberFormat("en-IN").format(Number(value || 0));
+const pct = (value: number | null | undefined) => (value == null ? "—" : `${Number(value).toFixed(2)}%`);
 
 export const MetaAdsOverview: React.FC = () => {
   const { t } = useTranslation();
   const router = useRouter();
   const [accountId, setAccountId] = useState<string>("");
-  const [days, setDays] = useState<number>(30);
+  const [days, setDays] = useState<Period>("30");
+  const [stateFilter, setStateFilter] = useState<StateKey | "all">("all");
   const [statusItem, setStatusItem] = useState<{ item: any; level: MetaStatusLevel } | null>(null);
 
   const { data: accountsResult, isLoading: isLoadingAccounts } = useGetFacebookAdAccountsQuery({ page: 1, limit: 100 });
@@ -60,21 +70,54 @@ export const MetaAdsOverview: React.FC = () => {
   const currency = overview?.account?.currency || accounts.find((a) => a.ad_account_id === activeAccountId)?.currency || "INR";
   const symbol = adCurrencySymbol(currency);
   const cards = overview?.cards;
-  const campaigns: any[] = overview?.campaigns || [];
+  const byState = cards?.by_state || { running: 0, waiting: 0, blocked: 0, off: 0 };
+  const campaigns: any[] = useMemo(() => overview?.campaigns || [], [overview]);
   const attention: any[] = overview?.attention || [];
   const noAccounts = !isLoadingAccounts && accounts.length === 0 && (error as any)?.status === 404;
+
+  const money = (value: number | null | undefined) => (value == null ? "—" : `${symbol}${Number(value).toFixed(2)}`);
+
+  const periodLabel: Record<Period, string> = {
+    "7": t("last_7_days", "Last 7 days"),
+    "30": t("last_30_days", "Last 30 days"),
+    "90": t("last_90_days", "Last 90 days"),
+    all: t("all_time", "All time"),
+  };
+
+  const stateLabel: Record<StateKey, string> = {
+    running: t("state_running", "Running"),
+    waiting: t("state_in_review", "In review"),
+    blocked: t("state_needs_attention", "Needs attention"),
+    off: t("state_off", "Off"),
+  };
+
+  const visibleCampaigns = useMemo(
+    () => (stateFilter === "all" ? campaigns : campaigns.filter((c) => c.state === stateFilter)),
+    [campaigns, stateFilter]
+  );
+
+  // The line under the Active campaigns card: what the other campaigns are
+  // doing, in the same words as the chips, and only the states that exist.
+  const stateParts = (["running", "waiting", "blocked", "off"] as StateKey[])
+    .filter((key) => Number(byState[key] || 0) > 0)
+    .map((key) => `${count(byState[key])} ${stateLabel[key].toLowerCase()}`);
+  const deliveryNote = stateParts.length > 0 ? stateParts.join(" · ") : t("no_campaigns_yet", "No campaigns yet");
 
   const openItem = (item: any) => {
     if (item.level === "campaign") router.push(`${ROUTES.FacebookAccount}/adsets/${item.campaign_id}`);
     else router.push(`${ROUTES.FacebookAccount}/ads/${item.ad_set_id}`);
   };
   const createCampaign = () => router.push(`${ROUTES.FacebookAccount}/wizard${activeAccountId ? `?accountId=${activeAccountId}` : ""}`);
+  const changeDays = (value: Period) => {
+    setDays(value);
+    setStateFilter("all");
+  };
 
   const stats = [
     {
       label: t("active_campaigns", "Active campaigns"),
       value: cards?.active_campaigns || 0,
-      note: t("of_total_campaigns", "of {{count}} campaigns", { count: cards?.total_campaigns || 0 }),
+      note: `${t("of_total_campaigns", "of {{count}} campaigns", { count: cards?.total_campaigns || 0 })} · ${deliveryNote}`,
       icon: Megaphone,
       color: "text-primary",
       bg: "bg-primary",
@@ -85,7 +128,7 @@ export const MetaAdsOverview: React.FC = () => {
       value: cards?.spend || 0,
       prefix: symbol,
       decimals: 2,
-      note: `${count(cards?.impressions)} ${t("impressions", "impressions")} · ${count(cards?.clicks)} ${String(t("clicks", "clicks")).toLowerCase()}`,
+      note: `${count(cards?.impressions)} ${t("impressions", "impressions")} · ${count(cards?.clicks)} ${String(t("clicks", "clicks")).toLowerCase()} · ${periodLabel[days]}`,
       icon: Wallet,
       color: "text-blue-600",
       bg: "bg-blue-600",
@@ -111,6 +154,29 @@ export const MetaAdsOverview: React.FC = () => {
       bg: "bg-rose-600",
       lightBg: "bg-rose-50 dark:bg-rose-500/10",
     },
+  ];
+
+  // The second strip: Meta's delivery numbers behind the spend card. Every
+  // one of these is read from Meta for the chosen period; a dash means Meta
+  // reported nothing, never a zero we invented.
+  const delivery = [
+    { label: t("impressions", "Impressions"), value: count(cards?.impressions), hint: t("impressions_hint", "Times the ads were shown") },
+    { label: t("reach", "Reach"), value: count(cards?.reach_sum), hint: t("reach_hint", "People reached, added up per campaign") },
+    { label: t("clicks", "Clicks"), value: count(cards?.clicks), hint: t("clicks_hint", "All clicks Meta counted") },
+    { label: t("ctr", "CTR"), value: pct(cards?.ctr), hint: t("ctr_hint", "Clicks for every 100 times shown") },
+    { label: t("cpc", "Cost per click"), value: cards?.cpc == null ? "—" : money(cards.cpc), hint: t("cpc_hint", "Spend divided by clicks") },
+    { label: t("cpm", "Cost per 1,000"), value: cards?.cpm == null ? "—" : money(cards.cpm), hint: t("cpm_hint", "Spend for every 1,000 times shown") },
+    { label: t("meta_results", "Meta results"), value: count(cards?.results), hint: t("meta_results_hint", "What Meta counted for each campaign's objective") },
+    {
+      label: t("cost_per_result", "Cost per result"),
+      value: cards?.cost_per_result == null ? "—" : money(cards.cost_per_result),
+      hint: t("cost_per_result_hint", "Spend divided by Meta's results"),
+    },
+  ];
+
+  const chips: { key: StateKey | "all"; label: string; n: number }[] = [
+    { key: "all", label: t("all_campaigns", "All campaigns"), n: campaigns.length },
+    ...(["running", "waiting", "blocked", "off"] as StateKey[]).map((key) => ({ key, label: stateLabel[key], n: Number(byState[key] || 0) })),
   ];
 
   return (
@@ -139,14 +205,17 @@ export const MetaAdsOverview: React.FC = () => {
             </Select>
           </div>
           <div className="flex h-12 rounded-lg border border-slate-200 dark:border-(--card-border-color) overflow-hidden bg-white dark:bg-(--page-body-bg)">
-            {[7, 30].map((d) => (
+            {(["7", "30", "90", "all"] as Period[]).map((d) => (
               <button
                 key={d}
                 type="button"
-                onClick={() => setDays(d)}
-                className={cn("px-4 text-xs font-bold transition-colors", days === d ? "bg-primary text-white" : "text-slate-500 hover:bg-slate-50 dark:hover:bg-(--table-hover)")}
+                onClick={() => changeDays(d)}
+                className={cn(
+                  "px-3 sm:px-4 text-xs font-bold transition-colors whitespace-nowrap",
+                  days === d ? "bg-primary text-white" : "text-slate-500 hover:bg-slate-50 dark:hover:bg-(--table-hover)"
+                )}
               >
-                {d === 7 ? t("last_7_days", "Last 7 days") : t("last_30_days", "Last 30 days")}
+                {d === "all" ? periodLabel.all : d === "7" ? t("days_7", "7 days") : d === "30" ? t("days_30", "30 days") : t("days_90", "90 days")}
               </button>
             ))}
           </div>
@@ -214,12 +283,36 @@ export const MetaAdsOverview: React.FC = () => {
                     )}
                   </span>
                 )}
-                <span className="text-[11px] text-slate-400 mt-0.5 truncate">{isLoading ? "" : stat.note}</span>
+                <span className="text-[11px] text-slate-400 mt-0.5 truncate" title={isLoading ? "" : stat.note}>
+                  {isLoading ? "" : stat.note}
+                </span>
               </div>
             </div>
           </Card>
         ))}
       </div>
+
+      {/* Delivery — Meta's numbers behind the cards */}
+      <Card className="p-0 overflow-hidden border-slate-100 dark:bg-(--card-color) dark:border-(--card-border-color) shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 border-b border-slate-100 dark:border-(--card-border-color)">
+          <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200">{t("delivery_from_meta", "Delivery")}</h2>
+          <span className="text-[11px] text-slate-400">
+            {t("delivery_source", "Meta's own numbers for")} {periodLabel[days].toLowerCase()}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 divide-x divide-y xl:divide-y-0 divide-slate-100 dark:divide-(--card-border-color)">
+          {delivery.map((item) => (
+            <div key={item.label} className="px-4 py-3.5 min-w-0" title={item.hint}>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">{item.label}</p>
+              {isLoading ? (
+                <Skeleton className="h-5 w-14 mt-1.5" />
+              ) : (
+                <p className="text-base font-bold text-slate-800 dark:text-slate-100 truncate mt-0.5">{item.value}</p>
+              )}
+            </div>
+          ))}
+        </div>
+      </Card>
 
       {/* Needs attention */}
       {!isLoading && !isError && (
@@ -250,12 +343,48 @@ export const MetaAdsOverview: React.FC = () => {
 
       {/* Campaigns */}
       <Card className="p-0 overflow-hidden border-slate-100 dark:bg-(--card-color) dark:border-(--card-border-color) shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-slate-100 dark:border-(--card-border-color)">
-          <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200">{t("overview_campaigns", "Campaigns")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-(--card-border-color)">
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-slate-800 dark:text-slate-200">{t("overview_campaigns", "Campaigns")}</h2>
+            {!isLoading && campaigns.length > 0 && (
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {t("campaigns_structure", "{{campaigns}} campaigns · {{adSets}} ad sets · {{ads}} ads", {
+                  campaigns: campaigns.length,
+                  adSets: cards?.ad_sets || 0,
+                  ads: cards?.ads || 0,
+                })}
+              </p>
+            )}
+          </div>
           <span className="text-[11px] text-slate-400">
             {overview?.synced_at ? `${t("last_checked", "Last checked")}: ${formatDateTime(overview.synced_at)}` : ""}
           </span>
         </div>
+
+        {/* State filter — counts come from the response, so a chip can never
+            disagree with the badge on the row. */}
+        {!isLoading && campaigns.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 px-5 py-3 border-b border-slate-100 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)">
+            {chips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => setStateFilter(chip.key)}
+                disabled={chip.n === 0 && chip.key !== "all"}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-[11px] font-bold transition-colors border",
+                  stateFilter === chip.key
+                    ? "bg-primary text-white border-primary"
+                    : "bg-white dark:bg-(--card-color) text-slate-500 border-slate-200 dark:border-(--card-border-color) hover:bg-slate-100 dark:hover:bg-(--table-hover)",
+                  chip.n === 0 && chip.key !== "all" ? "opacity-40 cursor-not-allowed" : ""
+                )}
+              >
+                {chip.label} <span className={cn("ml-1", stateFilter === chip.key ? "text-white/80" : "text-slate-400")}>{count(chip.n)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         {isLoading ? (
           <div className="p-5 space-y-3">
             {[1, 2, 3].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
@@ -272,6 +401,13 @@ export const MetaAdsOverview: React.FC = () => {
               </Button>
             </Can>
           </div>
+        ) : visibleCampaigns.length === 0 ? (
+          <div className="px-5 py-12 text-center space-y-3">
+            <p className="text-sm text-slate-500">{t("no_campaigns_in_state", "No campaign is in this state right now.")}</p>
+            <Button type="button" variant="outline" onClick={() => setStateFilter("all")} className="h-10 px-5 rounded-lg font-bold">
+              {t("show_all_campaigns", "Show all campaigns")}
+            </Button>
+          </div>
         ) : (
           <div className="overflow-x-auto table-custom-scrollbar">
             <table className="w-full text-sm">
@@ -279,15 +415,18 @@ export const MetaAdsOverview: React.FC = () => {
                 <tr className="text-left text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-100 dark:border-(--card-border-color) bg-slate-50/60 dark:bg-(--page-body-bg)">
                   <th className="px-5 py-3 font-bold">{t("campaign_name", "Campaign")}</th>
                   <th className="px-3 py-3 font-bold">{t("meta_status", "Meta status")}</th>
+                  <th className="px-3 py-3 font-bold text-right">{t("budget", "Budget")}</th>
                   <th className="px-3 py-3 font-bold text-right">{t("spend", "Spend")}</th>
+                  <th className="px-3 py-3 font-bold text-right">{t("results", "Results")}</th>
                   <th className="px-3 py-3 font-bold text-right">{t("leads", "Leads")}</th>
                   <th className="px-3 py-3 font-bold text-right">{t("cost_per_lead", "Cost per lead")}</th>
                   <th className="px-3 py-3 font-bold text-right">{t("clicks", "Clicks")}</th>
+                  <th className="px-3 py-3 font-bold text-right">{t("impressions", "Impressions")}</th>
                   <th className="px-5 py-3"></th>
                 </tr>
               </thead>
               <tbody>
-                {campaigns.map((c) => (
+                {visibleCampaigns.map((c) => (
                   <tr
                     key={c._id}
                     onClick={() => router.push(`${ROUTES.FacebookAccount}/adsets/${c._id}`)}
@@ -295,12 +434,33 @@ export const MetaAdsOverview: React.FC = () => {
                   >
                     <td className="px-5 py-3.5">
                       <p className="font-bold text-slate-800 dark:text-slate-100">{c.name}</p>
-                      <p className="text-[11px] text-slate-400">{objectiveLabel(c.objective)}</p>
+                      <p className="text-[11px] text-slate-400">
+                        {objectiveLabel(c.objective)}
+                        {" · "}
+                        {t("structure_short", "{{adSets}} ad sets · {{ads}} ads", { adSets: c.ad_sets || 0, ads: c.ads || 0 })}
+                      </p>
                     </td>
                     <td className="px-3 py-3.5">
                       <AdMetaStatusBadge summary={c.review_summary} onClick={() => setStatusItem({ item: c, level: "campaign" })} />
                     </td>
-                    <td className="px-3 py-3.5 text-right font-bold text-slate-800 dark:text-slate-100">{symbol}{Number(c.spend || 0).toFixed(2)}</td>
+                    <td className="px-3 py-3.5 text-right whitespace-nowrap">
+                      {c.daily_budget > 0 ? (
+                        <span className="text-slate-700 dark:text-slate-200">{money(c.daily_budget)}<span className="text-[10px] text-slate-400">/{t("day", "day")}</span></span>
+                      ) : c.lifetime_budget ? (
+                        <span className="text-slate-700 dark:text-slate-200">{money(c.lifetime_budget)}<span className="text-[10px] text-slate-400"> {t("total", "total")}</span></span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                      {c.is_cbo && <span className="block text-[10px] text-slate-400">{t("cbo_short", "Campaign budget")}</span>}
+                    </td>
+                    <td className="px-3 py-3.5 text-right font-bold text-slate-800 dark:text-slate-100">{money(c.spend)}</td>
+                    <td className="px-3 py-3.5 text-right">
+                      <span className="font-bold text-slate-800 dark:text-slate-100">{count(c.results)}</span>
+                      <span className="block text-[10px] text-slate-400 whitespace-nowrap">{c.result_label}</span>
+                      {c.cost_per_result != null && (
+                        <span className="block text-[10px] text-slate-400 whitespace-nowrap">{money(c.cost_per_result)} {t("each", "each")}</span>
+                      )}
+                    </td>
                     <td className="px-3 py-3.5 text-right">
                       <span className="font-bold text-slate-800 dark:text-slate-100">{count(c.leads)}</span>
                       {c.leads > 0 && <span className="block text-[10px] text-slate-400">{c.form_leads} {t("form_leads_short", "form")} · {c.chat_leads} WhatsApp</span>}
@@ -317,8 +477,15 @@ export const MetaAdsOverview: React.FC = () => {
                         </button>
                       )}
                     </td>
-                    <td className="px-3 py-3.5 text-right">{c.cost_per_lead != null ? `${symbol}${Number(c.cost_per_lead).toFixed(2)}` : "—"}</td>
-                    <td className="px-3 py-3.5 text-right">{count(c.clicks)}</td>
+                    <td className="px-3 py-3.5 text-right">{c.cost_per_lead != null ? money(c.cost_per_lead) : "—"}</td>
+                    <td className="px-3 py-3.5 text-right">
+                      <span className="text-slate-700 dark:text-slate-200">{count(c.clicks)}</span>
+                      <span className="block text-[10px] text-slate-400 whitespace-nowrap">{pct(c.ctr)} {t("ctr", "CTR")}</span>
+                    </td>
+                    <td className="px-3 py-3.5 text-right">
+                      <span className="text-slate-700 dark:text-slate-200">{count(c.impressions)}</span>
+                      <span className="block text-[10px] text-slate-400 whitespace-nowrap">{count(c.reach)} {t("reach", "reach")}</span>
+                    </td>
                     <td className="px-5 py-3.5 text-right">
                       <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 whitespace-nowrap">{t("view_ad_sets", "View Ad Sets")} <ArrowRight size={12} /></span>
                     </td>

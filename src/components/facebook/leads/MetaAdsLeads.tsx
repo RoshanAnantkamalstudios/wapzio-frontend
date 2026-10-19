@@ -396,38 +396,54 @@ export const MetaAdsLeads: React.FC = () => {
 
       {/* Table */}
       <Card className="p-0 overflow-hidden border-slate-100 dark:bg-(--card-color) dark:border-(--card-border-color) shadow-sm">
-        <div className="flex flex-wrap items-center gap-x-8 gap-y-3 px-5 py-4 border-b border-slate-100 dark:border-(--card-border-color)">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-lg bg-violet-50 dark:bg-violet-500/10 text-violet-600">
-              <Users size={18} />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[11px] uppercase tracking-wide text-slate-400">{t("leads_received", "Leads received")}</span>
-              <span className="text-lg font-bold text-slate-800 dark:text-slate-100">{isLoading ? "…" : count(totals?.leads)}</span>
-            </div>
+        {/* Summary — every cell is counted from the rows behind this filter,
+            so the strip always describes exactly what the table shows. */}
+        <div className="flex items-center gap-3 px-5 pt-4 pb-3">
+          <div className="p-2.5 rounded-lg bg-violet-50 dark:bg-violet-500/10 text-violet-600">
+            <Users size={18} />
           </div>
-          <div className="flex flex-col">
-            <span className="text-[11px] uppercase tracking-wide text-slate-400">{t("instant_form", "Instant form")}</span>
-            <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{isLoading ? "…" : count(totals?.form_leads)}</span>
+          <div className="flex flex-col min-w-0">
+            <span className="text-[11px] uppercase tracking-wide text-slate-400">{t("leads_received", "Leads received")}</span>
+            <span className="text-lg font-bold text-slate-800 dark:text-slate-100">{isLoading ? "…" : count(totals?.leads)}</span>
           </div>
-          <div className="flex flex-col">
-            <span className="text-[11px] uppercase tracking-wide text-slate-400">WhatsApp</span>
-            <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{isLoading ? "…" : count(totals?.chat_leads)}</span>
+          <div className="ml-auto text-right min-w-0">
+            <span className="block text-[11px] uppercase tracking-wide text-slate-400">{periodLabel[days]}</span>
+            <span className="block text-xs font-semibold text-slate-600 dark:text-slate-300 truncate max-w-[280px]">
+              {activeCampaign
+                ? `${activeCampaign.name}${objectiveLabel(activeCampaign.objective) ? ` · ${objectiveLabel(activeCampaign.objective)}` : ""}`
+                : t("all_campaigns_on_account", "All campaigns on this ad account")}
+            </span>
           </div>
-          <div className="flex flex-col">
-            <span className="text-[11px] uppercase tracking-wide text-slate-400">{t("period", "Period")}</span>
-            <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{periodLabel[days]}</span>
-          </div>
-          {activeCampaign && (
-            <div className="flex flex-col min-w-0">
-              <span className="text-[11px] uppercase tracking-wide text-slate-400">{t("campaign_name", "Campaign")}</span>
-              <span className="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate max-w-[260px]">
-                {activeCampaign.name}
-                {objectiveLabel(activeCampaign.objective) ? <span className="text-slate-400 font-normal"> · {objectiveLabel(activeCampaign.objective)}</span> : null}
-              </span>
-            </div>
-          )}
         </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 divide-x divide-y xl:divide-y-0 divide-slate-100 dark:divide-(--card-border-color) border-y border-slate-100 dark:border-(--card-border-color)">
+          {[
+            { label: t("instant_form", "Instant form"), value: count(totals?.form_leads), tone: "" },
+            { label: "WhatsApp", value: count(totals?.chat_leads), tone: "" },
+            { label: t("contacts_created", "Contacts created"), value: count(totals?.contacts), tone: "" },
+            {
+              label: t("needs_mapping", "Waiting for mapping"),
+              value: count(totals?.pending),
+              tone: Number(totals?.pending || 0) > 0 ? "text-amber-600 dark:text-amber-400" : "",
+            },
+            { label: t("failed", "Failed"), value: count(totals?.failed), tone: Number(totals?.failed || 0) > 0 ? "text-red-600 dark:text-red-400" : "" },
+            { label: t("campaigns_with_leads", "Campaigns with leads"), value: count(totals?.campaigns), tone: "" },
+            { label: t("last_lead", "Last lead"), value: totals?.last_lead_at ? formatDateTime(totals.last_lead_at) : "—", tone: "" },
+          ].map((cell) => (
+            <div key={cell.label} className="px-4 py-3 min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">{cell.label}</p>
+              <p className={cn("text-sm font-bold text-slate-800 dark:text-slate-100 truncate mt-0.5", cell.tone)}>{isLoading ? "…" : cell.value}</p>
+            </div>
+          ))}
+        </div>
+
+        {!isLoading && Number(totals?.failed || 0) > 0 && (
+          <p className="px-5 py-2.5 text-xs text-red-700 dark:text-red-400 bg-red-50/60 dark:bg-red-500/5 border-b border-red-100 dark:border-red-500/20">
+            {t("leads_failed_hint", "Some leads could not be turned into contacts. Open the answers to see the reason, then check the form's field mapping.")}{" "}
+            <button type="button" onClick={() => router.push(ROUTES.FacebookLead)} className="font-bold underline">
+              {t("open_lead_forms", "Lead Generation Forms")}
+            </button>
+          </p>
+        )}
 
         {result?.capped && (
           <p className="px-5 py-2.5 text-xs text-amber-700 dark:text-amber-400 bg-amber-50/60 dark:bg-amber-500/5 border-b border-amber-100 dark:border-amber-500/20">
@@ -435,28 +451,58 @@ export const MetaAdsLeads: React.FC = () => {
           </p>
         )}
 
-        <DataTable
-          data={rows}
-          columns={columns}
-          isLoading={isLoading}
-          isFetching={isFetching}
-          totalCount={total}
-          page={page}
-          limit={limit}
-          onPageChange={setPage}
-          onLimitChange={(newLimit: number) => {
-            setLimit(newLimit);
-            setPage(1);
-          }}
-          getRowId={(item: LeadRow) => `${item.source}:${item.id}`}
-          emptyMessage={
-            campaignId
-              ? t("no_leads_campaign_period", "This campaign produced no leads in this period.")
-              : t("no_leads_period", "No leads in this period. Leads appear here as soon as an ad brings a form submission or a WhatsApp chat.")
-          }
-          className="border-none shadow-none rounded-none"
-          actionPermission={["view.facebook_ads"]}
-        />
+        {!isLoading && total === 0 ? (
+          <div className="px-5 py-14 text-center space-y-4">
+            <div className="mx-auto w-12 h-12 rounded-full bg-slate-100 dark:bg-(--page-body-bg) flex items-center justify-center text-slate-400">
+              <Inbox size={22} />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                {campaignId
+                  ? t("no_leads_campaign_period", "This campaign produced no leads in this period.")
+                  : t("no_leads_title", "No leads in this period yet.")}
+              </p>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                {t(
+                  "no_leads_explainer",
+                  "A lead lands here two ways: someone submits an instant form on your ad, or someone starts a WhatsApp chat from a Click-to-WhatsApp ad. Widen the period, or check that a campaign is running."
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {days !== "all" && (
+                <Button type="button" variant="outline" onClick={() => changeDays("all")} className="h-10 px-5 rounded-lg font-bold">
+                  {t("show_all_time", "Show all time")}
+                </Button>
+              )}
+              <Button type="button" variant="outline" onClick={() => router.push(ROUTES.MetaAdsOverview)} className="h-10 px-5 rounded-lg font-bold">
+                {t("open_overview", "Open Overview")}
+              </Button>
+              <Button type="button" variant="outline" onClick={() => router.push(ROUTES.FacebookLead)} className="h-10 px-5 rounded-lg font-bold">
+                {t("open_lead_forms", "Lead Generation Forms")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <DataTable
+            data={rows}
+            columns={columns}
+            isLoading={isLoading}
+            isFetching={isFetching}
+            totalCount={total}
+            page={page}
+            limit={limit}
+            onPageChange={setPage}
+            onLimitChange={(newLimit: number) => {
+              setLimit(newLimit);
+              setPage(1);
+            }}
+            getRowId={(item: LeadRow) => `${item.source}:${item.id}`}
+            emptyMessage={t("no_leads_period", "No leads in this period. Leads appear here as soon as an ad brings a form submission or a WhatsApp chat.")}
+            className="border-none shadow-none rounded-none"
+            actionPermission={["view.facebook_ads"]}
+          />
+        )}
       </Card>
 
       <Dialog open={!!openLead} onOpenChange={(open) => !open && setOpenLead(null)}>

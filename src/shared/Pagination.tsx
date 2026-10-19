@@ -67,7 +67,15 @@ export function Pagination({ totalCount, page, limit, onPageChange, onLimitChang
         </div>
         <div className="h-4 w-px bg-slate-200 dark:bg-(--card-color) hidden sm:block" />
         <div className="text-sm font-medium text-slate-500 dark:text-gray-300">
-          Showing <span className="text-slate-900 dark:text-white">{startEntry || ""}</span> to <span className="text-slate-900 dark:text-white">{endEntry || ""}</span> of <span className="text-slate-900 dark:text-white">{totalCount || ""}</span> results
+          {totalCount > 0 ? (
+            <>
+              Showing <span className="text-slate-900 dark:text-white">{startEntry}</span> to <span className="text-slate-900 dark:text-white">{endEntry}</span> of{" "}
+              <span className="text-slate-900 dark:text-white">{totalCount}</span> results
+            </>
+          ) : (
+            // An empty table used to read "Showing to of results".
+            <span>{isLoading ? "Loading…" : "No results"}</span>
+          )}
         </div>
       </div>
 
