@@ -335,47 +335,54 @@ const MessageTemplates = ({
         </div>
       </CommonHeader>
 
-      {canDelete && templates.length > 0 && !isLoading && (
-        <div className="flex flex-wrap items-center gap-3 px-1 -mb-4">
-          <label className="flex items-center gap-2.5 cursor-pointer select-none">
-            <Checkbox
-              checked={allVisibleSelected}
-              onCheckedChange={toggleSelectAll}
-              aria-label="Select all templates"
-              className="w-4.5 h-4.5"
-            />
-            <span className="text-[12px] font-semibold text-slate-500 dark:text-gray-400">
-              {allVisibleSelected ? "Clear selection" : `Select all (${templates.length})`}
-            </span>
-          </label>
-
-          {visibleSelectedIds.length > 0 && (
-            <>
-              <span className="text-[12px] font-bold text-primary">
-                {visibleSelectedIds.length} selected
-              </span>
-              <Button
-                variant="unstyled"
-                onClick={() => setIsBulkDeleteOpen(true)}
-                className="flex items-center gap-2 h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[12px] transition-all active:scale-95 shadow-sm"
-              >
-                <Trash2 className="w-4 h-4" />
-                Delete selected
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() => setSelectedIds([])}
-                className="flex items-center gap-1.5 h-9 px-3 rounded-lg text-[12px] font-semibold text-slate-500 dark:text-gray-400"
-              >
-                <X className="w-3.5 h-3.5" />
-                Cancel
-              </Button>
-            </>
-          )}
-        </div>
-      )}
-
       <div className="flex-1 overflow-y-auto px-1 pb-10 custom-scrollbar">
+        {/*
+          Lives inside the scroll area, not between the header and it. As a sibling in
+          the outer `h-screen flex flex-col` it was laid out against a flex-1 scroll
+          pane and its buttons ended up painted over the first row of cards. Sticky here
+          keeps it in reach while scrolling, and the page-background colour stops cards
+          showing through as they pass under it.
+        */}
+        {canDelete && templates.length > 0 && !isLoading && (
+          <div className="sticky top-0 z-20 -mx-1 mb-4 px-1 pb-3 bg-(--page-body-bg) flex flex-wrap items-center gap-x-3 gap-y-2">
+            <label className="flex items-center gap-2.5 cursor-pointer select-none">
+              <Checkbox
+                checked={allVisibleSelected}
+                onCheckedChange={toggleSelectAll}
+                aria-label="Select all templates"
+                className="w-4.5 h-4.5"
+              />
+              <span className="text-[12px] font-semibold text-slate-500 dark:text-gray-400 whitespace-nowrap">
+                {allVisibleSelected ? "Clear selection" : `Select all (${templates.length})`}
+              </span>
+            </label>
+
+            {visibleSelectedIds.length > 0 && (
+              <>
+                <span className="text-[12px] font-bold text-primary whitespace-nowrap">
+                  {visibleSelectedIds.length} selected
+                </span>
+                <Button
+                  variant="unstyled"
+                  onClick={() => setIsBulkDeleteOpen(true)}
+                  className="flex items-center gap-2 h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[12px] whitespace-nowrap transition-all active:scale-95 shadow-sm"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Delete selected
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => setSelectedIds([])}
+                  className="flex items-center gap-1.5 h-9 px-3 rounded-lg text-[12px] font-semibold whitespace-nowrap text-slate-500 dark:text-gray-400"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Cancel
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-32 gap-3">
             <Loader2 className="w-10 h-10 animate-spin text-primary" />
