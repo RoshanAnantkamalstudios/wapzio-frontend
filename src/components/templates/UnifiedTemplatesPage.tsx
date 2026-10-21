@@ -137,12 +137,28 @@ const UnifiedTemplatesPage = () => {
   const showExploreTab = canViewExplore;
 
   return (
-    <div className="flex h-full bg-slate-50/50 dark:bg-(--dark-body) overflow-hidden relative">
-      {sidebarOpen && <div className="absolute inset-0 bg-black/40 backdrop-blur-sm z-60 [@media(min-width:1600px)]:hidden" onClick={() => setSidebarOpen(false)} />}
+    /*
+     * Below lg this is an ordinary block that grows with its content and scrolls with
+     * the dashboard's own scroll area. It used to be a fixed-height pane on every
+     * screen size, and because the height was 100vh — taller than the space left under
+     * the app header — the bottom of the list was clipped off and unreachable on a
+     * phone. From lg up it goes back to the two-pane layout with its own scrollbar.
+     */
+    <div className="relative flex bg-slate-50/50 dark:bg-(--dark-body) lg:h-full lg:overflow-hidden">
+      {/*
+        The drawer is `fixed` only below 1025px. There the page scrolls as a whole, so an
+        absolutely positioned drawer anchored to the top of a now-taller-than-viewport
+        page would be scrolled off screen — and the app's own sidebar is off-canvas too,
+        so the viewport's left edge is the right place for it. From 1025px up the app
+        sidebar is pinned on the left, and the drawer goes back to being absolute inside
+        this pane so it does not open on top of it.
+      */}
+      {sidebarOpen && <div className="fixed [@media(min-width:1025px)]:absolute inset-0 bg-black/40 backdrop-blur-sm z-60 [@media(min-width:1600px)]:hidden" onClick={() => setSidebarOpen(false)} />}
 
       <div
         className={`
-          absolute top-0 ltr:left-0 rtl:right-0 h-full z-70 transition-transform duration-300 ease-in-out
+          fixed top-0 ltr:left-0 rtl:right-0 h-dvh z-70 transition-transform duration-300 ease-in-out
+          [@media(min-width:1025px)]:absolute [@media(min-width:1025px)]:h-full
           [@media(min-width:1600px)]:static [@media(min-width:1600px)]:translate-x-0 [@media(min-width:1600px)]:z-auto [@media(min-width:1600px)]:h-full [@media(min-width:1600px)]:shrink-0
           ${sidebarOpen ? "translate-x-0" : "ltr:-translate-x-full rtl:translate-x-full"}
         `}
@@ -161,8 +177,10 @@ const UnifiedTemplatesPage = () => {
         />
       </div>
 
-      <div className="flex-1 h-screen overflow-hidden relative flex flex-col">
-        <div className="flex-1 overflow-hidden">
+      {/* h-screen here was the bug: 100vh is taller than what is left below the app
+          header and banners, and the overflow-hidden then clipped the overflow away. */}
+      <div className="flex-1 min-w-0 relative flex flex-col lg:h-full lg:overflow-hidden">
+        <div className="flex-1 min-h-0 lg:overflow-hidden">
           {activeView === "explore" ? (
             <AdminTemplateLibrary platform={platform} selectedSector={selectedSector} selectedCategory={selectedCategory} wabaId={wabaId} onToggleSidebar={() => setSidebarOpen(true)} />
           ) : (

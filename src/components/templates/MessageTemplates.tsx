@@ -273,7 +273,10 @@ const MessageTemplates = ({
   ) : null;
 
   return (
-    <div className="p-4 pt-0! sm:p-6 space-y-8 h-screen flex flex-col min-w-0 overflow-hidden">
+    /* No fixed height below lg — the screen grows and the dashboard's own scroll area
+       takes it. h-screen here (100vh, inside a pane that is already shorter than the
+       viewport) is what cut the bottom of the template list off on a phone. */
+    <div className="p-4 pt-0! sm:p-6 space-y-6 sm:space-y-8 flex flex-col min-w-0 lg:h-full lg:overflow-hidden">
       <CommonHeader
         backBtn={true}
         onBack={() => router.push(backHref || ROUTES.MessageTemplates)}
@@ -335,16 +338,18 @@ const MessageTemplates = ({
         </div>
       </CommonHeader>
 
-      <div className="flex-1 overflow-y-auto px-1 pb-10 custom-scrollbar">
+      <div className="px-1 pb-10 lg:flex-1 lg:min-h-0 lg:overflow-y-auto custom-scrollbar">
         {/*
           Lives inside the scroll area, not between the header and it. As a sibling in
-          the outer `h-screen flex flex-col` it was laid out against a flex-1 scroll
-          pane and its buttons ended up painted over the first row of cards. Sticky here
-          keeps it in reach while scrolling, and the page-background colour stops cards
-          showing through as they pass under it.
+          the outer flex column it was laid out against a flex-1 scroll pane and its
+          buttons ended up painted over the first row of cards.
+
+          Sticky only from lg up, where this div is the scrolling ancestor. Below lg the
+          page scrolls as a whole and CommonHeader already owns `sticky top-0`, so a
+          second sticky row at the same offset would sit on top of it.
         */}
         {canDelete && templates.length > 0 && !isLoading && (
-          <div className="sticky top-0 z-20 -mx-1 mb-4 px-1 pb-3 bg-(--page-body-bg) flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="lg:sticky lg:top-0 z-20 -mx-1 mb-4 px-1 pb-3 bg-(--page-body-bg) flex flex-wrap items-center gap-x-3 gap-y-2">
             <label className="flex items-center gap-2.5 cursor-pointer select-none">
               <Checkbox
                 checked={allVisibleSelected}

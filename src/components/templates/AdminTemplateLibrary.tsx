@@ -90,10 +90,10 @@ const AdminTemplateLibrary = ({ selectedSector: sectorProp, selectedCategory: ca
   };
 
   return (
-    <div className="p-4 pt-0! sm:p-6 space-y-8 h-screen flex flex-col min-w-0 overflow-[unset]">
+    <div className="p-4 pt-0! sm:p-6 space-y-6 sm:space-y-8 flex flex-col min-w-0 lg:h-full overflow-[unset]">
       <CommonHeader title={t("admin_library_page_title")} description={t("admin_library_page_description")} onSearch={setSearchQuery} searchTerm={searchQuery} searchPlaceholder="Search templates..." onRefresh={handleRefresh} isLoading={isLoading} onToggleSidebar={onToggleSidebar} />
 
-      <div className="flex-1 overflow-y-auto px-1 pb-10 custom-scrollbar">
+      <div className="px-1 pb-10 lg:flex-1 lg:min-h-0 lg:overflow-y-auto custom-scrollbar">
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6 pb-4">
             {Array.from({ length: 10 }).map((_, i) => (
