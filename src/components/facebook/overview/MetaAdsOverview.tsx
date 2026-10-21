@@ -29,7 +29,8 @@ import {
 } from "@/src/redux/api/facebookApi";
 import Can from "@/src/components/shared/Can";
 import { AdMetaStatusBadge, AdMetaStatusModal, MetaStatusLevel } from "@/src/components/facebook/ads/AdMetaStatus";
-import { AlertTriangle, ArrowRight, CheckCircle2, Megaphone, Pause, Play, Plus, RefreshCcw, Target, Users, Wallet } from "lucide-react";
+import AiCampaignDialog from "@/src/components/facebook/wizard/AiCampaignDialog";
+import { AlertTriangle, ArrowRight, CheckCircle2, Megaphone, Pause, Play, Plus, RefreshCcw, Sparkles, Target, Users, Wallet } from "lucide-react";
 
 /**
  * Meta Ads overview — one screen per ad account.
@@ -119,6 +120,7 @@ export const MetaAdsOverview: React.FC = () => {
     else router.push(`${ROUTES.FacebookAccount}/ads/${item.ad_set_id}`);
   };
   const createCampaign = () => router.push(`${ROUTES.FacebookAccount}/wizard${activeAccountId ? `?accountId=${activeAccountId}` : ""}`);
+  const [aiOpen, setAiOpen] = useState(false);
 
   // Switching a campaign sends the change to Meta for the campaign, its ad
   // sets and its ads — Meta keeps the three apart, and a campaign switched on
@@ -258,6 +260,19 @@ export const MetaAdsOverview: React.FC = () => {
             {t("refresh", "Refresh")}
           </Button>
           <Can permission="create.facebook_ads">
+            {/* Answer a few questions instead of filling four steps. The plan
+                opens in the same wizard, pre-filled and editable — see
+                AiCampaignDialog. */}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAiOpen(true)}
+              disabled={!activeAccountId}
+              className="h-12 px-5 rounded-lg font-bold border-primary/40 text-primary hover:bg-primary/10 hover:text-primary flex items-center gap-2 disabled:opacity-50"
+            >
+              <Sparkles size={18} />
+              {t("build_with_ai", "Build with AI")}
+            </Button>
             <Button
               type="button"
               onClick={createCampaign}
@@ -597,6 +612,16 @@ export const MetaAdsOverview: React.FC = () => {
       </Dialog>
 
       <AdMetaStatusModal item={statusItem?.item || null} level={statusItem?.level || "campaign"} onClose={() => setStatusItem(null)} />
+
+      {/* Mounted only while open, so each run starts on an empty brief. */}
+      {aiOpen ? (
+        <AiCampaignDialog
+          open={aiOpen}
+          onClose={() => setAiOpen(false)}
+          adAccountId={activeAccountId}
+          defaults={{ business_name: accounts.find((a) => a.ad_account_id === activeAccountId)?.name || "" }}
+        />
+      ) : null}
     </div>
   );
 };

@@ -370,6 +370,41 @@ export const AI_COPY_TONES = [
   { value: "premium", label: "tone_premium" },
 ];
 
+/**
+ * Build with AI — the goals the client picks from, in plain words.
+ *
+ * Each one is pinned on the backend to the Meta objective, conversion
+ * location, optimization goal and billing event it requires (see
+ * backend/utils/meta-ai-campaign.js CAMPAIGN_GOALS). The client never sees
+ * an enum, and the model is never allowed to choose one.
+ */
+export const AI_CAMPAIGN_GOALS = [
+  { value: "whatsapp_chats", label: "Get WhatsApp chats", note: "People tap the ad and a WhatsApp chat with you opens." },
+  { value: "lead_form", label: "Collect leads with a form", note: "People fill a short form without leaving Facebook or Instagram." },
+  { value: "lead_whatsapp", label: "Collect leads over WhatsApp", note: "Lead campaign, but the answers come as a WhatsApp chat." },
+  { value: "clicks", label: "Get more clicks", note: "Cheapest taps. Good when you want volume and will reply yourself." },
+  { value: "sales", label: "Sell over WhatsApp", note: "Shown to people most likely to buy after a chat." },
+  { value: "awareness", label: "Reach as many people as possible", note: "No destination. The ad is seen, it does not send anyone anywhere." },
+];
+
+/**
+ * How a Build-with-AI plan reaches the wizard.
+ *
+ * The wizard is a page of its own, so the plan travels in sessionStorage
+ * rather than in the URL: it is a whole campaign, far past what a query
+ * string holds, and it is the client's own draft — it belongs in their tab,
+ * not in a link they might paste. Written by AiCampaignDialog, read once and
+ * cleared by AdCampaignWizard.
+ */
+export const AI_PLAN_STORAGE_KEY = "wapzio.fb_ai_campaign_plan";
+
+export const AI_RUN_FOR = [
+  { value: "ongoing", label: "No end date" },
+  { value: "7", label: "7 days" },
+  { value: "14", label: "14 days" },
+  { value: "30", label: "30 days" },
+];
+
 export const AI_IMAGE_STYLES = [
   { value: "photo", label: "style_photo" },
   { value: "illustration", label: "style_illustration" },

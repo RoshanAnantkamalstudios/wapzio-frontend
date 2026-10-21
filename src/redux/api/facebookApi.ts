@@ -290,6 +290,15 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
         body,
       }),
     }),
+    // Build with AI: a short brief becomes a whole campaign the wizard opens
+    // with. Creates nothing on Meta, so it invalidates nothing.
+    generateFbAdCampaignPlan: builder.mutation<ApiResponse, any>({
+      query: (body) => ({
+        url: "/facebook-ads/ai/campaign-plan",
+        method: "POST",
+        body,
+      }),
+    }),
     generateFbAdImage: builder.mutation<ApiResponse, any>({
       query: (body) => ({
         url: "/facebook-ads/ai/image",
@@ -502,6 +511,7 @@ export const {
   useGetFbAudiencesQuery,
   useCreateFbLookalikeMutation,
   useGenerateFbAdCopyMutation,
+  useGenerateFbAdCampaignPlanMutation,
   useGenerateFbAdImageMutation,
   useGetFbAdsOverviewQuery,
   useGetFbCampaignLeadsQuery,

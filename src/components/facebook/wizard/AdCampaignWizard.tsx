@@ -40,7 +40,7 @@ import {
 } from "lucide-react";
 import { ROUTES } from "@/src/constants";
 import { AdCampaignWizardProps } from "@/src/types/facebook";
-import { CITY_RADIUS_KM, creativeToAdFields } from "@/src/data/facebook";
+import { AI_PLAN_STORAGE_KEY, CITY_RADIUS_KM, creativeToAdFields } from "@/src/data/facebook";
 
 const validationSchema = [
   Yup.object().shape({
@@ -218,6 +218,24 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
   const creativeParam = searchParams.get("creative");
   const { data: creativeData } = useGetFbCreativeQuery(creativeParam as string, { skip: !creativeParam });
   const creativePrefill = creativeData?.data ? creativeToAdFields(creativeData.data) : null;
+
+  // Started from Build with AI: the whole campaign was planned in the dialog
+  // and left in sessionStorage, because it is far past what a query string
+  // holds and it is the client's own draft. Read once on mount and cleared,
+  // so a reload does not silently resurrect an old plan over a half-filled
+  // form. Everything in it is editable here like anything typed — nothing
+  // has reached Meta.
+  const aiParam = searchParams.get("ai");
+  const [aiPlan] = useState<any | null>(() => {
+    if (!aiParam || typeof window === "undefined") return null;
+    try {
+      const raw = sessionStorage.getItem(AI_PLAN_STORAGE_KEY);
+      sessionStorage.removeItem(AI_PLAN_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
   const isEditMode = !!editId && !!editType;
 
   // Context Fetching for shortened URLs
@@ -372,6 +390,9 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
 
   const initialValues = React.useMemo(() => {
     if (propInitialData) return propInitialData;
+    // A plan from Build with AI already has the wizard's own shape, so it is
+    // used as-is rather than merged field by field.
+    if (aiPlan) return aiPlan;
     if (campaignData?.success && campaignData.data) {
       const d = campaignData.data;
 
@@ -659,6 +680,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     propInitialData,
+    aiPlan,
     creativeData,
     campaignData,
     adsetDetailData,
@@ -1108,7 +1130,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
       </div>
 
       <Formik
-        key={`${editId}-${editType}-${effectiveCampaignId}-${creativeData?.data?._id || ""}`}
+        key={`${editId}-${editType}-${effectiveCampaignId}-${creativeData?.data?._id || ""}-${aiPlan ? "ai" : ""}`}
         initialValues={initialValues}
         validationSchema={validationSchema[step]}
         onSubmit={handleNext}
