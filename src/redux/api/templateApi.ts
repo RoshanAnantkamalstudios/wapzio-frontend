@@ -39,10 +39,34 @@ export const templateApi = baseApi.enhanceEndpoints({ addTagTypes: ["Template"] 
       }),
       invalidatesTags: (result, error, { id }) => [{ type: "Template", id }, "Template"],
     }),
-    deleteTemplate: builder.mutation({
-      query: (id) => ({
-        url: `/template/${id}`,
-        method: "DELETE",
+    /*
+     * delete_from_meta tells the backend to destroy the template at Meta as well.
+     * Without it the template stays live on WhatsApp and the next Sync re-imports it,
+     * so the UI ticks it on by default. confirm_meta_deletion is the backend's guard
+     * against an accidental boolean — it must echo the template name, or "DELETE".
+     */
+    deleteTemplate: builder.mutation<
+      ApiResponse<any>,
+      { id: string; delete_from_meta?: boolean; confirm_meta_deletion?: string } | string
+    >({
+      query: (arg) => {
+        const { id, ...body } = typeof arg === "string" ? { id: arg } : arg;
+        return {
+          url: `/template/${id}`,
+          method: "DELETE",
+          body,
+        };
+      },
+      invalidatesTags: ["Template"],
+    }),
+    bulkDeleteTemplates: builder.mutation<
+      ApiResponse<any>,
+      { template_ids: string[]; delete_from_meta?: boolean; confirm_meta_deletion?: string }
+    >({
+      query: (body) => ({
+        url: "/template/bulk-delete",
+        method: "POST",
+        body,
       }),
       invalidatesTags: ["Template"],
     }),
@@ -100,4 +124,4 @@ export const templateApi = baseApi.enhanceEndpoints({ addTagTypes: ["Template"] 
   }),
 });
 
-export const { useGetTemplatesQuery, useGetTemplateQuery, useCreateTemplateMutation, useUpdateTemplateMutation, useDeleteTemplateMutation, useSendTemplateMutation, useSyncTemplatesMutation, useSuggestTemplateMutation, useGetMetaTemplatesQuery, useSyncMetaTemplatesMutation, useSyncTemplatesStatusMutation, usePublishTemplateMutation } = templateApi;
+export const { useGetTemplatesQuery, useGetTemplateQuery, useCreateTemplateMutation, useUpdateTemplateMutation, useDeleteTemplateMutation, useBulkDeleteTemplatesMutation, useSendTemplateMutation, useSyncTemplatesMutation, useSuggestTemplateMutation, useGetMetaTemplatesQuery, useSyncMetaTemplatesMutation, useSyncTemplatesStatusMutation, usePublishTemplateMutation } = templateApi;

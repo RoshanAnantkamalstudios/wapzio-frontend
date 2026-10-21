@@ -2,16 +2,69 @@
 
 import { Badge } from "@/src/elements/ui/badge";
 import { Button } from "@/src/elements/ui/button";
+import { Checkbox } from "@/src/elements/ui/checkbox";
 import { Template } from "@/src/types/components";
 import { Edit3, Trash2, Eye, Send } from "lucide-react";
 import { formatTemplateCardSummary } from "@/src/utils/templateFormatter";
 import Can from "@/src/components/shared/Can";
 
-export const TemplateCard = ({ template, onPreview, onEdit, onDelete, onPublish, getStatusBadge }: { template: Template; onSelect: (template: Template) => void; onPreview: (template: Template) => void; onEdit: (id: string) => void; onDelete: (id: string) => void; onPublish?: (id: string) => void; getStatusBadge: (status: string) => React.ReactNode }) => {
+export const TemplateCard = ({
+  template,
+  onPreview,
+  onEdit,
+  onDelete,
+  onPublish,
+  getStatusBadge,
+  selectable = false,
+  selected = false,
+  selectionMode = false,
+  onToggleSelect,
+}: {
+  template: Template;
+  onSelect: (template: Template) => void;
+  onPreview: (template: Template) => void;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
+  onPublish?: (id: string) => void;
+  getStatusBadge: (status: string) => React.ReactNode;
+  /** Renders the multi-select checkbox (hidden where the user can't delete). */
+  selectable?: boolean;
+  selected?: boolean;
+  /** True once at least one card is selected — the whole card then toggles instead of previewing. */
+  selectionMode?: boolean;
+  onToggleSelect?: (id: string) => void;
+}) => {
+  const toggle = () => onToggleSelect?.(template._id);
+
   return (
-    <div className="group relative bg-white dark:border-none dark:bg-(--card-color) rounded-lg border border-slate-100 dark:border-neutral-800 shadow-sm hover:shadow-xl hover:border-primary/50 hover:-translate-y-1 transition-all duration-300 overflow-hidden cursor-pointer h-full flex flex-col" onClick={() => onPreview(template)}>
+    <div
+      className={`group relative bg-white dark:border-none dark:bg-(--card-color) rounded-lg border shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden cursor-pointer h-full flex flex-col ${
+        selected
+          ? "border-primary ring-2 ring-primary/40 dark:border-primary"
+          : "border-slate-100 dark:border-neutral-800 hover:border-primary/50"
+      }`}
+      onClick={() => (selectionMode && selectable ? toggle() : onPreview(template))}
+    >
+      {selectable && (
+        // Always visible once something is selected, otherwise it appears on hover so the
+        // grid stays clean for the common single-template case.
+        <div
+          className={`absolute top-3 left-3 z-20 transition-opacity ${
+            selected || selectionMode ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+          }`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <Checkbox
+            checked={selected}
+            onCheckedChange={toggle}
+            aria-label={`Select ${template.template_name}`}
+            className="w-4.5 h-4.5 bg-white dark:bg-(--page-body-bg) border-slate-300 shadow-sm"
+          />
+        </div>
+      )}
+
       <div className="p-5 flex items-center justify-between gap-3 border-b border-slate-50 dark:border-(--card-border-color)">
-        <h3 className="font-bold text-slate-800 dark:text-white text-sm truncate uppercase tracking-tight flex-1">{template.template_name}</h3>
+        <h3 className={`font-bold text-slate-800 dark:text-white text-sm truncate uppercase tracking-tight flex-1 ${selectable ? "pl-7" : ""}`}>{template.template_name}</h3>
         {getStatusBadge(template.status)}
       </div>
 
@@ -33,64 +86,68 @@ export const TemplateCard = ({ template, onPreview, onEdit, onDelete, onPublish,
         <span className="text-[10px] font-bold text-slate-500 dark:text-gray-500 uppercase tracking-wide">{template.language}</span>
       </div>
 
-      <div className="absolute inset-0 bg-white/60 dark:bg-(--table-hover) backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-3 z-10">
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-10 w-10 rounded-lg border-slate-200 bg-white shadow-lg hover:border-sky-500 hover:text-sky-500 hover:bg-sky-50 hover:scale-110 transition-all"
-          onClick={(e) => {
-            e.stopPropagation();
-            onPreview(template);
-          }}
-          title="Preview Template"
-        >
-          <Eye size={18} />
-        </Button>
-        {template.status?.toLowerCase() === "draft" && template && onPublish && (
+      {/* While selecting, the hover action bar would sit on top of every checkbox and make
+          dragging through the grid impossible — so it is suppressed. */}
+      {!(selectionMode && selectable) && (
+        <div className="absolute inset-0 bg-white/60 dark:bg-(--table-hover) backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-3 z-10">
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-10 w-10 rounded-lg border-slate-200 bg-white shadow-lg hover:border-sky-500 hover:text-sky-500 hover:bg-sky-50 hover:scale-110 transition-all"
+            onClick={(e) => {
+              e.stopPropagation();
+              onPreview(template);
+            }}
+            title="Preview Template"
+          >
+            <Eye size={18} />
+          </Button>
+          {template.status?.toLowerCase() === "draft" && template && onPublish && (
+            <Can permission="update.template">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-10 w-10 rounded-lg border-slate-200 bg-white shadow-lg hover:border-amber-500 hover:text-amber-500 hover:bg-amber-50 hover:scale-110 transition-all"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPublish(template._id);
+                }}
+                title="Publish Template"
+              >
+                <Send size={18} />
+              </Button>
+            </Can>
+          )}
           <Can permission="update.template">
             <Button
               variant="outline"
               size="icon"
-              className="h-10 w-10 rounded-lg border-slate-200 bg-white shadow-lg hover:border-amber-500 hover:text-amber-500 hover:bg-amber-50 hover:scale-110 transition-all"
+              className="h-10 w-10 rounded-lg border-slate-200 bg-white shadow-lg hover:border-primary hover:text-primary hover:bg-light-primary hover:scale-110 transition-all"
               onClick={(e) => {
                 e.stopPropagation();
-                onPublish(template._id);
+                onEdit(template._id);
               }}
-              title="Publish Template"
+              title="Edit Template"
             >
-              <Send size={18} />
+              <Edit3 size={18} />
             </Button>
           </Can>
-        )}
-        <Can permission="update.template">
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 rounded-lg border-slate-200 bg-white shadow-lg hover:border-primary hover:text-primary hover:bg-light-primary hover:scale-110 transition-all"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit(template._id);
-            }}
-            title="Edit Template"
-          >
-            <Edit3 size={18} />
-          </Button>
-        </Can>
-        <Can permission="delete.template">
-          <Button
-            variant="outline"
-            size="icon"
-            className="h-10 w-10 rounded-lg border-slate-200 bg-white shadow-lg hover:border-rose-500 hover:text-rose-500 hover:bg-rose-50 hover:scale-110 transition-all"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(template._id);
-            }}
-            title="Delete Template"
-          >
-            <Trash2 size={18} />
-          </Button>
-        </Can>
-      </div>
+          <Can permission="delete.template">
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-10 w-10 rounded-lg border-slate-200 bg-white shadow-lg hover:border-rose-500 hover:text-rose-500 hover:bg-rose-50 hover:scale-110 transition-all"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(template._id);
+              }}
+              title="Delete Template"
+            >
+              <Trash2 size={18} />
+            </Button>
+          </Can>
+        </div>
+      )}
     </div>
   );
 };

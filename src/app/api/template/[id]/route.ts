@@ -70,21 +70,41 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const token = session?.accessToken as string | undefined;
     const { id } = await params;
 
+    /*
+     * The body MUST be forwarded. It carries delete_from_meta / confirm_meta_deletion,
+     * and this proxy used to drop it — so every delete reached the backend as a bare
+     * local-only delete, the template survived at Meta, and the next Sync brought it
+     * straight back. A DELETE with no body is still valid (older callers).
+     */
+    let body: string | undefined;
+    try {
+      const raw = await request.text();
+      if (raw) body = raw;
+    } catch {
+      body = undefined;
+    }
+
     const response = await fetch(`${PUBLIC_API_URL}/template/${id}`, {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
+      ...(body ? { body } : {}),
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("Backend error (DELETE):", errorText.substring(0, 200));
-      return NextResponse.json({ error: "Failed to delete template", details: errorText.substring(0, 200) }, { status: response.status });
+    // Parse first: a refused Meta deletion comes back as a 4xx whose JSON body holds the
+    // reason the user needs to read. Returning "Failed to delete template" instead threw
+    // that away.
+    const text = await response.text();
+    let data: any;
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      console.error("Backend error (DELETE):", text.substring(0, 200));
+      return NextResponse.json({ error: "Failed to delete template", details: text.substring(0, 200) }, { status: response.status });
     }
 
-    const data = await response.json();
     return NextResponse.json(data, { status: response.status });
   } catch (error: any) {
     console.error("Error deleting Template:", error);

@@ -12,23 +12,27 @@ import {
   SelectValue,
 } from "@/src/elements/ui/select";
 import {
+  useBulkDeleteTemplatesMutation,
   useDeleteTemplateMutation,
   useGetTemplatesQuery,
   usePublishTemplateMutation,
   useSyncTemplatesStatusMutation,
 } from "@/src/redux/api/templateApi";
 import { useGetConnectionsQuery } from "@/src/redux/api/whatsappApi";
+import { usePermissions } from "@/src/hooks/usePermissions";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
+import { Checkbox } from "@/src/elements/ui/checkbox";
 import { Template } from "@/src/types/components";
 import { MessageTemplatesProps } from "@/src/types/components/template";
 import { WABAConnection } from "@/src/types/whatsapp";
-import { Database, Loader2, Settings2, Plus } from "lucide-react";
+import { Database, Loader2, Settings2, Plus, Trash2, X } from "lucide-react";
 import { TemplateSettingsModal } from "./list/TemplateSettingsModal";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { DeleteTemplateModal } from "./list/DeleteTemplateModal";
 import { SyncTemplateModal } from "./list/SyncTemplateModal";
 import { TemplateCard } from "./list/TemplateCard";
 import { TemplatePreviewModal } from "./list/TemplatePreviewModal";
@@ -77,8 +81,12 @@ const MessageTemplates = ({
     useSyncTemplatesStatusMutation();
   const [deleteTemplate, { isLoading: isDeleting }] =
     useDeleteTemplateMutation();
+  const [bulkDeleteTemplates, { isLoading: isBulkDeleting }] =
+    useBulkDeleteTemplatesMutation();
   const [publishTemplate, { isLoading: isPublishing }] =
     usePublishTemplateMutation();
+  const { hasPermission } = usePermissions();
+  const canDelete = hasPermission("delete.template");
 
   const resolvedStatus =
     statusFilterProp && statusFilterProp !== "all"
@@ -98,6 +106,32 @@ const MessageTemplates = ({
     template_type: templateType || undefined,
   });
   const [deleteTemplateId, setDeleteTemplateId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+
+  const templates: Template[] = response?.data || [];
+
+  const templateToDelete = templates.find((t) => t._id === deleteTemplateId) || null;
+
+  /*
+   * The selection is intersected with what is currently on screen rather than pruned in
+   * state. A search or category change swaps the visible set, and deleting ids the user
+   * can no longer see is exactly the kind of surprise this screen already had enough of.
+   * Ids that scroll back into view come back selected, which is what people expect.
+   */
+  const selectedTemplates = templates.filter((t) => selectedIds.includes(t._id));
+  const visibleSelectedIds = selectedTemplates.map((t) => t._id);
+
+  const allVisibleSelected =
+    templates.length > 0 && visibleSelectedIds.length === templates.length;
+
+  const toggleSelect = (id: string) =>
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
+    );
+
+  const toggleSelectAll = () =>
+    setSelectedIds(allVisibleSelected ? [] : templates.map((t) => t._id));
 
   const handleRefresh = async () => {
     refetch();
@@ -117,15 +151,52 @@ const MessageTemplates = ({
     }
   };
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTemplateId) return;
+  const handleConfirmDelete = async (deleteFromMeta: boolean) => {
+    if (!deleteTemplateId || !templateToDelete) return;
     try {
-      const response = await deleteTemplate(deleteTemplateId).unwrap();
+      const response = await deleteTemplate({
+        id: deleteTemplateId,
+        delete_from_meta: deleteFromMeta,
+        // The backend refuses a bare boolean; echoing the name is what arms the
+        // irreversible Meta-side delete.
+        ...(deleteFromMeta
+          ? { confirm_meta_deletion: templateToDelete.template_name }
+          : {}),
+      }).unwrap();
       toast.success(response.message || "Template deleted successfully");
       setDeleteTemplateId(null);
+      setSelectedIds((prev) => prev.filter((id) => id !== deleteTemplateId));
     } catch (error: any) {
-      toast.error(error?.data?.message || "Failed to delete template");
+      toast.error(
+        error?.data?.message || error?.data?.error || "Failed to delete template",
+      );
       setDeleteTemplateId(null);
+    }
+  };
+
+  const handleConfirmBulkDelete = async (deleteFromMeta: boolean) => {
+    if (visibleSelectedIds.length === 0) return;
+    try {
+      const response = await bulkDeleteTemplates({
+        template_ids: visibleSelectedIds,
+        delete_from_meta: deleteFromMeta,
+        ...(deleteFromMeta ? { confirm_meta_deletion: "DELETE" } : {}),
+      }).unwrap();
+
+      // Partial failures come back 200 with a per-template breakdown — say so instead of
+      // reporting a clean success the user would only disprove on the next Sync.
+      const failedCount = response?.data?.failed_count ?? 0;
+      if (failedCount > 0) {
+        toast.warning(response.message || `${failedCount} templates could not be deleted`);
+      } else {
+        toast.success(response.message || "Templates deleted successfully");
+      }
+      setIsBulkDeleteOpen(false);
+      setSelectedIds([]);
+    } catch (error: any) {
+      toast.error(
+        error?.data?.message || error?.data?.error || "Failed to delete templates",
+      );
     }
   };
 
@@ -150,8 +221,6 @@ const MessageTemplates = ({
       setPublishTemplateId(null);
     }
   };
-
-  const templates: Template[] = response?.data || [];
 
   const getStatusBadge = (status: string) => {
     const s = status?.toUpperCase();
@@ -266,6 +335,46 @@ const MessageTemplates = ({
         </div>
       </CommonHeader>
 
+      {canDelete && templates.length > 0 && !isLoading && (
+        <div className="flex flex-wrap items-center gap-3 px-1 -mb-4">
+          <label className="flex items-center gap-2.5 cursor-pointer select-none">
+            <Checkbox
+              checked={allVisibleSelected}
+              onCheckedChange={toggleSelectAll}
+              aria-label="Select all templates"
+              className="w-4.5 h-4.5"
+            />
+            <span className="text-[12px] font-semibold text-slate-500 dark:text-gray-400">
+              {allVisibleSelected ? "Clear selection" : `Select all (${templates.length})`}
+            </span>
+          </label>
+
+          {visibleSelectedIds.length > 0 && (
+            <>
+              <span className="text-[12px] font-bold text-primary">
+                {visibleSelectedIds.length} selected
+              </span>
+              <Button
+                variant="unstyled"
+                onClick={() => setIsBulkDeleteOpen(true)}
+                className="flex items-center gap-2 h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[12px] transition-all active:scale-95 shadow-sm"
+              >
+                <Trash2 className="w-4 h-4" />
+                Delete selected
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setSelectedIds([])}
+                className="flex items-center gap-1.5 h-9 px-3 rounded-lg text-[12px] font-semibold text-slate-500 dark:text-gray-400"
+              >
+                <X className="w-3.5 h-3.5" />
+                Cancel
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+
       <div className="flex-1 overflow-y-auto px-1 pb-10 custom-scrollbar">
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-32 gap-3">
@@ -296,6 +405,10 @@ const MessageTemplates = ({
                 onDelete={(id) => setDeleteTemplateId(id)}
                 onPublish={(id) => setPublishTemplateId(id)}
                 getStatusBadge={getStatusBadge}
+                selectable={canDelete}
+                selected={selectedIds.includes(template._id)}
+                selectionMode={visibleSelectedIds.length > 0}
+                onToggleSelect={toggleSelect}
               />
             ))}
           </div>
@@ -308,16 +421,26 @@ const MessageTemplates = ({
         template={previewTemplate}
       />
 
-      <ConfirmModal
-        isOpen={!!deleteTemplateId}
-        onClose={() => setDeleteTemplateId(null)}
-        onConfirm={handleConfirmDelete}
-        isLoading={isDeleting}
-        title="Delete Template"
-        subtitle="Are you sure you want to delete this template from Wapzio? The approved template stays on WhatsApp (Meta) and can be brought back by re-syncing templates."
-        confirmText="Yes, delete it"
-        variant="danger"
-      />
+      {/* Mounted only while open so the Meta tick and typed confirmation start clean. */}
+      {templateToDelete && (
+        <DeleteTemplateModal
+          isOpen
+          onClose={() => setDeleteTemplateId(null)}
+          onConfirm={handleConfirmDelete}
+          isLoading={isDeleting}
+          templates={[templateToDelete]}
+        />
+      )}
+
+      {isBulkDeleteOpen && selectedTemplates.length > 0 && (
+        <DeleteTemplateModal
+          isOpen
+          onClose={() => setIsBulkDeleteOpen(false)}
+          onConfirm={handleConfirmBulkDelete}
+          isLoading={isBulkDeleting}
+          templates={selectedTemplates}
+        />
+      )}
 
       <ConfirmModal
         isOpen={!!publishTemplateId}

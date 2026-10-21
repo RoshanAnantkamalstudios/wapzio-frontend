@@ -28,27 +28,50 @@ export const SyncTemplateModal = ({ isOpen, onClose, wabaId, onSuccess }: SyncTe
     return templates.filter((t: any) => t.name?.toLowerCase().includes(lowerQuery) || t.category?.toLowerCase().includes(lowerQuery));
   }, [templates, searchQuery]);
 
+  // Deleted at Meta from here: Meta's list can lag behind its own delete, so offering it
+  // back would re-import a template the tenant destroyed on purpose. The backend refuses
+  // these anyway — disabling them here just says why.
+  const isSyncable = (t: any) => !t.meta_deleted;
+
+  // "Select all" covers templates not yet in the account. Ones deleted in Wapzio are left
+  // out on purpose: select-all silently restoring them is exactly what made deleting a
+  // template look like it did nothing.
+  const bulkSelectable = useMemo(
+    () => filteredTemplates.filter((t: any) => isSyncable(t) && !t.already_synced && !t.locally_deleted),
+    [filteredTemplates],
+  );
+
   const toggleSelection = (id: string) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
   };
 
+  const allBulkSelected =
+    bulkSelectable.length > 0 && bulkSelectable.every((t: any) => selectedIds.includes(t.id));
+
   const toggleSelectAll = () => {
-    if (selectedIds.length === filteredTemplates.length) {
-      setSelectedIds([]);
+    if (allBulkSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !bulkSelectable.some((t: any) => t.id === id)));
     } else {
-      setSelectedIds(filteredTemplates.map((t: any) => t.id));
+      setSelectedIds((prev) => [...new Set([...prev, ...bulkSelectable.map((t: any) => t.id)])]);
     }
   };
 
   const handleSync = async () => {
     if (selectedIds.length === 0) return;
     try {
-      await syncTemplates({
+      const res: any = await syncTemplates({
         waba_id: wabaId,
         meta_template_ids: selectedIds,
       }).unwrap();
 
-      toast.success(`${selectedIds.length} templates synced successfully`);
+      const stats = res?.stats;
+      if (stats?.skipped) {
+        toast.warning(
+          `${selectedIds.length - stats.skipped} synced, ${stats.skipped} skipped (deleted from Meta)`,
+        );
+      } else {
+        toast.success(`${selectedIds.length} templates synced successfully`);
+      }
       onSuccess();
       onClose();
       setSelectedIds([]);
@@ -90,18 +113,25 @@ export const SyncTemplateModal = ({ isOpen, onClose, wabaId, onSuccess }: SyncTe
           ) : (
             <div className="space-y-1">
               <div className="flex items-center gap-3 px-4 py-3 bg-slate-50 dark:bg-(--card-color) rounded-t-lg border border-slate-100 dark:border-(--card-border-color) border-b">
-                <Checkbox checked={selectedIds.length === filteredTemplates.length && filteredTemplates.length > 0} onCheckedChange={toggleSelectAll} className="w-4.5 h-4.5" />
+                <Checkbox checked={allBulkSelected} onCheckedChange={toggleSelectAll} disabled={bulkSelectable.length === 0} className="w-4.5 h-4.5" />
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Template Name</span>
                 <span className="ml-auto text-[11px] font-bold text-slate-400 uppercase tracking-wider">Category / Status</span>
               </div>
 
               <div className="border border-slate-100 dark:border-(--card-border-color) border-t-0 rounded-b-lg divide-y divide-slate-100 dark:divide-(--card-border-color)">
                 {filteredTemplates.map((template: any) => (
-                  <div key={template.id} className={`flex flex-wrap items-center gap-3 px-4 py-3.5 hover:bg-slate-50 dark:hover:bg-primary/5 transition-colors cursor-pointer ${selectedIds.includes(template.id) ? "bg-light-primary/30 dark:bg-primary/10" : ""}`} onClick={() => toggleSelection(template.id)}>
-                    <Checkbox checked={selectedIds.includes(template.id)} onCheckedChange={() => toggleSelection(template.id)} className="w-4.5 h-4.5" />
+                  <div key={template.id} className={`flex flex-wrap items-center gap-3 px-4 py-3.5 transition-colors ${isSyncable(template) ? "hover:bg-slate-50 dark:hover:bg-primary/5 cursor-pointer" : "opacity-50 cursor-not-allowed"} ${selectedIds.includes(template.id) ? "bg-light-primary/30 dark:bg-primary/10" : ""}`} onClick={() => isSyncable(template) && toggleSelection(template.id)}>
+                    <Checkbox checked={selectedIds.includes(template.id)} onCheckedChange={() => isSyncable(template) && toggleSelection(template.id)} disabled={!isSyncable(template)} className="w-4.5 h-4.5" />
                     <div className="flex flex-col gap-0.5">
                       <span className="text-[13px] font-bold text-slate-700 dark:text-gray-200 tracking-tight break-all whitespace-normal line-clamp-2">{template.name}</span>
                       <span className="text-[10px] text-slate-400 dark:text-gray-500 font-mono tracking-tighter">ID: {template.id}</span>
+                      {template.meta_deleted ? (
+                        <span className="text-[10px] font-semibold text-rose-500">Deleted from Meta — cannot be re-imported</span>
+                      ) : template.locally_deleted ? (
+                        <span className="text-[10px] font-semibold text-amber-600">Deleted in Wapzio — tick to restore it</span>
+                      ) : template.already_synced ? (
+                        <span className="text-[10px] font-semibold text-slate-400 dark:text-gray-500">Already in your account — syncing refreshes it</span>
+                      ) : null}
                     </div>
 
                     <div className="ml-auto flex items-center gap-3">
