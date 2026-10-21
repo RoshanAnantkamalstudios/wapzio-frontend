@@ -1,5 +1,6 @@
 import { LucideIcon } from "lucide-react";
 import { ReactNode } from "react";
+import { CampaignFormValues } from "./components";
 
 export type CampaignCard = {
   header: { type: string; link: string; localFile?: File };
@@ -140,4 +141,43 @@ export interface CardItemProps {
   icon: ReactNode;
   isActive: boolean;
   onClick: () => void;
+}
+/**
+ * Build with AI for a broadcast. The brief the client fills in, and the plan
+ * that comes back — a plan only: nothing is created or sent by it.
+ */
+export interface CampaignAiBrief {
+  product: string;
+  offer?: string;
+  goal?: string;
+  audience?: string;
+  tone?: string;
+  send_when?: string;
+  notes?: string;
+}
+
+export interface CampaignAiPlanSummary {
+  template_name: string;
+  template_category: string;
+  template_language: string;
+  template_body: string;
+  audience_count: number;
+  audience_label: string;
+  schedule: string;
+}
+
+export interface CampaignAiPlan {
+  /** True when no approved template fits, so no plan could be built. */
+  needs_template: boolean;
+  template_brief?: { purpose: string; suggested_body: string };
+  /** The wizard's own form shape, minus the compliance affirmations. */
+  form?: Partial<CampaignFormValues>;
+  summary?: CampaignAiPlanSummary;
+  why?: string;
+  warnings: string[];
+}
+
+export interface CampaignAiPlanResponse {
+  success: boolean;
+  data: CampaignAiPlan;
 }

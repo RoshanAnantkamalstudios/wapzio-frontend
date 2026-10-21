@@ -1,3 +1,11 @@
+/**
+ * An AI rewrite of a rejected template, carried from the rejection dialog into
+ * the template editor. sessionStorage rather than a query string: it is a whole
+ * template body, and it should die with the tab rather than resurface over a
+ * half-edited template days later.
+ */
+export const TEMPLATE_AI_FIX_STORAGE_KEY = "wapzio.template_ai_fix";
+
 export const LANGUAGES = [
   { value: "en_US", label: "English (US)" },
   { value: "en_GB", label: "English (UK)" },

@@ -33,11 +33,18 @@ import CampaignStats from "./CampaignStats";
 import SetupRecurringModal from "./SetupRecurringModal";
 import { getCampaignColumns } from "./components/CampaignColumns";
 import { CampaignScheduleModal } from "./components/CampaignScheduleModal";
+import AiCampaignPlanDialog from "./wizard/AiCampaignPlanDialog";
+import BuildWithAiButton from "@/src/components/shared/BuildWithAiButton";
+import Can from "@/src/components/shared/Can";
 
 const CampaignsPage = ({ platform }: CampaignsPageProps) => {
   const { t } = useTranslation();
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
+  // Build with AI sits beside Add Campaign, never in place of it: the manual
+  // wizard is still the only thing that creates a campaign, and it is still
+  // one click away for anyone who has no AI key or does not want one.
+  const [aiPlanOpen, setAiPlanOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -341,6 +348,19 @@ const CampaignsPage = ({ platform }: CampaignsPageProps) => {
         featureKey="contacts_used"
         searchPlaceholder="Search campaigns..."
         onRefresh={handleRefresh}
+        extraActions={
+          /* WhatsApp only: the plan is built around Meta-approved WhatsApp
+             templates, which the other channels do not have. */
+          platform === "whatsapp" || !platform ? (
+            <Can permission="create.campaigns">
+              <BuildWithAiButton
+                onClick={() => setAiPlanOpen(true)}
+                purpose="campaigns:build_with_ai"
+                what={t("ai_campaign_plan_manual_what", "you can build a campaign in the wizard")}
+              />
+            </Can>
+          ) : null
+        }
         onAddClick={() => {
           if (platform === "telegram") {
             router.push(ROUTES.TelegramCampaignsAdd);
@@ -478,6 +498,9 @@ const CampaignsPage = ({ platform }: CampaignsPageProps) => {
         type={scheduleModalType}
         isLoading={isResending || isPublishing}
       />
+
+      {/* Mounted only while open, so each run starts on an empty brief. */}
+      {aiPlanOpen ? <AiCampaignPlanDialog open={aiPlanOpen} onClose={() => setAiPlanOpen(false)} /> : null}
     </div>
   );
 };

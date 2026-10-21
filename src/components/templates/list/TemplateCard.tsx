@@ -4,7 +4,7 @@ import { Badge } from "@/src/elements/ui/badge";
 import { Button } from "@/src/elements/ui/button";
 import { Checkbox } from "@/src/elements/ui/checkbox";
 import { Template } from "@/src/types/components";
-import { Edit3, Trash2, Eye, Send } from "lucide-react";
+import { Edit3, Trash2, Eye, Send, AlertTriangle } from "lucide-react";
 import { formatTemplateCardSummary } from "@/src/utils/templateFormatter";
 import Can from "@/src/components/shared/Can";
 
@@ -14,6 +14,7 @@ export const TemplateCard = ({
   onEdit,
   onDelete,
   onPublish,
+  onWhyRejected,
   getStatusBadge,
   selectable = false,
   selected = false,
@@ -26,6 +27,8 @@ export const TemplateCard = ({
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onPublish?: (id: string) => void;
+  /** Opens the rejection dialog. Only ever called for a rejected template. */
+  onWhyRejected?: (template: Template) => void;
   getStatusBadge: (status: string) => React.ReactNode;
   /** Renders the multi-select checkbox (hidden where the user can't delete). */
   selectable?: boolean;
@@ -78,6 +81,31 @@ export const TemplateCard = ({
           <p className="text-sm text-slate-500 dark:text-gray-500 italic opacity-50">No text content</p>
         )}
       </div>
+
+      {/* Meta's reason, on the card. A red badge on its own tells the client
+          nothing they can act on, which is why rejected templates sat unfixed. */}
+      {template.status?.toLowerCase() === "rejected" && onWhyRejected && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onWhyRejected(template);
+          }}
+          className="z-20 w-full text-left px-5 py-3 bg-rose-50 dark:bg-rose-500/10 border-t border-rose-100 dark:border-rose-500/20 hover:bg-rose-100 dark:hover:bg-rose-500/15 transition-colors"
+        >
+          <span className="flex items-start gap-2">
+            <AlertTriangle size={14} className="text-rose-500 mt-0.5 shrink-0" />
+            <span className="min-w-0">
+              <span className="block text-[11px] font-bold text-rose-700 dark:text-rose-300 truncate">
+                {template.rejection_explained?.title || "Meta rejected this template"}
+              </span>
+              <span className="block text-[10px] font-bold text-rose-500/80 dark:text-rose-300/60 uppercase tracking-wider">
+                See why and fix it
+              </span>
+            </span>
+          </span>
+        </button>
+      )}
 
       <div className="p-4 px-5 bg-white dark:bg-(--card-color) border-t border-slate-50 dark:border-(--card-border-color) flex items-center justify-between gap-2">
         <Badge variant="secondary" className="text-[10px] px-2.5 py-0.5 bg-blue-50 text-blue-500 dark:border-blue-500  dark:bg-transparent border-blue-100/50 rounded-lg">

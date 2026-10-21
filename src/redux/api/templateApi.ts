@@ -92,6 +92,14 @@ export const templateApi = baseApi.enhanceEndpoints({ addTagTypes: ["Template"] 
         body: data,
       }),
     }),
+    // Rewrite a template Meta rejected. Suggests only: nothing is written and
+    // nothing is submitted, so nothing is invalidated either.
+    aiFixTemplate: builder.mutation<ApiResponse<any>, string>({
+      query: (id) => ({
+        url: `/template/${id}/ai-fix`,
+        method: "POST",
+      }),
+    }),
     getMetaTemplates: builder.query<ApiResponse<any[]>, { waba_id: string }>({
       query: (params) => ({
         url: "/template/meta-list",
@@ -124,4 +132,4 @@ export const templateApi = baseApi.enhanceEndpoints({ addTagTypes: ["Template"] 
   }),
 });
 
-export const { useGetTemplatesQuery, useGetTemplateQuery, useCreateTemplateMutation, useUpdateTemplateMutation, useDeleteTemplateMutation, useBulkDeleteTemplatesMutation, useSendTemplateMutation, useSyncTemplatesMutation, useSuggestTemplateMutation, useGetMetaTemplatesQuery, useSyncMetaTemplatesMutation, useSyncTemplatesStatusMutation, usePublishTemplateMutation } = templateApi;
+export const { useGetTemplatesQuery, useGetTemplateQuery, useCreateTemplateMutation, useUpdateTemplateMutation, useDeleteTemplateMutation, useBulkDeleteTemplatesMutation, useSendTemplateMutation, useSyncTemplatesMutation, useSuggestTemplateMutation, useAiFixTemplateMutation, useGetMetaTemplatesQuery, useSyncMetaTemplatesMutation, useSyncTemplatesStatusMutation, usePublishTemplateMutation } = templateApi;

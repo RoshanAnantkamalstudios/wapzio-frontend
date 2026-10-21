@@ -9,7 +9,24 @@ import {
   AlertDialogDescription,
 } from "@/src/elements/ui/alert-dialog";
 import { Button } from "@/src/elements/ui/button";
-import { X, Sparkles, Loader2 } from "lucide-react";
+import {
+  X,
+  Sparkles,
+  Loader2,
+  Calendar,
+  HelpCircle,
+  KeyRound,
+  MessageSquare,
+  ShoppingCart,
+  Star,
+  Tag,
+  Truck,
+  Users,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ROUTES } from "@/src/constants/route";
+import { useAiReady } from "@/src/hooks/useAiReady";
+import { BOT_FLOW_PRESETS, BotFlowPreset } from "@/src/data/botFlowPresets";
 import { useLazyGetFlowSuggestionQuery, useSuggestAutomationFlowMutation } from "@/src/redux/api/automationApi";
 import { toast } from "sonner";
 import { Input } from "@/src/elements/ui/input";
@@ -21,16 +38,37 @@ import { AIAutomationFlowModalProps } from "@/src/types/botFlow";
 
 
 
+const PRESET_ICONS: Record<BotFlowPreset["icon"], React.ReactNode> = {
+  cart: <ShoppingCart size={16} />,
+  message: <MessageSquare size={16} />,
+  calendar: <Calendar size={16} />,
+  truck: <Truck size={16} />,
+  star: <Star size={16} />,
+  users: <Users size={16} />,
+  help: <HelpCircle size={16} />,
+  tag: <Tag size={16} />,
+};
+
 export default function AIAutomationFlowModal({
   isOpen,
   onClose,
   platform,
   onApplyAI,
 }: AIAutomationFlowModalProps) {
+  const router = useRouter();
   const [suggestFlow, { isLoading: isStarting }] = useSuggestAutomationFlowMutation();
   const [fetchSuggestion] = useLazyGetFlowSuggestionQuery();
   const [isPolling, setIsPolling] = useState(false);
   const isLoading = isStarting || isPolling;
+
+  // Generation runs on the account's own AI model and key. Said here, before
+  // the client fills in eight fields and then gets a 400 — and said as a
+  // notice, not a block: the builder itself is unaffected and the flow can be
+  // drawn by hand exactly as before.
+  const { ready: aiReady, hasModel, isLoading: isCheckingAi } = useAiReady();
+
+  /** Which preset filled the brief, so the card can show as picked. */
+  const [presetId, setPresetId] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     businessName: "",
@@ -49,6 +87,28 @@ export default function AIAutomationFlowModal({
 
   const handleSelectChange = (name: string, value: string) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  /**
+   * Fills the brief from a preset. Everything it writes is an ordinary field the
+   * client can edit or clear; the business name is left alone because it is the
+   * one thing a preset cannot know. Picking the same preset again clears it.
+   */
+  const applyPreset = (preset: BotFlowPreset) => {
+    if (presetId === preset.id) {
+      setPresetId(null);
+      return;
+    }
+    setPresetId(preset.id);
+    setFormData((prev) => ({
+      ...prev,
+      industry: preset.brief.industry,
+      purpose: preset.brief.purpose,
+      action: preset.brief.action,
+      occasion: preset.brief.occasion || "",
+      tone: preset.brief.tone || prev.tone,
+      additionalDetails: preset.brief.additionalDetails || "",
+    }));
   };
 
   /**
@@ -143,6 +203,82 @@ export default function AIAutomationFlowModal({
         </div>
 
         <div className="sm:p-5 p-4 max-h-[65vh] overflow-y-auto space-y-4 no-scrollbar">
+          {/* Needs the account's own AI key. A notice, not a gate — the builder
+              behind this modal works the same with or without one. */}
+          {!aiReady && !isCheckingAi && (
+            <div className="rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 p-3 flex items-start gap-2.5">
+              <KeyRound size={16} className="text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+              <div className="min-w-0 space-y-1">
+                <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                  {hasModel ? "Add your AI key to generate" : "Choose an AI model to generate"}
+                </p>
+                <p className="text-[11px] text-amber-700 dark:text-amber-200/80 font-medium">
+                  Build with AI runs on your own AI account. You can still draw the flow by hand —
+                  close this and use the canvas as usual.
+                </p>
+                <Button
+                  onClick={() => router.push(ROUTES.AIConfig)}
+                  variant="outline"
+                  className="h-8 mt-1 text-xs font-bold border-amber-300 dark:border-amber-500/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/15"
+                >
+                  Open AI settings
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* A worked example instead of a blank "Action / Workflow" box, which
+              is where people stop. Optional: every field stays typeable. */}
+          <div className="space-y-2">
+            <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Start from a common flow{" "}
+              <span className="font-medium text-slate-400">(optional)</span>
+            </Label>
+            <div className="grid sm:grid-cols-2 grid-cols-1 gap-2">
+              {BOT_FLOW_PRESETS.map((preset) => {
+                const picked = presetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applyPreset(preset)}
+                    disabled={isLoading}
+                    className={`text-left rounded-lg border p-3 transition-all disabled:opacity-50 ${
+                      picked
+                        ? "border-indigo-400 bg-indigo-50 dark:bg-indigo-500/10 dark:border-indigo-500/50"
+                        : "border-gray-200 dark:border-(--card-border-color) hover:border-indigo-300 hover:bg-slate-50 dark:hover:bg-(--table-hover)"
+                    }`}
+                  >
+                    <span className="flex items-start gap-2.5">
+                      <span
+                        className={`shrink-0 mt-0.5 ${
+                          picked ? "text-indigo-600 dark:text-indigo-400" : "text-slate-400"
+                        }`}
+                      >
+                        {PRESET_ICONS[preset.icon]}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-xs font-bold text-slate-800 dark:text-white">
+                          {preset.label}
+                        </span>
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400 font-medium leading-snug">
+                          {preset.summary}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {presetId && (
+              <p className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold">
+                Filled in below. Change anything you like, add your business name, then Generate.
+              </p>
+            )}
+          </div>
+
+          <div className="h-px bg-gray-100 dark:bg-(--card-border-color)" />
+
           <div className="grid sm:grid-cols-2 grid-cols-1 gap-4">
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Business Name *</Label>

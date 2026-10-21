@@ -1,3 +1,4 @@
+import { CampaignAiBrief, CampaignAiPlanResponse } from "@/src/types/campaign";
 import { baseApi } from "./baseApi";
 
 export const campaignApi = baseApi.enhanceEndpoints({ addTagTypes: ["Campaign"] }).injectEndpoints({
@@ -30,6 +31,15 @@ export const campaignApi = baseApi.enhanceEndpoints({ addTagTypes: ["Campaign"] 
         body: data,
       }),
       invalidatesTags: ["Campaign"],
+    }),
+    // Build with AI. Returns a plan in the wizard's own shape and creates
+    // nothing, so it invalidates nothing either.
+    generateCampaignPlan: builder.mutation<CampaignAiPlanResponse, CampaignAiBrief>({
+      query: (body) => ({
+        url: "/campaigns/ai/plan",
+        method: "POST",
+        body,
+      }),
     }),
     updateCampaign: builder.mutation({
       query: ({ id, ...data }) => ({
@@ -122,6 +132,7 @@ export const {
   useGetCampaignByIdQuery,
   useLazyGetCampaignByIdQuery,
   useCreateCampaignMutation,
+  useGenerateCampaignPlanMutation,
   useUpdateCampaignMutation,
   useDeleteCampaignMutation,
   useDeleteCampaignByIdMutation,

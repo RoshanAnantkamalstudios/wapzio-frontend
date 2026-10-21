@@ -38,7 +38,7 @@ const getPlatformColor = (platform?: string) => {
 
 const TemplateForm = ({ wabaId, templateId, adminTemplateId }: TemplateFormProps) => {
   const { t } = useTranslation()
-  const { router, isCreating, isEditing, isAIModalOpen, setIsAIModalOpen, formData, setFormData, authData, setAuthData, productCards, mediaCards, mediaButtonTemplates, isMarketingCarousel, isLimitedTimeOffer, isCouponCode, isCatalog, isCallPermission, hideHeaderFooter, headerFile, setHeaderFile, handleBodyChange, addVariable, updateVariable, addButton, removeButton, updateButton, addProductCard, removeProductCard, updateProductCard, addMediaCard, removeMediaCard, updateMediaCard, updateMediaCardBody, updateMediaCardVariable, addMediaCardVariable, duplicateMediaCard, moveMediaCard, moveMediaButtonTemplate, addMediaButtonTemplate, removeMediaButtonTemplate, changeMediaButtonTemplateType, updateMediaCardButtonValue, carouselMediaType, setCarouselMediaType, carouselErrors, showCarouselErrors, handleAISuccess, onSubmit, setEditor, platform } = useTemplateForm({ wabaId, templateId, adminTemplateId });
+  const { router, isCreating, isEditing, isAIModalOpen, setIsAIModalOpen, formData, setFormData, authData, setAuthData, productCards, mediaCards, mediaButtonTemplates, isMarketingCarousel, isLimitedTimeOffer, isCouponCode, isCatalog, isCallPermission, hideHeaderFooter, headerFile, setHeaderFile, handleBodyChange, addVariable, updateVariable, addButton, removeButton, updateButton, addProductCard, removeProductCard, updateProductCard, addMediaCard, removeMediaCard, updateMediaCard, updateMediaCardBody, updateMediaCardVariable, addMediaCardVariable, duplicateMediaCard, moveMediaCard, moveMediaButtonTemplate, addMediaButtonTemplate, removeMediaButtonTemplate, changeMediaButtonTemplateType, updateMediaCardButtonValue, carouselMediaType, setCarouselMediaType, carouselErrors, showCarouselErrors, handleAISuccess, aiFixApplied, onSubmit, setEditor, platform } = useTemplateForm({ wabaId, templateId, adminTemplateId });
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   // Consent before anything is sent to a model provider — see AiDisclosureGate.
   const aiConsent = useAiDisclosureGate();
@@ -125,6 +125,20 @@ const TemplateForm = ({ wabaId, templateId, adminTemplateId }: TemplateFormProps
                 </Button>
               </div>
             </div>
+
+            {/* Says plainly that the wording on screen is an AI rewrite, so
+                nothing here reads as the client's own text. */}
+            {aiFixApplied && (
+              <div className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4 mb-5">
+                <Sparkles size={18} className="text-primary mt-0.5 shrink-0" />
+                <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+                  {t(
+                    "template_ai_fix_applied",
+                    "This is the AI's rewrite of the template Meta rejected. Read it over and change anything you like — it only goes back to Meta when you submit it.",
+                  )}
+                </p>
+              </div>
+            )}
 
             <BasicInfoSection language={formData.language} setLanguage={(val) => setFormData((p: any) => ({ ...p, language: val }))} category={formData.category} setCategory={(val) => setFormData((p: any) => ({ ...p, category: val, marketing_type: val === "MARKETING" ? p.marketing_type : "none" }))} templateName={formData.template_name} setTemplateName={(val) => setFormData((p: any) => ({ ...p, template_name: val }))} marketingType={formData.marketing_type} setMarketingType={(val) => setFormData((p: any) => ({ ...p, marketing_type: val, interactive_type: "none", buttons: [] }))} offerText={formData.offer_text} setOfferText={(val) => setFormData((p: any) => ({ ...p, offer_text: val }))} languages={LANGUAGES} categories={CATEGORIES} isEditing={!!templateId} platform={platform} />
 

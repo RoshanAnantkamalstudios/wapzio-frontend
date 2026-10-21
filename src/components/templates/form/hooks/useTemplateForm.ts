@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useMemo } from "react";
 import { toast } from "sonner";
 import { htmlToWhatsApp, whatsAppToHtml } from "@/src/utils/templateFormatter";
+import { TEMPLATE_AI_FIX_STORAGE_KEY } from "@/src/data/AiTemplates";
 import { AuthFormData, ButtonTemplate, CarouselButtonType, CarouselMediaType, CardButtonValue, MarketingType, MediaCard, ProductCard, UseTemplateFormProps } from "@/src/types/components/template";
 import { ROUTES } from "@/src/constants";
 import { CAROUSEL_LIMITS, extractCardVariables, validateCarouselMedia } from "../carouselMedia";
@@ -88,6 +89,24 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
   const router = useRouter();
   const searchParams = useSearchParams();
   const platform = searchParams.get("platform") || "whatsapp";
+
+  /*
+   * An AI rewrite of a rejected template, handed over by the rejection dialog.
+   * Read once and cleared immediately, so a reload cannot drop an old rewrite
+   * on top of edits made since. It is laid over the template as loaded, and
+   * every field stays editable — nothing is submitted to Meta until the client
+   * presses submit, exactly as when the template is edited by hand.
+   */
+  const [aiFix] = useState<Record<string, string> | null>(() => {
+    if (!searchParams.get("ai_fix") || typeof window === "undefined") return null;
+    try {
+      const raw = sessionStorage.getItem(TEMPLATE_AI_FIX_STORAGE_KEY);
+      sessionStorage.removeItem(TEMPLATE_AI_FIX_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const [createTemplate, { isLoading: isCreating }] = useCreateTemplateMutation();
   const [updateTemplate, { isLoading: isEditing }] = useUpdateTemplateMutation();
@@ -197,6 +216,21 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
       const template = templateResponse.data as any;
       const mapped = mapTemplateToFormData(template);
 
+      // The AI rewrite, over the template as it stands. Only the four fields it
+      // is allowed to change: the name is never touched, because Meta locks a
+      // used name and a rename would create a second template instead of
+      // fixing this one.
+      if (aiFix?.message_body) {
+        const fixedBody = whatsAppToHtml(aiFix.message_body);
+        mapped.message_body = fixedBody;
+        if (aiFix.category) mapped.category = aiFix.category;
+        if (aiFix.header_text) {
+          mapped.header_text = aiFix.header_text;
+          if (mapped.template_type === "none") mapped.template_type = "text";
+        }
+        if (aiFix.footer_text) mapped.footer_text = aiFix.footer_text;
+      }
+
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setFormData(mapped);
 
@@ -238,7 +272,7 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
 
       setIsInitialized(true);
     }
-  }, [templateResponse, isInitialized]);
+  }, [templateResponse, isInitialized, aiFix]);
 
   // Pre-fill from admin template (create mode only — no templateId)
   useEffect(() => {
@@ -512,9 +546,36 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
     [mediaCards, mediaButtonTemplates, carouselMediaType]
   );
 
-  // AI success handler
+  /*
+   * AI success handler — applies a suggested template to the form.
+   *
+   * It fills in the parts a non-technical client otherwise has to assemble by
+   * hand from Meta's rules: the variable example values (a variable with no
+   * example is the commonest rejection) and the quick-reply buttons. Everything
+   * it writes is an ordinary form value and stays editable; the client still
+   * submits the template themselves.
+   *
+   * A website button arrives with an empty URL on purpose — the model is not
+   * allowed to invent a link to somewhere the business does not control, so the
+   * client pastes their own. toast says so rather than letting it fail at Meta.
+   */
   const handleAISuccess = (aiData: any) => {
     const formattedBody = aiData.message_body ? whatsAppToHtml(aiData.message_body) : "";
+
+    const suggestedButtons = Array.isArray(aiData.buttons)
+      ? aiData.buttons
+          .filter((b: any) => b?.type === "quick_reply" || b?.type === "website")
+          .map((b: any) => ({
+            id: makeId(),
+            type: b.type,
+            text: String(b.text || ""),
+            ...(b.type === "website" ? { url: "" } : {}),
+          }))
+      : [];
+
+    const hasQuickReply = suggestedButtons.some((b: any) => b.type === "quick_reply");
+    const hasCta = suggestedButtons.some((b: any) => b.type === "website");
+
     setFormData((prev: any) => ({
       ...prev,
       template_name: aiData.template_name || prev.template_name,
@@ -524,8 +585,22 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
       message_body: formattedBody || prev.message_body,
       footer_text: aiData.footer_text || prev.footer_text,
       template_type: aiData.header_text ? "text" : "none",
+      ...(Array.isArray(aiData.variables_example) && aiData.variables_example.length
+        ? { variables_example: aiData.variables_example }
+        : {}),
+      ...(suggestedButtons.length
+        ? {
+            buttons: suggestedButtons,
+            interactive_type: hasQuickReply && hasCta ? "all" : hasQuickReply ? "quick_reply" : "cta",
+          }
+        : {}),
     }));
+
     if (formattedBody) handleBodyChange(formattedBody);
+
+    if (aiData.needs_button_urls) {
+      toast.info("Add your own link to the website button before submitting — the AI leaves it blank on purpose.");
+    }
   };
 
   // Submit
@@ -882,6 +957,8 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
     carouselErrors,
     showCarouselErrors,
     handleAISuccess,
+    /** Truthy when this editor opened on an AI rewrite of a rejected template. */
+    aiFixApplied: !!aiFix?.message_body,
     onSubmit,
     setEditor,
     platform,

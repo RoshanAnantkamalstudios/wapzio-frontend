@@ -112,6 +112,42 @@ export const PREDEFINED_CRONS = [
   { label: "Custom (Enter cron expression)...", value: "custom" },
 ];
 
+/**
+ * Build with AI for a broadcast.
+ *
+ * The plan is handed to the wizard through sessionStorage rather than a query
+ * string: it is a whole form, and a URL is both too small and the wrong place
+ * for campaign wording. sessionStorage also dies with the tab, so a plan cannot
+ * be resurrected days later over a half-filled form.
+ */
+export const CAMPAIGN_AI_PLAN_STORAGE_KEY = "wapzio.campaign_ai_plan";
+
+/** What the client wants out of the broadcast. Free text to the model. */
+export const AI_CAMPAIGN_GOALS = [
+  { value: "sales", label: "Sell something" },
+  { value: "offer", label: "Announce an offer or discount" },
+  { value: "reminder", label: "Remind or follow up" },
+  { value: "announcement", label: "Share news or an update" },
+  { value: "event", label: "Invite to an event or booking" },
+  { value: "winback", label: "Win back quiet customers" },
+  { value: "feedback", label: "Ask for feedback or a review" },
+];
+
+export const AI_CAMPAIGN_TONES = [
+  { value: "friendly", label: "Friendly" },
+  { value: "professional", label: "Professional" },
+  { value: "urgent", label: "Urgent" },
+  { value: "warm", label: "Warm and personal" },
+  { value: "formal", label: "Formal" },
+];
+
+export const AI_CAMPAIGN_SEND_WHEN = [
+  { value: "after_review", label: "After I review it" },
+  { value: "today_evening", label: "This evening" },
+  { value: "tomorrow_morning", label: "Tomorrow morning" },
+  { value: "this_weekend", label: "This weekend" },
+];
+
 export const CONTACT_SYSTEM_FIELDS = [
   { label: "Contact Name", value: "name" },
   { label: "Phone Number", value: "phone_number" },

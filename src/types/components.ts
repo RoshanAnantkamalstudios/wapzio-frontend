@@ -262,8 +262,24 @@ export interface Template {
   meta_template_id?: string;
   is_limited_time_offer?: boolean;
   offer_text?: string;
+  /** Meta's own rejection reason, as stored. Only set on a rejected template. */
+  rejection_reason?: string | null;
+  /**
+   * The same reason turned into a cause and a fix by the backend
+   * (utils/template-rejection.js), so every screen shows identical wording.
+   * Null for anything not rejected.
+   */
+  rejection_explained?: TemplateRejectionExplained | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface TemplateRejectionExplained {
+  code: string;
+  title: string;
+  cause: string;
+  fix: string;
+  meta_reason: string | null;
 }
 
 export interface CampaignStats {

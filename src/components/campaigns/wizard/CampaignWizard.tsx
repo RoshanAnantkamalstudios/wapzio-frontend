@@ -1,7 +1,7 @@
 "use client";
 
 import { ROUTES } from "@/src/constants";
-import { ALL_STEPS, DIRECT_STEPS } from "@/src/data/campaign";
+import { ALL_STEPS, CAMPAIGN_AI_PLAN_STORAGE_KEY, DIRECT_STEPS } from "@/src/data/campaign";
 import { Button } from "@/src/elements/ui/button";
 import { Card } from "@/src/elements/ui/card";
 import { cn } from "@/src/lib/utils";
@@ -19,6 +19,7 @@ import {
   ChevronRight,
   Loader2,
   Send,
+  Sparkles,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -54,6 +55,37 @@ const CampaignWizard = ({ platform: platformProp }: CampaignWizardProps) => {
   const wabaIdFromWorkspace = selectedWorkspace?.waba_id || "";
 
   const [isPublishMode, setIsPublishMode] = useState(true);
+
+  /*
+   * A plan from Build with AI, read once and immediately cleared, so a reload
+   * cannot resurrect an old plan over a half-filled form. It is applied *over*
+   * the wizard's own defaults rather than instead of them: the AI fills the
+   * template, variables, audience and schedule, and everything it is not
+   * allowed to decide keeps its normal default. In particular the two
+   * compliance affirmations stay false — they are the client's declaration
+   * about their own audience, and a model must never tick them on their behalf.
+   *
+   * Nothing here has been created or sent. Every field is editable exactly as
+   * if it had been typed, and the client presses Create as always.
+   */
+  const aiParam = searchParams.get("ai");
+  const [aiPlan] = useState<Partial<CampaignFormValues> | null>(() => {
+    if (!aiParam || typeof window === "undefined") return null;
+    try {
+      const raw = sessionStorage.getItem(CAMPAIGN_AI_PLAN_STORAGE_KEY);
+      sessionStorage.removeItem(CAMPAIGN_AI_PLAN_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Partial<CampaignFormValues>;
+      // Stripped here rather than trusted to be absent: whatever a plan claims,
+      // the affirmations keep the wizard's own false default and the client
+      // ticks them on the summary step.
+      delete parsed.client_affirmation;
+      delete parsed.no_children_affirmation;
+      return parsed;
+    } catch {
+      return null;
+    }
+  });
 
   const formik = useFormik<CampaignFormValues>({
     initialValues: {
@@ -98,6 +130,10 @@ const CampaignWizard = ({ platform: platformProp }: CampaignWizardProps) => {
         name: "",
         address: "",
       },
+      // Build with AI, laid over the defaults above. Only the keys the plan
+      // carries are replaced, and the affirmations are stripped from it before
+      // it ever gets here — see the reader above.
+      ...(aiPlan || {}),
     },
     onSubmit: async (values) => {
       try {
@@ -271,6 +307,20 @@ const CampaignWizard = ({ platform: platformProp }: CampaignWizardProps) => {
           </p>
         </div>
       </div>
+
+      {/* Says plainly that the form arrived pre-filled, so nothing on it reads
+          as something the client typed and forgot. */}
+      {aiPlan ? (
+        <div className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
+          <Sparkles size={18} className="text-primary mt-0.5 shrink-0" />
+          <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+            {t(
+              "campaign_wizard_ai_prefilled",
+              "Filled in by Build with AI. Check every step and change anything you like — nothing is created until you press Create at the end.",
+            )}
+          </p>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 [@media(min-width:1427px)]:grid-cols-12 gap-10">
         <CampaignWizardSidebar

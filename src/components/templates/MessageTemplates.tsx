@@ -35,6 +35,7 @@ import { toast } from "sonner";
 import { DeleteTemplateModal } from "./list/DeleteTemplateModal";
 import { SyncTemplateModal } from "./list/SyncTemplateModal";
 import { TemplateCard } from "./list/TemplateCard";
+import TemplateRejectionModal from "./list/TemplateRejectionModal";
 import { TemplatePreviewModal } from "./list/TemplatePreviewModal";
 
 const getPlatformColor = (platform?: string) => {
@@ -253,6 +254,9 @@ const MessageTemplates = ({
   };
 
   const [previewTemplate, setPreviewTemplate] = useState<Template | null>(null);
+  // Which rejected template's reason is open. Editing by hand is untouched —
+  // this dialog only explains the rejection and offers an AI rewrite.
+  const [rejectedTemplate, setRejectedTemplate] = useState<Template | null>(null);
 
   const currentWaba = connections.find((c) => c.id === wabaId);
 
@@ -416,6 +420,7 @@ const MessageTemplates = ({
                 }
                 onDelete={(id) => setDeleteTemplateId(id)}
                 onPublish={(id) => setPublishTemplateId(id)}
+                onWhyRejected={(tpl) => setRejectedTemplate(tpl)}
                 getStatusBadge={getStatusBadge}
                 selectable={canDelete}
                 selected={selectedIds.includes(template._id)}
@@ -432,6 +437,17 @@ const MessageTemplates = ({
         onClose={() => setPreviewTemplate(null)}
         template={previewTemplate}
       />
+
+      {/* Mounted only while open, so a previous AI rewrite is never shown
+          against a different template. */}
+      {rejectedTemplate && (
+        <TemplateRejectionModal
+          template={rejectedTemplate}
+          wabaId={wabaId}
+          platform={platform}
+          onClose={() => setRejectedTemplate(null)}
+        />
+      )}
 
       {/* Mounted only while open so the Meta tick and typed confirmation start clean. */}
       {templateToDelete && (
