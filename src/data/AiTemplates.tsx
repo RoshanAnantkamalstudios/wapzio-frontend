@@ -6,6 +6,14 @@
  */
 export const TEMPLATE_AI_FIX_STORAGE_KEY = "wapzio.template_ai_fix";
 
+/**
+ * A template drafted elsewhere — today by Build with AI on a campaign, when no
+ * approved template fitted the brief — carried into the template builder in
+ * create mode. Same one-shot sessionStorage handover as the fix above: without
+ * it the client was dropped on the template list and had to retype the body.
+ */
+export const TEMPLATE_AI_DRAFT_STORAGE_KEY = "wapzio.template_ai_draft";
+
 export const LANGUAGES = [
   { value: "en_US", label: "English (US)" },
   { value: "en_GB", label: "English (UK)" },

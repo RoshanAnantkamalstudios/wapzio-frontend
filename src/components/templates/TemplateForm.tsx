@@ -38,7 +38,7 @@ const getPlatformColor = (platform?: string) => {
 
 const TemplateForm = ({ wabaId, templateId, adminTemplateId }: TemplateFormProps) => {
   const { t } = useTranslation()
-  const { router, isCreating, isEditing, isAIModalOpen, setIsAIModalOpen, formData, setFormData, authData, setAuthData, productCards, mediaCards, mediaButtonTemplates, isMarketingCarousel, isLimitedTimeOffer, isCouponCode, isCatalog, isCallPermission, hideHeaderFooter, headerFile, setHeaderFile, handleBodyChange, addVariable, updateVariable, addButton, removeButton, updateButton, addProductCard, removeProductCard, updateProductCard, addMediaCard, removeMediaCard, updateMediaCard, updateMediaCardBody, updateMediaCardVariable, addMediaCardVariable, duplicateMediaCard, moveMediaCard, moveMediaButtonTemplate, addMediaButtonTemplate, removeMediaButtonTemplate, changeMediaButtonTemplateType, updateMediaCardButtonValue, carouselMediaType, setCarouselMediaType, carouselErrors, showCarouselErrors, handleAISuccess, aiFixApplied, onSubmit, setEditor, platform } = useTemplateForm({ wabaId, templateId, adminTemplateId });
+  const { router, isCreating, isEditing, isAIModalOpen, setIsAIModalOpen, formData, setFormData, authData, setAuthData, productCards, mediaCards, mediaButtonTemplates, isMarketingCarousel, isLimitedTimeOffer, isCouponCode, isCatalog, isCallPermission, hideHeaderFooter, headerFile, setHeaderFile, handleBodyChange, addVariable, updateVariable, addButton, removeButton, updateButton, addProductCard, removeProductCard, updateProductCard, addMediaCard, removeMediaCard, updateMediaCard, updateMediaCardBody, updateMediaCardVariable, addMediaCardVariable, duplicateMediaCard, moveMediaCard, moveMediaButtonTemplate, addMediaButtonTemplate, removeMediaButtonTemplate, changeMediaButtonTemplateType, updateMediaCardButtonValue, carouselMediaType, setCarouselMediaType, carouselErrors, showCarouselErrors, handleAISuccess, aiFixApplied, aiDraftApplied, onSubmit, setEditor, platform } = useTemplateForm({ wabaId, templateId, adminTemplateId });
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   // Consent before anything is sent to a model provider — see AiDisclosureGate.
   const aiConsent = useAiDisclosureGate();
@@ -128,6 +128,18 @@ const TemplateForm = ({ wabaId, templateId, adminTemplateId }: TemplateFormProps
 
             {/* Says plainly that the wording on screen is an AI rewrite, so
                 nothing here reads as the client's own text. */}
+            {aiDraftApplied && (
+              <div className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4 mb-5">
+                <Sparkles size={18} className="text-primary mt-0.5 shrink-0" />
+                <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+                  {t(
+                    "template_ai_draft_applied",
+                    "Drafted by AI for the campaign you were building. Check the wording and the example values, then submit it to Meta — your campaign can use it once it is approved.",
+                  )}
+                </p>
+              </div>
+            )}
+
             {aiFixApplied && (
               <div className="flex items-start gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4 mb-5">
                 <Sparkles size={18} className="text-primary mt-0.5 shrink-0" />

@@ -152,7 +152,13 @@ export interface CampaignAiBrief {
   goal?: string;
   audience?: string;
   tone?: string;
+  /** The human label, for the prompt. */
   send_when?: string;
+  /**
+   * The raw choice, enforced in code on the backend. "after_review" means the
+   * client sends it themselves, and no schedule is set whatever the AI suggests.
+   */
+  send_when_key?: string;
   notes?: string;
 }
 
@@ -166,10 +172,21 @@ export interface CampaignAiPlanSummary {
   schedule: string;
 }
 
+/** The template to create when nothing approved fits the brief. */
+export interface CampaignAiTemplateBrief {
+  purpose: string;
+  /** Meta-legal name: lowercase, digits and underscores. */
+  suggested_name: string;
+  category: string;
+  suggested_body: string;
+  /** One row per variable in the body — Meta rejects a variable with no example. */
+  variables_example: { key: string; example: string }[];
+}
+
 export interface CampaignAiPlan {
   /** True when no approved template fits, so no plan could be built. */
   needs_template: boolean;
-  template_brief?: { purpose: string; suggested_body: string };
+  template_brief?: CampaignAiTemplateBrief;
   /** The wizard's own form shape, minus the compliance affirmations. */
   form?: Partial<CampaignFormValues>;
   summary?: CampaignAiPlanSummary;

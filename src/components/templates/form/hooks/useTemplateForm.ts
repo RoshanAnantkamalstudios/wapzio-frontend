@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useMemo } from "react";
 import { toast } from "sonner";
 import { htmlToWhatsApp, whatsAppToHtml } from "@/src/utils/templateFormatter";
-import { TEMPLATE_AI_FIX_STORAGE_KEY } from "@/src/data/AiTemplates";
+import { TEMPLATE_AI_DRAFT_STORAGE_KEY, TEMPLATE_AI_FIX_STORAGE_KEY } from "@/src/data/AiTemplates";
 import { AuthFormData, ButtonTemplate, CarouselButtonType, CarouselMediaType, CardButtonValue, MarketingType, MediaCard, ProductCard, UseTemplateFormProps } from "@/src/types/components/template";
 import { ROUTES } from "@/src/constants";
 import { CAROUSEL_LIMITS, extractCardVariables, validateCarouselMedia } from "../carouselMedia";
@@ -102,6 +102,26 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
     try {
       const raw = sessionStorage.getItem(TEMPLATE_AI_FIX_STORAGE_KEY);
       sessionStorage.removeItem(TEMPLATE_AI_FIX_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  /*
+   * A template drafted somewhere else and carried here to be created — today
+   * from Build with AI on a campaign, when none of the approved templates
+   * fitted the brief. Read once and cleared, like the fix above.
+   *
+   * It only ever prefills a NEW template. It cannot touch an existing one, and
+   * everything it writes is an ordinary form value the client edits and submits
+   * themselves; nothing reaches Meta until they press submit.
+   */
+  const [aiDraft] = useState<Record<string, any> | null>(() => {
+    if (!searchParams.get("ai_draft") || typeof window === "undefined") return null;
+    try {
+      const raw = sessionStorage.getItem(TEMPLATE_AI_DRAFT_STORAGE_KEY);
+      sessionStorage.removeItem(TEMPLATE_AI_DRAFT_STORAGE_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
@@ -273,6 +293,29 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
       setIsInitialized(true);
     }
   }, [templateResponse, isInitialized, aiFix]);
+
+  // Pre-fill from a carried AI draft (create mode only). Runs before the admin
+  // template effect can claim isInitialized, and both guard on it, so only one
+  // source ever fills the form.
+  useEffect(() => {
+    if (!aiDraft?.message_body || isInitialized || templateId || adminTemplateId) return;
+
+    const body = whatsAppToHtml(aiDraft.message_body);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFormData((prev: any) => ({
+      ...prev,
+      template_name: aiDraft.template_name || prev.template_name,
+      category: aiDraft.category || prev.category,
+      language: aiDraft.language || prev.language,
+      message_body: body,
+      // Already derived from the body on the backend, one row per variable, so
+      // there is nothing for handleBodyChange to work out here.
+      variables_example: Array.isArray(aiDraft.variables_example)
+        ? aiDraft.variables_example
+        : prev.variables_example,
+    }));
+    setIsInitialized(true);
+  }, [aiDraft, isInitialized, templateId, adminTemplateId]);
 
   // Pre-fill from admin template (create mode only — no templateId)
   useEffect(() => {
@@ -959,6 +1002,8 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
     handleAISuccess,
     /** Truthy when this editor opened on an AI rewrite of a rejected template. */
     aiFixApplied: !!aiFix?.message_body,
+    /** Truthy when this editor opened on a template drafted by AI elsewhere. */
+    aiDraftApplied: !!aiDraft?.message_body,
     onSubmit,
     setEditor,
     platform,

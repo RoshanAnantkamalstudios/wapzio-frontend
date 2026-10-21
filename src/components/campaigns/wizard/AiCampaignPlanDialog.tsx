@@ -29,6 +29,8 @@ import {
   CAMPAIGN_AI_PLAN_STORAGE_KEY,
 } from "@/src/data/campaign";
 import { useGenerateCampaignPlanMutation } from "@/src/redux/api/campaignApi";
+import { useAppSelector } from "@/src/redux/hooks";
+import { TEMPLATE_AI_DRAFT_STORAGE_KEY } from "@/src/data/AiTemplates";
 import { ROUTES } from "@/src/constants/route";
 import {
   AlertTriangle,
@@ -69,6 +71,8 @@ const fieldClass = "h-10 bg-white dark:bg-(--page-body-bg) border-slate-200 dark
 export const AiCampaignPlanDialog: React.FC<AiCampaignPlanDialogProps> = ({ open, onClose }) => {
   const { t } = useTranslation();
   const router = useRouter();
+  const { selectedWorkspace } = useAppSelector((state) => state.workspace);
+  const wabaId = selectedWorkspace?.waba_id || "";
 
   const [product, setProduct] = useState("");
   const [offer, setOffer] = useState("");
@@ -99,6 +103,11 @@ export const AiCampaignPlanDialog: React.FC<AiCampaignPlanDialogProps> = ({ open
         audience,
         tone: labelFor(AI_CAMPAIGN_TONES, tone),
         send_when: labelFor(AI_CAMPAIGN_SEND_WHEN, sendWhen),
+        // The raw choice as well as its label. "After I review it" is enforced
+        // in code on the backend, because the model scheduled a campaign for
+        // the next morning after being told the client would send it
+        // themselves.
+        send_when_key: sendWhen,
         notes,
       }).unwrap();
       if (!result?.data) throw new Error();
@@ -109,6 +118,47 @@ export const AiCampaignPlanDialog: React.FC<AiCampaignPlanDialogProps> = ({ open
           t("ai_campaign_plan_failed", "The AI could not plan the campaign. Try again, or add a little more detail."),
       );
     }
+  };
+
+  /**
+   * Hands the drafted template to the template builder.
+   *
+   * The button used to drop the client on the template list with the draft left
+   * behind on a closed dialog, which meant retyping the whole body by hand —
+   * the dead end this feature exists to remove. Same mechanism as the campaign
+   * plan: sessionStorage plus a flag on the URL, read once and cleared.
+   */
+  const openTemplateBuilder = () => {
+    const brief = plan?.template_brief;
+    if (!wabaId) {
+      // Without a connected WABA there is no template builder to open.
+      setError(
+        t(
+          "ai_campaign_plan_no_waba",
+          "Connect a WhatsApp number first — templates belong to a WhatsApp Business account.",
+        ),
+      );
+      return;
+    }
+    if (brief?.suggested_body) {
+      try {
+        sessionStorage.setItem(
+          TEMPLATE_AI_DRAFT_STORAGE_KEY,
+          JSON.stringify({
+            template_name: brief.suggested_name || "",
+            category: brief.category || "MARKETING",
+            language: "en_US",
+            message_body: brief.suggested_body,
+            variables_example: brief.variables_example || [],
+          }),
+        );
+      } catch {
+        // Storage off: still open the builder, just empty. Better than a dead
+        // button, and the draft is still on screen behind the dialog.
+      }
+    }
+    onClose();
+    router.push(`${ROUTES.MessageTemplates}/${wabaId}/create?platform=whatsapp&ai_draft=1`);
   };
 
   const openInWizard = () => {
@@ -286,6 +336,13 @@ export const AiCampaignPlanDialog: React.FC<AiCampaignPlanDialogProps> = ({ open
                   <pre className="whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-200 font-medium bg-slate-50 dark:bg-(--page-body-bg) rounded-lg p-4 border border-slate-200 dark:border-(--card-border-color)">
                     {plan.template_brief.suggested_body}
                   </pre>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-start gap-2">
+                    <Info size={14} className="text-primary mt-0.5 shrink-0" />
+                    {t(
+                      "ai_campaign_plan_template_carried",
+                      "Create this template opens the builder with this already filled in. Check it, then submit it to Meta yourself — approval usually takes a few minutes.",
+                    )}
+                  </p>
                 </div>
               ) : null}
             </div>
@@ -376,11 +433,8 @@ export const AiCampaignPlanDialog: React.FC<AiCampaignPlanDialogProps> = ({ open
                 {t("ai_campaign_plan_change_brief", "Change the brief")}
               </Button>
               {plan.needs_template ? (
-                <Button
-                  onClick={() => { onClose(); router.push(ROUTES.MessageTemplates); }}
-                  className="h-11 font-bold gap-2"
-                >
-                  {t("ai_campaign_plan_create_template", "Create a template")}
+                <Button onClick={openTemplateBuilder} className="h-11 font-bold gap-2">
+                  {t("ai_campaign_plan_create_template", "Create this template")}
                   <ArrowRight size={16} />
                 </Button>
               ) : (
