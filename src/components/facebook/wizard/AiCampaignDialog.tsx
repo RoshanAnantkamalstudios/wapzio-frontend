@@ -275,9 +275,7 @@ export const AiCampaignDialog: React.FC<AiCampaignDialogProps> = ({ open, onClos
                       : null,
                     summary.budget_capped ? t("ai_budget_capped", "Pulled back to stay near the budget you gave.") : null,
                     summary.budget_high ? t("ai_budget_high", "Much higher than usual for this kind of campaign — check it before you switch the campaign on.") : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
+                  ]}
                 />
                 <Row
                   label={t("ai_row_audience", "Audience")}
@@ -348,14 +346,35 @@ export const AiCampaignDialog: React.FC<AiCampaignDialogProps> = ({ open, onClos
   );
 };
 
-const Row: React.FC<{ label: string; value?: string | null; note?: string | null }> = ({ label, value, note }) => (
-  <div className="px-4 py-2.5 grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-1 sm:gap-3">
-    <dt className="text-[10px] font-bold text-slate-400 uppercase tracking-wider sm:pt-0.5">{label}</dt>
-    <dd className="min-w-0">
-      <p className="text-xs font-semibold text-slate-700 dark:text-white break-words">{value || "—"}</p>
-      {note ? <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium break-words">{note}</p> : null}
-    </dd>
-  </div>
-);
+/**
+ * Several notes read as one paragraph, so each needs to end like a sentence.
+ * The model's own reason often does not — "…for steady daily leads" running
+ * straight into "Sized from this account's own last 30 days." reads as one
+ * broken sentence rather than two.
+ */
+const asSentences = (note?: string | (string | null | undefined | false)[] | null) => {
+  const rows = (Array.isArray(note) ? note : [note]).filter(
+    (row): row is string => typeof row === "string" && row.trim().length > 0,
+  );
+  if (!rows.length) return null;
+  return rows.map((row) => (/[.!?]$/.test(row.trim()) ? row.trim() : `${row.trim()}.`)).join(" ");
+};
+
+const Row: React.FC<{
+  label: string;
+  value?: string | null;
+  note?: string | (string | null | undefined | false)[] | null;
+}> = ({ label, value, note }) => {
+  const text = asSentences(note);
+  return (
+    <div className="px-4 py-2.5 grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-1 sm:gap-3">
+      <dt className="text-[10px] font-bold text-slate-400 uppercase tracking-wider sm:pt-0.5">{label}</dt>
+      <dd className="min-w-0">
+        <p className="text-xs font-semibold text-slate-700 dark:text-white break-words">{value || "—"}</p>
+        {text ? <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium break-words">{text}</p> : null}
+      </dd>
+    </div>
+  );
+};
 
 export default AiCampaignDialog;
