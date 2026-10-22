@@ -87,7 +87,7 @@ const FacebookAccountList: React.FC = () => {
   // why a client tenant used to be looking at the tech provider's ad accounts:
   // the filter quietly gave up and showed everything instead of saying this.
   const buildScopeNotice = useCallback(
-    (scope: BusinessScope | undefined, shown: number, showAll: boolean, keys: { all: string; filtered: string; filteredHidden: string; noMatch: string; noMatchOwner: string }) => {
+    (scope: BusinessScope | undefined, shown: number, showAll: boolean, keys: { all: string; filtered: string; filteredHidden: string; someHidden: string; noMatch: string; noMatchOwner: string }) => {
       const profile = scope?.facebook_profile_name || t("the_connected_profile");
       const business = scope?.business_name || t("your_business");
       const total = scope?.total_available || 0;
@@ -95,8 +95,9 @@ const FacebookAccountList: React.FC = () => {
       if (showAll) return t(keys.all, { profile });
       if (!scope?.business_filter_applied) return null;
 
-      // A client tenant is not told how many of somebody else's assets are
-      // behind the filter, and is not pointed at a button it does not have.
+      // A client tenant sharing a tech provider's Facebook profile is not told
+      // how MANY of somebody else's assets are behind the filter, and is not
+      // pointed at a button it does not have.
       const owner = !!scope?.can_show_all;
 
       // A search that matches nothing is not the same as owning nothing.
@@ -106,10 +107,16 @@ const FacebookAccountList: React.FC = () => {
           : t(keys.noMatch, { business, profile });
       }
 
-      const hidden = owner && !debouncedSearch ? Math.max(0, total - shown) : 0;
-      return hidden > 0
-        ? t(keys.filteredHidden, { business, profile, hidden })
-        : t(keys.filtered, { business });
+      // THAT something is held back is said either way. The silence was the
+      // real defect: 29 of 31 ad accounts were hidden behind "Showing ad
+      // accounts owned by Wapzio." and it took a database script to find out.
+      // A count can describe another business's holdings; the bare fact that
+      // the list is filtered cannot, and it is what sends someone looking.
+      const withheld = debouncedSearch ? 0 : Math.max(0, total - shown);
+      if (!withheld) return t(keys.filtered, { business });
+      return owner
+        ? t(keys.filteredHidden, { business, profile, hidden: withheld })
+        : t(keys.someHidden, { business, profile });
     },
     [t, debouncedSearch]
   );
@@ -120,6 +127,7 @@ const FacebookAccountList: React.FC = () => {
         all: "pages_showing_all",
         filtered: "pages_filtered_by_business",
         filteredHidden: "pages_filtered_by_business_hidden",
+        someHidden: "pages_filtered_by_business_some_hidden",
         noMatch: "pages_no_business_match",
         noMatchOwner: "pages_no_business_match_owner",
       })
@@ -133,6 +141,7 @@ const FacebookAccountList: React.FC = () => {
         all: "ads_showing_all_accounts",
         filtered: "ads_filtered_by_business",
         filteredHidden: "ads_filtered_by_business_hidden",
+        someHidden: "ads_filtered_by_business_some_hidden",
         noMatch: "ads_no_business_match",
         noMatchOwner: "ads_no_business_match_owner",
       })
