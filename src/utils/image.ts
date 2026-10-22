@@ -39,10 +39,23 @@ export const getResolvedImageUrl = (src: any, fallbackSrc?: string): string => {
         return fallbackSrc || defaultPlaceholder;
       }
 
-      if (sourceString.includes("/uploads/")) {
-        sourceString = sourceString.substring(sourceString.indexOf("/uploads/"));
-      } else if (sourceString.startsWith("uploads/")) {
-        sourceString = "/" + sourceString;
+      /*
+       * Local-disk paths only. An absolute URL must survive this untouched:
+       * a backend media URL is /media/<key>, and the key itself contains
+       * "uploads/whatsapp/<type>/", so truncating on the first "/uploads/"
+       * rewrote a working proxy URL into a local path whose file was deleted
+       * the moment it reached S3 — the image then 404s in every preview while
+       * still sending correctly, because sending never goes through here.
+       *
+       * The absolute branch below already guards this by matching on the path
+       * START; it just never got the chance, because this ran first.
+       */
+      if (!isAbsoluteUrl(sourceString)) {
+        if (sourceString.includes("/uploads/")) {
+          sourceString = sourceString.substring(sourceString.indexOf("/uploads/"));
+        } else if (sourceString.startsWith("uploads/")) {
+          sourceString = "/" + sourceString;
+        }
       }
 
       if (isAbsoluteUrl(sourceString)) {
