@@ -24,10 +24,15 @@ const CampaignPage = () => {
 
   const handleSync = async () => {
     try {
-      await syncCampaigns({ ad_account_id: accountId }).unwrap();
-      toast.success(t("campaigns_synced_success", "Campaigns synchronized successfully"));
+      const res = await syncCampaigns({ ad_account_id: accountId }).unwrap();
+      // The server's own sentence: how many were imported, how many skipped
+      // for not being Click-to-WhatsApp, and how many earlier WhatsApp chats
+      // were linked back to a campaign. Replacing it with "synchronized
+      // successfully" threw away the only report of what the sync actually did.
+      toast.success(res?.message || t("campaigns_synced_success", "Campaigns synchronized successfully"), { duration: 8000 });
     } catch (error: any) {
-      toast.error(error?.data?.message || t("failed_to_sync_campaigns", "Failed to synchronize campaigns"));
+      // Failures come back as { success:false, error }, never `message`.
+      toast.error(error?.data?.error || error?.data?.message || t("failed_to_sync_campaigns", "Failed to synchronize campaigns"));
     }
   };
 
