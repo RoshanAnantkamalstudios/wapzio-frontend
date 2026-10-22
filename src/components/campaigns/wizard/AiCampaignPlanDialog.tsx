@@ -32,9 +32,11 @@ import { useGenerateCampaignPlanMutation } from "@/src/redux/api/campaignApi";
 import { useAppSelector } from "@/src/redux/hooks";
 import { TEMPLATE_AI_DRAFT_STORAGE_KEY } from "@/src/data/AiTemplates";
 import { ROUTES } from "@/src/constants/route";
+import type { CampaignAiPlan } from "@/src/types/campaign";
 import {
   AlertTriangle,
   ArrowRight,
+  CalendarClock,
   FileText,
   Info,
   Loader2,
@@ -82,7 +84,7 @@ export const AiCampaignPlanDialog: React.FC<AiCampaignPlanDialogProps> = ({ open
   const [sendWhen, setSendWhen] = useState("after_review");
   const [notes, setNotes] = useState("");
 
-  const [plan, setPlan] = useState<any | null>(null);
+  const [plan, setPlan] = useState<CampaignAiPlan | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [generate, { isLoading }] = useGenerateCampaignPlanMutation();
 
@@ -182,6 +184,27 @@ export const AiCampaignPlanDialog: React.FC<AiCampaignPlanDialogProps> = ({ open
 
   const summary = plan?.summary;
   const warnings: string[] = plan?.warnings || [];
+
+  /*
+   * The send time in the client's own locale. The backend sends the raw local
+   * "YYYY-MM-DDTHH:mm" because only the browser knows how to write a date for
+   * the person reading it — this reached the screen as "2026-10-23T09:30",
+   * which is not something a non-technical client should be asked to check.
+   */
+  const scheduleLabel = (() => {
+    if (!summary?.schedule_at) {
+      return t("ai_campaign_plan_schedule_manual", "When you press Create");
+    }
+    const when = new Date(summary.schedule_at);
+    if (Number.isNaN(when.getTime())) return summary.schedule_at;
+    return when.toLocaleString(undefined, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  })();
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
@@ -356,7 +379,7 @@ export const AiCampaignPlanDialog: React.FC<AiCampaignPlanDialogProps> = ({ open
                 </p>
               ) : null}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="rounded-lg border border-slate-200 dark:border-(--card-border-color) p-4 space-y-1">
                   <p className={labelClass}>
                     <FileText size={12} className="inline mr-1" />
@@ -375,8 +398,18 @@ export const AiCampaignPlanDialog: React.FC<AiCampaignPlanDialogProps> = ({ open
                   <p className="text-sm font-bold text-slate-800 dark:text-white">{summary?.audience_label}</p>
                   <p className="text-[11px] text-slate-400 font-semibold">
                     {t("ai_campaign_plan_contacts", "{{count}} contacts", { count: summary?.audience_count ?? 0 })}
-                    {" · "}
-                    {summary?.schedule}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-slate-200 dark:border-(--card-border-color) p-4 space-y-1">
+                  <p className={labelClass}>
+                    <CalendarClock size={12} className="inline mr-1" />
+                    {t("ai_campaign_plan_when", "When")}
+                  </p>
+                  <p className="text-sm font-bold text-slate-800 dark:text-white">{scheduleLabel}</p>
+                  <p className="text-[11px] text-slate-400 font-semibold">
+                    {summary?.schedule_at
+                      ? t("ai_campaign_plan_when_scheduled", "Change it on the Scheduling step")
+                      : t("ai_campaign_plan_when_manual", "Nothing goes out until you press Create")}
                   </p>
                 </div>
               </div>
@@ -387,6 +420,29 @@ export const AiCampaignPlanDialog: React.FC<AiCampaignPlanDialogProps> = ({ open
                   <pre className="whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-200 font-medium bg-slate-50 dark:bg-(--page-body-bg) rounded-lg p-4 border border-slate-200 dark:border-(--card-border-color)">
                     {summary.template_body}
                   </pre>
+                </div>
+              ) : null}
+
+              {summary?.variables?.length ? (
+                <div className="space-y-2">
+                  <Label className={labelClass}>
+                    {t("ai_campaign_plan_variables", "What fills the blanks")}
+                  </Label>
+                  <ul className="rounded-lg border border-slate-200 dark:border-(--card-border-color) divide-y divide-slate-200 dark:divide-(--card-border-color)">
+                    {summary.variables.map((v) => (
+                      <li key={v.key} className="flex items-start justify-between gap-3 px-4 py-2.5">
+                        <code className="text-xs font-bold text-primary shrink-0">{`{{${v.key}}}`}</code>
+                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 text-right">
+                          {v.label}
+                          {!v.per_contact ? (
+                            <span className="block text-[10px] text-slate-400 font-semibold">
+                              {t("ai_campaign_plan_same_for_all", "same for everyone")}
+                            </span>
+                          ) : null}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               ) : null}
 

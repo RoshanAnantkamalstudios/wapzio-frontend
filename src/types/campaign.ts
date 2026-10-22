@@ -162,14 +162,29 @@ export interface CampaignAiBrief {
   notes?: string;
 }
 
+/** One blank in the template, and what it is filled with. */
+export interface CampaignAiPlanVariable {
+  key: string;
+  /** The raw mapping: a {{token}} or a literal. */
+  value: string;
+  /** Plain English for the client — "Each contact's name", or the literal. */
+  label: string;
+  /** True when it changes per contact, false when everyone gets the same text. */
+  per_contact: boolean;
+}
+
 export interface CampaignAiPlanSummary {
   template_name: string;
   template_category: string;
   template_language: string;
   template_body: string;
   audience_count: number;
+  /** The tags or segments by name, not a count. */
   audience_label: string;
-  schedule: string;
+  audience_kind: string;
+  /** Local "YYYY-MM-DDTHH:mm", or "" when the client sends it themselves. */
+  schedule_at: string;
+  variables: CampaignAiPlanVariable[];
 }
 
 /** The template to create when nothing approved fits the brief. */
