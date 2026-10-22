@@ -15,7 +15,7 @@ import { formatExpirationTime, getTemplateVariables, hasMediaTemplateHeader, isM
 import { SectionCard, SectionHeading, VariableRow } from "./VariableMappingComponents";
 import LocationMapPicker from "@/src/components/shared/LocationMapPicker";
 import { CampaignCard, CarouselProduct } from "@/src/types/campaign";
-import { CONTACT_SYSTEM_FIELDS } from "@/src/data/campaign";
+import { CONTACT_SYSTEM_FIELDS, labelForContactField } from "@/src/data/campaign";
 import { MediaHeaderEditor } from "./components/MediaHeaderEditor";
 import { LivePreviewSection } from "./components/LivePreviewSection";
 import { getResolvedImageUrl } from "@/src/utils/image";
@@ -103,7 +103,16 @@ const StepVariablesMapping = ({ formik }: { formik: FormikProps<CampaignFormValu
     return variables.map((v: string | { key: string; example?: string }) => {
       const key = typeof v === "string" ? v : v.key;
       const mapped = formik.values.variables_mapping?.[key];
-      const displayVal = mapped ? (mapped.startsWith("{{") ? mapped.replace(/^\{\{/, "").replace(/\}\}$/, "") : mapped) : (typeof v === "object" ? v.example : undefined) || `{{${key}}}`;
+      // A contact field used to render as the bare token word, so the mockup
+      // read "Hi name, thanks for your interest" and looked like a broken
+      // message. Square brackets name the field and say plainly that it is
+      // filled per person, without inventing a sample name nobody's data has.
+      const fieldLabel = labelForContactField(mapped);
+      const displayVal = mapped
+        ? fieldLabel
+          ? `[${fieldLabel}]`
+          : mapped
+        : (typeof v === "object" ? v.example : undefined) || `{{${key}}}`;
       return { key, example: displayVal };
     });
   }, [variables, formik.values.variables_mapping]);

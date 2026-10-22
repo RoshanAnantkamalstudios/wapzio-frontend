@@ -385,7 +385,12 @@ export const AiCampaignPlanDialog: React.FC<AiCampaignPlanDialogProps> = ({ open
                     <FileText size={12} className="inline mr-1" />
                     {t("ai_campaign_plan_template", "Template")}
                   </p>
-                  <p className="text-sm font-bold text-slate-800 dark:text-white break-all">{summary?.template_name}</p>
+                  <p
+                    className="text-sm font-bold text-slate-800 dark:text-white leading-snug [overflow-wrap:anywhere]"
+                    title={summary?.template_name}
+                  >
+                    {summary?.template_name}
+                  </p>
                   <p className="text-[11px] text-slate-400 font-semibold">
                     {summary?.template_category} · {summary?.template_language}
                   </p>

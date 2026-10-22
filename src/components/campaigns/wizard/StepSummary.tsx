@@ -42,6 +42,7 @@ import {
 } from "@/src/types/campaign";
 
 import { calculateAudienceCount } from "./utils/audience";
+import { labelForContactField } from "@/src/data/campaign";
 
 const StepSummary = ({ formik, template }: StepSummaryProps) => {
   const { t } = useTranslation();
@@ -450,7 +451,11 @@ const StepSummary = ({ formik, template }: StepSummaryProps) => {
                         <span className="font-mono text-xs text-primary font-bold">{`{{${variableKey}}}`}</span>
                         <ChevronRight size={14} className="text-slate-300" />
                         <span className="font-bold text-slate-700 dark:text-slate-200 max-w-40 truncate">
-                          {mappingValue || t("campaign_wizard_summary_not_mapped")}
+                          {/* The field's name, not the raw token: this card read
+                              "{{name}} -> {{name}}", which confirms nothing. */}
+                          {mappingValue
+                            ? labelForContactField(mappingValue) || mappingValue
+                            : t("campaign_wizard_summary_not_mapped")}
                         </span>
                       </div>
                     );

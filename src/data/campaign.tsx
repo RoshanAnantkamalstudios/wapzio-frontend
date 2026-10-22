@@ -154,6 +154,32 @@ export const CONTACT_SYSTEM_FIELDS = [
   { label: "Email Address", value: "email" },
 ];
 
+/**
+ * Plain English for whatever a template variable is mapped to.
+ *
+ * The wizard printed the raw mapping in two places and neither read as English:
+ * the live preview stripped the braces off "{{name}}" and rendered the bare
+ * word, so the phone mockup said "Hi name, thanks for your interest", and the
+ * summary card showed "{{name}} -> {{name}}". A client checking either one
+ * cannot tell that the blank is filled with each contact's own name.
+ *
+ * Returns "" for a literal value, which the caller shows unchanged.
+ */
+export const labelForContactField = (value?: string): string => {
+  const raw = String(value || "").trim();
+  if (!/^\{\{\s*[a-zA-Z0-9_]+\s*\}\}$/.test(raw)) return "";
+  const key = raw.replace(/[{}]/g, "").trim();
+  const system = CONTACT_SYSTEM_FIELDS.find((f) => f.value === key);
+  if (system) return system.label;
+  // A custom field is stored as cf_<name>; show the name, not the prefix.
+  const name = key.startsWith("cf_") ? key.slice(3) : key;
+  return name
+    .split(/[\s_]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+};
+
 export const timeFilterOptions = [
   { value: "7_days_ago", label: "7 Days" },
   { value: "14_days_ago", label: "14 Days" },
