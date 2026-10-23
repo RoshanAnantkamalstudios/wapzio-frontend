@@ -38,6 +38,12 @@ const EVENT_OPTIONS: { id: ExternalWebhookEvent; label: string; description: str
     description: "A customer sent you a WhatsApp message — text, image, audio, document, location or a button reply.",
   },
   {
+    id: "message.sent",
+    label: "Message sent",
+    description:
+      "You sent a customer a message — an agent reply, a chatbot or flow reply, a template, a campaign, or a send through the API.",
+  },
+  {
     id: "message.status",
     label: "Message status",
     description: "A message you sent was marked sent, delivered, read or failed.",

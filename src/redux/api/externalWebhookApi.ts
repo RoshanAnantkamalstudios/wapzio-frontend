@@ -2,6 +2,7 @@ import { baseApi } from "./baseApi";
 
 export type ExternalWebhookEvent =
   | "message.received"
+  | "message.sent"
   | "message.status"
   | "order.cod_confirmed"
   | "order.cod_cancelled"

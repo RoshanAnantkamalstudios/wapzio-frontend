@@ -123,6 +123,7 @@ export const WEBHOOK_STATUS_COPY: Record<WebhookStatus, { label: string; classNa
 /** Plain-language names for the events a website can receive. Order = display order. */
 export const WEBHOOK_EVENT_COPY: { id: ExternalWebhookEvent; label: string; description: string }[] = [
   { id: "message.received", label: "Customer messages", description: "A customer sends you a WhatsApp message." },
+  { id: "message.sent", label: "Messages you send", description: "Wapzio sends a customer a message — by agent, bot, template or campaign." },
   { id: "message.status", label: "Delivery updates", description: "A message you sent is delivered, read or fails." },
   { id: "order.cod_confirmed", label: "COD orders confirmed", description: "A shopper taps Confirm on a Cash on Delivery message." },
   { id: "order.cod_cancelled", label: "COD orders cancelled", description: "A shopper taps Cancel on a Cash on Delivery message." },
