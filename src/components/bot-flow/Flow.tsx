@@ -231,6 +231,10 @@ const FlowCanvas = () => {
       },
     );
 
+  // True once an existing flow's nodes and edges are actually on the canvas.
+  // Until then the canvas is empty and must not be saved over the real flow.
+  const [flowRestored, setFlowRestored] = useState(false);
+
   const [createFlow, { isLoading: isCreating }] =
     useCreateAutomationFlowMutation();
   const [updateFlow, { isLoading: isUpdating }] =
@@ -445,9 +449,21 @@ const FlowCanvas = () => {
     // changes their default must not keep being validated against the old one.
   }, [nodes, edges, defaultLanguage]);
 
-  // Only greyed out while a save is in flight. An incomplete flow still lets you click,
-  // so handleSave can say WHICH node is incomplete - a disabled button explains nothing.
-  const isSaveDisabled = isCreating || isUpdating;
+  /*
+   * Greyed out while a save is in flight, and while an existing flow is still
+   * being put on the canvas.
+   *
+   * The second half is a data-loss bug, not a nicety. The flow arrives from the
+   * API and is laid out in an effect that runs after the first render, so there
+   * is a window in which the canvas is empty but the buttons are live. A save in
+   * that window serialises the empty canvas: the saved payload loses every
+   * generated button and list helper node, and with them all the wiring, with
+   * the flow reporting "saved successfully".
+   *
+   * An incomplete flow still lets you click — handleSave says which node is
+   * incomplete, where a disabled button would explain nothing.
+   */
+  const isSaveDisabled = isCreating || isUpdating || (Boolean(flowId) && !flowRestored);
 
   const restoreFlowFromData = useCallback(
     (flow: any, options: { markSaved?: boolean; autoLayout?: boolean } = {}) => {
@@ -701,6 +717,7 @@ const FlowCanvas = () => {
   useEffect(() => {
     if (flowData?.data) {
       restoreFlowFromData(flowData.data, { markSaved: true });
+      setFlowRestored(true);
     }
   }, [flowData, restoreFlowFromData]);
 
@@ -918,11 +935,29 @@ const FlowCanvas = () => {
       dropAllDrafts();
       return;
     }
+
+    /*
+     * A draft older than the saved flow is not unsaved work, it is a leftover.
+     *
+     * The dialog used to offer any draft whose canvas differed from the saved
+     * one, which includes every draft left behind before someone — another tab,
+     * another person, the same person on another machine — saved the flow
+     * properly. Accepting it then silently replaced the newer flow with the
+     * older canvas, and the only clue was that the work had reappeared.
+     */
+    const flowSavedAt = flowData?.data?.updated_at ? new Date(flowData.data.updated_at).getTime() : 0;
+    if (flowSavedAt && newest.savedAt && newest.savedAt <= flowSavedAt) {
+      console.info("[Flow] Ignoring a draft saved before the flow itself; the saved flow is newer.");
+      dropAllDrafts();
+      return;
+    }
+
     setPendingDraft(newest);
   }, [
     historyReady,
     isLoadingAccountDraft,
     accountDraftData,
+    flowData,
     flowId,
     selectedWorkspace?._id,
     savedStateKey,
@@ -1548,24 +1583,37 @@ const FlowCanvas = () => {
       }
     });
 
+    /*
+     * The ids that re-enter this flow when a contact taps one of its own
+     * buttons or list rows.
+     *
+     * These must be spelled exactly the way the message sends them —
+     * `<flowPrefix>___<nodeId>___<value>`, the same string minted in the
+     * button_params and list_params blocks above. They used to be written
+     * without the node id, as `<flowPrefix>___btn_2`, and the engine could then
+     * only match them by looking for one string inside the other. A tap on the
+     * entry flow's second button arrived as
+     * `f45beca___send_message-m1_message___btn_2`, which contains `btn_2`, so
+     * the Marathi flow's `f45d55d___btn_2` matched it: a contact tapping
+     * "हिंदी" was answered in Marathi.
+     */
     const getResponseKeywords = () => {
       const keywords: string[] = [];
+      const push = (id: string) => {
+        if (id && !keywords.includes(id)) keywords.push(id);
+      };
       nodes.forEach((n: any) => {
         if (!reachableNodeIds.has(n.id)) return;
         if (n.data.nodeType === "button_message") {
           (n.data.buttons || []).forEach((b: any) => {
             const rawVal = b.value || defaultValueOf(b.text, defaultLanguage);
-            const uniqueId = `${flowPrefix}___${rawVal}`;
-            if (uniqueId && !keywords.includes(uniqueId))
-              keywords.push(uniqueId);
+            push(`${flowPrefix}___${getBackendId(n)}___${rawVal}`);
           });
         } else if (n.data.nodeType === "list_message") {
           (n.data.sections || []).forEach((section: any) => {
             (section.items || []).forEach((item: any) => {
               const rawVal = defaultValueOf(item.title, defaultLanguage);
-              const uniqueId = `${flowPrefix}___${rawVal}`;
-              if (uniqueId && !keywords.includes(uniqueId))
-                keywords.push(uniqueId);
+              push(`${flowPrefix}___${getBackendId(n)}___${rawVal}`);
             });
           });
         }
@@ -1701,6 +1749,40 @@ const FlowCanvas = () => {
     };
   }, [nodes, edges, flowId]);
 
+  /**
+   * Shows the server's reading of the flow that was just saved.
+   *
+   * One toast per problem up to three, then a count, because a flow mid-build
+   * can easily have a dozen unwired buttons and burying the screen in toasts
+   * teaches people to ignore them. Everything is logged in full.
+   */
+  const reportValidation = useCallback(
+    (validation?: { errors?: any[]; warnings?: any[] }) => {
+      if (!validation) return;
+      const errors = validation.errors || [];
+      const warnings = validation.warnings || [];
+      if (errors.length === 0 && warnings.length === 0) return;
+
+      console.warn("[Flow] Saved with problems:", { errors, warnings });
+
+      const describe = (item: any) =>
+        item.node_name ? `${item.node_name}: ${item.message}` : item.message;
+
+      errors.slice(0, 3).forEach((item) => toast.error(describe(item)));
+      if (errors.length > 3) {
+        toast.error(`…and ${errors.length - 3} more problem(s) that stop this flow working.`);
+      }
+
+      if (errors.length === 0) {
+        warnings.slice(0, 3).forEach((item) => toast.warning(describe(item)));
+        if (warnings.length > 3) {
+          toast.warning(`…and ${warnings.length - 3} more thing(s) worth checking.`);
+        }
+      }
+    },
+    [],
+  );
+
   const handleSave = async (isActive: boolean = true) => {
     try {
       if (!flowName.trim()) {
@@ -1751,17 +1833,24 @@ const FlowCanvas = () => {
         workspace_id: selectedWorkspace?._id || undefined,
       };
 
-      if (flowId) {
-        await updateFlow({ flowId, ...body }).unwrap();
-        toast.success(
-          isActive ? "Flow published successfully!" : "Flow saved in draft!",
-        );
-      } else {
-        await createFlow(body).unwrap();
-        toast.success(
-          isActive ? "Flow published successfully!" : "Flow saved in draft!",
-        );
-      }
+      const saved = flowId
+        ? await updateFlow({ flowId, ...body }).unwrap()
+        : await createFlow(body).unwrap();
+
+      toast.success(
+        isActive ? "Flow published successfully!" : "Flow saved in draft!",
+      );
+
+      /*
+       * What the server can already tell will not work.
+       *
+       * A button wired to nothing, an operator no node implements, a node whose
+       * text sits under a field name the engine does not read — all visible in
+       * the saved JSON, and all of them used to be found by sending a real
+       * WhatsApp message and reading the execution log afterwards. Reported, not
+       * enforced: the flow is saved either way.
+       */
+      reportValidation(saved?.validation);
 
       // The flow itself now holds this state, so both draft copies are stale.
       setSavedStateKey(currentStateKey);
@@ -2250,7 +2339,11 @@ const FlowCanvas = () => {
             >
               <Save size={14} className="md:size-4" />
               <span className="text-[10px] md:text-xs">
-                {isCreating || isUpdating ? "Wait..." : "Save Draft"}
+                {isCreating || isUpdating
+                  ? "Wait..."
+                  : isSaveDisabled
+                    ? "Loading..."
+                    : "Save Draft"}
               </span>
             </Button>
             <Button
@@ -2265,7 +2358,11 @@ const FlowCanvas = () => {
             >
               <Send size={14} className="md:size-4" />
               <span className="text-[10px] md:text-xs">
-                {isCreating || isUpdating ? "Wait..." : "Publish"}
+                {isCreating || isUpdating
+                  ? "Wait..."
+                  : isSaveDisabled
+                    ? "Loading..."
+                    : "Publish"}
               </span>
             </Button>
           </div>

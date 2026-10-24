@@ -56,7 +56,7 @@ export function ResponseSaverNode({ data, id }: any) {
       <div className="space-y-4">
         <NodeField
           label="Data Mapping"
-          description="Extract values from the API response and save them to custom fields."
+          description='Save a value onto the contact. Read it from the run — "api_response.title", "message", "contact.custom_fields.city" — or store a fixed one by writing "static:" in front of it, e.g. "static:mr".'
         >
           <div className="space-y-3">
             {mappings.map((mapping: any, index: number) => (
@@ -70,13 +70,21 @@ export function ResponseSaverNode({ data, id }: any) {
                 </Button>
 
                 <div className="space-y-1 flex flex-col">
-                  <Label className="text-[12px] font-medium text-gray-400">Source Path</Label>
+                  <Label className="text-[12px] font-medium text-gray-400">Source Path or fixed value</Label>
                   <Input
-                    placeholder="e.g. api_response.title"
+                    placeholder="e.g. api_response.title  or  static:mr"
                     value={mapping.source_path || ""}
                     onChange={(e) => updateMapping(index, "source_path", e.target.value)}
                     className="h-11 text-xs bg-white dark:bg-(--page-body-bg)"
                   />
+                  {/* A fixed value used to need a Set Variable node in front of
+                      every single save, because a path was the only thing this
+                      field accepted. */}
+                  {(mapping.source_path || "").trim().toLowerCase().startsWith("static:") && (
+                    <span className="text-[11px] text-gray-400">
+                      Saves the fixed value &quot;{(mapping.source_path || "").trim().slice(7)}&quot;.
+                    </span>
+                  )}
                 </div>
 
                 <div className="space-y-1 flex flex-col">
