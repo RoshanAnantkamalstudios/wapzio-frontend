@@ -22,6 +22,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import AiTextTransformModal from "../feature/chat/AiTextTransformModal";
 import SuggestReplyModal from "../feature/chat/SuggestReplyModal";
+import InlineReplySuggestions from "./InlineReplySuggestions";
 import AudioRecorder from "./AudioRecorder";
 import ChatAttachmentMenu from "./ChatAttachmentMenu";
 import { EcommerceProductModal } from "./EcommerceProductModal";
@@ -776,6 +777,16 @@ const ChatArea: React.FC<ChatAreaProps> = ({ contactId, phoneNumberId, contactNa
                 <X size={16} />
               </Button>
             </div>
+          )}
+          {!isAudioRecording && (
+            <PlanFeature feature="ai_prompts">
+              <InlineReplySuggestions
+                key={String(currentContactId || "")}
+                lastMessages={getChatContextMessages()}
+                onUse={handleUseReply}
+                onOpenFull={() => setIsSuggestReplyModalOpen(true)}
+              />
+            </PlanFeature>
           )}
           {isAudioRecording ? (
             <div className="w-full bg-transparent">
