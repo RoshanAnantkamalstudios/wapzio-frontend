@@ -324,6 +324,28 @@ export interface RecoveryFlowResponse {
 }
 
 /** Human copy for each variable, so the mapper is not a list of bare keys. */
+/** One step's drafted template, on its way to the template builder. */
+export interface RecoveryCopyDraft {
+  step: number;
+  delay_minutes: number;
+  discount_code: string;
+  template_name: string;
+  category: string;
+  language: string;
+  body: string;
+  /** Only the cart variables the sender can actually fill. */
+  variables: string[];
+  /** Sample values, so Meta does not reject the template for blank examples. */
+  variables_example: { key: string; example: string }[];
+  /** The URL button that carries the shopper back to their own cart. */
+  button: { type: string; text: string; url: string };
+}
+
+export interface RecoveryCopySuggestResponse {
+  success: boolean;
+  data: { drafts: RecoveryCopyDraft[] };
+}
+
 export const VARIABLE_HINTS: Record<string, string> = {
   first_name: "Shopper's first name",
   last_name: "Shopper's last name",

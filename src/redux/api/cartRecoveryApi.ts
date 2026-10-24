@@ -1,4 +1,9 @@
-import type { RecoveryFlow, RecoveryFlowResponse, StoreGenericResponse } from "@/src/types/ecommerce";
+import type {
+  RecoveryCopySuggestResponse,
+  RecoveryFlow,
+  RecoveryFlowResponse,
+  StoreGenericResponse,
+} from "@/src/types/ecommerce";
 
 import { baseApi } from "./baseApi";
 
@@ -37,6 +42,21 @@ export const cartRecoveryApi = baseApi
         invalidatesTags: ["CartRecoveryFlow"],
       }),
 
+      /**
+       * Drafts the copy for every switched-on step. Creates nothing: the drafts
+       * go to the template builder and the merchant submits them to Meta.
+       */
+      suggestRecoveryCopy: builder.mutation<
+        RecoveryCopySuggestResponse,
+        { storeId: string; tone?: string; language?: string; notes?: string }
+      >({
+        query: ({ storeId, ...body }) => ({
+          url: `/ecommerce/recovery/${storeId}/suggest-copy`,
+          method: "POST",
+          body,
+        }),
+      }),
+
       sendRecoveryTest: builder.mutation<
         StoreGenericResponse,
         { storeId: string; phone: string; step: number }
@@ -54,5 +74,6 @@ export const cartRecoveryApi = baseApi
 export const {
   useGetRecoveryFlowQuery,
   useUpdateRecoveryFlowMutation,
+  useSuggestRecoveryCopyMutation,
   useSendRecoveryTestMutation,
 } = cartRecoveryApi;

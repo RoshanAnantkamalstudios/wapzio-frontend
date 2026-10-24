@@ -14,8 +14,10 @@ import {
   useUpdateRecoveryFlowMutation,
 } from "@/src/redux/api/cartRecoveryApi";
 import CommonHeader from "@/src/shared/CommonHeader";
+import PlanFeature from "@/src/shared/PlanFeature";
+import RecoveryCopyDialog from "./RecoveryCopyDialog";
 import { VARIABLE_HINTS, type RecoveryStep, type QuietHours } from "@/src/types/ecommerce";
-import { AlertTriangle, BookOpen, Clock, Loader2, Plus, Send, Trash2 } from "lucide-react";
+import { AlertTriangle, BookOpen, Clock, Loader2, Plus, Send, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -60,6 +62,7 @@ const RecoveryFlowPage = () => {
   const [minValue, setMinValue] = useState(0);
   const [requireOptIn, setRequireOptIn] = useState(true);
   const [testPhone, setTestPhone] = useState("");
+  const [isCopyDialogOpen, setIsCopyDialogOpen] = useState(false);
 
   const templates = data?.data?.templates || [];
   const variables = data?.data?.variables || [];
@@ -167,6 +170,19 @@ const RecoveryFlowPage = () => {
           <div className="flex items-center gap-2">
             {/* Opened in its own tab: the guide is read while this screen is
                 half-filled in, and navigating away would lose the edits. */}
+            {/* Beside the manual path, never instead of it: picking an
+                approved template on each step still works exactly as before. */}
+            <PlanFeature feature="ai_prompts">
+              <Button
+                variant="outline"
+                onClick={() => setIsCopyDialogOpen(true)}
+                disabled={!storeId}
+                className="h-12 gap-2"
+              >
+                <Sparkles size={16} />
+                Write the copy with AI
+              </Button>
+            </PlanFeature>
             <a href={RECOVERY_GUIDE} target="_blank" rel="noopener noreferrer">
               <Button variant="outline" className="h-12 gap-2">
                 <BookOpen size={16} />
@@ -502,6 +518,12 @@ const RecoveryFlowPage = () => {
           </div>
         </div>
       )}
+
+      <RecoveryCopyDialog
+        open={isCopyDialogOpen}
+        onClose={() => setIsCopyDialogOpen(false)}
+        storeId={storeId}
+      />
     </>
   );
 };
