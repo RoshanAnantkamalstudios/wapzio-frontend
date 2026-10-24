@@ -22,6 +22,13 @@ import { ChatMessage, TestFlowModalProps } from "@/src/types/botFlow";
 import { ExecutionLogs } from "./ExecutionLogs";
 import { KeywordHints } from "./KeywordHints";
 import { PhoneSimulator } from "./PhoneSimulator";
+import {
+  SimulatorContactPanel,
+  SimulatorFormPanel,
+  type WaitingDescriptor,
+} from "./SimulatorFormPanel";
+import { Switch } from "@/src/elements/ui/switch";
+import { Label } from "@/src/elements/ui/label";
 
 export default function TestFlowModal({
   isOpen,
@@ -39,6 +46,24 @@ export default function TestFlowModal({
     null,
   );
   const [executionLogs, setExecutionLogs] = useState<any[]>([]);
+
+  /*
+   * How realistic this test run is.
+   *
+   * The simulator used to differ from production in ways that made it report
+   * success on a flow that cannot work: no API or webhook was ever called, so
+   * {{api_response.*}} was empty and every condition after one read nothing,
+   * and no custom field was ever written, so nothing could remember an answer.
+   *
+   * Remembering is on, because a simulator that forgets cannot test a returning
+   * customer or a saved language, which is most of what people build. Real
+   * calls are off, because a webhook genuinely fires and a POST to the
+   * customer's CRM genuinely lands — that has to be asked for.
+   */
+  const [remember, setRemember] = useState(true);
+  const [liveHttp, setLiveHttp] = useState(false);
+  const [waiting, setWaiting] = useState<WaitingDescriptor | null>(null);
+  const [testContact, setTestContact] = useState<any>(null);
   // There is no contact behind a simulator run, so the engine would fall to
   // the tenant default. Sending the tab being edited is what lets a tenant
   // actually read their Marathi flow before a customer does.
@@ -74,6 +99,8 @@ export default function TestFlowModal({
     setExecutionLogs([]);
     setInputText("");
     setActiveListSheet(null);
+    setWaiting(null);
+    setTestContact(null);
 
     try {
       await testFlow({
@@ -95,8 +122,12 @@ export default function TestFlowModal({
     }
   };
 
-  const executeSendMessage = async (text: string, interactiveId?: string) => {
-    if (!text.trim() && !interactiveId) return;
+  const executeSendMessage = async (
+    text: string,
+    interactiveId?: string,
+    formData?: Record<string, any>,
+  ) => {
+    if (!text.trim() && !interactiveId && !formData) return;
 
     const userMsg: ChatMessage = {
       id: `user-${Date.now()}`,
@@ -121,6 +152,11 @@ export default function TestFlowModal({
           message: text,
           interactive_id: interactiveId,
           messageType: interactiveId ? "interactive" : "text",
+          // Answers to the form the run is parked on. The engine will not
+          // release a form wait without them, exactly as in production.
+          form_data: formData,
+          remember,
+          live_http: liveHttp,
         },
         test_language: activeLanguage,
         unsaved_flow: payload,
@@ -131,6 +167,12 @@ export default function TestFlowModal({
 
       if (response.success && response.data) {
         const data = response.data;
+
+        // What the run is parked on now, and what the test contact has learned.
+        // Both were invisible before: the simulator could not say what it was
+        // waiting for, which is why a form could not be answered.
+        setWaiting(data.waiting || null);
+        if (data.test_contact !== undefined) setTestContact(data.test_contact);
 
         // Append execution logs
         if (data.executionLog && Array.isArray(data.executionLog)) {
@@ -221,7 +263,12 @@ export default function TestFlowModal({
                   break;
                 case "webhook":
                 case "api":
-                  systemText = "API/Webhook triggered";
+                  // "Triggered" was a lie whenever the call had not actually
+                  // been made, which until now was always.
+                  systemText =
+                    resp.test_http === "not called"
+                      ? `${resp.type === "api" ? "API" : "Webhook"} node reached — not called (turn on real calls, or mock it)`
+                      : `${resp.type === "api" ? "API" : "Webhook"} called`;
                   break;
                 case "response_saver":
                   systemText = "Response saved";
@@ -447,6 +494,55 @@ export default function TestFlowModal({
               triggerKeywords={triggerKeywords}
               onKeywordClick={(kw) => executeSendMessage(kw)}
             />
+
+            {/* How realistic this run is */}
+            <div className="rounded-lg border border-slate-200 bg-white p-3 dark:border-(--card-border-color) dark:bg-(--card-color)">
+              <p className="mb-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Realism
+              </p>
+
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <Label className="text-[11px] font-medium text-slate-600 dark:text-slate-200">
+                    Remember answers
+                  </Label>
+                  <p className="text-[10px] leading-snug text-slate-400">
+                    Saves custom fields on a test contact of its own, so a
+                    returning-customer branch can be tested. Never touches your
+                    contact list.
+                  </p>
+                </div>
+                <Switch checked={remember} onCheckedChange={setRemember} />
+              </div>
+
+              <div className="mt-3 flex items-start justify-between gap-3 border-t border-slate-100 pt-3 dark:border-(--card-border-color)">
+                <div>
+                  <Label className="text-[11px] font-medium text-slate-600 dark:text-slate-200">
+                    Make real API calls
+                  </Label>
+                  <p className="text-[10px] leading-snug text-slate-400">
+                    External API, Webhook and Live List nodes really run, so
+                    {" {{api_response.*}}"} is filled in. Webhooks genuinely
+                    fire — leave this off unless you want that.
+                  </p>
+                </div>
+                <Switch checked={liveHttp} onCheckedChange={setLiveHttp} />
+              </div>
+            </div>
+
+            {/* The form the run is parked on, if any */}
+            {waiting?.expects === "form" && (
+              <SimulatorFormPanel
+                waiting={waiting}
+                disabled={isTesting}
+                onSubmit={(formData) =>
+                  executeSendMessage("Response sent", undefined, formData)
+                }
+              />
+            )}
+
+            {/* What the test contact has learned */}
+            <SimulatorContactPanel contact={testContact} />
 
             {/* Live Node Execution Logs */}
             <ExecutionLogs executionLogs={executionLogs} />
