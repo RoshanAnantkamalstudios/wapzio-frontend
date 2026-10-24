@@ -26,7 +26,8 @@ import { Checkbox } from "@/src/elements/ui/checkbox";
 import { Template } from "@/src/types/components";
 import { MessageTemplatesProps } from "@/src/types/components/template";
 import { WABAConnection } from "@/src/types/whatsapp";
-import { Database, Loader2, Settings2, Plus, Trash2, X } from "lucide-react";
+import { Database, Loader2, Settings2, Plus, Sparkles, Trash2, X } from "lucide-react";
+import AiAgentPanel from "@/src/components/bot-flow/AiAgentPanel";
 import { TemplateSettingsModal } from "./list/TemplateSettingsModal";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -69,6 +70,10 @@ const MessageTemplates = ({
   const [categoryFilter, setCategoryFilter] = useState("all-categories");
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  // The conversational builder. Separate from the existing AI template
+  // generator: this one checks what the account already has, drafts, and asks
+  // before anything reaches Meta.
+  const [isAgentOpen, setIsAgentOpen] = useState(false);
 
   const isWhatsApp = platform === "whatsapp";
 
@@ -304,6 +309,15 @@ const MessageTemplates = ({
                 this page and never sees the channel selection screen. */}
             <Button
               variant="outline"
+              onClick={() => setIsAgentOpen(true)}
+              title="Describe the message you want and it drafts the template"
+              className="flex items-center gap-2.5 px-4.5 h-12 rounded-lg font-semibold bg-white dark:bg-(--card-color) border-[var(--primary-opacity-30)] dark:border-primary/20 text-primary transition-all shadow-xs hover:bg-light-primary dark:hover:bg-primary-darker/20 text-sm"
+            >
+              <Sparkles className="w-5 h-5" />
+              <span>Ask the builder</span>
+            </Button>
+            <Button
+              variant="outline"
               onClick={() => setIsSettingsModalOpen(true)}
               title="Template Settings"
               className="flex items-center gap-2.5 px-4.5 h-12 rounded-lg font-semibold bg-white dark:bg-(--card-color) border-slate-200 dark:border-(--card-border-color) text-slate-600 dark:text-gray-400 transition-all shadow-xs hover:bg-slate-50 dark:hover:bg-(--table-hover) text-sm"
@@ -488,6 +502,12 @@ const MessageTemplates = ({
         onSuccess={() => refetch()}
       />
 
+      <AiAgentPanel
+        isOpen={isAgentOpen}
+        onClose={() => setIsAgentOpen(false)}
+        subject="template"
+        onFlowDrafted={() => handleRefresh()}
+      />
       <TemplateSettingsModal
         isOpen={isSettingsModalOpen}
         onClose={() => setIsSettingsModalOpen(false)}

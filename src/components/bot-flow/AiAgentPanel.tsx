@@ -63,6 +63,7 @@ export default function AiAgentPanel({
   flowId,
   flowName,
   diagnoseExecutionId,
+  subject = "flow",
   onFlowDrafted,
 }: {
   isOpen: boolean;
@@ -71,6 +72,12 @@ export default function AiAgentPanel({
   flowName?: string;
   /** Set when opened from Run History: the agent diagnoses instead of building. */
   diagnoseExecutionId?: string | null;
+  /**
+   * What this panel is for. The agent and its tools are the same either way —
+   * only the framing differs, because "describe the bot you want" is the wrong
+   * prompt on the Templates page.
+   */
+  subject?: "flow" | "template";
   onFlowDrafted?: (flowIds: string[]) => void;
 }) {
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
@@ -257,9 +264,11 @@ export default function AiAgentPanel({
 
   const intro = diagnoseExecutionId
     ? `Looking at what went wrong with ${flowName || "this flow"}.`
-    : flowId
-      ? `Describe what to build or change in ${flowName || "this flow"}. It reads your templates, fields and forms first, asks a couple of questions, and saves a draft — it never publishes.`
-      : "Describe the bot you want. It reads your templates, fields and forms first, asks a couple of questions, and saves a draft — it never publishes.";
+    : subject === "template"
+      ? "Describe the message you want to send. It checks what you already have, drafts the template, and asks you before anything goes to Meta — a submitted name is locked for 30 days, so that decision stays yours."
+      : flowId
+        ? `Describe what to build or change in ${flowName || "this flow"}. It reads your templates, fields and forms first, asks a couple of questions, and saves a draft — it never publishes.`
+        : "Describe the bot you want. It reads your templates, fields and forms first, asks a couple of questions, and saves a draft — it never publishes.";
 
   return (
     <AlertDialog open={isOpen}>
@@ -272,7 +281,11 @@ export default function AiAgentPanel({
               </div>
               <div>
                 <AlertDialogTitle className="text-left text-base font-bold text-slate-900 dark:text-white">
-                  {diagnoseExecutionId ? "Fix with AI" : "Flow builder"}
+                  {diagnoseExecutionId
+                    ? "Fix with AI"
+                    : subject === "template"
+                      ? "Template builder"
+                      : "Flow builder"}
                 </AlertDialogTitle>
                 {budget && (
                   <p className="text-[11px] text-slate-400">
@@ -295,7 +308,9 @@ export default function AiAgentPanel({
             <p className="py-8 text-center text-xs text-slate-400">
               {diagnoseExecutionId
                 ? "Press Start and it will read the run."
-                : "Nothing yet. Describe the bot below."}
+                : subject === "template"
+                  ? "Nothing yet. Describe the message below."
+                  : "Nothing yet. Describe the bot below."}
             </p>
           )}
 
@@ -424,7 +439,9 @@ export default function AiAgentPanel({
                 placeholder={
                   diagnoseExecutionId
                     ? "Anything you noticed? (optional)"
-                    : "e.g. Greet people in English, Hindi or Marathi, ask their budget, then book a site visit"
+                    : subject === "template"
+                      ? "e.g. A utility template telling a customer their site visit is confirmed, with the date and time"
+                      : "e.g. Greet people in English, Hindi or Marathi, ask their budget, then book a site visit"
                 }
                 disabled={running}
                 className="min-h-[60px] flex-1 resize-none text-xs"
@@ -446,6 +463,7 @@ export default function AiAgentPanel({
           <p className="mt-2 text-[10px] text-slate-400">
             It saves drafts only. Publishing, submitting a template to Meta and sending
             anything stay with you.
+            {subject === "template" && " Meta locks a submitted template name for 30 days, approved or not."}
           </p>
         </div>
       </AlertDialogContent>
