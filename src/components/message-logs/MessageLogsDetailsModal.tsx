@@ -129,11 +129,19 @@ export const MessageLogsDetailsModal: React.FC<
             {selectedMessage.error && (
               <div className="p-4 bg-red-500/5 border border-red-500/10 rounded-lg space-y-2">
                 <span className="text-[10px] font-bold text-red-500 flex items-center gap-1">
-                  <XCircle size={12} /> Error Report
+                  <XCircle size={12} /> Why this message failed
                 </span>
-                <p className="text-xs font-mono font-semibold text-red-600 dark:text-red-400 break-words">
+                {/* Not font-mono: the backend now sends a sentence that says what
+                    to do, and a monospaced block made it read like a crash dump
+                    nobody was meant to act on. */}
+                <p className="text-sm font-medium text-red-600 dark:text-red-400 leading-relaxed [overflow-wrap:anywhere]">
                   {selectedMessage.error}
                 </p>
+                {selectedMessage.failure_code ? (
+                  <span className="inline-block text-[10px] font-mono font-semibold text-red-500/70 dark:text-red-400/70 border border-red-500/20 rounded px-1.5 py-0.5">
+                    WhatsApp code {selectedMessage.failure_code}
+                  </span>
+                ) : null}
               </div>
             )}
 
