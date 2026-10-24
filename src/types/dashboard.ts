@@ -182,3 +182,25 @@ export interface WeeklyMessagesChartData {
   isLoading: boolean;
 }
  
+/**
+ * One line of the dashboard's "do this today" list: a count that already
+ * exists somewhere in the app, with the page that acts on it attached.
+ */
+export interface TodayAction {
+  key: string;
+  /** urgent → someone is waiting or money is blocked; todo → work sitting idle. */
+  severity: "urgent" | "attention" | "todo";
+  title: string;
+  detail: string;
+  action: string;
+  href: string;
+}
+
+export interface TodayActionsResponse {
+  success: boolean;
+  data: {
+    actions: TodayAction[];
+    /** How many rules matched, before the list was trimmed to four. */
+    total_found: number;
+  };
+}

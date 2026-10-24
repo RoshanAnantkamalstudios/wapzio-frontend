@@ -8,6 +8,7 @@ import type {
   CatalogData,
   MostUsedTemplate,
   TemplateInsights,
+  TodayActionsResponse,
 } from "@/src/types/dashboard";
 
 // Re-export for backward compatibility
@@ -31,7 +32,16 @@ export const dashboardApi = baseApi.enhanceEndpoints({ addTagTypes: ["Dashboard"
       }),
       providesTags: ["Dashboard"],
     }),
+
+    /**
+     * The short "do this today" list. Its own request so six counts can never
+     * slow down or break the dashboard everything else on the page depends on.
+     */
+    getTodayActions: builder.query<TodayActionsResponse, void>({
+      query: () => ({ url: "/dashboard/today" }),
+      providesTags: ["Dashboard"],
+    }),
   }),
 });
 
-export const { useGetDashboardQuery } = dashboardApi;
+export const { useGetDashboardQuery, useGetTodayActionsQuery } = dashboardApi;

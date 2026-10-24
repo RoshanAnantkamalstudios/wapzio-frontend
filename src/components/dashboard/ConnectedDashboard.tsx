@@ -13,6 +13,7 @@ import QuickActionsCard from "./QuickActionsCard";
 import StatCards from "./StatCards";
 import SubscriptionCard from "./SubscriptionCard";
 import TemplateInsightsSection from "./TemplateInsightsSection";
+import TodayActionsCard from "./TodayActionsCard";
 import WabaStatusCard from "./WabaStatusCard";
 import WeeklyMessagesChart from "./WeeklyMessagesChart";
 import WelcomeCard from "./WelcomeCard";
@@ -49,6 +50,11 @@ const ConnectedDashboard = () => {
 
       {/* Go-live stepper keeps showing until every setup step is settled */}
       <SetupStepper variant="compact" />
+
+      {/* Above the stat cards, because it is the one block on this page that
+          asks for a decision rather than reporting a number. Renders nothing
+          when there is nothing to do. */}
+      <TodayActionsCard />
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-start">
         <div className="flex flex-col gap-3 h-full">
