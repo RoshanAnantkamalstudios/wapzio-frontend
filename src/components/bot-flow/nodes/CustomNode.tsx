@@ -31,6 +31,8 @@ import { AssignAgentNode } from "./AssignAgentNode";
 import { AssignRandomAgentNode } from "./AssignRandomAgentNode";
 import { SendSequenceNode } from "./SendSequenceNode";
 import { SetVariableNode } from "./SetVariableNode";
+import { SetCustomFieldNode } from "./SetCustomFieldNode";
+import { SendPaymentNode } from "./SendPaymentNode";
 import { RunSubFlowNode } from "./RunSubFlowNode";
 import { AppointmentFlowNode } from "./AppointmentFlowNode";
 import { SendCatalogNode } from "./SendCatalogNode";
@@ -107,6 +109,10 @@ export function CustomNode(props: any) {
       return <SendSequenceNode {...props} />;
     case "set_variable":
       return <SetVariableNode {...props} />;
+    case "set_custom_field":
+      return <SetCustomFieldNode {...props} />;
+    case "send_payment":
+      return <SendPaymentNode {...props} />;
 
     case "run_sub_flow":
       return <RunSubFlowNode {...props} />;

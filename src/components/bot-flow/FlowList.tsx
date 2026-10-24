@@ -32,7 +32,8 @@ import ConfirmModal from "@/src/shared/ConfirmModal";
 import { DataTable } from "@/src/shared/DataTable";
 import { Column } from "@/src/types/shared";
 import useDebounce from "@/src/utils/hooks/useDebounce";
-import { Copy, Edit2, MoreVertical, Pause, Play, Trash2, Download } from "lucide-react";
+import { Copy, Edit2, MoreVertical, Pause, Play, Trash2, Download, Sparkles } from "lucide-react";
+import AiAgentPanel from "./AiAgentPanel";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -85,6 +86,10 @@ export default function FlowList() {
   const [cloneFlow, { isLoading: isCloning }] = useCloneAutomationFlowMutation();
   const [triggerGetFlow] = useLazyGetAutomationFlowQuery();
   const [createFlow] = useCreateAutomationFlowMutation();
+  // Build a whole bot from a description. It saves a draft and never
+  // publishes, so the list is where it belongs: nothing here is live until
+  // someone presses Publish on it.
+  const [isAgentOpen, setIsAgentOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isImportLoading, setIsImportLoading] = useState(false);
   const [localStatuses, setLocalStatuses] = useState<Record<string, boolean>>(
@@ -509,7 +514,17 @@ export default function FlowList() {
         isImportLoading={isImportLoading}
         importPermission="create.automation_flows"
         extraActions={
-          selectedIds.length > 0 && (
+          <>
+            <Button
+              onClick={() => setIsAgentOpen(true)}
+              variant="outline"
+              title="Describe the bot you want and it builds a draft"
+              className="h-11 px-4 gap-2 bg-white dark:bg-(--page-body-bg) border-[var(--primary-opacity-30)] dark:border-primary/20 text-primary rounded-lg font-semibold transition-all shadow-sm active:scale-95"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span className="text-sm">Ask the builder</span>
+            </Button>
+            {selectedIds.length > 0 && (
             <Button
               onClick={handleBulkExport}
               variant="outline"
@@ -518,8 +533,15 @@ export default function FlowList() {
               <Download className="w-4 h-4 text-slate-400" />
               <span className="text-sm">Export ({selectedIds.length})</span>
             </Button>
-          )
+            )}
+          </>
         }
+      />
+
+      <AiAgentPanel
+        isOpen={isAgentOpen}
+        onClose={() => setIsAgentOpen(false)}
+        onFlowDrafted={() => handleRefresh()}
       />
 
       {/* Filter Tabs */}

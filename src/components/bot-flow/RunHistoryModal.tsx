@@ -15,7 +15,8 @@ import {
   useGetAutomationExecutionsQuery,
 } from "@/src/redux/api/automationApi";
 import { useAppSelector } from "@/src/redux/hooks";
-import { History, RefreshCw, X } from "lucide-react";
+import { History, RefreshCw, Sparkles, X } from "lucide-react";
+import AiAgentPanel from "./AiAgentPanel";
 import { useMemo, useState } from "react";
 
 import { ExecutionLogs } from "./ExecutionLogs";
@@ -43,6 +44,10 @@ export default function RunHistoryModal({
 }: RunHistoryModalProps) {
   const { selectedWorkspace } = useAppSelector((state) => state.workspace);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Interpreting an execution log by eye is what took an afternoon for each of
+  // the sixteen platform gaps. The builder reads the same log with the same
+  // tools and says what it thinks.
+  const [diagnosingId, setDiagnosingId] = useState<string | null>(null);
 
   const {
     data: listData,
@@ -113,6 +118,19 @@ export default function RunHistoryModal({
             <RefreshCw size={13} className={cn(isListFetching && "animate-spin")} />
             Refresh
           </Button>
+
+          {activeId && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDiagnosingId(activeId)}
+              title="Let the builder read this run and say what went wrong"
+              className="ml-2 gap-1.5 text-xs h-8 border-[var(--primary-opacity-30)] dark:border-primary/20 text-primary hover:bg-light-primary dark:hover:bg-primary-darker/20"
+            >
+              <Sparkles size={13} />
+              Fix with AI
+            </Button>
+          )}
 
           <div className="mt-4 space-y-1.5">
             {executions.length === 0 && !isListFetching && (
@@ -197,6 +215,13 @@ export default function RunHistoryModal({
           )}
         </div>
       </AlertDialogContent>
+      <AiAgentPanel
+        isOpen={Boolean(diagnosingId)}
+        onClose={() => setDiagnosingId(null)}
+        flowId={flowId}
+        flowName={flowName}
+        diagnoseExecutionId={diagnosingId}
+      />
     </AlertDialog>
   );
 }

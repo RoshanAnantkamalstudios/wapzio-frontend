@@ -52,6 +52,7 @@ import {
   Search,
   Send,
   Sparkles,
+  BotMessageSquare,
   Trash2,
   Undo2,
   Workflow,
@@ -62,6 +63,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import ConfirmModal from "@/src/shared/ConfirmModal";
 import AIAutomationFlowModal from "./AIAutomationFlowModal";
+import AiAgentPanel from "./AiAgentPanel";
 import ChannelSelectModal from "./ChannelSelectModal";
 import ExitFlowModal from "./ExitFlowModal";
 import {
@@ -128,6 +130,10 @@ const FlowCanvas = () => {
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
   const [isRunHistoryOpen, setIsRunHistoryOpen] = useState(false);
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
+  // The conversational builder, which is a different thing from the
+  // questionnaire above: it reads the account, asks questions, tests what it
+  // built and asks a person to publish.
+  const [isAgentOpen, setIsAgentOpen] = useState(false);
   // Consent before anything is sent to a model provider — see AiDisclosureGate.
   const aiConsent = useAiDisclosureGate();
   const [isExitModalOpen, setIsExitModalOpen] = useState(false);
@@ -1049,6 +1055,8 @@ const FlowCanvas = () => {
         save_to_google_sheet: "google_sheet-",
         create_calendar_event: "calendar_event-",
         set_variable: "set_variable-",
+        set_custom_field: "set_custom_field-",
+        send_payment: "send_payment-",
       };
       const prefix = prefixMap[nodeType] || "send_message-";
       if (node.id.startsWith(prefix)) return node.id;
@@ -1100,6 +1108,8 @@ const FlowCanvas = () => {
                         "form_flow",
                         "update_contact",
                         "set_variable",
+                        "set_custom_field",
+                        "send_payment",
                         "move_to_pipeline_stage",
                         "run_sub_flow",
                         "appointment_flow",
@@ -1293,6 +1303,19 @@ const FlowCanvas = () => {
       } else if (type === "move_to_pipeline_stage") {
         parameters.funnel_id = node.data.funnel_id;
         parameters.stage_id = node.data.stage_id;
+      } else if (type === "set_custom_field") {
+        // Only fields with a name: an empty row is a half-typed thought, and
+        // saving it makes the node report an error it cannot explain.
+        parameters.fields = (node.data.fields || []).filter(
+          (field: any) => field && field.key && String(field.key).trim(),
+        );
+      } else if (type === "send_payment") {
+        parameters.amount = Number(node.data.amount) || 0;
+        parameters.currency = node.data.currency || "INR";
+        parameters.description = node.data.description || "";
+        parameters.gateway_config_id = node.data.gateway_config_id || null;
+        parameters.recipient = "{{senderNumber}}";
+        parameters.provider_type = "business_api";
       } else if (type === "response_saver") {
         parameters.mappings = node.data.mappings || [];
       } else if (type === "condition") {
@@ -2029,6 +2052,12 @@ const FlowCanvas = () => {
         platform={selectedPlatform || "all"}
         onApplyAI={(flow: any) => restoreFlowFromData(flow, { autoLayout: true })}
       />
+      <AiAgentPanel
+        isOpen={isAgentOpen}
+        onClose={() => setIsAgentOpen(false)}
+        flowId={flowId}
+        flowName={flowName}
+      />
       {aiConsent.modal}
       {/* Side Drawer (Now on the Right) */}
       <div
@@ -2309,6 +2338,15 @@ const FlowCanvas = () => {
             >
               <Sparkles size={14} className="md:size-4" />
               <span className="text-[10px] md:text-xs">Build with AI</span>
+            </Button>
+            <Button
+              onClick={() => aiConsent.requireAcknowledgement(() => setIsAgentOpen(true), "bot_flow:ai_agent")}
+              variant="outline"
+              title="Describe what you want and it builds a draft, asking first"
+              className="gap-1.5 shadow-sm transition-all font-bold px-3 h-8.5 rounded-lg active:scale-95 md:gap-2 md:px-4 md:h-10 shrink-0 border border-[var(--primary-opacity-30)] dark:border-primary/20 hover:bg-light-primary dark:hover:bg-primary-darker/20 text-primary dark:text-primary"
+            >
+              <BotMessageSquare size={14} className="md:size-4" />
+              <span className="text-[10px] md:text-xs">Ask the builder</span>
             </Button>
             <Button
               onClick={() => setIsTestModalOpen(true)}

@@ -839,6 +839,25 @@ export const NODETEMPLATES = [
     category: "UTILITIES",
   },
   {
+    // The counterpart to Set Variable: a variable lasts for this run, a custom
+    // field lasts for ever. Expressing "remember the language they picked"
+    // previously took a Set Variable plus a Save Response, per field.
+    id: "set_custom_field",
+    label: "Remember About Contact",
+    description: "Save a value onto the contact so later conversations can read it",
+    icon: <Database />,
+    color: "var(--pink-500)",
+    category: "UTILITIES",
+  },
+  {
+    id: "send_payment",
+    label: "Take a Payment",
+    description: "Send a payment link through your gateway and record the transaction",
+    icon: <CreditCard />,
+    color: "#059669",
+    category: "MESSAGING",
+  },
+  {
     id: "ask_and_wait",
     label: "Ask and Wait",
     description: "Ask a question and wait for a specific user response",
