@@ -450,6 +450,9 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
       text: "",
       url: type === "website" ? "" : undefined,
       phone_number: type === "phone_call" ? "" : undefined,
+      // On by default: a link tapped in WhatsApp opens in its in-app browser,
+      // which is signed in to nothing. See the note in ButtonSection.
+      open_externally: type === "website" ? true : undefined,
     };
     setFormData((prev: any) => ({ ...prev, buttons: [...(prev.buttons || []), newBtn] }));
   };
@@ -884,12 +887,17 @@ export const useTemplateForm = ({ wabaId, templateId, adminTemplateId }: UseTemp
             // A static link needs no example at all. A dynamic one needs the URL
             // with the placeholder FILLED IN — sending it back with `{{1}}` still
             // in it is not an example of anything, and Meta rejects the template.
-            if (!hasVariable) return { type: "url", text: rest.text, url };
+            // open_externally rides along: the backend bridges the link through
+            // its handoff page at submit time so it opens in the phone's own
+            // browser instead of WhatsApp's sessionless one.
+            const openExternally = rest.open_externally !== false;
+
+            if (!hasVariable) return { type: "url", text: rest.text, url, open_externally: openExternally };
 
             const example = rest.url_example?.trim()
               || String(url).replace(/\{\{\s*\d+\s*\}\}/, "ABCD234FGH");
 
-            return { type: "url", text: rest.text, url, example: [example] };
+            return { type: "url", text: rest.text, url, example: [example], open_externally: openExternally };
           }
           if (rest.type === "copy_code") return { type: "copy_code", text: rest.text };
           return rest;
