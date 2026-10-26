@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { Checkbox } from "@/src/elements/ui/checkbox";
 import { Input } from "@/src/elements/ui/input";
 import { Label } from "@/src/elements/ui/label";
 import { ButtonSectionProps } from "@/src/types/components/template";
@@ -97,6 +98,30 @@ export const ButtonSection = ({ interactiveType, setInteractiveType, buttons, ad
                         </p>
                       </div>
                     )}
+
+                    {/* WhatsApp opens a URL button inside its OWN browser, which
+                        carries none of the phone's cookies — so a link that needs
+                        the person signed in (a Google review above all) shows them
+                        a login screen and the review never gets written. Ticked,
+                        the link goes out through Wapzio's handoff page, which
+                        pushes it to Chrome/Safari where they are already signed in. */}
+                    <label className="flex items-start gap-2.5 pt-3 cursor-pointer select-none">
+                      <Checkbox
+                        checked={btn.open_externally !== false}
+                        onCheckedChange={(checked) => updateButton(btn.id, { open_externally: checked === true })}
+                        className="mt-0.5"
+                      />
+                      <span className="space-y-0.5">
+                        <span className="block text-xs font-bold text-slate-600 dark:text-gray-300">
+                          Open in the phone&apos;s browser
+                        </span>
+                        <span className="block text-[10px] text-slate-500 font-medium leading-relaxed">
+                          Recommended. WhatsApp&apos;s built-in browser is signed in to nothing, so a Google
+                          review or any page behind a login asks the customer to log in again. This hands the
+                          link to Chrome or Safari instead. Untick only for a link that must stay inside WhatsApp.
+                        </span>
+                      </span>
+                    </label>
                   </div>
                 )}
 
