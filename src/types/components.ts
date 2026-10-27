@@ -529,11 +529,30 @@ export interface SuggestReplyModalProps {
 export interface ApiKeyConfigProps {
   value: string;
   onChange: (value: string) => void;
+  // Present only once a model is chosen — the key cannot be tested against a
+  // provider nobody has picked yet.
+  onTest?: () => void;
+  isTesting?: boolean;
+  canTest?: boolean;
+  // Set while the typed key differs from the one the verdict belongs to.
+  isDirty?: boolean;
 }
 
 export interface ConfigurationSummaryProps {
   currentModel?: AIModel;
   hasApiKey: boolean;
+  /*
+   * The verdict, not "is the box non-empty".
+   *
+   * This card used to read `hasApiKey` alone and print "Connected" in green
+   * for any string at all — a tenant pasted their phone number and the panel
+   * agreed it was live.
+   */
+  keyStatus?: "unverified" | "valid" | "invalid";
+  keyError?: string | null;
+  verifiedAt?: string | null;
+  // The typed key has not been saved, so no stored verdict describes it.
+  isDirty?: boolean;
 }
 
 export interface ModelSelectionProps {

@@ -6,7 +6,7 @@ import ConfigurationSummary from "@/src/components/feature/setup/ConfigurationSu
 import ModelSelection from "@/src/components/feature/setup/ModelSelection";
 import { Button } from "@/src/elements/ui/button";
 import { Skeleton } from "@/src/elements/ui/skeleton";
-import { useGetAllModelsQuery, useUpdateUserSettingsMutation } from "@/src/redux/api/settingsApi";
+import { useGetAllModelsQuery, useUpdateUserSettingsMutation, useVerifyAiKeyMutation } from "@/src/redux/api/settingsApi";
 import { useAppSelector } from "@/src/redux/hooks";
 import { Form, Formik } from "formik";
 import { Loader2, Save } from "lucide-react";
@@ -17,12 +17,45 @@ const SetupManager = () => {
   const { t } = useTranslation();
   const { data: modelsData, isLoading: isLoadingModels } = useGetAllModelsQuery();
   const [updateSettings, { isLoading: isUpdating }] = useUpdateUserSettingsMutation();
+  const [verifyKey, { isLoading: isTesting }] = useVerifyAiKeyMutation();
   const { userSetting } = useAppSelector((state) => state.setting);
 
   const handleSave = async (values: { ai_model: string; api_key: string }) => {
     try {
-      await updateSettings(values).unwrap();
-      toast.success(t("setup_update_success"));
+      const result: any = await updateSettings(values).unwrap();
+
+      /*
+       * The save succeeded, which is not the same as the key working.
+       *
+       * The server stores a key whose shape is right but which the provider
+       * refused or could not be reached about, and reports the verdict here.
+       * Saying only "settings updated" is how this screen came to claim a
+       * phone number was a live credential.
+       */
+      const verdict = result?.ai_key;
+      if (verdict?.status === "invalid") {
+        toast.error(verdict.message || t("ai_key_rejected", { defaultValue: "Rejected by provider" }));
+      } else if (verdict?.status === "unverified") {
+        toast.warning(verdict.message || t("ai_key_unverified", { defaultValue: "Not verified" }));
+      } else {
+        toast.success(t("setup_update_success"));
+      }
+    } catch (error: any) {
+      toast.error(error?.data?.message || t("setup_update_failed"));
+    }
+  };
+
+  // Tests whatever is in the box, saved or not, so a key can be checked
+  // before it is committed.
+  const handleTest = async (values: { ai_model: string; api_key: string }) => {
+    try {
+      const result = await verifyKey({ api_key: values.api_key, ai_model: values.ai_model }).unwrap();
+      const { status, message } = result.data;
+      if (status === "valid") toast.success(message || t("connected"));
+      else if (status === "invalid") toast.error(message);
+      // 'unknown' is neither: the provider told us nothing, and reporting it
+      // as a bad key would send them off to mint a replacement for nothing.
+      else toast.warning(message);
     } catch (error: any) {
       toast.error(error?.data?.message || t("setup_update_failed"));
     }
@@ -65,6 +98,14 @@ const SetupManager = () => {
     <Formik initialValues={initialValues} onSubmit={handleSave} enableReinitialize>
       {({ values, setFieldValue, handleSubmit }) => {
         const currentModel = modelsData?.data?.models.find((m) => m._id === values.ai_model);
+        /*
+         * The stored verdict describes the stored key and the model it was
+         * checked against. Change either in the form and it no longer
+         * describes what is on screen, so the card stops quoting it.
+         */
+        const isDirty =
+          values.api_key !== (userSetting?.data?.api_key || "") ||
+          values.ai_model !== (userSetting?.data?.ai_model || "");
 
         return (
           <Form className="space-y-6 sm:space-y-8 px-4 [@media(max-width:600px)]:px-0 sm:px-6 lg:px-0" onSubmit={handleSubmit}>
@@ -93,8 +134,22 @@ const SetupManager = () => {
               </div>
 
               <div className="space-y-6 sm:space-y-8">
-                <ApiKeyConfig value={values.api_key} onChange={(val) => setFieldValue("api_key", val)} />
-                <ConfigurationSummary currentModel={currentModel} hasApiKey={!!values.api_key} />
+                <ApiKeyConfig
+                  value={values.api_key}
+                  onChange={(val) => setFieldValue("api_key", val)}
+                  onTest={() => handleTest(values)}
+                  isTesting={isTesting}
+                  canTest={!!values.ai_model}
+                  isDirty={isDirty}
+                />
+                <ConfigurationSummary
+                  currentModel={currentModel}
+                  hasApiKey={!!values.api_key}
+                  keyStatus={userSetting?.data?.ai_key_status || "unverified"}
+                  keyError={userSetting?.data?.ai_key_error}
+                  verifiedAt={userSetting?.data?.ai_key_verified_at}
+                  isDirty={isDirty}
+                />
               </div>
             </div>
           </Form>
