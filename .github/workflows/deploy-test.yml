@@ -55,14 +55,6 @@ jobs:
       - name: Install dependencies and restart app
         uses: appleboy/ssh-action@v1.2.0
         with:
-          # appleboy/ssh-action kills the SSH command at 10 minutes by default, and
-          # that default is not generous enough for this step: `npm ci` deletes
-          # node_modules and reinstalls from scratch on a box shared with ten other
-          # productions. When it fires the install is cut off half-written, the
-          # restart below never runs, and the job reports only "Run Command Timeout"
-          # with no other explanation. A ceiling is still wanted — a hung npm must not
-          # hold the runner for an hour — just one above the real worst case.
-          command_timeout: 30m
           host: ${{ secrets.SSH_HOST }}
           port: ${{ secrets.SSH_PORT }}
           username: ${{ secrets.SSH_USER }}
