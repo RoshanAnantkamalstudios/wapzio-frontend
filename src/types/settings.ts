@@ -142,21 +142,9 @@ export interface AIModel {
   is_default: boolean;
 }
 
-/**
- * What the provider last said about the stored key.
- *
- * 'unverified' is not 'invalid'. It covers a key saved before this check
- * existed and one whose check could not complete (provider timeout), neither
- * of which is evidence the key is bad — so neither may be painted red.
- */
-export type AiKeyStatus = "unverified" | "valid" | "invalid";
-
 export interface AISettings {
   ai_model: string | null;
   api_key: string | null;
-  ai_key_status?: AiKeyStatus;
-  ai_key_verified_at?: string | null;
-  ai_key_error?: string | null;
   is_subscribed?: boolean;
   is_show_phone_no?: boolean;
   notification_tone?: string;
