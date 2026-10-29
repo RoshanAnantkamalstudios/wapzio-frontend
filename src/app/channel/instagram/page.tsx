@@ -49,6 +49,16 @@ export default async function InstagramChannelPage() {
       <ProductLayout>
         <InstagramPage pageData={pageData} />
       </ProductLayout>
+      {/* growthos-related */}
+      <nav aria-label="Related pages">
+        <h2>{"Related pages"}</h2>
+        <ul>
+          <li><a href="/instagram-automation">{"Instagram Automation Platform for Comments, Stories & DMs"}</a></li>
+          <li><a href="/channel/facebook">{"Facebook Messenger Automation for Sales & Lead Capture"}</a></li>
+          <li><a href="/channel/whatsapp">{"WhatsApp Business API Platform for Modern Businesses"}</a></li>
+        </ul>
+      </nav>
+      {/* /growthos-related */}
     </>
   );
 }

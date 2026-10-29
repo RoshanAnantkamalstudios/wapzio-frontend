@@ -99,6 +99,16 @@ export default async function AiCallAgentContainer() {
       <JsonLd data={faqSchema} />
       <JsonLd data={softwareSchema} />
       <AiCallAgentPage />
+      {/* growthos-related */}
+      <nav aria-label="Related pages">
+        <h2>{"Related pages"}</h2>
+        <ul>
+          <li><a href="/product/ai_calling">{"AI Voice Agents for Intelligent Business Calling"}</a></li>
+          <li><a href="/mcp-ai-agent">{"Next-Gen MCP AI Agents for WhatsApp & Omnichannel"}</a></li>
+          <li><a href="/services">{"WhatsApp CRM & Automation Development Services"}</a></li>
+        </ul>
+      </nav>
+      {/* /growthos-related */}
     </>
   );
 }
