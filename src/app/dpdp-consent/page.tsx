@@ -82,6 +82,16 @@ export default async function DpdpConsentContainer() {
       />
       <JsonLd data={faqSchema} />
       <DpdpConsentPage />
+      {/* growthos-related */}
+      <nav aria-label="Related pages">
+        <h2>{"Related pages"}</h2>
+        <ul>
+          <li><a href="/services">{"WhatsApp CRM & Automation Development Services"}</a></li>
+          <li><a href="/abandoned-cart-recovery">{"Recover 45%+ of Lost Carts on WhatsApp Automatically"}</a></li>
+          <li><a href="/ai-whatsapp-agent">{"AI WhatsApp Agent for Sales & Customer Support"}</a></li>
+        </ul>
+      </nav>
+      {/* /growthos-related */}
     </>
   );
 }
