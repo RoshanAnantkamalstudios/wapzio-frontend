@@ -167,6 +167,13 @@ export interface AISettings {
   is_free_trial?: boolean;
   free_trial_days_remaining?: number;
   trial_pending_setup?: boolean;
+  /** Set when this account belongs to a reseller: they buy from the partner, never from Wapzio. */
+  partner_managed?: boolean;
+  partner?: {
+    name: string | null;
+    support_email: string | null;
+    is_active: boolean | null;
+  } | null;
   features?: {
     rest_api: boolean;
     [key: string]: any;
