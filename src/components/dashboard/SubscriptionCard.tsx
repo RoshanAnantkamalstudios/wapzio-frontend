@@ -30,6 +30,30 @@ const SubscriptionCard = () => {
 
   const planName = typeof subscription?.plan_id === "object" ? subscription?.plan_id?.name : t("professional_plan");
 
+  /*
+   * A reseller's client has no billing screen and no relationship with us.
+   * Every button on this card goes to /billing_plans, which for them is a
+   * price list for a seat their provider has already bought. The card still
+   * tells them what they are on — that is useful — but the action belongs to
+   * the provider, so the provider is who it names.
+   */
+  const partnerManaged = userSettings?.partner_managed === true;
+  const partnerName = userSettings?.partner?.name || t("your_provider", { defaultValue: "your provider" });
+  const partnerSupportEmail = userSettings?.partner?.support_email || null;
+
+  const providerFooter = (
+    <div className="w-full mt-4 rounded-lg border border-slate-100 dark:border-(--card-border-color) bg-slate-50 dark:bg-(--page-body-bg) px-4 py-3">
+      <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">
+        {t("plan_provided_by", { defaultValue: "Provided by {{partner}}", partner: partnerName })}
+      </p>
+      <p className="text-[11px] text-slate-500 dark:text-slate-400 break-all">
+        {partnerSupportEmail
+          ? t("plan_provider_contact", { defaultValue: "Contact {{email}} to change your plan.", email: partnerSupportEmail })
+          : t("plan_provider_contact_generic", { defaultValue: "Contact them to change your plan." })}
+      </p>
+    </div>
+  );
+
   if (isSubLoading || isUserLoading) {
     return <div className="h-full bg-white dark:bg-(--card-color) rounded-2xl p-7 border border-slate-100 dark:border-(--card-border-color) animate-pulse shadow-sm" />;
   }
@@ -70,7 +94,7 @@ const SubscriptionCard = () => {
             </div>
             <div className="space-y-0.5">
               <h4 className="text-xl font-bold text-slate-800 dark:text-white tracking-tight mb-2 leading-none">{planName}</h4>
-              {renewalInfo && (
+              {renewalInfo && !partnerManaged && (
                 <p className={`text-sm font-medium ${renewalInfo.color}`}>
                   {t("next_renewal")}: {format(new Date(subscription?.current_period_end), "dd-MM-yyyy")} ({Math.max(0, differenceInDays(new Date(subscription?.current_period_end), new Date()))} {t("days_unit")})
                 </p>
@@ -94,7 +118,7 @@ const SubscriptionCard = () => {
           </div>
 
           <div className="mt-auto border-t border-slate-50 dark:border-slate-800/50">
-            {plan?.billing_cycle === "lifetime" ? (
+            {partnerManaged ? null : plan?.billing_cycle === "lifetime" ? (
               <div className="flex items-center gap-2 py-1 mb-2">
                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{t("plan_billing_lifetime") || "Lifetime"}</span>
                 <span className="text-xs font-medium text-primary">&bull; {t("one_time_payment") || "One-time payment"}</span>
@@ -136,9 +160,13 @@ const SubscriptionCard = () => {
               </>
             )}
 
-            <Button onClick={() => router.push(ROUTES.BillingPlans)} className="w-full mt-4 h-12  text-white  font-medium text-sm rounded-lg border-none shadow-lg transition-all active:scale-95  bg-primary ">
-              {t("manage_subscription_plan")}
-            </Button>
+            {partnerManaged ? (
+              providerFooter
+            ) : (
+              <Button onClick={() => router.push(ROUTES.BillingPlans)} className="w-full mt-4 h-12  text-white  font-medium text-sm rounded-lg border-none shadow-lg transition-all active:scale-95  bg-primary ">
+                {t("manage_subscription_plan")}
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -173,11 +201,15 @@ const SubscriptionCard = () => {
           </div>
 
           <div className="mt-auto">
-            <Button onClick={() => router.push(ROUTES.BillingPlans)} className="w-full flex items-center justify-center gap-3 px-6 py-3.5 bg-primary text-white rounded-lg text-sm font-bold  transition-all shadow-xl shadow-primary/20 active:scale-95 hover:-translate-y-0.5">
-              <Sparkles size={16} />
-              {t("upgrade_to_premium")}
-              <ArrowRight size={16} />
-            </Button>
+            {partnerManaged ? (
+              providerFooter
+            ) : (
+              <Button onClick={() => router.push(ROUTES.BillingPlans)} className="w-full flex items-center justify-center gap-3 px-6 py-3.5 bg-primary text-white rounded-lg text-sm font-bold  transition-all shadow-xl shadow-primary/20 active:scale-95 hover:-translate-y-0.5">
+                <Sparkles size={16} />
+                {t("upgrade_to_premium")}
+                <ArrowRight size={16} />
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -202,10 +234,14 @@ const SubscriptionCard = () => {
         </div>
 
         <div className="">
-          <Button onClick={() => router.push(ROUTES.BillingPlans)} className="w-full h-12 flex items-center justify-center gap-2 px-6 py-3.5 bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 rounded-lg text-sm font-medium group-hover:bg-primary group-hover:text-white dark:hover:bg-primary dark:hover:text-white active:scale-95 transition-all duration-500 hover:shadow-xl">
-            <Sparkles size={16} />
-            {t("view_subscription_plans")}
-          </Button>
+          {partnerManaged ? (
+            providerFooter
+          ) : (
+            <Button onClick={() => router.push(ROUTES.BillingPlans)} className="w-full h-12 flex items-center justify-center gap-2 px-6 py-3.5 bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 rounded-lg text-sm font-medium group-hover:bg-primary group-hover:text-white dark:hover:bg-primary dark:hover:text-white active:scale-95 transition-all duration-500 hover:shadow-xl">
+              <Sparkles size={16} />
+              {t("view_subscription_plans")}
+            </Button>
+          )}
         </div>
       </div>
     </div>
