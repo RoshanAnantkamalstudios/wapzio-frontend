@@ -20,9 +20,11 @@ import {
 } from "@/src/elements/ui/select";
 import { Textarea } from "@/src/elements/ui/textarea";
 import { cn } from "@/src/lib/utils";
-import { GripVertical, Info, Loader2, Plus, X } from "lucide-react";
+import { GripVertical, Info, Loader2, Plus, Sparkles, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import BuildWithAiButton from "@/src/components/shared/BuildWithAiButton";
+import AiLeadFormDialog, { LeadFormPlanResult } from "./AiLeadFormDialog";
 
 /**
  * Creating a Meta Instant Form from inside Wapzio.
@@ -55,9 +57,22 @@ const STANDARD_QUESTIONS = [
   { type: "WORK_PHONE_NUMBER", label: "Work phone" },
 ];
 
+/**
+ * A question the advertiser wrote, or that Build with AI wrote for them.
+ *
+ * The three AI fields travel with the question rather than in a list beside
+ * it, so deleting a question deletes its mapping too — a hint left behind for
+ * a question that no longer exists would map an answer that never arrives.
+ */
 interface CustomQuestion {
   id: string;
   label: string;
+  /** Turns the question into a tap-one-of-these. Empty means a typed answer. */
+  options?: string[];
+  /** Where the answer should land: a contact field, or a new data field. */
+  maps_to?: string;
+  field_label?: string;
+  field_type?: string;
 }
 
 export interface CreateInstantFormModalProps {
@@ -66,6 +81,14 @@ export interface CreateInstantFormModalProps {
   onCreate: (payload: any) => void;
   isLoading: boolean;
   pageName?: string;
+  pageId?: string;
+  /**
+   * The AI brief's open state, held by the page so its own Build with AI
+   * button can open this dialog and the brief together — one press rather than
+   * two — without this dialog reaching for an effect to notice it.
+   */
+  aiOpen?: boolean;
+  onAiOpenChange?: (open: boolean) => void;
 }
 
 const CreateInstantFormModal = ({
@@ -74,6 +97,9 @@ const CreateInstantFormModal = ({
   onCreate,
   isLoading,
   pageName,
+  pageId,
+  aiOpen,
+  onAiOpenChange,
 }: CreateInstantFormModalProps) => {
   const { t } = useTranslation();
 
@@ -88,6 +114,16 @@ const CreateInstantFormModal = ({
   const [overview, setOverview] = useState("");
   const [thankYouUrl, setThankYouUrl] = useState("");
 
+  // Set once a plan has been used, so the one field AI cannot fill — the
+  // privacy policy link — can be pointed at rather than left to the generic
+  // validation line at the bottom.
+  const [filledByAi, setFilledByAi] = useState(false);
+  // Used when the dialog is rendered without the page holding the state, so
+  // the button in the header works on its own.
+  const [ownAiOpen, setOwnAiOpen] = useState(false);
+  const briefOpen = aiOpen ?? ownAiOpen;
+  const setBriefOpen = (next: boolean) => (onAiOpenChange ? onAiOpenChange(next) : setOwnAiOpen(next));
+
   const reset = () => {
     setName("");
     setPrivacyUrl("");
@@ -97,6 +133,35 @@ const CreateInstantFormModal = ({
     setHeadline("");
     setOverview("");
     setThankYouUrl("");
+    setFilledByAi(false);
+  };
+
+  /**
+   * The plan, poured into the fields.
+   *
+   * Everything stays editable and nothing is submitted — this is the same
+   * dialog the client would have filled in by hand, already filled in. The
+   * privacy policy link is only pre-filled when the backend found a real one
+   * on the client's own previous form; it is never written by the model.
+   */
+  const applyPlan = ({ plan, privacy_policy }: LeadFormPlanResult) => {
+    setName(plan.form_name);
+    setFormType(plan.form_type);
+    setStandard(plan.standard_questions);
+    setCustom(
+      plan.custom_questions.map((q) => ({
+        id: q.key,
+        label: q.label,
+        options: q.options,
+        maps_to: q.maps_to,
+        field_label: q.field_label,
+        field_type: q.field_type,
+      })),
+    );
+    setHeadline(plan.headline);
+    setOverview(plan.overview);
+    if (privacy_policy?.url) setPrivacyUrl(privacy_policy.url);
+    setFilledByAi(true);
   };
 
   const close = () => {
@@ -119,6 +184,23 @@ const CreateInstantFormModal = ({
 
   const removeCustom = (id: string) =>
     setCustom((prev) => prev.filter((q) => q.id !== id));
+
+  /**
+   * Drops one choice off a multiple-choice question.
+   *
+   * Only AI-written questions have choices — the manual path has never
+   * offered them and still does not. What it needs is a way to delete a choice
+   * the client disagrees with, and a question left with fewer than two becomes
+   * a typed answer rather than a list of one.
+   */
+  const removeOption = (id: string, option: string) =>
+    setCustom((prev) =>
+      prev.map((q) => {
+        if (q.id !== id) return q;
+        const options = (q.options || []).filter((o) => o !== option);
+        return { ...q, options: options.length >= 2 ? options : [] };
+      }),
+    );
 
   const isValidUrl = (value: string) => {
     if (!value) return false;
@@ -166,8 +248,35 @@ const CreateInstantFormModal = ({
         ...standard,
         ...custom
           .filter((q) => q.label.trim())
-          .map((q) => ({ type: "CUSTOM", label: q.label.trim(), key: q.id })),
+          .map((q) => ({
+            type: "CUSTOM",
+            label: q.label.trim(),
+            key: q.id,
+            // Meta turns a question with options into a tap-one-of-these.
+            ...((q.options?.length || 0) >= 2 ? { options: q.options } : {}),
+          })),
       ],
+      // Where each of the client's own questions should land in the contact
+      // list. Only AI-written questions carry one — a hand-written question is
+      // still mapped by hand afterwards, exactly as before. Questions deleted
+      // above are gone from `custom`, so their hints go with them.
+      ...(custom.some((q) => q.label.trim() && q.maps_to && q.maps_to !== "none")
+        ? {
+            ai_mapping_hints: custom
+              .filter((q) => q.label.trim() && q.maps_to && q.maps_to !== "none")
+              .map((q) => ({
+                key: q.id,
+                // Meta may hand the question back under a key of its own, so
+                // the wording travels too and the backend can match on it.
+                label: q.label.trim(),
+                contact_field: q.maps_to === "new_field" ? null : q.maps_to,
+                new_field:
+                  q.maps_to === "new_field"
+                    ? { label: q.field_label, type: q.field_type || "text", options: q.options || [] }
+                    : null,
+              })),
+          }
+        : {}),
       ...(headline.trim() || overview.trim()
         ? {
             intro: {
@@ -181,17 +290,32 @@ const CreateInstantFormModal = ({
   };
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={close}>
       <DialogContent className="sm:max-w-3xl! max-h-[90vh] overflow-y-auto bg-white dark:bg-(--card-color)">
         <DialogHeader>
-          <DialogTitle className="text-lg font-bold">
-            {t("create_instant_form", "Create a lead form")}
-          </DialogTitle>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {pageName
-              ? t("create_instant_form_on", "It will be created on {{page}} and appear in your Meta forms library.", { page: pageName })
-              : t("create_instant_form_desc", "It will be created on Meta and appear in your forms library.")}
-          </p>
+          <div className="flex items-start justify-between gap-3 flex-wrap pe-6">
+            <div className="space-y-1">
+              <DialogTitle className="text-lg font-bold">
+                {t("create_instant_form", "Create a lead form")}
+              </DialogTitle>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {pageName
+                  ? t("create_instant_form_on", "It will be created on {{page}} and appear in your Meta forms library.", { page: pageName })
+                  : t("create_instant_form_desc", "It will be created on Meta and appear in your forms library.")}
+              </p>
+            </div>
+
+            {/* Beside the form, never in front of it. Every field below stays
+                fillable by hand, with or without an AI key. */}
+            <BuildWithAiButton
+              onClick={() => setBriefOpen(true)}
+              purpose="lead_forms:build_with_ai"
+              what={t("ai_form_manual", "you can fill this form in yourself")}
+              disabled={isLoading}
+              className="h-9 px-3 gap-2 rounded-lg font-bold text-xs border-primary/40 text-primary hover:bg-primary/10 hover:text-primary disabled:opacity-50"
+            />
+          </div>
         </DialogHeader>
 
         <div className="space-y-6 py-2">
@@ -246,6 +370,15 @@ const CreateInstantFormModal = ({
             <p className="text-[11px] text-slate-400">
               {t("privacy_policy_hint", "Meta refuses a lead form without one, and shows it to the person before they submit.")}
             </p>
+            {filledByAi && !privacyUrl.trim() ? (
+              <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 flex items-start gap-1.5">
+                <Info size={12} className="shrink-0 mt-0.5" />
+                {t(
+                  "privacy_policy_ai_note",
+                  "The only field left for you. It has to be a real page on your own site, so AI does not write it.",
+                )}
+              </p>
+            ) : null}
           </div>
 
           {/* --- questions -------------------------------------------- */}
@@ -281,22 +414,61 @@ const CreateInstantFormModal = ({
             {custom.length > 0 && (
               <div className="space-y-2 pt-2">
                 {custom.map((q) => (
-                  <div key={q.id} className="flex items-center gap-2">
-                    <GripVertical size={14} className="text-slate-300 shrink-0" />
-                    <Input
-                      value={q.label}
-                      onChange={(e) => updateCustom(q.id, e.target.value)}
-                      placeholder={t("form_custom_placeholder", "e.g. Which service are you interested in?")}
-                      className="h-10 bg-white dark:bg-(--card-color)"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => removeCustom(q.id)}
-                      aria-label="Remove question"
-                      className="shrink-0 p-2 text-slate-400 hover:text-red-500"
-                    >
-                      <X size={14} />
-                    </button>
+                  <div key={q.id} className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <GripVertical size={14} className="text-slate-300 shrink-0" />
+                      <Input
+                        value={q.label}
+                        onChange={(e) => updateCustom(q.id, e.target.value)}
+                        placeholder={t("form_custom_placeholder", "e.g. Which service are you interested in?")}
+                        className="h-10 bg-white dark:bg-(--card-color)"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeCustom(q.id)}
+                        aria-label="Remove question"
+                        className="shrink-0 p-2 text-slate-400 hover:text-red-500"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+
+                    {q.options?.length ? (
+                      <div className="flex flex-wrap gap-1.5 ps-6 pe-9">
+                        {q.options.map((option) => (
+                          <span
+                            key={option}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white dark:bg-(--card-color) border border-slate-200 dark:border-(--card-border-color) text-[11px] font-medium text-slate-600 dark:text-slate-300"
+                          >
+                            {option}
+                            <button
+                              type="button"
+                              onClick={() => removeOption(q.id, option)}
+                              aria-label={`Remove ${option}`}
+                              className="text-slate-300 hover:text-red-500"
+                            >
+                              <X size={11} />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+
+                    {q.maps_to && q.maps_to !== "none" ? (
+                      <p className="text-[11px] text-slate-400 ps-6 flex items-center gap-1.5">
+                        <Sparkles size={11} className="text-primary shrink-0" />
+                        {q.maps_to === "new_field"
+                          ? t("form_q_maps_new", "Answers are saved to a new data field, “{{label}}”.", { label: q.field_label })
+                          : t("form_q_maps_contact", "Answers are saved to the contact's {{label}}.", {
+                              label:
+                                q.maps_to === "phone_number"
+                                  ? t("phone_number", "phone number")
+                                  : q.maps_to === "email"
+                                    ? t("email", "email")
+                                    : t("name", "name"),
+                            })}
+                      </p>
+                    ) : null}
                   </div>
                 ))}
               </div>
@@ -382,6 +554,18 @@ const CreateInstantFormModal = ({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    {/* Its own root, not a child of the dialog above: a brief that unmounted
+        with the form it fills would lose what the client typed the moment the
+        create dialog re-rendered. */}
+    <AiLeadFormDialog
+      open={briefOpen}
+      onClose={() => setBriefOpen(false)}
+      onApply={applyPlan}
+      pageId={pageId}
+      pageName={pageName}
+    />
+    </>
   );
 };
 

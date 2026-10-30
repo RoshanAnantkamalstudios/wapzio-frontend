@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import ConnectFormModal from "./ConnectFormModal";
 import CreateInstantFormModal from "./CreateInstantFormModal";
+import BuildWithAiButton from "@/src/components/shared/BuildWithAiButton";
 import LeadFormsEmptyState from "./LeadFormsEmptyState";
 
 const FacebookLeads = () => {
@@ -304,6 +305,9 @@ const FacebookLeads = () => {
   };
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // Held here so Build with AI opens the create dialog and its brief together,
+  // which is one press rather than two.
+  const [isAiBriefOpen, setIsAiBriefOpen] = useState(false);
   const [createInstantForm, { isLoading: isCreatingForm }] = useCreateInstantFormMutation();
 
   /**
@@ -428,14 +432,31 @@ const FacebookLeads = () => {
       {/* Creating a form was backend-only until now, so every form a client
           used had to be built in Meta and merely listed here. */}
       {activeTab === "instant" && (
-        <Button
-          onClick={() => setIsCreateOpen(true)}
-          disabled={!selectedPageId}
-          className="h-12 px-5 rounded-lg gap-2 bg-primary text-white hover:bg-primary font-bold shadow-sm disabled:opacity-60"
-        >
-          <Plus size={16} />
-          {t("create_form", "Create form")}
-        </Button>
+        <>
+          {/* Beside Create form, never instead of it — the manual dialog is
+              unchanged and works with no AI key at all. */}
+          <BuildWithAiButton
+            onClick={() => {
+              setIsAiBriefOpen(true);
+              setIsCreateOpen(true);
+            }}
+            purpose="lead_forms:build_with_ai"
+            what={t("ai_form_manual", "you can fill this form in yourself")}
+            disabled={!selectedPageId}
+            className="h-12 px-5 rounded-lg gap-2 font-bold border-primary/40 text-primary hover:bg-primary/10 hover:text-primary disabled:opacity-50"
+          />
+          <Button
+            onClick={() => {
+              setIsAiBriefOpen(false);
+              setIsCreateOpen(true);
+            }}
+            disabled={!selectedPageId}
+            className="h-12 px-5 rounded-lg gap-2 bg-primary text-white hover:bg-primary font-bold shadow-sm disabled:opacity-60"
+          >
+            <Plus size={16} />
+            {t("create_form", "Create form")}
+          </Button>
+        </>
       )}
     </div>
   );
@@ -526,10 +547,16 @@ const FacebookLeads = () => {
 
       <CreateInstantFormModal
         isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
+        onClose={() => {
+          setIsCreateOpen(false);
+          setIsAiBriefOpen(false);
+        }}
         onCreate={handleCreateForm}
         isLoading={isCreatingForm}
         pageName={selectedPage?.page_name}
+        pageId={selectedPageId}
+        aiOpen={isAiBriefOpen}
+        onAiOpenChange={setIsAiBriefOpen}
       />
 
       <ConfirmModal
