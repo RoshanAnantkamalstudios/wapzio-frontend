@@ -9,6 +9,7 @@ import { Copy, FileText, Link, Plus, Smartphone, Trash2 } from "lucide-react";
 import CharacterCountWrapper from "@/src/shared/CharacterCountWrapper";
 import { Button } from "@/src/elements/ui/button";
 import { cn } from "@/src/lib/utils";
+import { EXTERNAL_LINK_OPTION_ENABLED } from "@/src/constants/featureFlags";
 
 const isValidUrl = (url: string) => {
   if (!url) return true;
@@ -104,24 +105,28 @@ export const ButtonSection = ({ interactiveType, setInteractiveType, buttons, ad
                         the person signed in (a Google review above all) shows them
                         a login screen and the review never gets written. Ticked,
                         the link goes out through Wapzio's handoff page, which
-                        pushes it to Chrome/Safari where they are already signed in. */}
-                    <label className="flex items-start gap-2.5 pt-3 cursor-pointer select-none">
-                      <Checkbox
-                        checked={btn.open_externally !== false}
-                        onCheckedChange={(checked) => updateButton(btn.id, { open_externally: checked === true })}
-                        className="mt-0.5"
-                      />
-                      <span className="space-y-0.5">
-                        <span className="block text-xs font-bold text-slate-600 dark:text-gray-300">
-                          Open in the phone&apos;s browser
+                        pushes it to Chrome/Safari where they are already signed in.
+                        Hidden behind EXTERNAL_LINK_OPTION_ENABLED while the backend
+                        sends links untouched (see featureFlags.ts for why). */}
+                    {EXTERNAL_LINK_OPTION_ENABLED && (
+                      <label className="flex items-start gap-2.5 pt-3 cursor-pointer select-none">
+                        <Checkbox
+                          checked={btn.open_externally !== false}
+                          onCheckedChange={(checked) => updateButton(btn.id, { open_externally: checked === true })}
+                          className="mt-0.5"
+                        />
+                        <span className="space-y-0.5">
+                          <span className="block text-xs font-bold text-slate-600 dark:text-gray-300">
+                            Open in the phone&apos;s browser
+                          </span>
+                          <span className="block text-[10px] text-slate-500 font-medium leading-relaxed">
+                            Recommended. WhatsApp&apos;s built-in browser is signed in to nothing, so a Google
+                            review or any page behind a login asks the customer to log in again. This hands the
+                            link to Chrome or Safari instead. Untick only for a link that must stay inside WhatsApp.
+                          </span>
                         </span>
-                        <span className="block text-[10px] text-slate-500 font-medium leading-relaxed">
-                          Recommended. WhatsApp&apos;s built-in browser is signed in to nothing, so a Google
-                          review or any page behind a login asks the customer to log in again. This hands the
-                          link to Chrome or Safari instead. Untick only for a link that must stay inside WhatsApp.
-                        </span>
-                      </span>
-                    </label>
+                      </label>
+                    )}
                   </div>
                 )}
 
