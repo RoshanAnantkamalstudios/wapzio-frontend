@@ -11,7 +11,7 @@ import { MultiSelect } from "@/src/elements/ui/multi-select";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/elements/ui/select";
 import { Skeleton } from "@/src/elements/ui/skeleton";
 import { Switch } from "@/src/elements/ui/switch";
-import { useGetCustomFieldsQuery } from "@/src/redux/api/customFieldApi";
+import { useCreateCustomFieldMutation, useGetCustomFieldsQuery } from "@/src/redux/api/customFieldApi";
 import { useGetFacebookLeadFormByIdQuery, useSyncFacebookLeadFormFieldsMutation, useUpdateFacebookLeadFormMappingMutation } from "@/src/redux/api/facebookApi";
 import { useGetTagsQuery } from "@/src/redux/api/tagsApi";
 import { useGetTemplatesQuery } from "@/src/redux/api/templateApi";
@@ -19,7 +19,7 @@ import { useAppSelector } from "@/src/redux/hooks";
 import { Template } from "@/src/types/components";
 import { ConnectedFacebookLeadForm, FieldMapping } from "@/src/types/facebookLead";
 import { getTemplateVariables } from "@/src/utils/template";
-import { AlertTriangle, ArrowLeft, ChevronRight, FileJson, Layout, Link, RefreshCw, Save, Sparkles, Tag } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ChevronRight, FileJson, Layout, Link, Loader2, Plus, RefreshCw, Save, Sparkles, Tag } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -38,6 +38,20 @@ const SUGGESTED_CONTACT_FIELD: Record<string, string> = {
   phone_number: "phone_number",
   work_phone_number: "phone_number",
 };
+
+/**
+ * A Data Field name from a label the AI wrote.
+ *
+ * The create endpoint accepts letters, digits and underscores in `name` and
+ * rejects anything else, while `label` is what the tenant actually reads.
+ */
+const fieldNameFromLabel = (label: string) =>
+  label
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 40) || "lead_field";
 
 const prettifyKey = (key: string) =>
   key
@@ -75,6 +89,9 @@ const FormMapping = () => {
 
   const [updateMapping, { isLoading: isUpdating }] = useUpdateFacebookLeadFormMappingMutation();
   const [syncFields, { isLoading: isSyncing }] = useSyncFacebookLeadFormFieldsMutation();
+  const [createCustomField] = useCreateCustomFieldMutation();
+  /** The question whose Data Field is being created right now, if any. */
+  const [creatingField, setCreatingField] = useState<string | null>(null);
 
   const [fieldMapping, setFieldMapping] = useState<FieldMapping[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
@@ -225,6 +242,54 @@ const FormMapping = () => {
     });
   };
 
+  /**
+   * The Data Fields Build with AI proposed and this account does not have yet,
+   * keyed by the question they belong to.
+   *
+   * A proposal is only an offer. Creating a Data Field spends the account's
+   * plan quota, which is the tenant's to spend — so the form arrives with the
+   * answer unmapped and a one-press way to finish it, rather than with a
+   * column that appeared on its own.
+   */
+  const aiSuggestions = useMemo(() => {
+    const map: Record<string, { label: string; type: string; options?: string[] }> = {};
+    for (const row of form?.ai_field_suggestions || []) {
+      map[row.fb_field_name] = { label: row.label, type: row.type, options: row.options };
+    }
+    return map;
+  }, [form]);
+
+  /** Creates the proposed Data Field and maps this question onto it. */
+  const createSuggestedField = async (fbFieldName: string) => {
+    const suggestion = aiSuggestions[fbFieldName];
+    if (!suggestion || creatingField) return;
+
+    setCreatingField(fbFieldName);
+    try {
+      const body: Record<string, unknown> = {
+        name: fieldNameFromLabel(suggestion.label),
+        label: suggestion.label,
+        type: suggestion.type || "text",
+        // It starts receiving values from the next lead, so it is not a draft.
+        is_active: true,
+      };
+      if (suggestion.type === "select") body.options = suggestion.options || [];
+
+      const created: any = await createCustomField(body).unwrap();
+      const newId = created?.data?._id || created?.data?.id;
+      if (!newId) throw new Error("The data field was created but came back without an id.");
+
+      handleFieldMappingChange(fbFieldName, `custom_field|${newId}`);
+      toast.success(`Created “${suggestion.label}” and mapped it. Save to apply.`);
+    } catch (err: any) {
+      toast.error(
+        err?.data?.message || err?.data?.error || err?.message || "Could not create that data field.",
+      );
+    } finally {
+      setCreatingField(null);
+    }
+  };
+
   const handleSyncFields = async () => {
     try {
       const result = await syncFields(id).unwrap();
@@ -285,6 +350,12 @@ const FormMapping = () => {
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Form Mapping</h1>
           <p className="text-sm text-slate-500 dark:text-gray-400">Configure how leads from {form?.form_name} are mapped to your contacts</p>
+          {form?.ai_generated ? (
+            <p className="text-xs font-semibold text-primary flex items-center gap-1.5 mt-1">
+              <Sparkles size={12} className="shrink-0" />
+              Built with AI, and mapped the way it proposed. Worth a glance before you save.
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -365,6 +436,32 @@ const FormMapping = () => {
                                 })}
                               </SelectContent>
                             </Select>
+
+                            {/* Build with AI knew where this answer should go
+                                but could not spend the account's plan quota to
+                                make the column. One press finishes it. */}
+                            {aiSuggestions[item.key] && selectedValue === UNMAPPED ? (
+                              <button
+                                type="button"
+                                onClick={() => createSuggestedField(item.key)}
+                                disabled={!!creatingField}
+                                className="w-full flex items-start gap-2 text-left px-3 py-2.5 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/10 disabled:opacity-60 transition-colors"
+                              >
+                                {creatingField === item.key ? (
+                                  <Loader2 size={14} className="text-primary mt-0.5 shrink-0 animate-spin" />
+                                ) : (
+                                  <Plus size={14} className="text-primary mt-0.5 shrink-0" />
+                                )}
+                                <span className="text-xs font-semibold text-primary">
+                                  {creatingField === item.key
+                                    ? "Creating…"
+                                    : `Create the data field “${aiSuggestions[item.key].label}” and map it here`}
+                                  <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                                    Suggested by AI when this form was built. It counts towards your data fields.
+                                  </span>
+                                </span>
+                              </button>
+                            ) : null}
                           </div>
                         </div>
                       </div>

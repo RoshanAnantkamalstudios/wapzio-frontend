@@ -42,6 +42,14 @@ export interface ConnectedFacebookLeadForm {
   send_first_template?: boolean;
   template_id?: string;
   template_variable_mappings?: Record<string, string>;
+  /** The form was written by Build with AI rather than filled in by hand. */
+  ai_generated?: boolean;
+  /**
+   * Data Fields the AI proposed for its own questions that this account does
+   * not have yet. Not created with the form — a Data Field spends the plan's
+   * quota, so it stays a one-click offer on the mapping screen.
+   */
+  ai_field_suggestions?: { fb_field_name: string; label: string; type: string; options?: string[] }[];
 }
 
 export interface FacebookPage {

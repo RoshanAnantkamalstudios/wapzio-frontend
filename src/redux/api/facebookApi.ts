@@ -453,6 +453,16 @@ export const facebookApi = baseApi.enhanceEndpoints({ addTagTypes: ["FacebookPag
       }),
       invalidatesTags: ["FacebookLeadForm"],
     }),
+    // Build with AI: a sentence about the business becomes the whole lead
+    // form. Creates nothing on Meta or here, so it invalidates nothing — the
+    // plan goes into the create dialog and the client still presses Create.
+    generateLeadFormPlan: builder.mutation<ApiResponse, any>({
+      query: (body) => ({
+        url: "facebook-leads/ai/form-plan",
+        method: "POST",
+        body,
+      }),
+    }),
     subscribePageToLeadgen: builder.mutation<ApiResponse, string>({
       query: (pageId) => ({
         url: `facebook-leads/pages/${pageId}/subscribe`,
@@ -534,5 +544,6 @@ export const {
   useUpdateFacebookLeadFormMappingMutation,
   useDisconnectFacebookLeadFormMutation,
   useCreateInstantFormMutation,
+  useGenerateLeadFormPlanMutation,
   useSubscribePageToLeadgenMutation,
 } = facebookApi;
