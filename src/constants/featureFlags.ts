@@ -79,3 +79,13 @@ export const stripHiddenMenuItems = <T extends { title?: string; path?: string; 
  * Status and what is still outstanding: docs/GOOGLE-VERIFICATION-2026-10-02.md
  */
 export const GOOGLE_APP_VERIFIED = false;
+
+/**
+ * The "Open in the phone's browser" tick on a template URL button. Hidden while
+ * the backend's EXTERNAL_LINK_STRATEGY is `off` (since 2026-10-30): the
+ * plain-http escape was disproven on a handset, the bridge prints a Wapzio host
+ * the client refused, and a bridge on the client's own domain is not built. The
+ * value is still stored and sent as `open_externally`, so flipping this back to
+ * `true` restores the tick with every saved choice intact.
+ */
+export const EXTERNAL_LINK_OPTION_ENABLED = false;
