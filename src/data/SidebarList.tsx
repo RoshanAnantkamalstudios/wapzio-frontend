@@ -261,6 +261,15 @@ export const MENUITEMS: MenuItem[] = [
     featureKey: "campaigns",
   },
   {
+    icon: <Users size={20} />,
+    label: "whatsapp_groups",
+    path: ROUTES.WhatsappGroups,
+    section: "communication_sidebar_title",
+    order: 8,
+    permission: "view.whatsapp_groups",
+    featureKey: "whatsapp_groups",
+  },
+  {
     icon: <LayoutTemplate size={20} />,
     label: "templates",
     path: ROUTES.MessageTemplates,

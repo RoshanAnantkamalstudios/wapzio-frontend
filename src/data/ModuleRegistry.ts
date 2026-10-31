@@ -19,6 +19,7 @@ export type ModuleKey =
   | "privacy_centre"
   | "wa_chat"
   | "campaigns"
+  | "whatsapp_groups"
   | "templates"
   | "quick_replies"
   | "media_library"
@@ -79,6 +80,7 @@ export const MODULE_DEFINITIONS: ModuleDefinition[] = [
 
   { key: "wa_chat", paths: [ROUTES.WAChat, ROUTES.MessageLogs, ROUTES.ChatTheme] },
   { key: "campaigns", paths: [ROUTES.MessageCampaigns] },
+  { key: "whatsapp_groups", paths: [ROUTES.WhatsappGroups] },
   { key: "templates", paths: [ROUTES.MessageTemplates] },
   { key: "quick_replies", paths: [ROUTES.QuickReplies] },
   { key: "media_library", paths: [ROUTES.Media] },

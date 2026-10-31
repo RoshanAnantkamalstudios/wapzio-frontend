@@ -90,6 +90,7 @@ export const ROUTES = {
   BillingPlans: "/billing_plans",
   BillingHistory: "/billing_history",
   MessageCampaigns: "/broadcast_campaigns",
+  WhatsappGroups: "/whatsapp_groups",
   MessageCampaignsAdd: "/broadcast_campaigns/add",
   // Catalogue — the WhatsApp storefront. Everything a merchant needs for the
   // native catalogue lives under /catalogue; the old /product_catalogs and
