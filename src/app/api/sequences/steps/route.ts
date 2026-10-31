@@ -8,6 +8,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authoption);
     const token = session?.accessToken as string | undefined;
+    const workspaceId = request.headers.get("x-workspace-id");
 
     const body = await request.json();
 
@@ -16,6 +17,7 @@ export async function POST(request: NextRequest) {
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(workspaceId ? { "x-workspace-id": workspaceId } : {}),
       },
       body: JSON.stringify(body),
     });
