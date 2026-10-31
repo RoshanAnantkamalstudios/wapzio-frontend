@@ -11,6 +11,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
     const { id } = await params;
     const session = await getServerSession(authoption);
     const token = session?.accessToken as string | undefined;
+    const workspaceId = request.headers.get("x-workspace-id");
 
     const body = await request.json();
 
@@ -19,6 +20,7 @@ export async function PUT(request: NextRequest, { params }: Params) {
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(workspaceId ? { "x-workspace-id": workspaceId } : {}),
       },
       body: JSON.stringify(body),
     });
@@ -37,12 +39,14 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     const { id } = await params;
     const session = await getServerSession(authoption);
     const token = session?.accessToken as string | undefined;
+    const workspaceId = request.headers.get("x-workspace-id");
 
     const response = await fetch(`${PUBLIC_API_URL}/sequences/steps/${id}`, {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(workspaceId ? { "x-workspace-id": workspaceId } : {}),
       },
     });
 
