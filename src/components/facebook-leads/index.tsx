@@ -8,14 +8,14 @@ import { Badge } from "@/src/elements/ui/badge";
 import { Button } from "@/src/elements/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/src/elements/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/src/elements/ui/tooltip";
-import { useConnectLeadFormMutation, useCreateInstantFormMutation, useDisconnectFacebookLeadFormMutation, useGetConnectedFacebookLeadFormsQuery, useGetFacebookLeadFormsQuery, useGetFacebookPagesQuery } from "@/src/redux/api/facebookApi";
+import { useConnectLeadFormMutation, useCreateInstantFormMutation, useDisconnectFacebookLeadFormMutation, useGetConnectedFacebookLeadFormsQuery, useGetFacebookLeadFormsQuery, useGetFacebookPagesQuery, useSubscribePageToLeadgenMutation } from "@/src/redux/api/facebookApi";
 import CommonHeader from "@/src/shared/CommonHeader";
 import ConfirmModal from "@/src/shared/ConfirmModal";
 import { DataTable } from "@/src/shared/DataTable";
 import { ConnectedFacebookLeadForm, FacebookLeadForm, FacebookPage } from "@/src/types/facebookLead";
 import { Column } from "@/src/types/shared";
 import { formatDateTime } from "@/src/utils";
-import { CheckCircle2, Eye, Layout, Link, Plus, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, Eye, Layout, Link, Loader2, Plus, RefreshCw, Trash2, XCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -71,6 +71,31 @@ const FacebookLeads = () => {
   const { data: connectedFormsResult, isLoading: isConnectedFormsLoading, isFetching: isConnectedFormsFetching, refetch: refetchConnected, error: connectedFormsError } = useGetConnectedFacebookLeadFormsQuery(undefined, { skip: activeTab !== "connected" });
 
   const [disconnectForm, { isLoading: isDisconnecting }] = useDisconnectFacebookLeadFormMutation();
+
+  /**
+   * Meta replaces a page's webhook field list on every write, so connecting
+   * Messenger after a lead form used to drop `leadgen` — leads then stopped
+   * arriving while this badge still read "Subscribed", because the flag was
+   * written once at connect time and never checked again. This re-posts the
+   * subscription (keeping the messaging fields) and reports what Meta actually
+   * holds now.
+   */
+  const [subscribePage] = useSubscribePageToLeadgenMutation();
+  const [resubscribingPageId, setResubscribingPageId] = useState<string | null>(null);
+
+  const handleResubscribe = async (pageId: string) => {
+    setResubscribingPageId(pageId);
+    try {
+      const res: any = await subscribePage(pageId).unwrap();
+      const fields: string[] = res?.subscribed_fields || [];
+      toast.success(fields.length ? `Subscribed to: ${fields.join(", ")}` : "Page subscribed to lead webhooks");
+      refetchConnected();
+    } catch (err: any) {
+      toast.error(err?.data?.message || err?.data?.error || "Could not subscribe this page to lead webhooks");
+    } finally {
+      setResubscribingPageId(null);
+    }
+  };
 
   const forms: FacebookLeadForm[] = formsResult?.data || [];
   const connectedForms: ConnectedFacebookLeadForm[] = connectedFormsResult?.data || [];
@@ -160,14 +185,32 @@ const FacebookLeads = () => {
     {
       header: "Webhook",
       accessorKey: "webhook_subscribed",
-      cell: (row) => (
-        <Badge variant="outline" className={row.webhook_subscribed ? "bg-light-primary dark:bg-(--table-hover) text-primary-dark dark:border-(--card-border-color) border-[var(--primary-opacity-20)]" : "bg-red-50 text-red-700 border-red-100"}>
-          <div className="flex items-center gap-1">
-            {row.webhook_subscribed ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
-            {row.webhook_subscribed ? "Subscribed" : "Failed"}
-          </div>
-        </Badge>
-      ),
+      cell: (row) => {
+        const busy = resubscribingPageId === row.page_id;
+        return (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => handleResubscribe(row.page_id)}
+                className="group disabled:opacity-60"
+              >
+                <Badge variant="outline" className={row.webhook_subscribed ? "bg-light-primary dark:bg-(--table-hover) text-primary-dark dark:border-(--card-border-color) border-[var(--primary-opacity-20)]" : "bg-red-50 text-red-700 border-red-100"}>
+                  <div className="flex items-center gap-1">
+                    {busy ? <Loader2 size={12} className="animate-spin" /> : row.webhook_subscribed ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                    {busy ? "Subscribing..." : row.webhook_subscribed ? "Subscribed" : "Failed"}
+                    {!busy && <RefreshCw size={10} className="opacity-0 group-hover:opacity-70 transition-opacity" />}
+                  </div>
+                </Badge>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>
+              Re-subscribe this page to lead webhooks. Press this if leads are not arriving — connecting Messenger can drop the lead subscription at Meta.
+            </TooltipContent>
+          </Tooltip>
+        );
+      },
     },
     {
       header: "Tags",
