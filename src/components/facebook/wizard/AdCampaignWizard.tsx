@@ -41,7 +41,7 @@ import {
 import { ROUTES } from "@/src/constants";
 import { AdCampaignWizardProps } from "@/src/types/facebook";
 import { AI_PLAN_STORAGE_KEY, CITY_RADIUS_KM, creativeToAdFields } from "@/src/data/facebook";
-import { scrollToFirstError } from "./scrollToFirstError";
+import { scrollToFirstError, scrollWizardToTop } from "./scrollToFirstError";
 
 const validationSchema = [
   Yup.object().shape({
@@ -383,7 +383,10 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
         setCheckFailed(null);
       }
       setStep(target);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      // Not window.scrollTo: the dashboard shell does not scroll the window,
+      // so this quietly did nothing and every step opened wherever the step
+      // before it had been left.
+      scrollWizardToTop();
       if (target === REVIEW_STEP && values) runReview(values);
     },
     [runReview],
