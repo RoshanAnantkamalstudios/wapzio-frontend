@@ -20,7 +20,7 @@ import {
 } from "@/src/elements/ui/select";
 import { Textarea } from "@/src/elements/ui/textarea";
 import { cn } from "@/src/lib/utils";
-import { GripVertical, Info, Loader2, Plus, Sparkles, X } from "lucide-react";
+import { GripVertical, Info, List, Loader2, Plus, Sparkles, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import BuildWithAiButton from "@/src/components/shared/BuildWithAiButton";
@@ -179,8 +179,37 @@ const CreateInstantFormModal = ({
   const addCustom = () =>
     setCustom((prev) => [...prev, { id: `q${Date.now()}`, label: "" }]);
 
+  /**
+   * A tap-one-of-these question, the way Ads Manager offers one.
+   *
+   * Meta turns a question with two or more options into a choice list and
+   * anything else into a typed answer, which is the same rule `submit` below
+   * already applied to the AI's questions. Two blank choices to start with,
+   * because one choice is not a choice and the form would silently go back to
+   * being a text box.
+   */
+  const addChoiceQuestion = () =>
+    setCustom((prev) => [...prev, { id: `q${Date.now()}`, label: "", options: ["", ""] }]);
+
   const updateCustom = (id: string, label: string) =>
     setCustom((prev) => prev.map((q) => (q.id === id ? { ...q, label } : q)));
+
+  const updateOption = (id: string, index: number, value: string) =>
+    setCustom((prev) =>
+      prev.map((q) =>
+        q.id === id
+          ? { ...q, options: (q.options || []).map((o, i) => (i === index ? value : o)) }
+          : q,
+      ),
+    );
+
+  const addOption = (id: string) =>
+    setCustom((prev) =>
+      prev.map((q) => (q.id === id ? { ...q, options: [...(q.options || []), ""] } : q)),
+    );
+
+  /** Meta caps a choice question's options; the same cap is applied here. */
+  const MAX_OPTIONS = 20;
 
   const removeCustom = (id: string) =>
     setCustom((prev) => prev.filter((q) => q.id !== id));
@@ -193,13 +222,21 @@ const CreateInstantFormModal = ({
    * the client disagrees with, and a question left with fewer than two becomes
    * a typed answer rather than a list of one.
    */
-  const removeOption = (id: string, option: string) =>
+  /**
+   * Drops one choice.
+   *
+   * By index, not by value: a hand-built question starts with two blank
+   * choices and matching on the text would have removed both at once. A
+   * question left with fewer than two keeps them anyway while it is being
+   * written — `submit` is what decides a question with under two choices is
+   * a typed answer, so the client can delete down to one and add another
+   * without the rest of the list vanishing underneath them.
+   */
+  const removeOption = (id: string, index: number) =>
     setCustom((prev) =>
-      prev.map((q) => {
-        if (q.id !== id) return q;
-        const options = (q.options || []).filter((o) => o !== option);
-        return { ...q, options: options.length >= 2 ? options : [] };
-      }),
+      prev.map((q) =>
+        q.id === id ? { ...q, options: (q.options || []).filter((_, i) => i !== index) } : q,
+      ),
     );
 
   const isValidUrl = (value: string) => {
@@ -232,6 +269,13 @@ const CreateInstantFormModal = ({
     if (custom.length && custom.some((q) => !q.label.trim())) {
       list.push(t("form_blank_question", "One of your own questions has no wording."));
     }
+    // A choice question with one usable choice is not a choice question. It
+    // would go to Meta as a text box, which is not what was being built.
+    if (custom.some((q) => q.options && q.options.filter((o) => o.trim()).length < 2)) {
+      list.push(
+        t("form_choice_needs_two", "A multiple choice question needs at least two choices."),
+      );
+    }
     return list;
   }, [name, privacyUrl, thankYouUrl, standard, custom, t]);
 
@@ -248,13 +292,18 @@ const CreateInstantFormModal = ({
         ...standard,
         ...custom
           .filter((q) => q.label.trim())
-          .map((q) => ({
-            type: "CUSTOM",
-            label: q.label.trim(),
-            key: q.id,
-            // Meta turns a question with options into a tap-one-of-these.
-            ...((q.options?.length || 0) >= 2 ? { options: q.options } : {}),
-          })),
+          .map((q) => {
+            // Blank rows are what a half-filled choice editor leaves behind;
+            // Meta would show them as empty choices.
+            const options = (q.options || []).map((o) => o.trim()).filter(Boolean);
+            return {
+              type: "CUSTOM",
+              label: q.label.trim(),
+              key: q.id,
+              // Meta turns a question with options into a tap-one-of-these.
+              ...(options.length >= 2 ? { options } : {}),
+            };
+          }),
       ],
       // Where each of the client's own questions should land in the contact
       // list. Only AI-written questions carry one — a hand-written question is
@@ -272,7 +321,11 @@ const CreateInstantFormModal = ({
                 contact_field: q.maps_to === "new_field" ? null : q.maps_to,
                 new_field:
                   q.maps_to === "new_field"
-                    ? { label: q.field_label, type: q.field_type || "text", options: q.options || [] }
+                    ? {
+                      label: q.field_label,
+                      type: q.field_type || "text",
+                      options: (q.options || []).map((o) => o.trim()).filter(Boolean),
+                    }
                     : null,
               })),
           }
@@ -433,24 +486,49 @@ const CreateInstantFormModal = ({
                       </button>
                     </div>
 
-                    {q.options?.length ? (
-                      <div className="flex flex-wrap gap-1.5 ps-6 pe-9">
-                        {q.options.map((option) => (
-                          <span
-                            key={option}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white dark:bg-(--card-color) border border-slate-200 dark:border-(--card-border-color) text-[11px] font-medium text-slate-600 dark:text-slate-300"
-                          >
-                            {option}
+                    {q.options ? (
+                      <div className="space-y-1.5 ps-6 pe-9">
+                        <p className="text-[11px] font-semibold text-slate-400">
+                          {t("form_q_choices", "Choices")}
+                        </p>
+                        {q.options.map((option, index) => (
+                          <div key={index} className="flex items-center gap-2">
+                            <span className="w-4 text-[11px] text-slate-300 text-end shrink-0">
+                              {index + 1}
+                            </span>
+                            <Input
+                              value={option}
+                              onChange={(e) => updateOption(q.id, index, e.target.value)}
+                              placeholder={t("form_q_choice_placeholder", "e.g. Within a month")}
+                              className="h-9 text-xs bg-white dark:bg-(--card-color)"
+                            />
                             <button
                               type="button"
-                              onClick={() => removeOption(q.id, option)}
-                              aria-label={`Remove ${option}`}
-                              className="text-slate-300 hover:text-red-500"
+                              onClick={() => removeOption(q.id, index)}
+                              aria-label={t("form_q_remove_choice", "Remove this choice")}
+                              className="shrink-0 p-1.5 text-slate-300 hover:text-red-500"
                             >
-                              <X size={11} />
+                              <X size={12} />
                             </button>
-                          </span>
+                          </div>
                         ))}
+                        {q.options.length < MAX_OPTIONS ? (
+                          <button
+                            type="button"
+                            onClick={() => addOption(q.id)}
+                            className="text-[11px] font-bold text-primary hover:underline ms-6"
+                          >
+                            + {t("form_q_add_choice", "Add a choice")}
+                          </button>
+                        ) : null}
+                        {q.options.filter((o) => o.trim()).length < 2 ? (
+                          <p className="text-[11px] text-amber-600 dark:text-amber-400 ms-6">
+                            {t(
+                              "form_q_needs_two_choices",
+                              "Give it at least two choices, or it becomes a typed answer.",
+                            )}
+                          </p>
+                        ) : null}
                       </div>
                     ) : null}
 
@@ -474,14 +552,26 @@ const CreateInstantFormModal = ({
               </div>
             )}
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={addCustom}
-              className="h-9 text-xs rounded-lg gap-1.5 bg-white dark:bg-(--card-color)"
-            >
-              <Plus size={14} /> {t("form_add_question", "Add your own question")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={addCustom}
+                className="h-9 text-xs rounded-lg gap-1.5 bg-white dark:bg-(--card-color)"
+              >
+                <Plus size={14} /> {t("form_add_question", "Add your own question")}
+              </Button>
+              {/* Beside it, as Ads Manager has both: the same question with a
+                  list to tap instead of a box to type in. */}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={addChoiceQuestion}
+                className="h-9 text-xs rounded-lg gap-1.5 bg-white dark:bg-(--card-color)"
+              >
+                <List size={14} /> {t("form_add_choice_question", "Add a multiple choice question")}
+              </Button>
+            </div>
           </div>
 
           {/* --- optional --------------------------------------------- */}

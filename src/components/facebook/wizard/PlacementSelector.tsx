@@ -37,7 +37,7 @@ export const PlacementSelector: React.FC<PlacementSelectorProps> = ({ platforms,
         <span className="normal-case font-medium text-[10px] text-slate-400 tracking-normal">{t("optional", "optional")}</span>
       </Label>
       <p className="text-[11px] text-slate-400 -mt-2">
-        {t("placements_hint", "Leave a platform unticked to let Meta use all of its placements, which usually performs best.")}
+        {t("placements_hint_all_on", "Every placement starts ticked. Untick the ones you do not want — clearing a platform entirely lets Meta choose its own placements there, which often performs best.")}
       </p>
 
       {active.map(([platform, def]) => {

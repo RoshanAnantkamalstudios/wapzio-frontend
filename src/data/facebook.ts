@@ -318,6 +318,27 @@ export const PLACEMENT_OPTIONS: Record<string, { field: string; label: string; o
 };
 
 /**
+ * Every placement of every platform, which is what a new ad set starts with
+ * ticked.
+ *
+ * Meta's own default is the opposite — send nothing and it picks for you,
+ * which usually delivers better. Ticked by request, so the advertiser sees
+ * the whole list and unticks what they do not want rather than having to
+ * discover that an empty list meant "all of them". A fresh object each call:
+ * two ad sets must not end up sharing one array.
+ *
+ * Worth knowing: Meta does not run every placement for every destination. A
+ * WhatsApp-destination ad set may be refused over a placement it cannot use
+ * (Marketplace, Search and the desktop right column are the usual ones), and
+ * the fix is to untick it here.
+ */
+export const allPlacements = () => ({
+  facebook_positions: PLACEMENT_OPTIONS.facebook.options.map((o) => o.value),
+  instagram_positions: PLACEMENT_OPTIONS.instagram.options.map((o) => o.value),
+  messenger_positions: PLACEMENT_OPTIONS.messenger.options.map((o) => o.value),
+});
+
+/**
  * Meta's `ad_format` values offered for a Meta-rendered preview. Mirrors
  * PREVIEW_FORMATS in backend/utils/meta-ad-preview.js — the backend refuses
  * a format it does not list.
