@@ -40,7 +40,7 @@ import {
 } from "lucide-react";
 import { ROUTES } from "@/src/constants";
 import { AdCampaignWizardProps } from "@/src/types/facebook";
-import { AI_PLAN_STORAGE_KEY, CITY_RADIUS_KM, creativeToAdFields } from "@/src/data/facebook";
+import { AI_PLAN_STORAGE_KEY, CITY_RADIUS_KM, allPlacements, creativeToAdFields } from "@/src/data/facebook";
 import { scrollToFirstError, scrollWizardToTop } from "./scrollToFirstError";
 
 const validationSchema = [
@@ -524,14 +524,9 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
                 "messenger",
                 "audience_network",
               ],
-              // Empty means every placement on the platform — Meta's default
-              // and what every ad set did before placements were sent at all.
-              // These used to default to ["feed"] and ["stream"] while being
-              // ignored; left like that, every new campaign would now have
-              // quietly narrowed itself to Feed only.
-              facebook_positions: [],
-              instagram_positions: [],
-              messenger_positions: [],
+              // Every placement ticked — see allPlacements for why, and for
+              // the destinations Meta refuses some of them on.
+              ...allPlacements(),
               age_range: [18, 65],
             },
             ads: [
@@ -659,13 +654,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
               "messenger",
               "audience_network",
             ],
-            // Empty, for the same reason as the branch above: ["feed"] and
-            // ["stream"] narrowed every brand-new campaign to Feed only. This
-            // is the default a fresh campaign actually lands on, and it was
-            // missed when the other one was corrected.
-            facebook_positions: [],
-            instagram_positions: [],
-            messenger_positions: [],
+            ...allPlacements(),
             age_range: [18, 65],
           },
           ads: [
