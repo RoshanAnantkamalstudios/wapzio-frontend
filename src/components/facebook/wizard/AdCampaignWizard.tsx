@@ -514,7 +514,16 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
               languages: [],
               excluded_locations: { countries: [], regions: [], cities: [] },
               genders: [1, 2],
-              publisher_platforms: ["facebook", "instagram"],
+              // Every platform Meta offers, ticked. Audience Network is on by
+              // request: Meta does not run a WhatsApp-destination ad set on it,
+              // so an ad set that keeps it may be refused at publish and the
+              // client unticks it there.
+              publisher_platforms: [
+                "facebook",
+                "instagram",
+                "messenger",
+                "audience_network",
+              ],
               // Empty means every placement on the platform — Meta's default
               // and what every ad set did before placements were sent at all.
               // These used to default to ["feed"] and ["stream"] while being
@@ -644,9 +653,19 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
           targeting: {
             geo_locations: { countries: [], regions: [], cities: [] },
             genders: [1, 2],
-            publisher_platforms: ["facebook", "instagram"],
-            facebook_positions: ["feed"],
-            instagram_positions: ["stream"],
+            publisher_platforms: [
+              "facebook",
+              "instagram",
+              "messenger",
+              "audience_network",
+            ],
+            // Empty, for the same reason as the branch above: ["feed"] and
+            // ["stream"] narrowed every brand-new campaign to Feed only. This
+            // is the default a fresh campaign actually lands on, and it was
+            // missed when the other one was corrected.
+            facebook_positions: [],
+            instagram_positions: [],
+            messenger_positions: [],
             age_range: [18, 65],
           },
           ads: [
