@@ -1022,7 +1022,7 @@
   "before_import_note": "Before importing, please note:",
   "file_format_note": "File must be .xlsx or .csv format",
   "required_columns_note": "Required columns: name, phone_number",
-  "optional_columns_note": "Optional: email, tags, status, source",
+  "optional_columns_note": "Optional: email, tags, status, source, segments (separate several with a comma)",
   "background_processing_note": "Processing runs in the background",
   "download_sample_template": "Download Sample Template (contacts.xlsx)",
   "drop_file_here": "Drop your file here",
