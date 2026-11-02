@@ -67,6 +67,21 @@ export const Step2AdSet: React.FC<Step2AdSetProps> = ({ deliveryLocked = false }
   const delivery = resolveDeliveryForForm(values?.objective, values.ad_sets[0]);
   const objectiveLabel = delivery.objective?.label || values?.objective || "";
 
+  /**
+   * One targeting rule's complaint, in the client's words.
+   *
+   * Age, gender and platform used to report themselves through a toast and
+   * nothing else — the wizard now scrolls to the field, so the field has to
+   * say what is wrong with it once you get there. An age range reports per
+   * box, so an array is flattened to its first message.
+   */
+  const targetingError = (key: string): string | null => {
+    const err = (errors.ad_sets as any)?.[0]?.targeting?.[key];
+    if (!err) return null;
+    if (Array.isArray(err)) return err.find((e: any) => typeof e === "string") || null;
+    return typeof err === "string" ? err : null;
+  };
+
   const chooseLocation = (key: string) => {
     const location = delivery.locations.find((l) => l.value === key);
     if (!location) return;
@@ -140,7 +155,7 @@ export const Step2AdSet: React.FC<Step2AdSetProps> = ({ deliveryLocked = false }
         </p>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-2.5" data-field="ad_sets[0].name">
         <Label className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
           {t("ad_set_name")} <span className="text-red-500">*</span>
         </Label>
@@ -289,7 +304,10 @@ export const Step2AdSet: React.FC<Step2AdSetProps> = ({ deliveryLocked = false }
         </div>
 
         {/* Geo-Targeting Section */}
-        <div className="pb-6 sm:pb-8 border-b border-slate-200/60 dark:border-(--card-border-color)">
+        <div
+          className="pb-6 sm:pb-8 border-b border-slate-200/60 dark:border-(--card-border-color)"
+          data-field="ad_sets[0].targeting.geo_locations"
+        >
           <GeoLocationSelector
             value={
               values.ad_sets[0].targeting.geo_locations || {
@@ -488,7 +506,7 @@ export const Step2AdSet: React.FC<Step2AdSetProps> = ({ deliveryLocked = false }
             restricted && "opacity-50 pointer-events-none select-none",
           )}
         >
-          <div className="space-y-4">
+          <div className="space-y-4" data-field="ad_sets[0].targeting.age_range">
             <Label className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">
               {t("age_targeting")}
             </Label>
@@ -528,8 +546,13 @@ export const Step2AdSet: React.FC<Step2AdSetProps> = ({ deliveryLocked = false }
                 />
               </div>
             </div>
+            {targetingError("age_range") && (
+              <p className="text-[10px] sm:text-xs text-red-500 font-medium">
+                {targetingError("age_range")}
+              </p>
+            )}
           </div>
-          <div className="space-y-4">
+          <div className="space-y-4" data-field="ad_sets[0].targeting.genders">
             <Label className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">
               {t("gender_targeting")}
             </Label>
@@ -583,11 +606,16 @@ export const Step2AdSet: React.FC<Step2AdSetProps> = ({ deliveryLocked = false }
                 </Label>
               </div>
             </div>
+            {targetingError("genders") && (
+              <p className="text-[10px] sm:text-xs text-red-500 font-medium">
+                {targetingError("genders")}
+              </p>
+            )}
           </div>
         </div>
 
         <div className="flex flex-col gap-4 sm:gap-6">
-          <div className="space-y-3">
+          <div className="space-y-3" data-field="ad_sets[0].targeting.publisher_platforms">
             <Label className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">
               {t("platforms")}
             </Label>
@@ -616,6 +644,11 @@ export const Step2AdSet: React.FC<Step2AdSetProps> = ({ deliveryLocked = false }
                 </div>
               ))}
             </div>
+            {targetingError("publisher_platforms") && (
+              <p className="text-[10px] sm:text-xs text-red-500 font-medium">
+                {targetingError("publisher_platforms")}
+              </p>
+            )}
           </div>
 
           <div className="space-y-3">

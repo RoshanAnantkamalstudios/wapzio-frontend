@@ -41,6 +41,7 @@ import {
 import { ROUTES } from "@/src/constants";
 import { AdCampaignWizardProps } from "@/src/types/facebook";
 import { AI_PLAN_STORAGE_KEY, CITY_RADIUS_KM, creativeToAdFields } from "@/src/data/facebook";
+import { scrollToFirstError } from "./scrollToFirstError";
 
 const validationSchema = [
   Yup.object().shape({
@@ -949,6 +950,7 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
       goToStep(targetStep, values);
     } else {
       setTouched(errors);
+      scrollToFirstError(errors);
       const adSetErrors = errors.ad_sets?.[0];
       if (adSetErrors?.targeting?.genders) {
         toast.error(t("error_select_gender"));
@@ -993,6 +995,9 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
       }
     } else {
       setTouched(errors);
+      // The field itself, not only a toast: the button that was just pressed
+      // can be several screens below the thing that is wrong.
+      scrollToFirstError(errors);
       const adSetErrors = errors.ad_sets?.[0];
       if (adSetErrors?.targeting?.genders) {
         toast.error(
@@ -1223,6 +1228,10 @@ const AdCampaignWizard: React.FC<AdCampaignWizardProps> = ({
 
             <div className="bg-white dark:bg-(--card-color) border border-slate-200 dark:border-(--card-border-color) rounded-lg">
               <Form
+                // Where scrollToFirstError looks for the erroring field, so a
+                // `name` on a dialog's input elsewhere on the page cannot be
+                // mistaken for one of the wizard's own.
+                data-wizard-form
                 onKeyDown={(e) => {
                   if (
                     e.key === "Enter" &&
