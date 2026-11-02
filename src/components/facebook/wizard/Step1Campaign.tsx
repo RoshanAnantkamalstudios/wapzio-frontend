@@ -98,7 +98,7 @@ const Step1Campaign: React.FC<Step1CampaignProps> = ({ objectiveLocked = false }
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
-        <div className="space-y-2.5 md:col-span-2">
+        <div className="space-y-2.5 md:col-span-2" data-field="fb_page_id">
           <Label
             htmlFor="fb_page_id"
             className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300"
@@ -154,7 +154,7 @@ const Step1Campaign: React.FC<Step1CampaignProps> = ({ objectiveLocked = false }
           )}
         </div>
 
-        <div className="space-y-2.5">
+        <div className="space-y-2.5" data-field="name">
           <Label
             htmlFor="name"
             className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300"
@@ -227,7 +227,10 @@ const Step1Campaign: React.FC<Step1CampaignProps> = ({ objectiveLocked = false }
           Meta lists, what each is good for, and a lock on the ones Wapzio
           cannot build. What the ad set may optimise for and where the ad
           sends people follow from this choice on the next step. */}
-      <div className="p-4 sm:p-6 rounded-lg border border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/30 dark:bg-(--card-color) space-y-4">
+      <div
+        className="p-4 sm:p-6 rounded-lg border border-slate-200/60 dark:border-(--card-border-color) bg-slate-50/30 dark:bg-(--card-color) space-y-4"
+        data-field="objective"
+      >
         <div className="flex items-start gap-3">
           <Target size={16} className="mt-0.5 text-primary shrink-0" />
           <div>
@@ -299,7 +302,7 @@ const Step1Campaign: React.FC<Step1CampaignProps> = ({ objectiveLocked = false }
           </p>
         </div>
 
-        <div className="space-y-2.5">
+        <div className="space-y-2.5" data-field={budgetField}>
           <Label
             htmlFor={budgetField}
             className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300"

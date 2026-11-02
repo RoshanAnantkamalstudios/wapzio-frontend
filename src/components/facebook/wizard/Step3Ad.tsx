@@ -18,12 +18,13 @@ import {
 import { Textarea } from "@/src/elements/ui/textarea";
 import { cn } from "@/src/lib/utils";
 import { useGetAutomationFlowsQuery } from "@/src/redux/api/automationApi";
-import { useGetConnectedFacebookLeadFormsQuery, useGetFacebookPagesQuery } from "@/src/redux/api/facebookApi";
+import { useCreateInstantFormMutation, useGetConnectedFacebookLeadFormsQuery, useGetFacebookPagesQuery } from "@/src/redux/api/facebookApi";
 import PlanFeature from "@/src/shared/PlanFeature";
 import { FieldArray, useFormikContext } from "formik";
 import {
   BookImage,
   Eye,
+  FilePlus2,
   Image as ImageIcon,
   Loader2,
   PlayCircle,
@@ -38,6 +39,9 @@ import { AdPreview } from "../preview/AdPreview";
 import { MetaPreviewModal } from "../preview/MetaPreviewModal";
 import { AiCopyDialog } from "./AiCopyDialog";
 import { AiImageDialog } from "./AiImageDialog";
+import BuildWithAiButton from "@/src/components/shared/BuildWithAiButton";
+import CreateInstantFormModal from "@/src/components/facebook-leads/CreateInstantFormModal";
+import { toast } from "sonner";
 
 /**
  * `adAccountId` is the account the wizard was opened for. The draft preview
@@ -66,6 +70,21 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
     useGetAutomationFlowsQuery({ limit: 100 });
   const { data: leadFormsData, isLoading: isLoadingLeadForms } =
     useGetConnectedFacebookLeadFormsQuery();
+
+  /*
+   * Building the instant form without leaving the wizard.
+   *
+   * A Leads campaign cannot be published without a form, and the only way to
+   * get one used to be to open Lead Generation Forms in another tab, build it
+   * there, come back and hope the list had refreshed. Ads Manager asks for the
+   * form in the same place it asks for everything else, so this does too: the
+   * same dialog the lead page uses, with the same Build with AI brief behind
+   * it, and the new form is selected the moment Meta confirms it.
+   */
+  const [createFormOpen, setCreateFormOpen] = React.useState(false);
+  const [formAiOpen, setFormAiOpen] = React.useState(false);
+  const [createInstantForm, { isLoading: isCreatingForm }] =
+    useCreateInstantFormMutation();
 
   // The page chosen on step 1, so the preview is headed by the real page
   // and not a placeholder. Same query as step 1, so it is already cached.
@@ -131,6 +150,61 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
 
   if (!ad) return null;
 
+  const openFormDialog = (withAi: boolean) => {
+    // The form is created on a page, and step 1 is where the page is chosen.
+    if (!selectedPage?.page_id) {
+      toast.error(
+        t("lead_form_needs_page", "Choose a Facebook Page on step 1 first."),
+      );
+      return;
+    }
+    setFormAiOpen(withAi);
+    setCreateFormOpen(true);
+  };
+
+  /**
+   * Creating the form on Meta, then picking it.
+   *
+   * The backend creates it, subscribes the page to lead webhooks and reads the
+   * questions back, so the form arrives connected and ready to map — the same
+   * call the Lead Generation Forms page makes. The mutation invalidates the
+   * form list, so the picker below has it by the time this returns; selecting
+   * it here saves the client finding it again.
+   */
+  const handleCreateLeadForm = async (payload: any) => {
+    if (!selectedPage?.page_id) return;
+    try {
+      const res: any = await createInstantForm({
+        ...payload,
+        page_id: selectedPage.page_id,
+      }).unwrap();
+      if (res?.success) {
+        toast.success(res.message || t("form_created", "Form created on Meta"));
+        setCreateFormOpen(false);
+        setFormAiOpen(false);
+        const formId = res?.data?.form_id;
+        if (formId) setFieldValue(`${adPath}.lead_gen_form_id`, String(formId));
+      } else {
+        toast.error(
+          res?.error || res?.message || t("form_create_failed", "Could not create the form"),
+        );
+      }
+    } catch (err: any) {
+      // The backend translates what Meta's codes mean and leaves Meta's own
+      // wording in `details`, so a client reads the real gate rather than
+      // "(#3) Application does not have the capability to make this API call".
+      const data = err?.data || {};
+      toast.error(
+        data.error || data.message || t("form_create_failed", "Could not create the form"),
+        {
+          description:
+            data.hint || (data.error && data.details !== data.error ? data.details : undefined),
+          duration: 10000,
+        },
+      );
+    }
+  };
+
   const handleMediaSelect = (selectedMedia: any[]) => {
     if (selectedMedia.length > 0) {
       const media = selectedMedia[0];
@@ -194,7 +268,10 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8">
-          <div className="space-y-2.5 sm:col-span-2">
+          <div
+            className="space-y-2.5 sm:col-span-2"
+            data-field="ad_sets[0].ads[0].name"
+          >
             <Label className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
               {t("ad_name")} <span className="text-red-500">*</span>
             </Label>
@@ -212,6 +289,12 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
                   : "",
               )}
             />
+            {(touched.ad_sets as any)?.[0]?.ads?.[0]?.name &&
+              (errors.ad_sets as any)?.[0]?.ads?.[0]?.name && (
+                <p className="text-[10px] sm:text-xs text-red-500 mt-1 font-medium">
+                  {(errors.ad_sets as any)?.[0]?.ads?.[0]?.name}
+                </p>
+              )}
           </div>
 
           <div className="space-y-2.5">
@@ -243,11 +326,37 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
         </div>
 
         {delivery.needs_lead_form && (
-          <div className="space-y-2.5 animate-in fade-in slide-in-from-top-2 duration-300">
-            <Label className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
-              {t("lead_gen_form", "Lead Generation Form")}{" "}
-              <span className="text-red-500">*</span>
-            </Label>
+          <div
+            className="space-y-2.5 animate-in fade-in slide-in-from-top-2 duration-300"
+            data-field={`${adPath}.lead_gen_form_id`}
+          >
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <Label className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">
+                {t("lead_gen_form", "Lead Generation Form")}{" "}
+                <span className="text-red-500">*</span>
+              </Label>
+              {/* Built here rather than in another tab. Beside the picker,
+                  never instead of it — a form the client already has in Meta
+                  is still chosen from the list. */}
+              <div className="flex items-center gap-1.5 shrink-0">
+                <BuildWithAiButton
+                  onClick={() => openFormDialog(true)}
+                  purpose="lead_forms:build_with_ai"
+                  what={t("ai_form_manual", "you can fill this form in yourself")}
+                  className="h-8 px-3 rounded-lg gap-1.5 text-[11px] font-bold border-primary/40 text-primary hover:bg-primary/10 hover:text-primary"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openFormDialog(false)}
+                  className="h-8 gap-1.5 rounded-lg font-bold text-[11px] border-slate-200 dark:border-(--card-border-color)"
+                >
+                  <FilePlus2 size={13} />
+                  {t("create_lead_form", "Create a form")}
+                </Button>
+              </div>
+            </div>
             <Select
               value={ad.lead_gen_form_id || ""}
               onValueChange={(val) =>
@@ -285,8 +394,8 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
             {!isLoadingLeadForms && !(leadFormsData?.data?.length) ? (
               <p className="text-[11px] sm:text-xs text-amber-600 dark:text-amber-400 mt-1">
                 {t(
-                  "lead_forms_none_connected_hint",
-                  "No connected forms yet. Open Lead Generation Forms, find the form under Instant Forms and press its link button — then come back and pick it here.",
+                  "lead_forms_none_connected_create_hint",
+                  "No connected forms yet. Press Create a form to build one here, or link a form you already built in Meta.",
                 )}{" "}
                 <a
                   href={ROUTES.FacebookLead}
@@ -912,6 +1021,21 @@ const Step3Ad: React.FC<{ adAccountId?: string }> = ({ adAccountId }) => {
         )}
         {libraryOpen === "save" && (
           <SaveToLibraryDialog open ad={ad} onClose={() => setLibraryOpen(null)} />
+        )}
+        {createFormOpen && (
+          <CreateInstantFormModal
+            isOpen
+            onClose={() => {
+              setCreateFormOpen(false);
+              setFormAiOpen(false);
+            }}
+            onCreate={handleCreateLeadForm}
+            isLoading={isCreatingForm}
+            pageName={selectedPage?.page_name}
+            pageId={selectedPage?.page_id}
+            aiOpen={formAiOpen}
+            onAiOpenChange={setFormAiOpen}
+          />
         )}
         {libraryOpen === "pick" && (
           <UseFromLibraryDialog
