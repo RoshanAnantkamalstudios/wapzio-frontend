@@ -72,3 +72,38 @@ export const formatMinorUnitAmount = (
     maximumFractionDigits: 2,
   }).format(value);
 };
+
+/**
+ * Meta's ad-account money fields (`balance`, `amount_spent`, `spend_cap`, the
+ * budgets) arrive in the account currency's smallest unit — 21580 on an INR
+ * account is ₹215.80 — except for the currencies Meta lists at offset 1,
+ * which have no smaller unit and arrive as whole amounts.
+ * https://developers.facebook.com/docs/marketing-api/currencies
+ */
+const META_OFFSET_ONE = new Set([
+  "CLP", "COP", "CRC", "HUF", "ISK", "IDR", "JPY", "KRW", "PYG", "TWD", "VND",
+]);
+
+export const metaMinorToMajor = (
+  minor: string | number | null | undefined,
+  currency = "USD"
+): number | null => {
+  if (minor === null || minor === undefined || minor === "") return null;
+  const value = Number(minor);
+  if (!Number.isFinite(value)) return null;
+  return META_OFFSET_ONE.has(currency.toUpperCase()) ? value : value / 100;
+};
+
+/**
+ * An ad account's Meta balance the way Ads Manager prints it. Meta's
+ * `balance` is the amount currently due on the account, not funds available.
+ */
+export const formatMetaAccountBalance = (
+  balance: string | number | null | undefined,
+  currency = "USD"
+) => {
+  const major = metaMinorToMajor(balance, currency);
+  if (major === null) return "-";
+  const decimals = META_OFFSET_ONE.has(currency.toUpperCase()) ? 0 : 2;
+  return formatAdSpend(major, currency, decimals);
+};
