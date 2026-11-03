@@ -149,6 +149,10 @@ export interface ChatbotCardProps {
   onEdit: (chatbot: Chatbot) => void;
   onDelete: (id: string) => void;
   onTrain: (chatbot: Chatbot) => void;
+  /** Flips the chatbot between active and inactive; an inactive one never replies. */
+  onToggleStatus: (chatbot: Chatbot, next: boolean) => void;
+  /** This card's switch is mid-save. */
+  isToggling?: boolean;
 }
 
 export interface ChatbotFormModalProps {
@@ -167,6 +171,9 @@ export interface ChatbotGridProps {
   onDelete: (id: string) => void;
   onTrain: (chatbot: Chatbot) => void;
   onAdd: () => void;
+  onToggleStatus: (chatbot: Chatbot, next: boolean) => void;
+  /** Id of the chatbot whose switch is mid-save, if any. */
+  togglingId?: string | null;
 }
 
 export interface ChatbotSectionProps {
