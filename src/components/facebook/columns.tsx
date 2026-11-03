@@ -6,6 +6,7 @@ import { Switch } from "@/src/elements/ui/switch";
 import { cn } from "@/src/lib/utils";
 import { Column } from "@/src/types/shared";
 import { formatDateTime } from "@/src/utils";
+import { formatMetaAccountBalance } from "@/src/utils/currencyValue";
 import { TFunction } from "i18next";
 import { BarChart3, CheckCircle2, Edit2, Eye, Facebook, Layers, LayoutGrid, Megaphone, MousePointer2, RotateCw, Settings2, Target, Trash2, Link2Off, Loader2 } from "lucide-react";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
@@ -182,7 +183,7 @@ export const getAdAccountColumns = (t: any, router: AppRouterInstance): Column<a
     cell: (item) => (
       <div className="flex flex-col">
         <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
-          {item.balance} {item.currency}
+          {formatMetaAccountBalance(item.balance, item.currency)}
         </span>
       </div>
     ),
