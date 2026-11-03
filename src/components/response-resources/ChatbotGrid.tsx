@@ -6,7 +6,7 @@ import { Bot, Plus } from "lucide-react";
 import ChatbotCard from "./ChatbotCard";
 import Can from "../shared/Can";
 
-const ChatbotGrid: React.FC<ChatbotGridProps> = ({ items, isLoading, onEdit, onDelete, onTrain, onAdd }) => {
+const ChatbotGrid: React.FC<ChatbotGridProps> = ({ items, isLoading, onEdit, onDelete, onTrain, onAdd, onToggleStatus, togglingId }) => {
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -38,7 +38,7 @@ const ChatbotGrid: React.FC<ChatbotGridProps> = ({ items, isLoading, onEdit, onD
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
       {items.map((chatbot) => (
-        <ChatbotCard key={chatbot._id} chatbot={chatbot} onEdit={onEdit} onDelete={onDelete} onTrain={onTrain} />
+        <ChatbotCard key={chatbot._id} chatbot={chatbot} onEdit={onEdit} onDelete={onDelete} onTrain={onTrain} onToggleStatus={onToggleStatus} isToggling={togglingId === chatbot._id} />
       ))}
     </div>
   );

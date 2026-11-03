@@ -28,6 +28,7 @@ const ChatbotSection: React.FC<ChatbotSectionProps> = ({ wabaId, onToggleSidebar
   const [editItem, setEditItem] = useState<Chatbot | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);  
   const [trainingChatbot, setTrainingChatbot] = useState<Chatbot | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const { data: chatbotsData, isLoading, refetch } = useGetChatbotsQuery({ waba_id: wabaId }, { skip: !wabaId || !isConnected });
   const [createChatbot, { isLoading: isCreating }] = useCreateChatbotMutation();
@@ -49,6 +50,24 @@ const ChatbotSection: React.FC<ChatbotSectionProps> = ({ wabaId, onToggleSidebar
       setEditItem(null);
     } catch (error: any) {
       toast.error(error?.data?.message || "Something went wrong");
+    }
+  };
+
+  /**
+   * The switch on each card. Turning a chatbot off is the only way to silence
+   * it without deleting it or detaching it from every contact: no automated
+   * reply is sent for a chatbot that is not active, on any path — attached to a
+   * contact, picked by a keyword trigger, the welcome message or the fallback.
+   */
+  const handleToggleStatus = async (chatbot: Chatbot, next: boolean) => {
+    setTogglingId(chatbot._id);
+    try {
+      await updateChatbot({ id: chatbot._id, data: { status: next ? "active" : "inactive" } }).unwrap();
+      toast.success(next ? `${chatbot.name} is on and will reply again` : `${chatbot.name} is off and will not reply`);
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Could not change the chatbot status");
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -142,6 +161,8 @@ const ChatbotSection: React.FC<ChatbotSectionProps> = ({ wabaId, onToggleSidebar
             onDelete={setDeleteId}
             onTrain={setTrainingChatbot}
             onAdd={() => setIsModalOpen(true)}
+            onToggleStatus={handleToggleStatus}
+            togglingId={togglingId}
           />
         </div>
       </div>
