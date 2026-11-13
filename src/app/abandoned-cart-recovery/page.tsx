@@ -74,6 +74,9 @@ export default async function AbandonedCartRecoveryContainer() {
 
   return (
     <>
+      {/* growthos-schema:breadcrumb */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({"@context":"https://schema.org","@type":"BreadcrumbList","@id":"https://wapzio.com/abandoned-cart-recovery#growthos-breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://wapzio.com/"},{"@type":"ListItem","position":2,"name":"Recover 45%+ of Lost Carts on WhatsApp Automatically"}]}).replace(/</g, "\\u003c") }} />
+      {/* /growthos-schema:breadcrumb */}
       <JsonLd
         data={breadcrumbSchema([
           { name: "Home", path: "/" },
