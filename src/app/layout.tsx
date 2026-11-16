@@ -42,6 +42,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  verification: { other: { "msvalidate.01": "8A9F9CFAA09EED8C3CB0B77FF06A4BB2" } },
   description: "Wapzio is an omnichannel business messaging and AI automation platform for WhatsApp, Instagram, Facebook, and Telegram featuring shared team inboxes, visual CRM pipelines, RAG AI agents, and Meta Cloud API integration.",
   // Declared here rather than left to app/favicon.ico, so every icon a crawler,
   // browser or phone can ask for comes from the one brand set in /public.
