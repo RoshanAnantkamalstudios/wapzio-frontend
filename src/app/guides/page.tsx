@@ -49,16 +49,6 @@ export default async function PublicGuidesPage() {
         <LandingFooter />
       </div>
     </LightThemeShell>
-      {/* growthos-related */}
-      <nav aria-label="Related pages">
-        <h2>{"Related pages"}</h2>
-        <ul>
-          <li><a href="/services">{"WhatsApp CRM & Automation Development Services"}</a></li>
-          <li><a href="/bakers-cake-shops">{"Automate Bakers & Cake Shops 10x Faster on WhatsApp."}</a></li>
-          <li><a href="/car-garages-mechanics">{"Automate Car Garages & Mechanics 10x Faster on WhatsApp."}</a></li>
-        </ul>
-      </nav>
-      {/* /growthos-related */}
     </>
   );
 }

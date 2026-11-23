@@ -307,16 +307,6 @@ export default function AboutPage() {
 
         <LandingFooter />
       </main>
-      {/* growthos-related */}
-      <nav aria-label="Related pages">
-        <h2>{"Related pages"}</h2>
-        <ul>
-          <li><a href="/product/ai_support_agent">{"Let AI resolve your customer support chats 24/7"}</a></li>
-          <li><a href="/services">{"WhatsApp CRM & Automation Development Services"}</a></li>
-          <li><a href="/abandoned-cart-recovery">{"Recover 45%+ of Lost Carts on WhatsApp Automatically"}</a></li>
-        </ul>
-      </nav>
-      {/* /growthos-related */}
     </>
   );
 }

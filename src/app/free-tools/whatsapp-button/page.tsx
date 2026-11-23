@@ -53,16 +53,6 @@ const WhatsAppButtonPage = () => {
         <WidgetInfoBox />
       </div>
     </ProductLayout>
-      {/* growthos-related */}
-      <nav aria-label="Related pages">
-        <h2>{"Related pages"}</h2>
-        <ul>
-          <li><a href="/free-tools/whatsapp-link-generator">{"Free WhatsApp Link Generator"}</a></li>
-          <li><a href="/free-tools/whatsapp-pricing-calculator">{"FREE WhatsApp Business Pricing Calculator"}</a></li>
-          <li><a href="/services">{"WhatsApp CRM & Automation Development Services"}</a></li>
-        </ul>
-      </nav>
-      {/* /growthos-related */}
     </>
   );
 };

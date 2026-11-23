@@ -121,16 +121,6 @@ export default async function ServicesContainer() {
       <JsonLd data={breadcrumbs} />
       <JsonLd data={serviceSchema} />
       <ServicesPage />
-      {/* growthos-related */}
-      <nav aria-label="Related pages">
-        <h2>{"Related pages"}</h2>
-        <ul>
-          <li><a href="/guides">{"WhatsApp Automation Guides & Step-by-Step Tutorials"}</a></li>
-          <li><a href="/channel/whatsapp">{"WhatsApp Business API Platform for Modern Businesses"}</a></li>
-          <li><a href="/handyman-services">{"Automate Handyman Services 10x Faster on WhatsApp."}</a></li>
-        </ul>
-      </nav>
-      {/* /growthos-related */}
     </>
   );
 }
