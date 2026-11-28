@@ -82,6 +82,16 @@ export default async function AiWhatsAppAgentContainer() {
       />
       <JsonLd data={faqSchema} />
       <AiWhatsAppAgentPage />
+      {/* growthos-related */}
+      <nav aria-label="Related pages">
+        <h2>{"Related pages"}</h2>
+        <ul>
+          <li><a href="/whatsapp-crm">{"WhatsApp CRM for Sales & Customer Support"}</a></li>
+          <li><a href="/product/shared_team_inbox">{"WhatsApp Shared Team Inbox for Customer Support"}</a></li>
+          <li><a href="/product/ai_support_agent">{"Let AI resolve your customer support chats 24/7"}</a></li>
+        </ul>
+      </nav>
+      {/* /growthos-related */}
     </>
   );
 }

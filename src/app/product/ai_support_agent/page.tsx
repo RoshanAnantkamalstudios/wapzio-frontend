@@ -30,6 +30,16 @@ export default function AISupportAgentContainer() {
         ])}
       />
       <AISupportPage />
+      {/* growthos-related */}
+      <nav aria-label="Related pages">
+        <h2>{"Related pages"}</h2>
+        <ul>
+          <li><a href="/ai-whatsapp-agent">{"AI WhatsApp Agent for Sales & Customer Support"}</a></li>
+          <li><a href="/product/shared_team_inbox">{"WhatsApp Shared Team Inbox for Customer Support"}</a></li>
+          <li><a href="/whatsapp-crm">{"WhatsApp CRM for Sales & Customer Support"}</a></li>
+        </ul>
+      </nav>
+      {/* /growthos-related */}
     </>
   );
 }
