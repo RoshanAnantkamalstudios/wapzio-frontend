@@ -240,11 +240,14 @@ export default function SocialMediaActivity() {
     try {
       const res = await deletePost(postToDelete._id).unwrap();
       if (res.success) {
-        toast.success("Post history record deleted successfully");
+        // The backend deletes the post on the platform first and only then drops
+        // our row, and it says which of the two actually happened — reporting our
+        // own wording here used to hide a platform delete that was refused.
+        toast.success(res.message || "Post deleted from the platform and from your history");
         setPostToDelete(null);
         refetch();
       } else {
-        toast.error(res.error || "Failed to delete post record");
+        toast.error(res.error || "Failed to delete the post");
       }
     } catch (err: any) {
       toast.error(err?.data?.error || "Error deleting post");
@@ -436,8 +439,8 @@ export default function SocialMediaActivity() {
         isOpen={!!postToDelete}
         onClose={() => setPostToDelete(null)}
         onConfirm={handleConfirmDelete}
-        title="Delete Post Record"
-        subtitle="Are you sure you want to delete this post from your publishing history? This action cannot be undone."
+        title="Delete this post"
+        subtitle="This deletes the post on the platform it was published to — anyone viewing the Page or profile will no longer see it — and removes it from your publishing history. This cannot be undone."
         confirmText="Delete"
         isLoading={isDeleting}
       />
