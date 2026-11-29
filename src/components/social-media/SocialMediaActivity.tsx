@@ -243,7 +243,13 @@ export default function SocialMediaActivity() {
         // The backend deletes the post on the platform first and only then drops
         // our row, and it says which of the two actually happened — reporting our
         // own wording here used to hide a platform delete that was refused.
-        toast.success(res.message || "Post deleted from the platform and from your history");
+        // platformDeleted false is not a failure: the row is gone, the post on the
+        // platform is not, and the message says why. Instagram is always this case.
+        if (res.platformDeleted === false) {
+          toast.info(res.message || "Removed from your publishing history.", { duration: 8000 });
+        } else {
+          toast.success(res.message || "Post deleted from the platform and from your history");
+        }
         setPostToDelete(null);
         refetch();
       } else {
@@ -440,7 +446,11 @@ export default function SocialMediaActivity() {
         onClose={() => setPostToDelete(null)}
         onConfirm={handleConfirmDelete}
         title="Delete this post"
-        subtitle="This deletes the post on the platform it was published to — anyone viewing the Page or profile will no longer see it — and removes it from your publishing history. This cannot be undone."
+        subtitle={
+          postToDelete?.platform === "instagram"
+            ? "This removes the post from your Wapzio publishing history. Instagram does not let apps delete posts, so the post stays on your profile — delete it in the Instagram app. This cannot be undone."
+            : "This deletes the post on the platform it was published to — anyone viewing the Page or profile will no longer see it — and removes it from your publishing history. This cannot be undone."
+        }
         confirmText="Delete"
         isLoading={isDeleting}
       />
